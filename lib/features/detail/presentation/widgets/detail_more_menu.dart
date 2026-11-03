@@ -1,8 +1,8 @@
-import 'dart:ui';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/glass/app_glass.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:flutter/services.dart';
 
 import 'package:soplay/features/remote/data/remote_control_service.dart';
@@ -345,201 +345,186 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
 
   @override
   Widget build(BuildContext context) {
-    // Material, not a bare DecoratedBox: every row in here is an InkWell, and
-    // the sheet this replaced was quietly providing the surface they ink onto.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x73000000),
-            blurRadius: 28,
-            spreadRadius: -6,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Material(
-            color: AppColors.surface.withValues(alpha: 0.94),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // The poster and the source, not just a line of text: this menu
-                // can be opened from a page whose artwork has scrolled away, and
-                // every row below acts on THIS title from THAT source.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 11),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (widget.entity.thumbnail.isNotEmpty) ...[
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(7),
-                          child: CachedNetworkImage(
-                            imageUrl: widget.entity.thumbnail,
-                            width: 38,
-                            height: 54,
-                            fit: BoxFit.cover,
-                            placeholder: (_, _) => SizedBox(
-                              width: 38,
-                              height: 54,
-                              child: ColoredBox(
-                                color: AppColors.surfaceVariant,
-                              ),
-                            ),
-                            errorWidget: (_, _, _) => SizedBox(
-                              width: 38,
-                              height: 54,
-                              child: ColoredBox(
-                                color: AppColors.surfaceVariant,
-                              ),
-                            ),
-                          ),
+    // The app's menu glass: the one glass it has for a card of choices
+    // standing over the page, and the one kind that keeps its read of the
+    // screen on a modal route rather than laying its tint on the material
+    // under it — this menu IS the floating surface.
+    //
+    // Material still, and transparent: every row in here is an InkWell, and
+    // the sheet this replaced was quietly providing the surface they ink
+    // onto. The card's own colour is the glass now, so the Material adds
+    // none of its own.
+    return GlassSurface(
+      kind: GlassKind.menu,
+      radius: 18,
+      shadow: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The poster and the source, not just a line of text: this menu
+            // can be opened from a page whose artwork has scrolled away, and
+            // every row below acts on THIS title from THAT source.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 11),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.entity.thumbnail.isNotEmpty) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(7),
+                      child: CachedNetworkImage(
+                        imageUrl: widget.entity.thumbnail,
+                        width: 38,
+                        height: 54,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => SizedBox(
+                          width: 38,
+                          height: 54,
+                          child: ColoredBox(color: AppColors.surfaceVariant),
                         ),
-                        const SizedBox(width: 11),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.entity.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                height: 1.25,
-                              ),
-                            ),
-                            if (widget.entity.provider.trim().isNotEmpty) ...[
-                              const SizedBox(height: 5),
-                              Text(
-                                widget.entity.provider,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textHint,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ],
-                          ],
+                        errorWidget: (_, _, _) => SizedBox(
+                          width: 38,
+                          height: 54,
+                          child: ColoredBox(color: AppColors.surfaceVariant),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                Divider(
-                  color: AppColors.divider.withValues(alpha: 0.7),
-                  height: 1,
-                  indent: 14,
-                  endIndent: 14,
-                ),
-                const SizedBox(height: 6),
-                // The title stays pinned and only the actions scroll, so a short
-                // screen or a large system font never hides which title this is.
-                Flexible(
-                  child: SingleChildScrollView(
+                    ),
+                    const SizedBox(width: 11),
+                  ],
+                  Expanded(
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Watch Later, Watched, Follow and Private used to
-                        // be the first four rows here, and AniList and
-                        // MyAnimeList the next two. The four are the app
-                        // bar's tick now (detail_save_sheet.dart) and the
-                        // trackers are a row on the page with the real
-                        // progress on it (tracking_row.dart). "Where does
-                        // this go" and "what do I do with this" are different
-                        // questions, and this menu was answering both in one
-                        // list of eleven.
-                        Divider(
-                          color: AppColors.divider,
-                          height: 13,
-                          indent: 16,
-                          endIndent: 16,
-                        ),
-                        _MenuRow(
-                          icon: Icons.travel_explore_rounded,
-                          label: 'detail.find_other_sources'.tr(),
-                          trailing: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: AppColors.textHint,
-                            size: 20,
+                        Text(
+                          widget.entity.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            height: 1.25,
                           ),
-                          onTap: () => _run(widget.onFindSources),
                         ),
-                        _MenuRow(
-                          icon: Icons.cast_rounded,
-                          label: 'remote.open_on_tv'.tr(),
-                          // Looking up the linked TVs is a network round trip; without
-                          // a spinner the row looked dead until the picker appeared.
-                          trailing: _sendingToTv
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: AppColors.textHint,
-                                  size: 20,
-                                ),
-                          onTap: _sendingToTv ? null : _playOnTv,
-                        ),
-                        _MenuRow(
-                          icon: Icons.ios_share_rounded,
-                          label: 'movie.share'.tr(),
-                          trailing: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: AppColors.textHint,
-                            size: 20,
+                        if (widget.entity.provider.trim().isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            widget.entity.provider,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textHint,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.2,
+                            ),
                           ),
-                          onTap: () => _run(widget.onShare),
-                        ),
-                        _MenuRow(
-                          icon: Icons.link_rounded,
-                          label: 'detail.copy_link'.tr(),
-                          onTap: _copyLink,
-                        ),
-                        Divider(
-                          color: AppColors.divider,
-                          height: 13,
-                          indent: 16,
-                          endIndent: 16,
-                        ),
-                        // A title whose source is broken is the commonest thing
-                        // a viewer wants to tell someone about, and the only
-                        // place to report one was under a comment.
-                        _MenuRow(
-                          icon: Icons.flag_outlined,
-                          label: 'detail.report_problem'.tr(),
-                          onTap: _report,
-                        ),
-                        const SizedBox(height: 8),
+                        ],
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            Divider(
+              color: AppColors.divider.withValues(alpha: 0.7),
+              height: 1,
+              indent: 14,
+              endIndent: 14,
+            ),
+            const SizedBox(height: 6),
+            // The title stays pinned and only the actions scroll, so a short
+            // screen or a large system font never hides which title this is.
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Watch Later, Watched, Follow and Private used to
+                    // be the first four rows here, and AniList and
+                    // MyAnimeList the next two. The four are the app
+                    // bar's tick now (detail_save_sheet.dart) and the
+                    // trackers are a row on the page with the real
+                    // progress on it (tracking_row.dart). "Where does
+                    // this go" and "what do I do with this" are different
+                    // questions, and this menu was answering both in one
+                    // list of eleven.
+                    Divider(
+                      color: AppColors.divider,
+                      height: 13,
+                      indent: 16,
+                      endIndent: 16,
+                    ),
+                    _MenuRow(
+                      icon: Icons.travel_explore_rounded,
+                      label: 'detail.find_other_sources'.tr(),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.textHint,
+                        size: 20,
+                      ),
+                      onTap: () => _run(widget.onFindSources),
+                    ),
+                    _MenuRow(
+                      icon: Icons.cast_rounded,
+                      label: 'remote.open_on_tv'.tr(),
+                      // Looking up the linked TVs is a network round trip; without
+                      // a spinner the row looked dead until the picker appeared.
+                      trailing: _sendingToTv
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.textSecondary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.textHint,
+                              size: 20,
+                            ),
+                      onTap: _sendingToTv ? null : _playOnTv,
+                    ),
+                    _MenuRow(
+                      icon: Icons.ios_share_rounded,
+                      label: 'movie.share'.tr(),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.textHint,
+                        size: 20,
+                      ),
+                      onTap: () => _run(widget.onShare),
+                    ),
+                    _MenuRow(
+                      icon: Icons.link_rounded,
+                      label: 'detail.copy_link'.tr(),
+                      onTap: _copyLink,
+                    ),
+                    Divider(
+                      color: AppColors.divider,
+                      height: 13,
+                      indent: 16,
+                      endIndent: 16,
+                    ),
+                    // A title whose source is broken is the commonest thing
+                    // a viewer wants to tell someone about, and the only
+                    // place to report one was under a comment.
+                    _MenuRow(
+                      icon: Icons.flag_outlined,
+                      label: 'detail.report_problem'.tr(),
+                      onTap: _report,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

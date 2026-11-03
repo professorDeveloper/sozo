@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/glass/glass_circle_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -66,7 +67,8 @@ class _ChallengeLandingView extends StatelessWidget {
               if (challenge == null) return const _LoadingView();
               return _ChallengeCard(
                 challenge: challenge,
-                joining: state.status == ChallengeStatus.joining ||
+                joining:
+                    state.status == ChallengeStatus.joining ||
                     state.status == ChallengeStatus.joined,
                 onPlay: () {
                   HapticFeedback.mediumImpact();
@@ -111,20 +113,11 @@ class _ChallengeCard extends StatelessWidget {
         Positioned(
           top: topSafe + 8,
           left: 8,
-          child: GestureDetector(
+          child: GlassCircleButton(
+            icon: Icons.close_rounded,
+            iconSize: 20,
+            semanticLabel: 'general.close'.tr(),
             onTap: () => Navigator.of(context).maybePop(),
-            child: ClipOval(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  color: Colors.black.withValues(alpha: 0.38),
-                  child: const Icon(Icons.close_rounded,
-                      color: Colors.white, size: 20),
-                ),
-              ),
-            ),
           ),
         ),
         SafeArea(
@@ -242,7 +235,11 @@ class _SwordsBadge extends StatelessWidget {
         shape: BoxShape.circle,
         color: AppColors.primary,
       ),
-      child: const Icon(CupertinoIcons.bolt_fill, color: Colors.white, size: 40),
+      child: const Icon(
+        CupertinoIcons.bolt_fill,
+        color: Colors.white,
+        size: 40,
+      ),
     );
   }
 }
@@ -386,8 +383,11 @@ class _PlayButton extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(CupertinoIcons.play_fill,
-                      color: Colors.white, size: 18),
+                  const Icon(
+                    CupertinoIcons.play_fill,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'trivia.play_challenge'.tr(),
@@ -409,9 +409,7 @@ class _LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: CircularProgressIndicator(color: AppColors.primary),
-    );
+    return Center(child: CircularProgressIndicator(color: AppColors.primary));
   }
 }
 
@@ -428,8 +426,11 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(CupertinoIcons.link,
-                color: AppColors.textHint, size: 46),
+            const Icon(
+              CupertinoIcons.link,
+              color: AppColors.textHint,
+              size: 46,
+            ),
             const SizedBox(height: 16),
             Text(
               message?.isNotEmpty == true

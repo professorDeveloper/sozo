@@ -1,8 +1,7 @@
-import 'dart:ui';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/localization/line_height.dart';
@@ -77,10 +76,7 @@ class _CastPickerViewState extends State<_CastPickerView> {
               ),
             ),
           ),
-          _GlassHeader(
-            topSafe: topSafe,
-            controller: _controller,
-          ),
+          _GlassHeader(topSafe: topSafe, controller: _controller),
         ],
       ),
     );
@@ -182,35 +178,18 @@ class _GlassHeader extends StatelessWidget {
       top: 0,
       left: 0,
       right: 0,
-      child: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Container(
-            padding: EdgeInsets.fromLTRB(16, topSafe + 12, 16, 12),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.background.withValues(alpha: 0.92),
-                  AppColors.background.withValues(alpha: 0.55),
-                ],
-              ),
-              border: Border(
-                bottom: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.5),
-                ),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _SearchField(controller: controller),
-                const SizedBox(height: 12),
-                const _ContextCaption(),
-              ],
-            ),
+      // The app's one bar glass: the cast grid scrolls under this header.
+      child: GlassEdge(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, topSafe + 12, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SearchField(controller: controller),
+              const SizedBox(height: 12),
+              const _ContextCaption(),
+            ],
           ),
         ),
       ),
