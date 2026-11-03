@@ -179,9 +179,90 @@ class NativeGlass extends StatefulWidget {
 }
 
 class _NativeGlassState extends State<NativeGlass> {
+  @override
+  Widget build(BuildContext context) => NativeGlassDecision(
+    style: widget.style,
+    onDraw: widget.onDraw,
+    builder: (context, draw) {
+      if (draw == NativeGlassDraw.none) return widget.fallback(context);
+
+      final corners = widget.borderRadius;
+      final radius = [
+        corners.topLeft.x,
+        corners.topRight.x,
+        corners.bottomLeft.x,
+        corners.bottomRight.x,
+      ].reduce((a, b) => a > b ? a : b);
+
+      return UiKitView(
+        viewType: NativeGlass.viewType,
+        creationParams: <String, Object?>{
+          // Which material to build. The decision is made here and sent,
+          // not made twice: the Swift side used to re-derive it from
+          // `#available(iOS 26)`, so a phone that had the glass effect but
+          // not the style asked for got the glass anyway and
+          // [NativeGlassDraw.systemMaterial] was a value no device could
+          // reach.
+          'draw': draw.name,
+          'style': widget.style.name,
+          'material': widget.material.name,
+          'cornerRadius': radius,
+          'interactive': widget.interactive,
+          'tint': widget.tint?.toARGB32(),
+        },
+        creationParamsCodec: const StandardMessageCodec(),
+        // Glass takes no touches of its own: the Flutter button over it does
+        // (see the class comment), and `opaque: false` with no gesture
+        // recognizers keeps the hosted view out of the gesture arena.
+        hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+      );
+    },
+  );
+}
+
+/// Asks the phone what glass it will give and hands the answer to [builder],
+/// so that a surface can build a *different subtree* per answer rather than
+/// only swap one widget for another.
+///
+/// [NativeGlass] is the simple shape of this: the hosted material, or the
+/// caller's fallback in its place. A surface whose two paths are not the
+/// same shape needs the answer itself, and a bar is the case in point.
+/// Hosted, its glass is a UIKit view with the bar's title stacked over it
+/// in Flutter; on the shader it is a `GlassGroup` with the title *inside*
+/// the group, where a nested glass can read the group it stands in. Handed
+/// only a widget to drop in a slot, a bar would have to draw its title
+/// twice, or in the wrong place.
+///
+/// The probe is [NativeGlass.capability] — one round trip per process
+/// however many of these are mounted — and the answer is overridable by
+/// [NativeGlassScope]. Reduce Transparency is read live from [GlassSense]
+/// and never from the probe, because it changes under a running app.
+class NativeGlassDecision extends StatefulWidget {
+  const NativeGlassDecision({
+    super.key,
+    this.style = NativeGlassStyle.regular,
+    this.onDraw,
+    required this.builder,
+  });
+
+  /// The style the caller means to ask for: a phone that has the glass
+  /// effect but not this style is told to use the blur material instead.
+  final NativeGlassStyle style;
+
+  /// Told what was decided, each time it changes, after the frame it was
+  /// decided in. For tests, and for logging what a device really gave.
+  final ValueChanged<NativeGlassDraw>? onDraw;
+
+  final Widget Function(BuildContext context, NativeGlassDraw draw) builder;
+
+  @override
+  State<NativeGlassDecision> createState() => _NativeGlassDecisionState();
+}
+
+class _NativeGlassDecisionState extends State<NativeGlassDecision> {
   /// Null until the phone has answered, which is why the first frame of a
-  /// native surface is the [NativeGlass.fallback]: a hosted view cannot be
-  /// mounted speculatively and taken away again without a visible flash.
+  /// native surface is the fallback: a hosted view cannot be mounted
+  /// speculatively and taken away again without a visible flash.
   NativeGlassCapability? _said;
 
   NativeGlassDraw? _told;
@@ -198,9 +279,8 @@ class _NativeGlassState extends State<NativeGlass> {
     setState(() => _said = said);
   }
 
-  /// Reports a changed decision after the frame: [NativeGlass.onDraw] is a
-  /// listener, and calling it from `build` would let it set state during a
-  /// build.
+  /// Reports a changed decision after the frame: [onDraw] is a listener,
+  /// and calling it from `build` would let it set state during a build.
   void _report(NativeGlassDraw draw) {
     if (draw == _told) return;
     _told = draw;
@@ -221,31 +301,7 @@ class _NativeGlassState extends State<NativeGlass> {
       reduceTransparency: GlassSense.reduceTransparencyOf(context),
     );
     _report(draw);
-    if (draw == NativeGlassDraw.none) return widget.fallback(context);
-
-    final corners = widget.borderRadius;
-    final radius = [
-      corners.topLeft.x,
-      corners.topRight.x,
-      corners.bottomLeft.x,
-      corners.bottomRight.x,
-    ].reduce((a, b) => a > b ? a : b);
-
-    return UiKitView(
-      viewType: NativeGlass.viewType,
-      creationParams: <String, Object?>{
-        'style': widget.style.name,
-        'material': widget.material.name,
-        'cornerRadius': radius,
-        'interactive': widget.interactive,
-        'tint': widget.tint?.toARGB32(),
-      },
-      creationParamsCodec: const StandardMessageCodec(),
-      // Glass takes no touches of its own: the Flutter button over it does
-      // (see the class comment), and `opaque: false` with no gesture
-      // recognizers keeps the hosted view out of the gesture arena.
-      hitTestBehavior: PlatformViewHitTestBehavior.transparent,
-    );
+    return widget.builder(context, draw);
   }
 }
 
@@ -406,6 +462,50 @@ NativeGlassDraw nativeGlassDraw({
   return NativeGlassDraw.none;
 }
 
+/// Asks the phone what its glass can do once, at launch, and puts the
+/// answer over the app as a [NativeGlassScope].
+///
+/// Every native surface would otherwise ask for itself. The round trip is
+/// shared ([NativeGlass.capability] keeps the promise, not the answer), so
+/// the cost is not the question — it is *when* it is answered. A surface
+/// built before the first reply has to draw its fallback and then swap,
+/// and a swap from the shader to the system's material on a page the user
+/// is looking at is a visible change of surface. Asked here, the answer is
+/// in long before any page that wants it is opened, and the swap happens
+/// on a frame nobody is watching.
+///
+/// Until the phone answers the scope says [NativeGlassCapability.absent],
+/// which is the same thing a phone with no glass says: the shader draws,
+/// and nothing waits on a platform channel to put up a first frame.
+class NativeGlassProbe extends StatefulWidget {
+  const NativeGlassProbe({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<NativeGlassProbe> createState() => _NativeGlassProbeState();
+}
+
+class _NativeGlassProbeState extends State<NativeGlassProbe> {
+  NativeGlassCapability _said = NativeGlassCapability.absent;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_probe());
+  }
+
+  Future<void> _probe() async {
+    final said = await NativeGlass.capability();
+    if (!mounted || said == _said) return;
+    setState(() => _said = said);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NativeGlassScope(capability: _said, child: widget.child);
+}
+
 /// Hands the glass under it a capability in place of the phone's.
 ///
 /// A scope rather than a static a test sets and resets, for the reason
@@ -422,12 +522,10 @@ class NativeGlassScope extends InheritedWidget {
 
   /// The capability over [context]; null with no scope, so the widget falls
   /// back to what it probed.
-  static NativeGlassCapability? of(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<NativeGlassScope>()
-          ?.capability;
+  static NativeGlassCapability? of(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<NativeGlassScope>()
+      ?.capability;
 
   @override
-  bool updateShouldNotify(NativeGlassScope old) =>
-      old.capability != capability;
+  bool updateShouldNotify(NativeGlassScope old) => old.capability != capability;
 }

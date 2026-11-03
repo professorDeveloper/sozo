@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/glass_power.dart';
 import 'package:soplay/core/glass/glass_sense.dart';
+import 'package:soplay/core/glass/native_glass.dart';
 import 'package:soplay/features/profiles/presentation/widgets/profile_gate.dart';
 import 'package:soplay/core/localization/borrowed_localizations.dart';
 import 'package:flutter/services.dart';
@@ -203,16 +204,22 @@ class _MyAppState extends State<MyApp> {
             // Transparency. Both answer nothing elsewhere.
             final app = GlassPower(
               child: GlassSense(
-                child: AppLockOverlay(
-                  child: ProfileGate(
-                    child: AchievementCelebrationHost(
-                      // Desktop: the corner player lives here, above the
-                      // Navigator, so it keeps playing while pages change
-                      // under it. Inside the lock, which covers it too; below
-                      // the title bar, so its corners are the content area's.
-                      child: PlayerDock.supported
-                          ? PlayerDockHost(child: routed)
-                          : routed,
+                // Asked at launch so no page has to swap its bar's glass
+                // from the shader to the system's material while it is
+                // being looked at. Inside GlassSense, which Reduce
+                // Transparency is read from live.
+                child: NativeGlassProbe(
+                  child: AppLockOverlay(
+                    child: ProfileGate(
+                      child: AchievementCelebrationHost(
+                        // Desktop: the corner player lives here, above the
+                        // Navigator, so it keeps playing while pages change
+                        // under it. Inside the lock, which covers it too; below
+                        // the title bar, so its corners are the content area's.
+                        child: PlayerDock.supported
+                            ? PlayerDockHost(child: routed)
+                            : routed,
+                      ),
                     ),
                   ),
                 ),

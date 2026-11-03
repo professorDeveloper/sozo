@@ -53,6 +53,7 @@ class GlassEdge extends StatelessWidget {
     this.kind = GlassKind.regular,
     this.recipe,
     this.visibility = 1,
+    this.native = false,
     this.child,
   });
 
@@ -67,6 +68,27 @@ class GlassEdge extends StatelessWidget {
   /// How much of the bar's glass is there, 0 to 1 ([GlassGroup.visibility]).
   final double visibility;
 
+  /// Whether to let the phone draw this bar's glass itself where it can
+  /// (`UIGlassEffect`, iOS 26+, hosted by [NativeGlass]) instead of the
+  /// shader.
+  ///
+  /// The system's material is what the shader is an approximation *of*, and
+  /// Apple maintains its rim, its dynamic tint and its answers to Reduce
+  /// Transparency and Increase Contrast — so where a bar can afford to be a
+  /// hosted UIKit view, this is the better glass. Everything else about the
+  /// bar is unchanged, and on any phone that cannot host it the shader
+  /// draws exactly as before.
+  ///
+  /// **Only for a bar that does not move.** A hosted view is not a Flutter
+  /// layer: it is given a frame, and fading one means an opacity mutator
+  /// pushed to the platform thread on every frame of the fade. So a bar at
+  /// anything but full [visibility] stays on the shader whatever this says
+  /// — which is also why a bar that appears as its page scrolls (the home
+  /// bar, My List, Profile, view-all) is not a candidate and does not ask.
+  /// The bars that do are the ones that are simply there: the streak
+  /// page's and the cast picker's.
+  final bool native;
+
   /// Drawn over the glass; the bar takes its size when it is given one.
   final Widget? child;
 
@@ -78,7 +100,8 @@ class GlassEdge extends StatelessWidget {
   Widget build(BuildContext context) {
     final shown = visibility.clamp(0.0, 1.0);
     if (shown < _gone) return child ?? const SizedBox.shrink();
-    return GlassGroup(
+
+    Widget shader() => GlassGroup(
       kind: kind,
       recipe: recipe,
       visibility: shown,
@@ -86,6 +109,79 @@ class GlassEdge extends StatelessWidget {
         fit: StackFit.passthrough,
         children: [
           Positioned.fill(child: _GlassEdgeShape(side)),
+          ?child,
+        ],
+      ),
+    );
+
+    // A fading bar is never hosted: see [native].
+    if (!native || shown < 1) return shader();
+    final style = kind == GlassKind.clear
+        ? NativeGlassStyle.clear
+        : NativeGlassStyle.regular;
+    // The decision is asked for here rather than inside [NativeGlass],
+    // because the two bars are not the same shape: hosted, the title is
+    // stacked over a UIKit view; on the shader it is inside the
+    // `GlassGroup`, where a nested glass can read the group it stands in.
+    return NativeGlassDecision(
+      style: style,
+      builder: (context, draw) => draw == NativeGlassDraw.none
+          ? shader()
+          : _NativeEdge(side: side, style: style, child: child),
+    );
+  }
+}
+
+/// A bar whose glass is the phone's own, hosted as a UIKit view.
+///
+/// The geometry is [_GlassEdgeShape]'s, for the same reason: the material
+/// lights the edges of its own shape, and a bar flush with the top of a
+/// screen has one edge that is an edge. So the hosted view is pushed off
+/// the three screen sides by more than any highlight it draws there
+/// ([_bleed]) and the bar's rectangle clips the rest, leaving the system's
+/// rim exactly where the page really does go under the glass.
+///
+/// No rim is painted over it and no tint laid on it. That is the whole
+/// point of being here: the specular edge, the grey, and what both become
+/// under Increase Contrast are Apple's, and they follow the OS rather than
+/// our next release.
+class _NativeEdge extends StatelessWidget {
+  const _NativeEdge({required this.side, required this.style, this.child});
+
+  final GlassEdgeSide side;
+  final NativeGlassStyle style;
+  final Widget? child;
+
+  /// How far off each of the three screen sides the hosted view is pushed.
+  /// Generous on purpose: unlike the shader's dome, the size of the
+  /// material's own edge treatment is not ours to know, and it changes with
+  /// the OS. 48 is past anything the system has drawn there.
+  static const double _bleed = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = side == GlassEdgeSide.top;
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -_bleed,
+            right: -_bleed,
+            top: top ? -_bleed : 0,
+            bottom: top ? 0 : -_bleed,
+            child: NativeGlass(
+              style: style,
+              // UIKit's own bar material, for a phone with no glass effect.
+              material: NativeGlassMaterial.chrome,
+              // Unreachable: the decision was taken above and this is the
+              // branch that is not `none`. Kept honest rather than
+              // asserted, since the capability can in principle change
+              // between the two builds (Reduce Transparency, mid-frame).
+              fallback: (context) => const SizedBox.shrink(),
+            ),
+          ),
           ?child,
         ],
       ),

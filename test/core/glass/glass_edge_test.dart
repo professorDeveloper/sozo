@@ -1,10 +1,12 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/glass/app_glass.dart';
 import 'package:soplay/core/glass/glass_sense.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
+import 'package:soplay/core/glass/native_glass.dart';
 
 /// The bar glass (lib/core/glass/glass_edge.dart): the one glass with the
 /// geometry of something fixed to a screen edge, in place of the nine
@@ -59,7 +61,8 @@ void main() {
       expect(
         fill.any((b) => b.color == GlassRecipe.of(GlassKind.regular).opaque),
         isTrue,
-        reason: 'the bar should put down the recipe opaque, '
+        reason:
+            'the bar should put down the recipe opaque, '
             'not a tint over the page',
       );
     });
@@ -154,6 +157,136 @@ void main() {
     testWidgets('nothing is drawn on a bar with no height', (tester) async {
       await pump(tester);
       expect(rim(tester).lines(Size.zero), isEmpty);
+    });
+  });
+
+  group('a bar the phone draws itself', () {
+    // GlassEdge(native: true): the still bars — the streak page's and the
+    // cast picker's — let iOS 26 draw its own material in a hosted view.
+    // What a `UiKitView` renders is only ever visible on a device; what is
+    // asserted here is the decision, and that every phone that cannot host
+    // it is left on the shader it had.
+    setUp(NativeGlass.resetCapability);
+    tearDown(NativeGlass.resetCapability);
+
+    const glass26 = NativeGlassCapability(
+      systemVersion: '26.0',
+      majorVersion: 26,
+      systemGlass: true,
+      styles: {'regular', 'clear'},
+      materials: {'chrome'},
+      reduceTransparency: false,
+    );
+
+    Future<void> bar(
+      WidgetTester tester, {
+      required NativeGlassCapability capability,
+      double visibility = 1,
+      bool native = true,
+      bool reduce = false,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GlassSenseScope(
+            reduceTransparency: reduce,
+            child: NativeGlassScope(
+              capability: capability,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  height: 90,
+                  width: 400,
+                  child: GlassEdge(
+                    native: native,
+                    visibility: visibility,
+                    child: const Text('SOZO', textDirection: TextDirection.ltr),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('on iOS 26 the system draws it, and we draw no rim over it', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await bar(tester, capability: glass26);
+      expect(find.byType(NativeGlass), findsOneWidget);
+      expect(
+        find.byType(BackdropFilter),
+        findsNothing,
+        reason: 'the shader bar is gone, not drawn under the hosted view',
+      );
+      expect(
+        tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((p) => p.foregroundPainter)
+            .where((p) => p.runtimeType.toString() == '_EdgeRim'),
+        isEmpty,
+        reason: "the material's own specular edge is the whole point",
+      );
+      // The title is still Flutter's, drawn over the hosted glass.
+      expect(find.text('SOZO'), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('a phone with no system glass keeps the shader bar', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await bar(tester, capability: NativeGlassCapability.absent);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('Reduce Transparency is answered by us, not hosted away', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await bar(tester, capability: glass26, reduce: true);
+      expect(find.byType(NativeGlass), findsNothing);
+      final fill = tester.widgetList<ColoredBox>(find.byType(ColoredBox));
+      expect(
+        fill.any((b) => b.color == GlassRecipe.of(GlassKind.regular).opaque),
+        isTrue,
+      );
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('a bar mid-fade is never hosted, however able the phone', (
+      tester,
+    ) async {
+      // A hosted view is handed a frame, not composited into the picture:
+      // fading one is an opacity mutator pushed to the platform thread on
+      // every frame of the fade. A bar that is appearing stays on the
+      // shader, which is paint.
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await bar(tester, capability: glass26, visibility: 0.6);
+      expect(find.byType(NativeGlass), findsNothing);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('an Android phone is never offered it', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await bar(tester, capability: glass26);
+      expect(find.byType(NativeGlass), findsNothing);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('a bar that did not ask is on the shader on iOS 26 too', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await bar(tester, capability: glass26, native: false);
+      expect(find.byType(NativeGlass), findsNothing);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
     });
   });
 }

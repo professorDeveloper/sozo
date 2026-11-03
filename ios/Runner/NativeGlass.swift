@@ -31,6 +31,12 @@ import UIKit
 /// it does not, and in both cases a `UIVisualEffectView` — never a nil
 /// effect, which renders as an invisible view and reads as a bug rather
 /// than as a fallback.
+///
+/// Which of the two a given view gets is decided once, in Dart
+/// (`nativeGlassDraw`), and sent over as `draw`; this file obeys it rather
+/// than working it out again from `#available`. The availability checks
+/// that remain are the compiler's — a symbol from a newer SDK still cannot
+/// be named without one — and not the decision.
 enum NativeGlass {
   /// The view type Flutter mounts. Named like the channel so a `grep` for
   /// `soplay/` finds every bridge the app has.
@@ -128,12 +134,29 @@ final class NativeGlassView: NSObject, FlutterPlatformView {
   init(frame: CGRect, args: [String: Any]) {
     let requestedStyle = args["style"] as? String ?? "regular"
     let requestedMaterial = args["material"] as? String ?? "regular"
+    // Which of the two materials Dart settled on (`nativeGlassDraw` in
+    // lib/core/glass/native_glass.dart), rather than a second guess here.
+    //
+    // This view used to reach for `UIGlassEffect` whenever the running OS
+    // had one, which made `NativeGlassDraw.systemMaterial` — the answer for
+    // a phone that reports the effect but not the style that was asked for
+    // — unreachable: Dart said "blur material", the view built the glass
+    // anyway, and the requested style was dropped on the floor. Two places
+    // deciding the same thing is one place too many, and the unit tests
+    // cover the Dart one.
+    let wantsGlass = (args["draw"] as? String ?? "systemGlass") == "systemGlass"
     let radius = (args["cornerRadius"] as? NSNumber)?.doubleValue ?? 0
     let interactive = (args["interactive"] as? NSNumber)?.boolValue ?? false
     let tint = (args["tint"] as? NSNumber)?.uint32Value
 
-    var effect: UIVisualEffect
-    if #available(iOS 26.0, *) {
+    let effect: UIVisualEffect
+    // Which effect was really built. The OS is not the answer on its own:
+    // an iOS 26 phone whose `draw` said `systemMaterial` takes the blur
+    // path, and everything below that differs between the two paths — the
+    // corner, the tint — keys on this.
+    var usingGlass = false
+
+    if #available(iOS 26.0, *), wantsGlass {
       // `UIGlassEffect` is declared main-actor-bound, and Flutter calls the
       // view factory on the platform thread without saying so in the type
       // system, so the isolation is asserted rather than hopped to: a hop
@@ -151,30 +174,53 @@ final class NativeGlassView: NSObject, FlutterPlatformView {
         }
         return glass
       }
+      usingGlass = true
     } else {
       let style = NativeGlassFactory.materials[requestedMaterial]
         ?? .systemThinMaterialDark
       effect = UIBlurEffect(style: style)
     }
+
     effectView = UIVisualEffectView(effect: effect)
     effectView.frame = frame
     // Flutter sizes the hosted view by changing its frame rather than by
     // laying it out, so the effect view has to follow its own bounds.
     effectView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 
+    // The corner belongs to the VIEW, not to a mask laid over its render.
+    //
+    // `layer.cornerRadius` with `clipsToBounds` cuts the finished picture,
+    // and the first thing it cuts away is the specular rim the glass draws
+    // along its own edge: each corner loses its highlight, and the surface
+    // stops reading as a lit piece of glass and starts reading as a
+    // rounded blur. `cornerConfiguration` tells the view its shape instead,
+    // so the material carries its own highlight round the curve — and the
+    // curve is UIKit's own, the same one its bars, buttons and sheets have,
+    // rather than our guess at it.
+    //
+    // Pre-26 there is no such property and the mask is all there is; the
+    // blur material has no rim to lose to it, so nothing is given up.
     if radius > 0 {
-      effectView.layer.cornerRadius = CGFloat(radius)
-      // `.continuous` is the squircle UIKit uses for its own bars and
-      // buttons; `.circular` next to a Flutter `BorderRadius` on the same
-      // screen is visibly a different corner.
-      effectView.layer.cornerCurve = .continuous
-      effectView.clipsToBounds = true
+      if #available(iOS 26.0, *) {
+        effectView.cornerConfiguration = .corners(
+          radius: .fixed(CGFloat(radius))
+        )
+      } else {
+        effectView.layer.cornerRadius = CGFloat(radius)
+        // `.continuous` is the squircle UIKit uses for its own bars and
+        // buttons; `.circular` next to a Flutter `BorderRadius` on the same
+        // screen is visibly a different corner.
+        effectView.layer.cornerCurve = .continuous
+        effectView.clipsToBounds = true
+      }
     }
 
-    // A tint on the pre-26 material is laid on by hand: `UIBlurEffect` has
-    // no tint of its own, and without it the fallback is a plain blur where
-    // the glass path has a grey over it.
-    if #unavailable(iOS 26.0) {
+    // A tint on the blur material is laid on by hand: `UIBlurEffect` has no
+    // tint of its own, and without it the fallback is a plain blur where
+    // the glass path has a grey over it. Keyed on which effect was actually
+    // built, not on the OS: an iOS 26 phone that took the material path
+    // needs the wash just as an iOS 18 one does.
+    if !usingGlass {
       if let tint = tint {
         let wash = UIView(frame: effectView.bounds)
         wash.backgroundColor = UIColor(argb: tint)

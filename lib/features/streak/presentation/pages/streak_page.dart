@@ -77,7 +77,13 @@ class _StreakPageState extends State<StreakPage>
         // The app's one bar glass: the page runs under this bar
         // (extendBodyBehindAppBar), so it is the same surface as every
         // other bar in the app rather than a blur and a tint of its own.
-        flexibleSpace: const GlassEdge(),
+        //
+        // `native`: this bar is simply there — it does not appear as the
+        // page scrolls and never changes its visibility — so on iOS 26 it
+        // is the system's own material in a hosted view rather than our
+        // shader's imitation of it. Everywhere else, and under Reduce
+        // Transparency, the shader draws exactly as before.
+        flexibleSpace: const GlassEdge(native: true),
         title: Text(
           'streak.section_label'.tr(),
           style: const TextStyle(

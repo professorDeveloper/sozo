@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'app_glass.dart';
 import 'route_arrival.dart' show RouteMotion;
 import 'glass_hold.dart';
+import 'native_glass.dart';
 import 'glass_pick.dart';
 // Imported as well as exported: the part file reaches [GlassFrameWatch] to
 // say when a refraction is on the screen, and a part can only see what its

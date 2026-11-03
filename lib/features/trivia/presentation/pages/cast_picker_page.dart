@@ -179,7 +179,12 @@ class _GlassHeader extends StatelessWidget {
       left: 0,
       right: 0,
       // The app's one bar glass: the cast grid scrolls under this header.
+      //
+      // `native`: the header is always fully there, so on iOS 26 the glass
+      // is the system's own material hosted as a UIKit view instead of the
+      // shader. The search field and the caption stay in Flutter, over it.
       child: GlassEdge(
+        native: true,
         child: Padding(
           padding: EdgeInsets.fromLTRB(16, topSafe + 12, 16, 12),
           child: Column(
