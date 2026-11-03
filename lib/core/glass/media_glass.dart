@@ -42,16 +42,40 @@ class MediaGlass extends StatelessWidget {
 
   static const Color _plate = Color(0xFF000000);
 
-  /// Whether controls over video are drawn as glass here.
-  static bool get drawsGlass => defaultTargetPlatform == TargetPlatform.iOS;
+  /// Whether controls over video are drawn as glass at [context].
+  ///
+  /// On an iPhone, always: Apple's own clear glass over media is the design
+  /// there, and the gate for it is Apple's.
+  ///
+  /// On an Android phone, where the refraction can run and the phone can
+  /// spend it. That used to be a flat no, written when there was nothing
+  /// to ask: glass over 60 fps video is a read of the screen every frame,
+  /// and a phone that cannot keep up would have paid it anyway. There is
+  /// something to ask now — the phone says what it is made of before a
+  /// frame is drawn ([GlassPower]) and its own frames say whether it kept
+  /// up after ([GlassFrameWatch]) — so the flat no is a measured one, and
+  /// a phone that falls behind while the glass is up gets the black plate
+  /// back on the next frame. Where the answer is no, nothing changes: the
+  /// plate the player has always drawn.
+  ///
+  /// Nowhere else. A TV and a desktop have no system glass for this to
+  /// match, and a remote pointed at a ten-foot screen is not a finger over
+  /// a picture.
+  static bool drawsGlassAt(BuildContext context) =>
+      switch (defaultTargetPlatform) {
+        TargetPlatform.iOS => !kIsWeb,
+        TargetPlatform.android => !kIsWeb && GlassGroup.liquidAt(context),
+        _ => false,
+      };
 
   @override
   Widget build(BuildContext context) {
+    final glass = drawsGlassAt(context);
     final fill = dim ?? _plate.withValues(alpha: glyphDim);
     final plate = Positioned.fill(
-      child: _Plate(radius: radius, color: fill, glass: drawsGlass),
+      child: _Plate(radius: radius, color: fill, glass: glass),
     );
-    if (!drawsGlass) {
+    if (!glass) {
       return Stack(children: [plate, child]);
     }
     final piece = Stack(
@@ -69,9 +93,10 @@ class MediaGlass extends StatelessWidget {
   }
 }
 
-/// One read of the picture for the [MediaGlass] pieces of one row: on an
-/// iPhone a group of the clear glass ([GlassGroup], [GlassKind.clear]);
-/// elsewhere nothing at all.
+/// One read of the picture for the [MediaGlass] pieces of one row: where
+/// controls over video are glass ([MediaGlass.drawsGlassAt]) a group of
+/// the clear glass ([GlassGroup], [GlassKind.clear]); elsewhere nothing at
+/// all.
 ///
 /// The whole row fades as one: the renderer draws a group's glass through
 /// the group, not through an opacity between the group and a piece, so a
@@ -83,7 +108,7 @@ class MediaGlassLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!MediaGlass.drawsGlass) return child;
+    if (!MediaGlass.drawsGlassAt(context)) return child;
     return GlassGroup(
       kind: GlassKind.clear,
       child: _InLayer(child: child),
