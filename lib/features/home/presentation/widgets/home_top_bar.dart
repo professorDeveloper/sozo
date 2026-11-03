@@ -1,7 +1,6 @@
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/catalogue_logo.dart';
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -95,37 +95,37 @@ class _TopBarBackground extends StatelessWidget {
 
   final double progress;
 
+  /// Over the artwork at the top of the page there is no bar, only this:
+  /// the status bar's glyphs and the row of actions have to stay legible
+  /// over whatever poster is up there.
+  static const Gradient _scrim = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xCC000000), Color(0x00000000)],
+  );
+
   @override
   Widget build(BuildContext context) {
-    if (progress < 0.01) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.black.withValues(alpha: 0.80), Colors.transparent],
+    // The scrim gives way to the bar's glass as the page comes up. It used
+    // to be a swap at a threshold — a black 0.8 gradient below progress
+    // 0.01, a tint at alpha 0.007 above it — so the first pixel of every
+    // scroll from the top flashed the whole bar area. A cross-fade instead,
+    // and both slots are always in the tree so that neither the glass nor
+    // the scrim is built again on the way.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Opacity(
+          opacity: 1 - progress,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(gradient: _scrim),
           ),
         ),
-      );
-    }
-
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14 * progress, sigmaY: 14 * progress),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.navBackground.withValues(alpha: 0.72 * progress),
-            border: progress > 0.05
-                ? Border(
-                    bottom: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.07 * progress),
-                      width: 0.5,
-                    ),
-                  )
-                : null,
-          ),
-        ),
-      ),
+        // The app's one bar glass: the same recipe, the same read of the
+        // screen, the same answer to Reduce Transparency and to a phone
+        // that cannot spend the refraction, as the tab bar at the foot.
+        GlassEdge(visibility: progress),
+      ],
     );
   }
 }

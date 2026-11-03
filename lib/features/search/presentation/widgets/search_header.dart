@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -49,10 +47,6 @@ class SearchStickyHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blurred = progress > 0.01;
-    final backgroundColor = blurred
-        ? AppColors.background.withValues(alpha: 0.95)
-        : AppColors.background;
     final inner = Padding(
       padding: EdgeInsets.fromLTRB(16, topPad + 12, 16, 12),
       child: Column(
@@ -107,9 +101,18 @@ class SearchStickyHeader extends StatelessWidget {
       ),
     );
 
-    final surface = Container(
+    // Not glass, and no blur: this header is a sibling ABOVE the results in
+    // a Column, not a bar they scroll under, so there has never been
+    // anything behind it but the scaffold's own background. The
+    // `BackdropFilter` it used to carry read that flat colour, blurred it
+    // to the same flat colour, and cost a save layer on every frame of
+    // every keystroke and every poster decode on the page.
+    //
+    // What the scroll really moves is the line along the foot: the page's
+    // own surface parting from the content below it.
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: AppColors.background,
         border: Border(
           bottom: BorderSide(
             color: Colors.white.withValues(alpha: 0.06 * progress),
@@ -117,17 +120,6 @@ class SearchStickyHeader extends StatelessWidget {
         ),
       ),
       child: inner,
-    );
-
-    // An unscrolled page needs no save layer: a BackdropFilter at sigma 0 still
-    // allocates one, on the same frames as the debounce and the poster decode.
-    if (!blurred) return surface;
-
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20 * progress, sigmaY: 20 * progress),
-        child: surface,
-      ),
     );
   }
 }

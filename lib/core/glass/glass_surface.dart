@@ -21,6 +21,7 @@ export 'glass_hold.dart';
 export 'glass_pick.dart';
 export 'glass_power.dart';
 
+part 'glass_edge.dart';
 part 'glass_watch.dart';
 
 /// How the glass under a [GlassGroup] is being drawn right now.

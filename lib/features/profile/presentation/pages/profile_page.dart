@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -15,6 +14,7 @@ import 'package:soplay/features/stats/presentation/watch_stats_page.dart';
 import 'package:soplay/features/profile/presentation/widgets/home_rail_customizer_sheet.dart';
 import 'package:soplay/features/profile/presentation/widgets/tab_customizer_sheet.dart';
 import 'package:soplay/core/bridge/bridge_control.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/profile/presentation/pages/appearance_page.dart';
@@ -241,67 +241,50 @@ class _ProfileViewState extends State<_ProfileView> {
                     height: 1.05,
                   ),
                 );
-                final content = Container(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    20,
-                    topPad + 14,
-                    16,
-                    14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.navBackground.withValues(
-                      alpha: 0.78 * progress,
+                // The app's one bar glass: the page scrolls under this
+                // header, so what thickens as it comes up is the glass
+                // itself — the same recipe, read of the screen and Reduce
+                // Transparency answer as every other bar.
+                final content = GlassEdge(
+                  visibility: progress,
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      20,
+                      topPad + 14,
+                      16,
+                      14,
                     ),
-                    border: progress > 0.05
-                        ? Border(
-                            bottom: BorderSide(
-                              color: Colors.white.withValues(
-                                alpha: 0.07 * progress,
+                    child: isDesktopPlatform
+                        ? Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 760),
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 16,
+                                ),
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: title,
+                                ),
                               ),
-                              width: 0.5,
                             ),
                           )
-                        : null,
-                  ),
-                  child: isDesktopPlatform
-                      ? Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 760),
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                start: 16,
+                        // Mobile: the inbox lives beside the title. It is the
+                        // one thing on this page that changes on its own, and
+                        // a row buried in a card cannot say "3 unread".
+                        : Row(
+                            children: [
+                              Expanded(child: title),
+                              BlocBuilder<AuthBloc, AuthState>(
+                                builder: (context, state) => state is AuthLoaded
+                                    ? const _HubBell()
+                                    : const SizedBox.shrink(),
                               ),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: title,
-                              ),
-                            ),
+                            ],
                           ),
-                        )
-                      // Mobile: the inbox lives beside the title. It is the
-                      // one thing on this page that changes on its own, and
-                      // a row buried in a card cannot say "3 unread".
-                      : Row(
-                          children: [
-                            Expanded(child: title),
-                            BlocBuilder<AuthBloc, AuthState>(
-                              builder: (context, state) => state is AuthLoaded
-                                  ? const _HubBell()
-                                  : const SizedBox.shrink(),
-                            ),
-                          ],
-                        ),
-                );
-                if (progress < 0.01) return content;
-                return ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: 20 * progress,
-                      sigmaY: 20 * progress,
-                    ),
-                    child: content,
                   ),
                 );
+                return content;
               },
             ),
           ),

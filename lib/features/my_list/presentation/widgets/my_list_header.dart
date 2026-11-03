@@ -1,9 +1,8 @@
-import 'dart:ui';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
 /// The order My List is shown in. Remembered on the device.
@@ -44,78 +43,68 @@ class MyListHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = blurProgress.clamp(0.0, 1.0);
 
-    final content = Container(
-      padding: EdgeInsetsDirectional.fromSTEB(20, topPad + 14, 16, 14),
-      decoration: BoxDecoration(
-        color: AppColors.navBackground.withValues(alpha: 0.78 * progress),
-        border: progress > 0.05
-            ? Border(
-                bottom: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.07 * progress),
-                  width: 0.5,
+    // The app's one bar glass. This header stands over the list — the page
+    // really does scroll under it — so it is the glass itself that thickens
+    // as the page comes up, rather than a tint and a blur of its own: the
+    // same recipe, read of the screen, Reduce Transparency answer and
+    // frame budget as the tab bar at the foot of the same screen.
+    final content = GlassEdge(
+      visibility: progress,
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(20, topPad + 14, 16, 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                'home.my_list'.tr(),
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  height: 1.05,
                 ),
-              )
-            : null,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Text(
-              'home.my_list'.tr(),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 28,
-                fontWeight: FontWeight.w900,
-                height: 1.05,
               ),
             ),
-          ),
-          if (onSort != null)
-            PopupMenuButton<MyListSort>(
-              tooltip: 'my_list.sort'.tr(),
+            if (onSort != null)
+              PopupMenuButton<MyListSort>(
+                tooltip: 'my_list.sort'.tr(),
+                icon: const Icon(
+                  Icons.sort_rounded,
+                  color: AppColors.textSecondary,
+                ),
+                initialValue: sort,
+                onSelected: onSort,
+                itemBuilder: (_) => [
+                  for (final s in MyListSort.values)
+                    CheckedPopupMenuItem(
+                      value: s,
+                      checked: s == sort,
+                      child: Text(s.labelKey.tr()),
+                    ),
+                ],
+              ),
+            // Entry point to the curated lists (Watch Later / Watched). They live
+            // on their own page rather than as modes of this one — see
+            // UserListsPage — so this is the only way in.
+            IconButton(
+              tooltip: 'user_lists.title'.tr(),
               icon: const Icon(
-                Icons.sort_rounded,
+                Icons.playlist_add_check_rounded,
                 color: AppColors.textSecondary,
               ),
-              initialValue: sort,
-              onSelected: onSort,
-              itemBuilder: (_) => [
-                for (final s in MyListSort.values)
-                  CheckedPopupMenuItem(
-                    value: s,
-                    checked: s == sort,
-                    child: Text(s.labelKey.tr()),
-                  ),
-              ],
+              onPressed: () => context.push('/my-lists'),
             ),
-          // Entry point to the curated lists (Watch Later / Watched). They live
-          // on their own page rather than as modes of this one — see
-          // UserListsPage — so this is the only way in.
-          IconButton(
-            tooltip: 'user_lists.title'.tr(),
-            icon: const Icon(
-              Icons.playlist_add_check_rounded,
-              color: AppColors.textSecondary,
-            ),
-            onPressed: () => context.push('/my-lists'),
-          ),
-          if (onRefresh != null)
-            DesktopRefreshButton(
-              color: AppColors.textSecondary,
-              onRefresh: onRefresh!,
-            ),
-        ],
+            if (onRefresh != null)
+              DesktopRefreshButton(
+                color: AppColors.textSecondary,
+                onRefresh: onRefresh!,
+              ),
+          ],
+        ),
       ),
     );
 
-    if (progress < 0.01) return content;
-
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20 * progress, sigmaY: 20 * progress),
-        child: content,
-      ),
-    );
+    return content;
   }
 }

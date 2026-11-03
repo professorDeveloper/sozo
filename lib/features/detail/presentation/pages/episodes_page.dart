@@ -1,7 +1,6 @@
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/features/download/presentation/widgets/download_choice_sheet.dart';
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -15,6 +14,7 @@ import 'package:soplay/features/detail/presentation/widgets/player_engine_sheet.
 import 'package:soplay/features/detail/domain/episode_blocks.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/data/title_prefs_store.dart';
 import 'package:soplay/core/tv/tv.dart';
@@ -1830,39 +1830,41 @@ class _EpisodesAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
-    // Selection is opaque regardless of scroll: a half-transparent bar
-    // over the list makes the count hard to read, and the count is the only
-    // thing telling the user what is about to be downloaded.
-    final progress = _selecting ? 1.0 : blurProgress.clamp(0.0, 1.0);
+    final progress = blurProgress.clamp(0.0, 1.0);
 
-    final content = Container(
-      height: topPad + 56,
-      decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.9 * progress),
-        border: progress > 0.05
-            ? Border(
-                bottom: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.07 * progress),
-                  width: 0.5,
-                ),
-              )
-            : null,
-      ),
-      padding: EdgeInsetsDirectional.fromSTEB(4, topPad + 4, 16, 0),
-      child: _selecting ? _selectionRow(context) : _titleRow(context),
-    );
-
-    return progress > 0.02
-        ? ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: 18 * progress,
-                sigmaY: 18 * progress,
-              ),
-              child: content,
+    // Selection is opaque regardless of scroll, and so is not glass: a
+    // see-through bar over the list makes the count hard to read, and the
+    // count is the only thing telling the user what is about to be
+    // downloaded. Glass is a surface that shows the page; this one is
+    // deliberately a surface that hides it.
+    if (_selecting) {
+      return Container(
+        height: topPad + 56,
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          border: Border(
+            bottom: BorderSide(
+              color: Colors.white.withValues(alpha: 0.07),
+              width: 0.5,
             ),
-          )
-        : content;
+          ),
+        ),
+        padding: EdgeInsetsDirectional.fromSTEB(4, topPad + 4, 16, 0),
+        child: _selectionRow(context),
+      );
+    }
+
+    // The app's one bar glass: the episode list scrolls under this bar.
+    return SizedBox(
+      height: topPad + 56,
+      child: GlassEdge(
+        visibility: progress,
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(4, topPad + 4, 16, 0),
+          child: _titleRow(context),
+        ),
+      ),
+    );
   }
 
   Widget _selectionRow(BuildContext context) => Row(
