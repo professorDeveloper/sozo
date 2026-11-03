@@ -85,11 +85,44 @@ class ReleaseInbox {
     }
   }
 
-  Future<void> writeSnapshot(ReleaseWatchSnapshot snapshot) async {
+  /// Snapshot writes, one after another. Several start at once on every
+  /// launch — the app writes one as it comes up, the drain writes one after
+  /// it, and a change to follows, the account or the language writes one of
+  /// its own — and they used to share a single `snapshot.json.tmp`: the
+  /// first rename carried the file away and the second threw
+  /// `PathNotFoundException` onto the log, every launch. Whichever write is
+  /// last is also the one that should be on disk, which a queue gives and
+  /// two writes racing do not.
+  static Future<void> _writes = Future<void>.value();
+
+  Future<void> writeSnapshot(ReleaseWatchSnapshot snapshot) {
+    final mine = _writes.then((_) => _write(snapshot));
+    // The chain carries on after a failed write; the caller still sees it.
+    _writes = mine.catchError((Object _) {});
+    return mine;
+  }
+
+  Future<void> _write(ReleaseWatchSnapshot snapshot) async {
     if (!dir.existsSync()) dir.createSync(recursive: true);
-    final tmp = File('${dir.path}/snapshot.json.tmp');
-    await tmp.writeAsString(jsonEncode(snapshot.toJson()), flush: true);
-    await tmp.rename(_snapshot.path);
+    // A name of its own as well as the queue: the periodic check and the
+    // push handler run in isolates the queue does not reach, and a temp
+    // file two of them share is the same race again.
+    final name =
+        'snapshot_${DateTime.now().microsecondsSinceEpoch}_'
+        '${_random.nextInt(1 << 20)}.tmp';
+    final tmp = File('${dir.path}/$name');
+    try {
+      await tmp.writeAsString(jsonEncode(snapshot.toJson()), flush: true);
+      await tmp.rename(_snapshot.path);
+    } finally {
+      // A write that failed half way leaves nothing behind for the next
+      // launch to read as an event or to grow the folder with.
+      if (tmp.existsSync()) {
+        try {
+          tmp.deleteSync();
+        } catch (_) {}
+      }
+    }
   }
 
   ReleaseWatchSnapshot? readSnapshot() {
