@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 // Re-exported so the dozen existing `ShimmerWrapper` call sites in this
@@ -61,11 +62,10 @@ class HomeNetworkImage extends StatelessWidget {
           builder: (context, constraints) {
             final w =
                 memCacheWidth ??
-                (constraints.maxWidth.isFinite
-                    ? (constraints.maxWidth *
-                              MediaQuery.devicePixelRatioOf(context))
-                          .round()
-                    : null);
+                decodeWidthFor(
+                  constraints.maxWidth,
+                  MediaQuery.devicePixelRatioOf(context),
+                );
             return Image.file(
               file,
               fit: fit,
@@ -85,11 +85,14 @@ class HomeNetworkImage extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final dpr = MediaQuery.devicePixelRatioOf(context);
+          // Desktop used to be excluded from this — it passed null and decoded
+          // every poster at its published size. That is the one platform where
+          // a window can hold the most tiles at once, so it paid the cost the
+          // comment below describes more often than any phone, and it is also
+          // the platform whose window can be dragged, which is what the
+          // rounding inside decodeWidthFor is for.
           final w =
-              memCacheWidth ??
-              ((!isDesktopPlatform && constraints.maxWidth.isFinite)
-                  ? (constraints.maxWidth * dpr).round()
-                  : null);
+              memCacheWidth ?? decodeWidthFor(constraints.maxWidth, dpr);
           // CachedNetworkImage, not Image.network.
           //
           // `Image.network` caches in memory only. Flutter's image cache is

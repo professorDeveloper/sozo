@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/sources/domain/source_failure.dart';
@@ -225,12 +226,16 @@ class ViewAllMovieCard extends StatelessWidget {
     // The same value goes to the tile and to the shuttle: memCacheWidth is part
     // of the image-cache key, so a shuttle that measured its own width would
     // miss the cache this tile just filled and fly a blank frame.
-    final decodeWidth = isDesktopPlatform
-        ? null
-        : (MediaQuery.sizeOf(context).width /
-                  3 *
-                  MediaQuery.devicePixelRatioOf(context))
-              .round();
+    // Mobile lays three columns across the window; a wide window uses
+    // responsiveGridDelegate, whose tiles stop at desktopGridTileMaxWidth.
+    // Either way the decode follows the tile — desktop used to skip this and
+    // decode at the size the catalogue published.
+    final decodeWidth = decodeWidthFor(
+      isDesktopPlatform
+          ? desktopGridTileMaxWidth
+          : MediaQuery.sizeOf(context).width / 3,
+      MediaQuery.devicePixelRatioOf(context),
+    );
 
     return HoverTap(
       onTap: () {

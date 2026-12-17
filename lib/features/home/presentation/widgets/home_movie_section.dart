@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
@@ -198,11 +199,16 @@ class _MovieCardState extends State<_MovieCard> {
     final radius = desktop ? 12.0 : 10.0;
 
     // Computed once here rather than inside the image, so the tile and the
-    // hero shuttle resolve byte-identical cache keys. Desktop keeps full
-    // resolution — HomeNetworkImage skips its own sizing there too.
-    final decodeWidth = desktop
-        ? null
-        : (width * MediaQuery.devicePixelRatioOf(context)).round();
+    // hero shuttle resolve byte-identical cache keys.
+    //
+    // Desktop used to pass null here and take the poster at its published
+    // size into a 152-point tile. The tile is the same 152 points whatever the
+    // platform, so there was never a reason for the two to differ, and the one
+    // that skipped the resize was the one whose window holds the most tiles.
+    final decodeWidth = decodeWidthFor(
+      width,
+      MediaQuery.devicePixelRatioOf(context),
+    );
 
     final cover = Expanded(
       child: AnimatedContainer(

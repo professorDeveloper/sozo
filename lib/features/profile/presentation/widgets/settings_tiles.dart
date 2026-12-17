@@ -23,14 +23,28 @@ class SettingsPageScaffold extends StatelessWidget {
     required this.title,
     required this.children,
     this.actions,
+    this.embedded = false,
   });
 
   final String title;
   final List<Widget> children;
   final List<Widget>? actions;
 
+  /// Drawn inside a panel that already supplies the title, the scrolling and
+  /// the page padding — the desktop Profile shell — rather than as a page of
+  /// its own. A Scaffold inside that panel would put a second title bar under
+  /// the first, and its ListView would ask for a height the surrounding
+  /// SingleChildScrollView cannot give it.
+  final bool embedded;
+
   @override
   Widget build(BuildContext context) {
+    if (embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(

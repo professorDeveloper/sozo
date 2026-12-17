@@ -71,12 +71,17 @@ enum SozoWidth {
 /// honest axis here — a max-extent grid is right because there is room for more
 /// tiles, not because the host happens to run macOS — so new callers should
 /// pass it.
+/// The widest a grid tile gets on a window wide enough for the max-extent
+/// delegate. Named so that a caller sizing an image for one of these tiles can
+/// follow the grid rather than repeat the number.
+const double desktopGridTileMaxWidth = 160;
+
 SliverGridDelegate responsiveGridDelegate({
   required int mobileCrossAxisCount,
   required double childAspectRatio,
   double crossAxisSpacing = 8,
   double mainAxisSpacing = 8,
-  double desktopMaxCrossAxisExtent = 160,
+  double desktopMaxCrossAxisExtent = desktopGridTileMaxWidth,
   BuildContext? context,
 }) {
   final wide = context != null
