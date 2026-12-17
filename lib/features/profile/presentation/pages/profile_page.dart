@@ -12,6 +12,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/stats/presentation/watch_stats_page.dart';
 import 'package:soplay/features/profile/presentation/widgets/home_rail_customizer_sheet.dart';
+import 'package:soplay/features/profile/presentation/pages/settings_page.dart';
 import 'package:soplay/features/profile/presentation/widgets/tab_customizer_sheet.dart';
 import 'package:soplay/core/bridge/bridge_control.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -320,6 +321,7 @@ class _ProfileViewState extends State<_ProfileView> {
     (Icons.history_rounded, 'Activity'),
     (Icons.lock_outline_rounded, 'Security'),
     (Icons.palette_outlined, 'Appearance'),
+    (Icons.tune_rounded, 'Settings'),
     (Icons.info_outline_rounded, 'About'),
   ];
 
@@ -427,6 +429,12 @@ class _ProfileViewState extends State<_ProfileView> {
             _AppearanceSection(),
           ],
         );
+      case 5:
+        // SettingsPage had no door on desktop at all: the sidebar listed six
+        // panels and this was not among them, so the seven settings it holds —
+        // the 18+ switch among them — could not be reached on a PC, even
+        // though /settings is a route and the page itself works unchanged.
+        return const SettingsPage(embedded: true);
       default:
         return const AboutSection();
     }

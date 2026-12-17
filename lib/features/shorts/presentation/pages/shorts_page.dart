@@ -174,21 +174,41 @@ class _ShortsViewState extends State<_ShortsView>
     if (!isDesktopPlatform || thumbnail.isEmpty) {
       return const SizedBox.shrink();
     }
+    // This is the largest blur in the app and it is paid on desktop alone, so
+    // it is worth being exact about what it costs and what of it is visible.
+    //
+    // Two separate costs were being paid here. The thumbnail was decoded at
+    // whatever size it was published at, held in memory only, to be drawn as a
+    // backdrop that is never read — the scrim below takes 55% of it. And the
+    // Gaussian ran at sigma 40 over the whole window, every frame it was
+    // painted; a separable blur's cost climbs with its radius, so that number
+    // is most of the bill.
+    //
+    // Decoding small does the softening for free: a 256px source stretched
+    // across a window is already blurred by the upscale, which is why the
+    // remaining sigma can be a third of what it was without the result looking
+    // different through the scrim. RepaintBoundary keeps the result off the
+    // repaint list while a reel is swiped above it.
     return Positioned.fill(
       child: IgnorePointer(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-              child: Image.network(
-                thumbnail,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black),
+        child: RepaintBoundary(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Image.network(
+                  thumbnail,
+                  fit: BoxFit.cover,
+                  cacheWidth: 256,
+                  filterQuality: FilterQuality.low,
+                  errorBuilder: (_, _, _) =>
+                      const ColoredBox(color: Colors.black),
+                ),
               ),
-            ),
-            ColoredBox(color: Colors.black.withValues(alpha: 0.55)),
-          ],
+              ColoredBox(color: Colors.black.withValues(alpha: 0.55)),
+            ],
+          ),
         ),
       ),
     );
