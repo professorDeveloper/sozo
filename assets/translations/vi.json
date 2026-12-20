@@ -2338,6 +2338,8 @@
     "installed_from_file": "Đã cài {} nguồn.",
     "could_not_install": "Không cài được: {}",
     "could_not_install_plugin": "Không cài được plugin",
+    "plugin_settings": "Cài đặt plugin",
+    "no_plugin_settings": "Plugin này không có cài đặt riêng.",
     "could_not_remove_plugin": "Không gỡ được plugin",
     "error": "Lỗi: {}",
     "cloudstream_desc": "Thêm một kho CloudStream rồi chỉ cài plugin bạn muốn — chỉ những plugin đó mới hiện thành nguồn. Chúng chạy trên thiết bị của bạn (chỉ Android).",

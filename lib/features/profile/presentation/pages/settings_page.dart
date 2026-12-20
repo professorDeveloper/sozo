@@ -18,7 +18,11 @@ import 'package:soplay/features/onboarding/presentation/onboarding_navigation.da
 
 /// Everything the user can configure about the app itself.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.embedded = false});
+
+  /// Shown as a panel inside the desktop Profile shell rather than pushed as
+  /// its own route. See [SettingsPageScaffold.embedded].
+  final bool embedded;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -69,6 +73,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final lockOn = getIt<AppLockRepository>().isEnabled;
     return SettingsPageScaffold(
+      embedded: widget.embedded,
       title: 'profile.settings_title'.tr(),
       children: [
         SettingsLabel(

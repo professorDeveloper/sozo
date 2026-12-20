@@ -9,6 +9,7 @@
 // The other half: those nine were opened by bare `Hive.openBox` calls inside one
 // `Future.wait` before `runApp`, so a file the filesystem would not hand over
 // was a blank screen with no message.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -154,5 +155,22 @@ void main() {
       before,
       reason: 'the file was touched',
     );
+  });
+
+  test('the close Hive leaves running behind a failed open stays quiet', () async {
+    // Hive closes the half-open box without awaiting it. With the folder gone
+    // by then, its lock file cannot be deleted, and that error used to escape.
+    await fileOf(
+      'late',
+    ).writeAsBytes(List<int>.filled(256, 0x7F), flush: true);
+    final escaped = <Object>[];
+    await runZonedGuarded(() async {
+      final box = await BoxRecovery.open('late');
+      dir.deleteSync(recursive: true);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(box.isOpen, isTrue);
+    }, (error, _) => escaped.add(error));
+    expect(escaped, isEmpty);
+    dir.createSync(recursive: true);
   });
 }

@@ -270,19 +270,27 @@ class _GlassPowerState extends State<GlassPower> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    // The step-down is not the bridge. It is pure Dart — it reads frame
+    // timings and nothing else — so it belongs outside the Android guard, and
+    // it used to sit inside it. That left every desktop with the measured half
+    // of the gate switched off: the reading stays `ample`, which affords the
+    // refraction, and nothing could ever take it back however badly the
+    // machine missed its frames. A phone that cannot keep up steps down; a PC
+    // that cannot keep up simply kept trying, which is the difference between
+    // a few dropped frames and a window that stops answering.
+    GlassFrameWatch.down.addListener(_onStepDown);
     if (!_asks) return;
     WidgetsBinding.instance.addObserver(this);
     GlassPower.channel.setMethodCallHandler(_told);
-    GlassFrameWatch.down.addListener(_onStepDown);
     unawaited(_ask());
   }
 
   @override
   void dispose() {
+    GlassFrameWatch.down.removeListener(_onStepDown);
     if (_asks) {
       WidgetsBinding.instance.removeObserver(this);
       GlassPower.channel.setMethodCallHandler(null);
-      GlassFrameWatch.down.removeListener(_onStepDown);
     }
     super.dispose();
   }
@@ -416,10 +424,23 @@ abstract final class GlassFrameWatch {
   static GlassFrameBudget _budget = GlassFrameBudget.sixty;
 
   /// Whether this run watches frames at all.
+  ///
+  /// Android because a budget phone is where the refraction first stops being
+  /// affordable, and the desktops because they are the platforms with no
+  /// capability reading at all: `_asks` is Android-only, so on Windows, Linux
+  /// and macOS the reading stays `GlassPowerReading.ample` and this watch is
+  /// the ONLY thing that can ever take the glass down. An Intel iGPU asked to
+  /// composite several blurs a frame has no other way out.
+  ///
+  /// Debug is excluded everywhere: a debug build misses frames for reasons
+  /// that say nothing about the machine.
   static bool get _watches =>
       !kIsWeb &&
       !kDebugMode &&
-      defaultTargetPlatform == TargetPlatform.android;
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.macOS);
 
   /// Said by `_GlassWatch` as a refracting glass comes up and goes.
   static void refracting(bool up) {

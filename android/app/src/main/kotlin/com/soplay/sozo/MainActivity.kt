@@ -21,7 +21,6 @@ import android.provider.Settings
 import android.util.Rational
 import androidx.lifecycle.Lifecycle
 import androidx.annotation.RequiresApi
-import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -47,7 +46,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainActivity : FlutterFragmentActivity() {
+class MainActivity : FlutterAppCompatActivity() {
 
     private val channelName = "soplay/pip"
     private val platformChannelName = "soplay/platform"
@@ -609,6 +608,12 @@ class MainActivity : FlutterFragmentActivity() {
                                 )
                             }
                         }.toString()
+                    }
+                }
+                "openPluginSettings" -> {
+                    val internalName = call.argument<String>("internalName").orEmpty()
+                    csAsync(result) {
+                        repoManager.ensureLoaded(); pluginHost.openSettings(internalName)
                     }
                 }
                 "uninstallPlugin" -> {
@@ -1588,6 +1593,9 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super: installed with the first plugin, the tracking missed
+        // this activity's onResume and plugins were told there was no screen.
+        CloudStreamApp.install(applicationContext)
         super.onCreate(savedInstanceState)
         registerPipReceiver()
         // Cold start via "Open with Sozo". Parked rather than pushed: the Flutter

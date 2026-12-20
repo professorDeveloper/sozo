@@ -2338,6 +2338,8 @@
     "installed_from_file": "Foram instaladas {} fonte(s).",
     "could_not_install": "Não foi possível instalar: {}",
     "could_not_install_plugin": "Não foi possível instalar o plug-in",
+    "plugin_settings": "Configurações do plugin",
+    "no_plugin_settings": "Este plugin não tem configurações próprias.",
     "could_not_remove_plugin": "Não foi possível remover o plug-in",
     "error": "Erro: {}",
     "cloudstream_desc": "Adiciona um repositório CloudStream e instala apenas os plug-ins que quiseres — só esses aparecem como fornecedores. Correm no teu dispositivo (só Android).",

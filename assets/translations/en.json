@@ -2338,6 +2338,8 @@
     "installed_from_file": "Installed {} source(s).",
     "could_not_install": "Could not install: {}",
     "could_not_install_plugin": "Could not install plugin",
+    "plugin_settings": "Plugin settings",
+    "no_plugin_settings": "This plugin has no settings of its own.",
     "could_not_remove_plugin": "Could not remove plugin",
     "error": "Error: {}",
     "cloudstream_desc": "Add a CloudStream repo, then install only the plugins you want — only those show up as providers. They run on your device (Android only).",

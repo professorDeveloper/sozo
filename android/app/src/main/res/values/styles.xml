@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    <!-- Material parents: MainActivity is an AppCompatActivity, and plugin
+         settings dialogs inflate Material views against its theme. -->
+    <style name="LaunchTheme" parent="Theme.MaterialComponents.NoActionBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
     </style>
-    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    <style name="NormalTheme" parent="Theme.MaterialComponents.NoActionBar">
         <item name="android:windowBackground">@color/app_background</item>
     </style>
 </resources>

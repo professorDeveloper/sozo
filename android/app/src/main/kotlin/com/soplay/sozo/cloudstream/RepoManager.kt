@@ -2,11 +2,16 @@ package com.soplay.sozo.cloudstream
 
 import android.content.Context
 import android.util.Log
+import com.soplay.sozo.ExtensionDns
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
+import java.io.IOException
 import java.net.URL
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 
 /**
  * Downloads CloudStream repos and feeds the `.cs3` files to [PluginHost].
@@ -31,6 +36,24 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
     private val cs3Dir: File = File(context.filesDir, "cs3").apply { mkdirs() }
     private val prefs = context.getSharedPreferences("cloudstream", Context.MODE_PRIVATE)
     @Volatile private var ensured = false
+
+    // Guards every read-modify-write of the repos/meta/names prefs. Installs run
+    // concurrently (two taps on the plugins page), and the later save used to
+    // drop the earlier plugin. Never held across network calls.
+    private val prefsLock = Any()
+
+    // Through ExtensionDns so the DNS setting covers downloads, not only the
+    // plugins' own requests. Also follows http -> https redirects, which
+    // HttpURLConnection does not.
+    private val http: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .dns(ExtensionDns.dns)
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private class HttpStatus(val code: Int) : IOException("HTTP $code")
 
     private fun savedRepos(): MutableList<String> {
         val raw = prefs.getString("repos", "[]") ?: "[]"
@@ -127,7 +150,7 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
         return arr.toString()
     }
 
-    fun removeRepo(input: String): String {
+    fun removeRepo(input: String): String = synchronized(prefsLock) {
         val key = input.trim()
         val meta = loadMeta()
         val entries = meta.optJSONArray(key)
@@ -158,34 +181,70 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
         val repos = savedRepos()
         repos.remove(key)
         persist(repos)
-        return JSONObject().apply { put("repos", JSONArray(repos)) }.toString()
+        JSONObject().apply { put("repos", JSONArray(repos)) }.toString()
     }
 
-    private fun httpGet(url: String): String? = try {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"; instanceFollowRedirects = true
-            connectTimeout = 20000; readTimeout = 30000
-            setRequestProperty("User-Agent", UA)
+    /**
+     * Runs [block] up to three times. One dropped connection or DNS hiccup on
+     * a phone used to fail the plugin outright, and "Install all" makes
+     * hundreds of requests in a row. A 4xx other than 408/429 is final.
+     */
+    private fun <T> retrying(what: String, block: () -> T): T {
+        var last: Throwable? = null
+        for (attempt in 0 until 3) {
+            if (attempt > 0) Thread.sleep(if (attempt == 1) 1000L else 3000L)
+            try {
+                return block()
+            } catch (e: HttpStatus) {
+                last = e
+                if (e.code in 400..499 && e.code != 408 && e.code != 429) break
+            } catch (e: IOException) {
+                last = e
+            }
+            Log.w(TAG, "$what: attempt ${attempt + 1} failed: ${last?.message}")
         }
-        val code = conn.responseCode
-        if (code in 200..299) conn.inputStream.bufferedReader().use { it.readText() }
-        else { Log.e(TAG, "GET $url -> $code"); null }
-    } catch (t: Throwable) { Log.e(TAG, "GET $url failed: ${t.message}"); null }
+        throw last ?: IOException("$what failed")
+    }
 
-    private data class RepoInfo(val name: String?, val pluginListUrls: List<String>)
+    private fun request(url: String) =
+        Request.Builder().url(url).header("User-Agent", UA).build()
+
+    private fun httpGetOrThrow(url: String): String = retrying("GET $url") {
+        http.newCall(request(url)).execute().use { resp ->
+            if (!resp.isSuccessful) throw HttpStatus(resp.code)
+            resp.body?.string() ?: throw IOException("empty body")
+        }
+    }
+
+    /** Repos may list plugin files and plugin lists relative to themselves. */
+    private fun resolve(base: String, ref: String): String = try {
+        URL(URL(base), ref.trim()).toString()
+    } catch (_: Throwable) { ref.trim() }
+
+    private data class RepoInfo(
+        val name: String?, val pluginListUrls: List<String>, val error: String? = null,
+    )
 
     /** repo.json {name, pluginLists:[...]} OR a direct plugins.json array. */
     private fun fetchRepo(repoUrl: String): RepoInfo {
-        val body = httpGet(repoUrl) ?: return RepoInfo(null, emptyList())
+        val body = try { httpGetOrThrow(repoUrl) } catch (t: Throwable) {
+            Log.e(TAG, "GET $repoUrl failed: ${t.message}")
+            return RepoInfo(null, emptyList(), "Could not reach the repository (${t.message})")
+        }
         val trimmed = body.trimStart()
         if (trimmed.startsWith("[")) return RepoInfo(null, listOf(repoUrl)) // direct plugins.json
         return try {
             val o = JSONObject(body)
             val name = o.optString("name").ifEmpty { null }
             val arr = o.optJSONArray("pluginLists")
-            val urls = if (arr != null) (0 until arr.length()).map { arr.getString(it) } else emptyList()
+            val urls = if (arr != null) {
+                (0 until arr.length()).map { resolve(repoUrl, arr.getString(it)) }
+            } else emptyList()
             RepoInfo(name, urls)
-        } catch (t: Throwable) { Log.e(TAG, "parse repo.json failed: ${t.message}"); RepoInfo(null, emptyList()) }
+        } catch (t: Throwable) {
+            Log.e(TAG, "parse repo.json failed: ${t.message}")
+            RepoInfo(null, emptyList(), "The repository file is not valid JSON")
+        }
     }
 
     // Persisted display names: { repoInput: "Repo Name" }
@@ -204,40 +263,66 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
             .trimStart('.')
             .ifEmpty { "plugin" }
 
-    private fun downloadCs3(internalName: String, version: Int, url: String): File? {
+    private class Download(val file: File?, val error: String? = null)
+
+    /**
+     * Whether [f] is a whole plugin: a zip holding the manifest and the dex.
+     * A captive portal, an ISP block page or a cut-off transfer all arrive as
+     * a non-empty file that only failed later, in the class loader.
+     */
+    private fun isPluginFile(f: File): Boolean = try {
+        f.length() > 0 && ZipFile(f).use {
+            it.getEntry("manifest.json") != null && it.getEntry("classes.dex") != null
+        }
+    } catch (_: Throwable) { false }
+
+    private fun downloadCs3(
+        internalName: String, version: Int, url: String, keepOlder: Boolean = false,
+    ): Download {
         val stem = safeFileStem(internalName)
         val file = File(cs3Dir, "$stem@$version.cs3")
-        if (file.exists() && file.length() > 0) return file
+        if (file.exists()) {
+            if (isPluginFile(file)) return Download(file)
+            // A bad copy cached by an older build would otherwise be reused forever.
+            Log.w(TAG, "discarding unreadable cached ${file.name}")
+            file.setWritable(true); file.delete()
+        }
+        val part = File(cs3Dir, "${file.name}.part")
         return try {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"; instanceFollowRedirects = true
-                connectTimeout = 20000; readTimeout = 60000
-                setRequestProperty("User-Agent", UA)
+            retrying("cs3 $url") {
+                part.delete()
+                http.newCall(request(url)).execute().use { resp ->
+                    if (!resp.isSuccessful) throw HttpStatus(resp.code)
+                    val body = resp.body ?: throw IOException("empty body")
+                    body.byteStream().use { input ->
+                        java.io.FileOutputStream(part).use { input.copyTo(it) }
+                    }
+                }
+                if (!isPluginFile(part)) throw IOException("not a CloudStream plugin file")
             }
-            if (conn.responseCode !in 200..299) { Log.e(TAG, "cs3 $url -> ${conn.responseCode}"); return null }
-            // Downloaded beside the real name, then renamed.
-            //
-            // Writing straight to the final path meant a download interrupted
-            // halfway left a truncated zip there — and the cache check above
-            // only asks whether the file exists and is non-empty, so that
-            // corrupt file was handed back on every retry from then on. The
-            // plugin could never load again, and the advice the failure gives
-            // ("remove and add the repo again") does not delete it either.
-            val part = File(cs3Dir, "${file.name}.part")
-            part.delete()
-            conn.inputStream.use { input -> part.outputStream.use { input.copyTo(it) } }
-            if (part.length() <= 0L) { part.delete(); return null }
             file.delete()
-            if (!part.renameTo(file)) { part.delete(); return null }
-            // drop stale versions of the same plugin
-            cs3Dir.listFiles()?.forEach { f ->
-                if (f.name.startsWith("$stem@") && f.name != file.name) f.delete()
-            }
-            file
-        } catch (t: Throwable) { Log.e(TAG, "download cs3 failed: ${t.message}"); null }
+            if (!part.renameTo(file)) throw IOException("could not save the plugin file")
+            if (!keepOlder) dropOlder(file, internalName)
+            Download(file)
+        } catch (t: Throwable) {
+            part.delete()
+            Log.e(TAG, "download cs3 $url failed: ${t.message}")
+            Download(null, "Download failed: ${t.message ?: t.javaClass.simpleName}")
+        }
     }
 
-    private val File.outputStream get() = java.io.FileOutputStream(this)
+    /** Drops a plugin file the host could not load, so the next try fetches it again. */
+    private fun dropOlder(file: File, internalName: String) {
+        val stem = safeFileStem(internalName)
+        cs3Dir.listFiles()?.forEach { f ->
+            if (f.name.startsWith("$stem@") && f.name != file.name) f.delete()
+        }
+    }
+
+    private fun discardIfFailed(file: File, internalName: String) {
+        if (host.lastError(internalName) == null) return
+        file.setWritable(true); file.delete()
+    }
 
     /**
      * Add a repo (url or shortcode): download all plugins, load them, and return
@@ -245,7 +330,7 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
      */
     fun addRepo(input: String, progress: ((Int, Int) -> Unit)? = null): JSONObject {
         val result = addRepoInternal(input, progress)
-        if (result.optInt("pluginCount") > 0) {
+        if (result.optInt("pluginCount") > 0) synchronized(prefsLock) {
             val repos = savedRepos()
             val v = input.trim()
             if (!repos.contains(v)) { repos.add(v); persist(repos) }
@@ -291,63 +376,113 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
         return false
     }
 
-    private fun addRepoInternal(input: String, progress: ((Int, Int) -> Unit)? = null): JSONObject {
-        val repoUrl = input.trim()
-        val info = fetchRepo(repoUrl)
-        val providers = JSONArray()
-        val metaEntries = JSONArray()
-        var pluginCount = 0
+    private data class Listing(
+        val info: RepoInfo,
+        /** Every plugin entry across the repo's lists, in order, with its raw JSON. */
+        val plugins: List<Pair<PluginRef, JSONObject>>,
+        val error: String?,
+    )
 
-        // Gather every plugin descriptor first so the total is known up front and
-        // we can report "downloaded N / M" progress to the install UI.
-        val all = ArrayList<PluginRef>()
+    private fun listing(repoUrl: String): Listing {
+        val info = fetchRepo(repoUrl)
+        val out = ArrayList<Pair<PluginRef, JSONObject>>()
+        var error = info.error
         for (listUrl in info.pluginListUrls) {
-            val body = httpGet(listUrl) ?: continue
-            val plugins = try { JSONArray(body) } catch (t: Throwable) { continue }
+            val body = try { httpGetOrThrow(listUrl) } catch (t: Throwable) {
+                Log.e(TAG, "GET $listUrl failed: ${t.message}")
+                error = "Could not load the plugin list (${t.message})"
+                continue
+            }
+            val plugins = try { JSONArray(body) } catch (_: Throwable) {
+                error = "The plugin list is not valid JSON"
+                continue
+            }
             for (i in 0 until plugins.length()) {
                 val p = plugins.optJSONObject(i) ?: continue
                 val url = p.optString("url").ifEmpty { continue }
                 val internalName = p.optString("internalName").ifEmpty { p.optString("name", "plugin$i") }
                 val version = if (p.has("version")) p.optInt("version") else 0
-                val iconUrl = p.optString("iconUrl").ifEmpty { null }
-                all.add(PluginRef(url, internalName, version, iconUrl, p.optString("language"), isNsfw(p), isAnime(p)))
+                out.add(PluginRef(
+                    resolve(listUrl, url), internalName, version,
+                    p.optString("iconUrl").ifEmpty { null },
+                    p.optString("language"), isNsfw(p), isAnime(p),
+                ) to p)
             }
         }
+        return Listing(info, out, if (out.isEmpty()) error else null)
+    }
 
+    // "Install all" calls installPlugin once per plugin; refetching repo.json
+    // and plugins.json each time tripled the requests that could fail.
+    private val listingCache = HashMap<String, Pair<Long, Listing>>()
+
+    private fun cachedListing(repoUrl: String): Listing {
+        val now = System.currentTimeMillis()
+        synchronized(listingCache) {
+            listingCache[repoUrl]?.let { (at, l) -> if (now - at < 120_000L) return l }
+        }
+        val fresh = listing(repoUrl)
+        if (fresh.plugins.isNotEmpty()) synchronized(listingCache) { listingCache[repoUrl] = now to fresh }
+        return fresh
+    }
+
+    private fun metaEntry(ref: PluginRef, provider: String, file: File) = JSONObject().apply {
+        put("provider", provider)
+        if (ref.iconUrl != null) put("icon", ref.iconUrl)
+        put("internalName", ref.internalName)
+        put("cs3Path", file.absolutePath)
+        if (ref.lang.isNotEmpty()) put("lang", ref.lang)
+        if (ref.nsfw) put("nsfw", true)
+        if (ref.anime) put("anime", true)
+    }
+
+    private fun addRepoInternal(input: String, progress: ((Int, Int) -> Unit)? = null): JSONObject {
+        val repoUrl = input.trim()
+        val listing = listing(repoUrl)
+        val info = listing.info
+        val providers = JSONArray()
+        val metaEntries = JSONArray()
+        val failed = JSONObject()
+        var pluginCount = 0
+
+        val all = listing.plugins.map { it.first }
         val total = all.size
         val repoName = info.name ?: fallbackName(repoUrl)
         progress?.invoke(0, total)
         for ((index, ref) in all.withIndex()) {
-            val file = downloadCs3(ref.internalName, ref.version, ref.url)
-            if (file != null) {
-                pluginCount++
-                // Load now to discover provider names (one-time on add); persist
-                // metadata so future launches can lazy-load without this cost.
-                host.loadCs3(file, ref.internalName, ref.iconUrl, repoName, ref.lang, ref.nsfw).forEach { name ->
+            val dl = downloadCs3(ref.internalName, ref.version, ref.url)
+            val file = dl.file
+            if (file == null) {
+                failed.put(ref.internalName, dl.error)
+            } else {
+                val names = host.loadCs3(file, ref.internalName, ref.iconUrl, repoName, ref.lang, ref.nsfw)
+                val loadError = host.lastError(ref.internalName)
+                if (loadError != null) {
+                    failed.put(ref.internalName, loadError)
+                    discardIfFailed(file, ref.internalName)
+                } else {
+                    pluginCount++
+                }
+                names.forEach { name ->
                     providers.put(name)
                     host.markAnime(name, ref.anime)
-                    metaEntries.put(JSONObject().apply {
-                        put("provider", name)
-                        if (ref.iconUrl != null) put("icon", ref.iconUrl)
-                        put("internalName", ref.internalName)
-                        put("cs3Path", file.absolutePath)
-                        if (ref.lang.isNotEmpty()) put("lang", ref.lang)
-                        if (ref.nsfw) put("nsfw", true)
-                        if (ref.anime) put("anime", true)
-                    })
+                    metaEntries.put(metaEntry(ref, name, file))
                 }
             }
             progress?.invoke(index + 1, total)
         }
-        // Persist this repo's provider metadata for lazy loading on next launch.
-        val meta = loadMeta(); meta.put(input.trim(), metaEntries); saveMeta(meta)
-        // Persist a friendly display name (from repo.json, else derived from url).
-        if (pluginCount > 0) {
-            val names = loadNames(); names.put(input.trim(), info.name ?: fallbackName(repoUrl)); saveNames(names)
+        synchronized(prefsLock) {
+            val meta = loadMeta(); meta.put(repoUrl, metaEntries); saveMeta(meta)
+            if (pluginCount > 0) {
+                val names = loadNames(); names.put(repoUrl, repoName); saveNames(names)
+            }
         }
-        Log.i(TAG, "addRepo($repoUrl): $pluginCount plugins, providers=$providers")
+        Log.i(TAG, "addRepo($repoUrl): $pluginCount plugins, providers=$providers, failed=$failed")
         return JSONObject().apply {
             put("repo", repoUrl); put("pluginCount", pluginCount); put("providers", providers)
+            if (failed.length() > 0) put("failed", failed)
+            if (pluginCount == 0) (listing.error ?: failed.keys().asSequence().firstOrNull()?.let { failed.optString(it) })
+                ?.let { put("error", it) }
         }
     }
 
@@ -358,8 +493,12 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
      */
     fun listRepoPluginsJson(input: String): String {
         val repoUrl = input.trim()
-        val info = fetchRepo(repoUrl)
-        val repoName = info.name ?: fallbackName(repoUrl)
+        // Fresh, and it seeds the cache "Install all" is about to read.
+        val listing = listing(repoUrl)
+        if (listing.plugins.isNotEmpty()) synchronized(listingCache) {
+            listingCache[repoUrl] = System.currentTimeMillis() to listing
+        }
+        val repoName = listing.info.name ?: fallbackName(repoUrl)
         val installed = HashSet<String>()
         loadMeta().optJSONArray(repoUrl)?.let { arr ->
             for (i in 0 until arr.length()) {
@@ -369,74 +508,72 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
         }
         val out = JSONArray()
         val seen = HashSet<String>()
-        for (listUrl in info.pluginListUrls) {
-            val body = httpGet(listUrl) ?: continue
-            val plugins = try { JSONArray(body) } catch (_: Throwable) { continue }
-            for (i in 0 until plugins.length()) {
-                val p = plugins.optJSONObject(i) ?: continue
-                if (p.optString("url").isEmpty()) continue
-                val internalName =
-                    p.optString("internalName").ifEmpty { p.optString("name", "plugin$i") }
-                if (!seen.add(internalName)) continue
-                out.put(JSONObject().apply {
-                    put("internalName", internalName)
-                    put("name", p.optString("name").ifEmpty { internalName })
-                    put("version", if (p.has("version")) p.optInt("version") else 0)
-                    put("iconUrl", p.optString("iconUrl"))
-                    put("description", p.optString("description"))
-                    put("language", p.optString("language"))
-                    put("tvTypes", p.optJSONArray("tvTypes") ?: JSONArray())
-                    put("installed", installed.contains(internalName))
-                })
-            }
+        for ((ref, p) in listing.plugins) {
+            if (!seen.add(ref.internalName)) continue
+            out.put(JSONObject().apply {
+                put("internalName", ref.internalName)
+                put("name", p.optString("name").ifEmpty { ref.internalName })
+                put("version", ref.version)
+                put("iconUrl", p.optString("iconUrl"))
+                put("description", p.optString("description"))
+                put("language", p.optString("language"))
+                put("tvTypes", p.optJSONArray("tvTypes") ?: JSONArray())
+                put("installed", installed.contains(ref.internalName))
+            })
         }
         return JSONObject().apply {
             put("repo", repoUrl)
             put("name", repoName)
             put("plugins", out)
+            listing.error?.let { put("error", it) }
         }.toString()
     }
 
-    /** Install a single plugin from a repo by its internalName. Saves the repo and
-     *  merges the plugin's providers into metadata. Network — call off-main. */
+    /**
+     * Install a single plugin from a repo by its internalName. Saves the repo and
+     * merges the plugin's providers into metadata. Network — call off-main.
+     *
+     * `pluginCount` is 1 only when the plugin both downloaded and loaded; any
+     * other outcome carries an `error` the screen can show.
+     */
     fun installPlugin(
         input: String,
         internalName: String,
         progress: ((Int, Int) -> Unit)? = null,
     ): JSONObject {
         val repoUrl = input.trim()
-        val info = fetchRepo(repoUrl)
-        val repoName = info.name ?: fallbackName(repoUrl)
-        var ref: PluginRef? = null
-        for (listUrl in info.pluginListUrls) {
-            val body = httpGet(listUrl) ?: continue
-            val plugins = try { JSONArray(body) } catch (_: Throwable) { continue }
-            for (i in 0 until plugins.length()) {
-                val p = plugins.optJSONObject(i) ?: continue
-                val url = p.optString("url").ifEmpty { continue }
-                val nm = p.optString("internalName").ifEmpty { p.optString("name", "plugin$i") }
-                if (nm == internalName) {
-                    val version = if (p.has("version")) p.optInt("version") else 0
-                    ref = PluginRef(
-                        url, nm, version, p.optString("iconUrl").ifEmpty { null },
-                        p.optString("language"), isNsfw(p), isAnime(p),
-                    )
-                    break
-                }
-            }
-            if (ref != null) break
+        fun failure(msg: String) = JSONObject().apply {
+            put("pluginCount", 0); put("providers", JSONArray()); put("error", msg)
         }
-        val r = ref
-            ?: return JSONObject().apply { put("pluginCount", 0); put("providers", JSONArray()) }
+        var listing = cachedListing(repoUrl)
+        var ref = listing.plugins.firstOrNull { it.first.internalName == internalName }?.first
+        if (ref == null && listing.plugins.isNotEmpty()) {
+            // The cached list may predate an upstream change.
+            synchronized(listingCache) { listingCache.remove(repoUrl) }
+            listing = cachedListing(repoUrl)
+            ref = listing.plugins.firstOrNull { it.first.internalName == internalName }?.first
+        }
+        val r = ref ?: return failure(listing.error ?: "$internalName is no longer in this repository")
+        val repoName = listing.info.name ?: fallbackName(repoUrl)
 
         progress?.invoke(0, 1)
-        val file = downloadCs3(r.internalName, r.version, r.url)
+        val dl = downloadCs3(r.internalName, r.version, r.url)
+        val file = dl.file ?: run {
+            progress?.invoke(1, 1)
+            return failure(dl.error ?: "Download failed")
+        }
         val providers = JSONArray()
-        if (file != null) {
-            host.loadCs3(file, r.internalName, r.iconUrl, repoName, r.lang, r.nsfw).forEach {
-                providers.put(it)
-                host.markAnime(it, r.anime)
-            }
+        host.loadCs3(file, r.internalName, r.iconUrl, repoName, r.lang, r.nsfw).forEach {
+            providers.put(it)
+            host.markAnime(it, r.anime)
+        }
+        progress?.invoke(1, 1)
+        host.lastError(r.internalName)?.let { err ->
+            discardIfFailed(file, r.internalName)
+            Log.w(TAG, "installPlugin($internalName): $err")
+            return failure(err)
+        }
+        synchronized(prefsLock) {
             val meta = loadMeta()
             val existing = meta.optJSONArray(repoUrl) ?: JSONArray()
             val merged = JSONArray()
@@ -444,26 +581,15 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
                 val e = existing.optJSONObject(i) ?: continue
                 if (e.optString("internalName") != r.internalName) merged.put(e)
             }
-            for (i in 0 until providers.length()) {
-                merged.put(JSONObject().apply {
-                    put("provider", providers.getString(i))
-                    if (r.iconUrl != null) put("icon", r.iconUrl)
-                    put("internalName", r.internalName)
-                    put("cs3Path", file.absolutePath)
-                    if (r.lang.isNotEmpty()) put("lang", r.lang)
-                    if (r.nsfw) put("nsfw", true)
-                    if (r.anime) put("anime", true)
-                })
-            }
+            for (i in 0 until providers.length()) merged.put(metaEntry(r, providers.getString(i), file))
             meta.put(repoUrl, merged); saveMeta(meta)
             val repos = savedRepos()
             if (!repos.contains(repoUrl)) { repos.add(repoUrl); persist(repos) }
             val names = loadNames(); names.put(repoUrl, repoName); saveNames(names)
         }
-        progress?.invoke(1, 1)
         Log.i(TAG, "installPlugin($internalName): providers=$providers")
         return JSONObject().apply {
-            put("pluginCount", if (file != null) 1 else 0)
+            put("pluginCount", 1)
             put("providers", providers)
         }
     }
@@ -471,7 +597,7 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
     /** Uninstall a single plugin (by internalName): drop its providers, delete the
      *  cached .cs3, and prune metadata. Removes the repo entirely if it becomes
      *  empty so it disappears from the installed-sources list. */
-    fun uninstallPlugin(input: String, internalName: String): JSONObject {
+    fun uninstallPlugin(input: String, internalName: String): JSONObject = synchronized(prefsLock) {
         val repoUrl = input.trim()
         val meta = loadMeta()
         val entries = meta.optJSONArray(repoUrl) ?: JSONArray()
@@ -500,7 +626,7 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
             meta.put(repoUrl, remaining); saveMeta(meta)
         }
         Log.i(TAG, "uninstallPlugin($internalName): removed=$removed repoEmpty=$repoEmpty")
-        return JSONObject().apply {
+        JSONObject().apply {
             put("ok", true)
             put("removed", JSONArray(removed))
             put("repoEmpty", repoEmpty)
@@ -513,65 +639,70 @@ class RepoManager(private val context: Context, private val host: PluginHost) {
      * Updates metadata + reloads the plugin. Returns the updated provider names.
      */
     fun checkUpdates(progress: ((Int, Int) -> Unit)? = null): JSONObject {
-        val meta = loadMeta()
         val names = loadNames()
         val updated = JSONArray()
         val repos = savedRepos()
+        // Changes found per (repo, provider), applied to a fresh read of the
+        // meta at the end: this runs for minutes, and saving the snapshot taken
+        // at the start would drop whatever was installed in the meantime.
+        val patches = HashMap<Pair<String, String>, Map<String, Any>>()
+        val snapshot = loadMeta()
         progress?.invoke(0, repos.size)
         for ((rIndex, repo) in repos.withIndex()) {
-            val info = fetchRepo(repo)
+            val listing = listing(repo)
             val latest = HashMap<String, PluginRef>()
-            for (listUrl in info.pluginListUrls) {
-                val body = httpGet(listUrl) ?: continue
-                val plugins = try { JSONArray(body) } catch (_: Throwable) { continue }
-                for (i in 0 until plugins.length()) {
-                    val p = plugins.optJSONObject(i) ?: continue
-                    val url = p.optString("url").ifEmpty { continue }
-                    val internalName = p.optString("internalName").ifEmpty { p.optString("name", "plugin$i") }
-                    val version = if (p.has("version")) p.optInt("version") else 0
-                    val iconUrl = p.optString("iconUrl").ifEmpty { null }
-                    latest[internalName] = PluginRef(
-                        url, internalName, version, iconUrl, p.optString("language"), isNsfw(p), isAnime(p),
-                    )
-                }
-            }
-            val repoName = names.optString(repo).ifEmpty { info.name ?: fallbackName(repo) }
-            val entries = meta.optJSONArray(repo)
+            for ((ref, _) in listing.plugins) latest[ref.internalName] = ref
+            val repoName = names.optString(repo).ifEmpty { listing.info.name ?: fallbackName(repo) }
+            val entries = snapshot.optJSONArray(repo)
             if (entries != null) {
-                val downloaded = HashSet<String>()
+                val downloaded = HashMap<String, File?>()
                 for (i in 0 until entries.length()) {
                     val e = entries.optJSONObject(i) ?: continue
                     val internalName = e.optString("internalName")
+                    val provider = e.optString("provider")
                     val ref = latest[internalName] ?: continue
-                    // Every check, not only an update: the flag is new, and a
-                    // plugin installed before it would otherwise wait for its
-                    // next release to be recognised as adult.
-                    e.put("nsfw", ref.nsfw)
-                    e.put("anime", ref.anime)
-                    host.markAnime(e.optString("provider"), ref.anime)
+                    val patch = HashMap<String, Any>()
+                    // Every check, not only an update: a plugin installed before
+                    // these flags existed would otherwise wait for its next release.
+                    patch["nsfw"] = ref.nsfw
+                    patch["anime"] = ref.anime
+                    host.markAnime(provider, ref.anime)
                     val installedVer = e.optString("cs3Path")
                         .substringAfterLast('@', "").substringBefore(".cs3").toIntOrNull() ?: 0
-                    if (ref.version <= installedVer) continue
-                    val file = if (downloaded.add(internalName)) {
-                        downloadCs3(ref.internalName, ref.version, ref.url)
-                    } else {
-                        File(cs3Dir, "${safeFileStem(ref.internalName)}@${ref.version}.cs3").takeIf { it.exists() }
+                    if (ref.version > installedVer) {
+                        val file = downloaded.getOrPut(internalName) {
+                            // The old file goes only once the new one works.
+                            downloadCs3(ref.internalName, ref.version, ref.url, keepOlder = true).file?.takeIf {
+                                val works = host.updateCs3(
+                                    it, e.optString("cs3Path"), ref.internalName,
+                                    ref.iconUrl, repoName, ref.lang, ref.nsfw,
+                                )
+                                if (works) dropOlder(it, ref.internalName) else it.delete()
+                                works
+                            }
+                        }
+                        if (file != null) {
+                            patch["cs3Path"] = file.absolutePath
+                            if (ref.lang.isNotEmpty()) patch["lang"] = ref.lang
+                            updated.put(provider)
+                        }
                     }
-                    if (file != null) {
-                        e.put("cs3Path", file.absolutePath)
-                        // Backfills the language onto repos installed before the
-                        // field existed, which is what makes "wait for the next
-                        // update" an honest answer in ensureLoaded rather than
-                        // "reinstall everything".
-                        if (ref.lang.isNotEmpty()) e.put("lang", ref.lang)
-                        host.loadCs3(file, ref.internalName, ref.iconUrl, repoName, ref.lang, ref.nsfw)
-                        updated.put(e.optString("provider"))
-                    }
+                    patches[repo to provider] = patch
                 }
             }
             progress?.invoke(rIndex + 1, repos.size)
         }
-        saveMeta(meta)
+        synchronized(prefsLock) {
+            val meta = loadMeta()
+            for (repo in meta.keys().asSequence().toList()) {
+                val arr = meta.optJSONArray(repo) ?: continue
+                for (i in 0 until arr.length()) {
+                    val e = arr.optJSONObject(i) ?: continue
+                    patches[repo to e.optString("provider")]?.forEach { (k, v) -> e.put(k, v) }
+                }
+            }
+            saveMeta(meta)
+        }
         Log.i(TAG, "checkUpdates: ${updated.length()} updated")
         return JSONObject().apply { put("updated", updated); put("count", updated.length()) }
     }

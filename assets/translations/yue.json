@@ -2338,6 +2338,8 @@
     "installed_from_file": "安裝咗 {} 個來源。",
     "could_not_install": "安裝唔到：{}",
     "could_not_install_plugin": "安裝唔到外掛",
+    "plugin_settings": "外掛設定",
+    "no_plugin_settings": "呢個外掛冇自己嘅設定。",
     "could_not_remove_plugin": "移除唔到外掛",
     "error": "錯誤：{}",
     "cloudstream_desc": "加個 CloudStream 儲存庫，再淨係安裝你想要嘅外掛 — 得嗰啲先會出現喺來源度。佢哋喺你部機上面行（淨係 Android）。",

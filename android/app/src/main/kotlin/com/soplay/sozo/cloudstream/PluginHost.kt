@@ -23,7 +23,15 @@ import com.lagradost.cloudstream3.plugins.PluginManager as CsPluginManager
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import dalvik.system.PathClassLoader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -126,6 +134,8 @@ class PluginHost(private val appContext: Context) {
         private const val LINK_CACHE_ENTRIES = 40
         private const val GOOD_LINK_GRACE_MS = 2500L
         private const val ANY_LINK_GRACE_MS = 6000L
+        private const val HOME_ROW_MS = 25_000L
+        private const val HOME_TOTAL_MS = 40_000L
         private const val WAIT_CAP_MS = 90_000L
         private const val COLLECT_CAP_MS = 120_000L
         // Chrome-mobile UA used by the interactive Cloudflare solver for cs: sources
@@ -207,20 +217,31 @@ class PluginHost(private val appContext: Context) {
         )
     }
 
-    /** Load a downloaded .cs3; returns the provider names it registered. */
+    /**
+     * Load a downloaded .cs3; returns the provider names it registered.
+     *
+     * Synchronized: the providers a plugin adds are found by diffing
+     * APIHolder.allProviders around its load, and an install running beside a
+     * lazy load credited each plugin with the other's providers.
+     */
+    @Synchronized
     fun loadCs3(
         file: File, internalName: String, iconUrl: String? = null,
         repo: String? = null, lang: String = "", nsfw: Boolean = false,
+        forSettings: Boolean = false,
     ): List<String> {
         // Already loaded this process → don't register twice (avoids duplicates).
         loaded[internalName]?.let { return pluginProviders[internalName] ?: emptyList() }
+        lastErrors.remove(internalName)
         return try {
             try { file.setReadOnly() } catch (_: Throwable) {}
             val loader = PathClassLoader(file.absolutePath, appContext.classLoader)
             val manifest = readManifest(loader) ?: run {
+                lastErrors[internalName] = "The plugin file has no manifest.json."
                 Log.e(TAG, "no manifest.json in ${file.name}"); return emptyList()
             }
             val className = manifest.pluginClassName ?: run {
+                lastErrors[internalName] = "The plugin's manifest names no class to load."
                 Log.e(TAG, "no pluginClassName in ${file.name}"); return emptyList()
             }
             val before = APIHolder.allProviders.map { it.name }.toSet()
@@ -238,23 +259,33 @@ class PluginHost(private val appContext: Context) {
                     assets, appContext.resources.displayMetrics, appContext.resources.configuration
                 )
             }
-            // The resumed Activity when there is one, not the Application.
-            //
-            // Upstream hands Plugin.load() an Activity, and four plugins cast
-            // it straight to AppCompatActivity to put up a settings dialog —
-            // Aniworld, Jellyfin, MovieBox and ShowBox all died on
-            // "android.app.Application cannot be cast to AppCompatActivity"
-            // before they had registered anything. Loading is lazy and happens
-            // on first use, so an Activity is normally resumed; the Application
-            // stays as the fallback rather than refusing to load at all.
-            val host = CloudStreamApp.currentActivity ?: appContext
-            if (instance is Plugin) instance.load(host) else instance.load()
+            // Without a screen first. Given one, whole repos open a donation
+            // popup over whatever the viewer is doing, at launch and at every
+            // plugin after it. The few that cast it to AppCompatActivity
+            // before registering anything get it on a second try.
+            fun load(host: Context) = runCatching {
+                if (instance is Plugin) instance.load(host) else instance.load()
+            }.exceptionOrNull()
+            fun registeredNone() = APIHolder.allProviders.none { it.name !in before }
+
+            val screen = CloudStreamApp.hostActivity
+            var loadError = load(if (forSettings && screen != null) screen else appContext)
+            if (loadError != null && !forSettings && screen != null && registeredNone()) {
+                loadError = load(screen)
+            }
+            val added = APIHolder.allProviders.map { it.name }.filter { it !in before }
+            // Many plugins register their source first and their settings
+            // dialog after. A throw from the second half leaves a working
+            // source, so only a plugin that registered nothing has failed.
+            if (loadError != null) {
+                if (added.isEmpty()) throw loadError
+                Log.w(TAG, "${file.name}: load() threw after registering $added", loadError)
+            }
             loaded[internalName] = instance
             // So a plugin walking PluginManager.getPluginsOnline() to find its
             // own .cs3 — the usual reason to call it — gets a real answer.
             CsPluginManager.record(internalName, file.absolutePath)
 
-            val added = APIHolder.allProviders.map { it.name }.filter { it !in before }
             pluginProviders[internalName] = added
             added.forEach { metas[it] = Meta(it, iconUrl, internalName, file.absolutePath, repo, lang, nsfw) }
             if (!iconUrl.isNullOrEmpty()) added.forEach { providerIcons[it] = iconUrl }
@@ -276,8 +307,84 @@ class PluginHost(private val appContext: Context) {
         }
     }
 
+    /**
+     * Swaps a plugin for its newly downloaded version, now rather than at the
+     * next launch. A version that does not load puts the old one back.
+     */
+    @Synchronized
+    fun updateCs3(
+        file: File, oldPath: String, internalName: String, iconUrl: String? = null,
+        repo: String? = null, lang: String = "", nsfw: Boolean = false,
+    ): Boolean {
+        val before = metas.filterValues { it.internalName == internalName }
+        unload(internalName)
+        if (loadCs3(file, internalName, iconUrl, repo, lang, nsfw).isNotEmpty()) return true
+        metas.putAll(before)
+        val old = File(oldPath)
+        if (old.exists()) loadCs3(old, internalName, iconUrl, repo, lang, nsfw)
+        return false
+    }
+
+    /**
+     * Shows a plugin's own settings screen. Some sources need one before they
+     * answer at all: a server address, a login, a chosen addon.
+     */
+    suspend fun openSettings(internalName: String): String {
+        val answer = JSONObject().put("opened", false)
+        metas.values.firstOrNull { it.internalName == internalName }
+            ?.let { ensurePluginLoaded(it.provider) }
+        if (loaded[internalName] == null) {
+            return answer.put("error", lastErrors[internalName].orEmpty()).toString()
+        }
+        val open = (loaded[internalName] as? Plugin)?.openSettings
+            ?: settingsOnScreen(internalName)
+            ?: return answer.toString()
+        return withContext(Dispatchers.Main) {
+            val activity = CloudStreamApp.currentActivity
+                ?: return@withContext answer.put("error", "no screen to show them on").toString()
+            try {
+                CloudStreamApp.settingsOpen = true
+                open(activity)
+                answer.put("opened", true)
+            } catch (t: Throwable) {
+                Log.e(TAG, "settings of $internalName", t)
+                answer.put("error", describeLoadFailure(t))
+            }.toString()
+        }
+    }
+
+    /** Some plugins offer settings only when they are loaded with a screen. */
+    @Synchronized
+    private fun settingsOnScreen(internalName: String): ((Context) -> Unit)? {
+        if (loaded[internalName] !is Plugin || CloudStreamApp.hostActivity == null) return null
+        val meta = metas.values.firstOrNull { it.internalName == internalName } ?: return null
+        val file = File(meta.cs3Path)
+        fun reload(forSettings: Boolean) {
+            unload(internalName)
+            loadCs3(
+                file, internalName, meta.icon, meta.repo, meta.lang, meta.nsfw, forSettings,
+            )
+        }
+        reload(forSettings = true)
+        if (loaded[internalName] == null) reload(forSettings = false)
+        return (loaded[internalName] as? Plugin)?.openSettings
+    }
+
+    private fun unload(internalName: String) {
+        val names = pluginProviders.remove(internalName).orEmpty().toSet()
+        try { APIHolder.allProviders.removeAll { it.name in names } } catch (_: Throwable) {}
+        loaded.remove(internalName)
+        CsPluginManager.forget(internalName)
+    }
+
+    /** Why [provider] is missing, if its plugin said; errors are kept by plugin. */
+    private fun providerError(provider: String): String {
+        val n = provider.removePrefix("cs:")
+        return metas[n]?.let { lastErrors[it.internalName] } ?: "provider not loaded: $n"
+    }
+
     /** The last load failure per plugin, for the UI to surface. */
-    private val lastErrors = mutableMapOf<String, String>()
+    private val lastErrors = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     fun lastError(internalName: String): String? = lastErrors[internalName]
 
@@ -415,7 +522,12 @@ class PluginHost(private val appContext: Context) {
     suspend fun getMainPageJson(providerName: String, page: Int): String {
         val api = apiByName(providerName) ?: run {
             Log.e(TAG, "getMainPage: provider '$providerName' not found (loaded=${APIHolder.allProviders.size})")
-            return JSONObject(mapOf("provider" to providerName, "banner" to JSONArray(), "sections" to JSONArray())).toString()
+            return JSONObject(
+                mapOf(
+                    "provider" to providerName, "banner" to JSONArray(),
+                    "sections" to JSONArray(), "error" to providerError(providerName),
+                ),
+            ).toString()
         }
         val sections = JSONArray()
         val banner = JSONArray()
@@ -423,43 +535,50 @@ class PluginHost(private val appContext: Context) {
             Log.w(TAG, "getMainPage ${api.name}: provider has no mainPage list")
             return JSONObject(mapOf("provider" to "cs:${api.name}", "banner" to banner, "sections" to sections)).toString()
         }
-        // Home shows at most a handful of rows; capping the sections also caps the
-        // number of getMainPage network calls we make per provider (perf).
+        var homeError: String? = null
+        suspend fun rows(mp: com.lagradost.cloudstream3.MainPageData) = try {
+            withTimeout(HOME_ROW_MS) {
+                api.getMainPage(page, MainPageRequest(mp.name, mp.data, false))
+            }?.items.orEmpty()
+        } catch (t: Throwable) {
+            if (t is CancellationException && t !is TimeoutCancellationException) throw t
+            homeError = homeError ?: "${t.javaClass.simpleName}: ${t.message}"
+            Log.e(TAG, "getMainPage ${api.name} '${mp.name}': ${t.javaClass.simpleName}: ${t.message}")
+            emptyList()
+        }
+        // Home shows a handful of rows, so only that many are asked for at once,
+        // the next ones just to replace rows that came back empty. Side by side,
+        // unless the plugin says its site cannot take that. One dead row after
+        // another used to hold the whole screen, with nothing to stop it.
         val maxSections = 5
-        for (mp in api.mainPage) {
+        val started = android.os.SystemClock.elapsedRealtime()
+        for (batch in api.mainPage.chunked(if (api.sequentialMainPage) 1 else maxSections)) {
             if (sections.length() >= maxSections) break
-            try {
-                val resp = api.getMainPage(page, MainPageRequest(mp.name, mp.data, false))
-                if (resp == null) { Log.w(TAG, "getMainPage ${api.name}: '${mp.name}' returned null"); continue }
-                for (list in resp.items) {
-                    if (sections.length() >= maxSections) break
-                    val items = JSONArray()
-                    for (sr in list.list) items.put(cardJson(sr, api.name))
-                    if (items.length() == 0) continue
-                    if (banner.length() == 0) {
-                        var i = 0
-                        while (i < items.length() && i < 12) { banner.put(items.get(i)); i++ }
-                    }
-                    val key = slugify(list.name)
-                    sections.put(JSONObject().apply {
-                        put("key", key)
-                        put("label", list.name)
-                        // slug = the MainPageData.data so view-all can re-request
-                        // exactly this section (paginated) via getSectionJson.
-                        put("viewAll", JSONObject().apply { put("type", "cs"); put("slug", mp.data) })
-                        put("items", items)
-                    })
+            if (android.os.SystemClock.elapsedRealtime() - started > HOME_TOTAL_MS) break
+            val loaded = coroutineScope { batch.map { mp -> async { mp to rows(mp) } }.awaitAll() }
+            for ((mp, lists) in loaded) for (list in lists) {
+                if (sections.length() >= maxSections) break
+                val items = JSONArray()
+                for (sr in list.list) items.put(cardJson(sr, api.name))
+                if (items.length() == 0) continue
+                if (banner.length() == 0) {
+                    var i = 0
+                    while (i < items.length() && i < 12) { banner.put(items.get(i)); i++ }
                 }
-            } catch (t: Throwable) {
-                // Log (don't swallow) — most empty-home failures are a plugin
-                // referencing an app-module class our embedded `library` lacks
-                // (NoClassDefFoundError), surfaced here per section.
-                Log.e(TAG, "getMainPage ${api.name} '${mp.name}': ${t.javaClass.simpleName}: ${t.message}")
+                sections.put(JSONObject().apply {
+                    put("key", slugify(list.name))
+                    put("label", list.name)
+                    // slug = the MainPageData.data so view-all can re-request
+                    // exactly this section (paginated) via getSectionJson.
+                    put("viewAll", JSONObject().apply { put("type", "cs"); put("slug", mp.data) })
+                    put("items", items)
+                })
             }
         }
         Log.i(TAG, "getMainPage ${api.name}: ${sections.length()} sections, ${banner.length()} banner")
         return JSONObject().apply {
             put("provider", "cs:${api.name}"); put("banner", banner); put("sections", sections)
+            if (sections.length() == 0) homeError?.let { put("error", it) }
         }.toString()
     }
 
@@ -468,7 +587,7 @@ class PluginHost(private val appContext: Context) {
         val api = apiByName(providerName)
         val items = JSONArray()
         var sectionError: String? =
-            if (api == null) (lastError(providerName) ?: "provider not loaded: $providerName")
+            if (api == null) providerError(providerName)
             else null
         if (api != null) {
             val mp = api.mainPage.firstOrNull { it.data == data }
@@ -501,7 +620,7 @@ class PluginHost(private val appContext: Context) {
     suspend fun searchJson(providerName: String, query: String, page: Int = 1): String {
         val api = apiByName(providerName)
         val items = JSONArray()
-        var searchError: String? = null
+        var searchError: String? = if (api == null) providerError(providerName) else null
         var hasNext = false
         if (api != null) {
             val results = try {
@@ -557,7 +676,7 @@ class PluginHost(private val appContext: Context) {
         val api = apiByName(providerName) ?: run {
             Log.e(TAG, "load: provider '$providerName' not found")
             return JSONObject()
-                .put("error", lastError(providerName) ?: "provider not loaded: $providerName")
+                .put("error", providerError(providerName))
                 .toString()
         }
         val failure: String
@@ -727,8 +846,7 @@ class PluginHost(private val appContext: Context) {
             ?: return JSONObject().apply {
                 put("videoSources", JSONArray())
                 put("subtitles", JSONArray())
-                put("error", "$providerName: " +
-                    (lastError(providerName) ?: "provider not loaded: $providerName"))
+                put("error", "$providerName: ${providerError(providerName)}")
             }.toString()
 
         // Reopening an episode, a retry, the next visit within twenty minutes:

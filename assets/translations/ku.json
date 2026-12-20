@@ -2338,6 +2338,8 @@
     "installed_from_file": "{} çavkanî hatin sazkirin.",
     "could_not_install": "Nehat sazkirin: {}",
     "could_not_install_plugin": "Pêvek nehat sazkirin",
+    "plugin_settings": "Mîhengên pêvekê",
+    "no_plugin_settings": "Mîhengên taybet ên vê pêvekê tune ne.",
     "could_not_remove_plugin": "Pêvek nehat rakirin",
     "error": "Çewtî: {}",
     "cloudstream_desc": "Depoyeke CloudStream zêde bike, paşê tenê pêvekên ku tu dixwazî saz bike — tenê ew wek çavkanî xuya dibin. Ew li ser cîhaza te dixebitin (tenê Android).",
