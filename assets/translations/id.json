@@ -2338,6 +2338,8 @@
     "installed_from_file": "{} sumber dipasang.",
     "could_not_install": "Tidak dapat memasang: {}",
     "could_not_install_plugin": "Tidak dapat memasang plugin",
+    "plugin_settings": "Pengaturan plugin",
+    "no_plugin_settings": "Plugin ini tidak punya pengaturan sendiri.",
     "could_not_remove_plugin": "Tidak dapat menghapus plugin",
     "error": "Kesalahan: {}",
     "cloudstream_desc": "Tambahkan repo CloudStream, lalu pasang hanya plugin yang kamu mau — hanya itu yang muncul sebagai penyedia. Semuanya berjalan di perangkatmu (hanya Android).",

@@ -2338,6 +2338,8 @@
     "installed_from_file": "{} ta manba o‘rnatildi.",
     "could_not_install": "O‘rnatib bo‘lmadi: {}",
     "could_not_install_plugin": "Plaginni o‘rnatib bo‘lmadi",
+    "plugin_settings": "Plagin sozlamalari",
+    "no_plugin_settings": "Bu plaginning o‘z sozlamalari yo‘q.",
     "could_not_remove_plugin": "Plaginni olib tashlab bo‘lmadi",
     "error": "Xato: {}",
     "cloudstream_desc": "CloudStream repo qo‘shing va faqat kerakli plaginlarni o‘rnating — provayder sifatida faqat o‘shalar chiqadi. Ular qurilmangizda ishlaydi (faqat Android).",

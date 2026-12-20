@@ -2338,6 +2338,8 @@
     "installed_from_file": "{} source(s) installée(s).",
     "could_not_install": "Impossible d’installer : {}",
     "could_not_install_plugin": "Impossible d’installer le plug-in",
+    "plugin_settings": "Réglages du plugin",
+    "no_plugin_settings": "Ce plugin n’a pas de réglages propres.",
     "could_not_remove_plugin": "Impossible de retirer le plug-in",
     "error": "Erreur : {}",
     "cloudstream_desc": "Ajoute un dépôt CloudStream, puis installe seulement les plug-ins que tu veux — eux seuls apparaissent comme fournisseurs. Ils s’exécutent sur ton appareil (Android uniquement).",

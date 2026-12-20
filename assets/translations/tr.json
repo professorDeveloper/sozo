@@ -2338,6 +2338,8 @@
     "installed_from_file": "{} kaynak yüklendi.",
     "could_not_install": "Yüklenemedi: {}",
     "could_not_install_plugin": "Eklenti yüklenemedi",
+    "plugin_settings": "Eklenti ayarları",
+    "no_plugin_settings": "Bu eklentinin kendi ayarı yok.",
     "could_not_remove_plugin": "Eklenti kaldırılamadı",
     "error": "Hata: {}",
     "cloudstream_desc": "Bir CloudStream deposu ekle, sonra yalnızca istediğin eklentileri yükle — sağlayıcı olarak yalnızca onlar görünür. Cihazında çalışırlar (yalnızca Android).",

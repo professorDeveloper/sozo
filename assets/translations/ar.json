@@ -2342,6 +2342,8 @@
     "installed_from_file": "تم تثبيت {} مصدر.",
     "could_not_install": "تعذّر التثبيت: {}",
     "could_not_install_plugin": "تعذّر تثبيت الإضافة",
+    "plugin_settings": "إعدادات الإضافة",
+    "no_plugin_settings": "لا توجد إعدادات خاصة بهذه الإضافة.",
     "could_not_remove_plugin": "تعذّرت إزالة الإضافة",
     "error": "خطأ: {}",
     "cloudstream_desc": "أضف مستودع CloudStream ثم ثبّت الإضافات التي تريدها فقط — وحدها تظهر كمزوّدات. تعمل على جهازك (Android فقط).",

@@ -94,13 +94,17 @@ class BoxRecovery {
   /// `FlutterError.onError` that is a Crashlytics report for a handled
   /// condition; under `flutter_test` it fails a passing test.
   ///
-  /// Only that orphan is dropped. Anything the box reports later — a compaction
+  /// It also closes the half-open box without awaiting it, so an error from
+  /// that close can arrive well after this method has answered.
+  ///
+  /// So after a failed open everything is dropped: there is no box left to
+  /// report on. After a good one, what the box reports later — a compaction
   /// that fails on a full disk, say — is forwarded to the zone this was called
   /// from, which is where it would have gone.
   static Future<Box<dynamic>?> _attempt(String name, {required bool recovery}) {
     final parent = Zone.current;
     final done = Completer<Box<dynamic>?>();
-    Object? caught;
+    var failed = false;
     var attempting = true;
     runZonedGuarded(
       () async {
@@ -108,14 +112,14 @@ class BoxRecovery {
         try {
           box = await Hive.openBox(name, crashRecovery: recovery);
         } catch (e) {
-          caught = e;
+          failed = true;
           debugPrint('[BoxRecovery] $name: open failed: $e');
         }
         attempting = false;
         if (!done.isCompleted) done.complete(box);
       },
       (error, stack) {
-        if (attempting || identical(error, caught)) return;
+        if (attempting || failed) return;
         parent.handleUncaughtError(error, stack);
       },
     );

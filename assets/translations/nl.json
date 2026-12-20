@@ -2338,6 +2338,8 @@
     "installed_from_file": "{} bron(nen) geïnstalleerd.",
     "could_not_install": "Installeren mislukt: {}",
     "could_not_install_plugin": "Plug-in installeren mislukt",
+    "plugin_settings": "Plug-in-instellingen",
+    "no_plugin_settings": "Deze plug-in heeft geen eigen instellingen.",
     "could_not_remove_plugin": "Plug-in verwijderen mislukt",
     "error": "Fout: {}",
     "cloudstream_desc": "Voeg een CloudStream-repo toe en installeer alleen de plug-ins die je wilt — alleen die verschijnen als aanbieder. Ze draaien op je apparaat (alleen Android).",
