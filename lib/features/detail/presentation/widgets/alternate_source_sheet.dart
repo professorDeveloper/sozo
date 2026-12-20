@@ -228,6 +228,12 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
   final List<AlternateSource> _found = [];
   StreamSubscription<AlternateSource>? _sub;
   bool _searching = true;
+  (int, int)? _progress;
+
+  String get _searchingLabel => [
+    'player.alt_searching'.tr(),
+    if (_progress case (final answered, final total)) '$answered / $total',
+  ].join(' ');
 
   /// Set while an entry is being turned into PlayerArgs, so the row can show a
   /// spinner and the rest of the list stops accepting taps. Fetching an episode
@@ -286,6 +292,9 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
           candidates: _candidates.isEmpty ? null : _candidates,
           onOutcome: (o) {
             if (mounted) setState(() => _outcome = o);
+          },
+          onProgress: (answered, total) {
+            if (mounted) setState(() => _progress = (answered, total));
           },
         )
         .listen(
@@ -1144,7 +1153,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _searching ? 'player.alt_searching'.tr() : _emptyMessage(),
+            _searching ? _searchingLabel : _emptyMessage(),
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white54, fontSize: 13),
           ),

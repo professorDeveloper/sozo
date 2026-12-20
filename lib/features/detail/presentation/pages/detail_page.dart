@@ -71,6 +71,7 @@ import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
+import 'package:soplay/features/detail/domain/services/episode_title.dart';
 import 'package:soplay/features/detail/domain/services/source_failover.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
@@ -1054,12 +1055,13 @@ class _DetailViewState extends State<_DetailView>
         !failover.shouldMove(detail.title, null, detail.provider)) {
       return;
     }
+    final asked = splitEpisodeTitle(detail.title);
     final args = await AlternateSourceSheet.show(
       context,
-      title: detail.title,
+      title: asked.title,
       provider: detail.provider,
       category: getIt<HiveService>().providerCategory(detail.provider),
-      episodeNumber: null,
+      episodeNumber: asked.episode,
       auto: true,
       skip: failover.failedFor(detail.title, null),
     );

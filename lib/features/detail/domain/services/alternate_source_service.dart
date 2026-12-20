@@ -91,6 +91,10 @@ class AlternateSourceService {
 
   static const String _tag = '[alt-source]';
 
+  /// Twice the search page's: somebody is waiting to watch, and the legs spend
+  /// their time waiting on the network.
+  static const int _atOnce = 10;
+
   /// The fan-out interface rather than [CrossSearchEngine] itself: everything
   /// here needs is `planLegs`, `search` and `searchProvider`, and the concrete
   /// engine reaches WebViews, a Dio client and the Mangayomi bridge, so taking
@@ -121,6 +125,7 @@ class AlternateSourceService {
     String titleProvider = '',
     List<ProviderEntity>? candidates,
     void Function(AlternateSearchOutcome outcome)? onOutcome,
+    void Function(int answered, int total)? onProgress,
   }) async* {
     if (title.trim().isEmpty) return;
 
@@ -166,8 +171,14 @@ class AlternateSourceService {
 
     var failed = 0;
     var asked = 0;
-    await for (final result in _engine.search(set: legs, query: title)) {
+    final answers = _engine.search(
+      set: legs,
+      query: title,
+      concurrency: _atOnce,
+    );
+    await for (final result in answers) {
       asked++;
+      onProgress?.call(asked, legs.length);
       if (!result.hasItems) {
         // "Timed out" and "does not have it" were the same `continue`, so the
         // sheet could not tell a dead source from an honest miss and neither
