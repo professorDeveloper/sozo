@@ -1593,6 +1593,9 @@ class MainActivity : FlutterAppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super: installed with the first plugin, the tracking missed
+        // this activity's onResume and plugins were told there was no screen.
+        CloudStreamApp.install(applicationContext)
         super.onCreate(savedInstanceState)
         registerPipReceiver()
         // Cold start via "Open with Sozo". Parked rather than pushed: the Flutter
