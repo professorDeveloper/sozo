@@ -62,11 +62,29 @@ class ExtensionRepoDefaults {
     ),
     ExtensionRepoEntity(
       kind: ExtensionRepoKind.cloudstream,
-      name: 'Redowan CloudStream',
-      description: 'Popular providers · movies & series',
+      name: 'AllForU',
+      description: 'Movies, series & anime · many languages, Russian too',
       url:
-          'https://raw.githubusercontent.com/redowan99/Redowan-CloudStream/master/repo.json',
+          'https://raw.githubusercontent.com/RVRBEAST76/allforu-repo/builds/repo.json',
       order: 2,
+    ),
+    ExtensionRepoEntity(
+      kind: ExtensionRepoKind.cloudstream,
+      name: 'CNCVerse',
+      description: 'Indian cinema & TV · HDrezka in Russian',
+      url:
+          'https://raw.githubusercontent.com/NivinCNC/CNCVerse-Cloud-Stream-Extension/refs/heads/builds/CNC.json',
+      order: 3,
+    ),
+    // Most of these play through ashdi.vip, which refuses viewers outside
+    // Ukraine (checked from Uzbekistan 2026-12-20).
+    ExtensionRepoEntity(
+      kind: ExtensionRepoKind.cloudstream,
+      name: 'CakesTwix',
+      description: 'Ukrainian · many sources need a Ukrainian connection',
+      url:
+          'https://raw.githubusercontent.com/CakesTwix/cloudstream-extensions-uk/master/repo.json',
+      order: 4,
     ),
 
     // --- Aniyomi (anime) --------------------------------------------------

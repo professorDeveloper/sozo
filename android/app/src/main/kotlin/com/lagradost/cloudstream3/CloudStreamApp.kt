@@ -68,6 +68,16 @@ class CloudStreamApp : Application() {
         var currentActivity: Activity? = null
             private set
 
+        private var lastActivity: WeakReference<Activity>? = null
+
+        /**
+         * The resumed activity, or the last one still alive. For loading a
+         * plugin, which wants an Activity even when the app is paused.
+         */
+        val hostActivity: Activity?
+            get() = currentActivity
+                ?: lastActivity?.get()?.takeUnless { it.isDestroyed || it.isFinishing }
+
         private var lifecycleRegistered = false
 
         fun install(context: Context) {
@@ -83,13 +93,17 @@ class CloudStreamApp : Application() {
                 object : Application.ActivityLifecycleCallbacks {
                     override fun onActivityResumed(activity: Activity) {
                         currentActivity = activity
+                        lastActivity = WeakReference(activity)
                     }
 
                     override fun onActivityPaused(activity: Activity) {
                         if (currentActivity === activity) currentActivity = null
                     }
 
-                    override fun onActivityCreated(a: Activity, b: android.os.Bundle?) = Unit
+                    override fun onActivityCreated(a: Activity, b: android.os.Bundle?) {
+                        lastActivity = WeakReference(a)
+                    }
+
                     override fun onActivityStarted(a: Activity) = Unit
                     override fun onActivityStopped(a: Activity) = Unit
                     override fun onActivitySaveInstanceState(a: Activity, b: android.os.Bundle) = Unit

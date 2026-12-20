@@ -267,7 +267,7 @@ class PluginHost(private val appContext: Context) {
             // before they had registered anything. Loading is lazy and happens
             // on first use, so an Activity is normally resumed; the Application
             // stays as the fallback rather than refusing to load at all.
-            val host = CloudStreamApp.currentActivity ?: appContext
+            val host = CloudStreamApp.hostActivity ?: appContext
             val loadError = runCatching {
                 if (instance is Plugin) instance.load(host) else instance.load()
             }.exceptionOrNull()
@@ -823,8 +823,7 @@ class PluginHost(private val appContext: Context) {
             ?: return JSONObject().apply {
                 put("videoSources", JSONArray())
                 put("subtitles", JSONArray())
-                put("error", "$providerName: " +
-                    (lastError(providerName) ?: "provider not loaded: $providerName"))
+                put("error", "$providerName: ${providerError(providerName)}")
             }.toString()
 
         // Reopening an episode, a retry, the next visit within twenty minutes:
