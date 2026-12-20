@@ -71,6 +71,7 @@ import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
+import 'package:soplay/features/detail/domain/services/source_failover.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
@@ -1042,6 +1043,35 @@ class _DetailViewState extends State<_DetailView>
     context.push('/player', extra: args);
   }
 
+  /// A film this source gave no stream for. The player moves on to another
+  /// source by itself when one fails; without this, a film that never reached
+  /// the player only flashed [message].
+  Future<void> _playElsewhere(String message) async {
+    _showSnack(message);
+    final detail = widget.detail;
+    final failover = SourceFailover.instance;
+    if (detail.provider.contentMode != ContentMode.video ||
+        !failover.shouldMove(detail.title, null, detail.provider)) {
+      return;
+    }
+    final args = await AlternateSourceSheet.show(
+      context,
+      title: detail.title,
+      provider: detail.provider,
+      category: getIt<HiveService>().providerCategory(detail.provider),
+      episodeNumber: null,
+      auto: true,
+      skip: failover.failedFor(detail.title, null),
+    );
+    if (args == null) {
+      failover.decline(detail.title, null);
+      return;
+    }
+    failover.moved(detail.title, null, args.title);
+    if (!mounted || !await confirmPlayerEngine(context) || !mounted) return;
+    context.push('/player', extra: args);
+  }
+
   Future<void> _toggleFollow() => toggleFollow(context, widget.detail);
 
   void _onFollowsChanged() {
@@ -1259,7 +1289,7 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _playMovieDirect(PlaybackEntity playback) async {
     final movieUrl = _pickMovieUrl(playback);
     if (movieUrl == null || movieUrl.isEmpty) {
-      _showSnack('detail.no_playable_source'.tr());
+      unawaited(_playElsewhere('detail.no_playable_source'.tr()));
       return;
     }
     Duration resumePos = Duration.zero;
@@ -1386,7 +1416,9 @@ class _DetailViewState extends State<_DetailView>
           _onSourceNotice(error.notice, playback);
           return;
         }
-        _showSnack(error.toString().replaceFirst('Exception: ', ''));
+        unawaited(
+          _playElsewhere(error.toString().replaceFirst('Exception: ', '')),
+        );
     }
   }
 
