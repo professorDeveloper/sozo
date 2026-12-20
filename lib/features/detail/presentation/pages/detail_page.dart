@@ -379,8 +379,8 @@ class _DetailViewState extends State<_DetailView>
 
   /// Whether the next episode list opened should go straight on to the
   /// episode history points at. True only for the auto-play that Continue
-  /// Watching starts, and spent by the first list it opens: a later Play from
-  /// this page is somebody choosing to browse.
+  /// Watching or the page's own Continue starts, and spent by the first list it
+  /// opens.
   late bool _resumeOnOpen =
       widget.autoPlay && widget.resumeEpisodeIndex != null;
 
@@ -609,6 +609,18 @@ class _DetailViewState extends State<_DetailView>
     );
   }
 
+  /// Continue goes straight back into the episode; the list has its own button.
+  void _onPlayTap() {
+    final item = getIt<HistoryService>().get(widget.detail.contentUrl);
+    _resumeOnOpen = item?.episodeNumber != null || item?.episodeIndex != null;
+    _onPrimaryAction();
+  }
+
+  void _onBrowseEpisodes() {
+    _resumeOnOpen = false;
+    _onPrimaryAction();
+  }
+
   void _onPrimaryAction() {
     // A catalogue title with no source has nothing to play yet. The app bar
     // pill reaches here too, so the redirect lives here rather than only on
@@ -687,6 +699,7 @@ class _DetailViewState extends State<_DetailView>
     final state = context.read<EpisodesBloc>().state;
     if (state is EpisodesLoading) return;
     _pendingDownload = true;
+    _resumeOnOpen = false;
     context.read<EpisodesBloc>().add(
       EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
     );
@@ -1563,7 +1576,8 @@ class _DetailViewState extends State<_DetailView>
               SliverToBoxAdapter(
                 child: DetailContentHeader(
                   detail: detail,
-                  onPrimaryAction: _onPrimaryAction,
+                  onPrimaryAction: _onPlayTap,
+                  onBrowseEpisodes: _onBrowseEpisodes,
                   onDownload: _onDownloadAction,
                   playButtonKey: _bodyPlayKey,
                   via: widget.via,
@@ -1690,7 +1704,7 @@ class _DetailViewState extends State<_DetailView>
                             listActionShowcaseKey: _listActionShowcaseKey,
                             showcaseScope: _showcaseScope,
                             onBack: _goBack,
-                            onPrimaryAction: _onPrimaryAction,
+                            onPrimaryAction: _onPlayTap,
                             onSave: _openSaveSheet,
                             onMoveToPrivate: _onMoveToPrivate,
                             onPrivateActions: _showPrivateActions,
