@@ -75,7 +75,6 @@ import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/download/presentation/widgets/offline_copy_banner.dart';
-import 'package:showcaseview/showcaseview.dart';
 import 'package:soplay/features/support/presentation/widgets/support_suggestion.dart';
 import 'package:soplay/features/support/data/support_models.dart';
 
@@ -342,11 +341,6 @@ class _DetailViewState extends State<_DetailView>
   /// before any scrolling never moves the page.
   double _tabsPinOffset = double.infinity;
 
-  final GlobalKey _listActionShowcaseKey = GlobalKey();
-  late final String _showcaseScope = 'detail-private-${identityHashCode(this)}';
-  ShowcaseView? _showcaseView;
-  bool _privateShowcaseStarted = false;
-
   final ValueNotifier<double> _collapse = ValueNotifier<double>(0);
 
   /// Whether the header is still near enough the top for a flight to make
@@ -428,43 +422,12 @@ class _DetailViewState extends State<_DetailView>
     _tabController = TabController(length: _tabs.length, vsync: this);
     _tabController.addListener(_onTabChanged);
     _scrollController.addListener(_onScroll);
-    _showcaseView = ShowcaseView.register(
-      scope: _showcaseScope,
-      blurValue: 1.5,
-      overlayColor: Colors.black,
-      overlayOpacity: 0.76,
-      skipIfTargetNotPresent: true,
-      onFinish: _markPrivateShowcaseSeen,
-      onDismiss: (_) => _markPrivateShowcaseSeen(),
-    );
     if (widget.autoPlay && !_autoPlayTriggered) {
       _autoPlayTriggered = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _onPrimaryAction();
       });
     }
-    _maybeShowPrivateShowcase();
-  }
-
-  void _maybeShowPrivateShowcase() {
-    if (_privateShowcaseStarted ||
-        getIt<HiveService>().hasSeenPrivateShowcase) {
-      return;
-    }
-    _privateShowcaseStarted = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Future<void>.delayed(const Duration(milliseconds: 600), () {
-        if (!mounted) return;
-        _showcaseView?.startShowCase([_listActionShowcaseKey]);
-        _markPrivateShowcaseSeen();
-      });
-    });
-  }
-
-  void _markPrivateShowcaseSeen() {
-    if (getIt<HiveService>().hasSeenPrivateShowcase) return;
-    unawaited(getIt<HiveService>().markPrivateShowcaseSeen());
   }
 
   /// No setState: [DetailTabPanes] listens to the controller itself, and
@@ -548,7 +511,6 @@ class _DetailViewState extends State<_DetailView>
   @override
   void dispose() {
     getIt<FollowService>().revision.removeListener(_onFollowsChanged);
-    _showcaseView?.unregister();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _tabController.removeListener(_onTabChanged);
@@ -1701,8 +1663,6 @@ class _DetailViewState extends State<_DetailView>
                             isLoading: state is EpisodesLoading,
                             showListAction: showListAction,
                             isListActionLoading: listActionLoading,
-                            listActionShowcaseKey: _listActionShowcaseKey,
-                            showcaseScope: _showcaseScope,
                             onBack: _goBack,
                             onPrimaryAction: _onPlayTap,
                             onSave: _openSaveSheet,
@@ -1765,8 +1725,6 @@ class _AnimatedTopBar extends StatelessWidget {
     required this.isLoading,
     required this.showListAction,
     required this.isListActionLoading,
-    required this.listActionShowcaseKey,
-    required this.showcaseScope,
     required this.moreButtonKey,
     required this.onBack,
     required this.onPrimaryAction,
@@ -1787,8 +1745,6 @@ class _AnimatedTopBar extends StatelessWidget {
   final bool isLoading;
   final bool showListAction;
   final bool isListActionLoading;
-  final GlobalKey listActionShowcaseKey;
-  final String showcaseScope;
   final GlobalKey moreButtonKey;
   final VoidCallback onBack;
   final VoidCallback onPrimaryAction;
@@ -1889,40 +1845,33 @@ class _AnimatedTopBar extends StatelessWidget {
                       : const SizedBox(key: ValueKey('no-pill'), width: 0),
                 ),
                 if (showListAction) ...[
-                  Showcase(
-                    key: listActionShowcaseKey,
-                    scope: showcaseScope,
-                    description: 'app_lock.private_long_press_hint'.tr(),
-                    targetBorderRadius: BorderRadius.circular(18),
-                    targetPadding: const EdgeInsets.all(4),
-                    child: _CircleIconButton(
-                      icon: isListActionLoading
-                          ? Icons.more_horiz_rounded
-                          : inPrivate
-                          ? Icons.lock_rounded
-                          : isInList
-                          ? Icons.check_rounded
-                          : Icons.add_rounded,
-                      iconColor: inPrivate ? AppColors.rating : Colors.white,
-                      // The icon has four states and the label follows it —
-                      // "Add to list" announced on a button that would in fact
-                      // remove it is worse than no label.
-                      // One label, because the tap now opens the lists
-                      // rather than committing to one of them. It used to
-                      // announce "Remove from My List" on a button that, after
-                      // the sheet, might do nothing of the sort.
-                      semanticLabel: inPrivate
-                          ? 'detail.in_private_list'.tr()
-                          : 'detail.save_action'.tr(),
-                      onTap: isListActionLoading
-                          ? null
-                          : inPrivate
-                          ? onPrivateActions
-                          : onSave,
-                      onLongPress: isListActionLoading || inPrivate
-                          ? null
-                          : onMoveToPrivate,
-                    ),
+                  _CircleIconButton(
+                    icon: isListActionLoading
+                        ? Icons.more_horiz_rounded
+                        : inPrivate
+                        ? Icons.lock_rounded
+                        : isInList
+                        ? Icons.check_rounded
+                        : Icons.add_rounded,
+                    iconColor: inPrivate ? AppColors.rating : Colors.white,
+                    // The icon has four states and the label follows it —
+                    // "Add to list" announced on a button that would in fact
+                    // remove it is worse than no label.
+                    // One label, because the tap now opens the lists
+                    // rather than committing to one of them. It used to
+                    // announce "Remove from My List" on a button that, after
+                    // the sheet, might do nothing of the sort.
+                    semanticLabel: inPrivate
+                        ? 'detail.in_private_list'.tr()
+                        : 'detail.save_action'.tr(),
+                    onTap: isListActionLoading
+                        ? null
+                        : inPrivate
+                        ? onPrivateActions
+                        : onSave,
+                    onLongPress: isListActionLoading || inPrivate
+                        ? null
+                        : onMoveToPrivate,
                   ),
                   const SizedBox(width: 8),
                 ],

@@ -150,7 +150,7 @@ abstract final class PlayerControlCatalogue {
     ),
     PlayerControlSpec(
       id: 'download',
-      labelKey: 'player.download',
+      labelKey: 'detail.download_action',
       defaultSlot: PlayerControlSlot.bottomRight,
     ),
     // ── the top bar ──────────────────────────────────────────────────────
@@ -180,7 +180,7 @@ abstract final class PlayerControlCatalogue {
     ),
     PlayerControlSpec(
       id: 'settings',
-      labelKey: 'player.settings',
+      labelKey: 'general.settings',
       defaultSlot: PlayerControlSlot.topBar,
       pinned: true,
     ),

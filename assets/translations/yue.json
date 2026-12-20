@@ -1138,7 +1138,6 @@
     "move_to_my_list": "移返去我嘅清單",
     "private_empty": "私人清單仲係空嘅",
     "private_setup_required": "要先設定 PIN 先用得私人清單",
-    "private_long_press_hint": "長撳就可以移去你嘅私人清單 — 收埋喺你個 PIN 後面，而且唔會儲存睇片紀錄。",
     "private_always_ask": "每次入私人清單都要輸入 PIN",
     "private_always_ask_hint": "每次都要重新輸入 PIN，唔係一個工作階段輸入一次就算",
     "reset_title": "重設 App 鎖？",

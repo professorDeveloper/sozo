@@ -1246,12 +1246,6 @@ class HiveService {
   Future<void> setTabOrder(List<String> ids) =>
       _settingsBox.put('tab_order', ids);
 
-  bool get hasSeenPrivateShowcase =>
-      _settingsBox.get('private_showcase_seen', defaultValue: false) == true;
-
-  Future<void> markPrivateShowcaseSeen() async =>
-      _settingsBox.put('private_showcase_seen', true);
-
   bool get isPrivateAlwaysAsk =>
       _settingsBox.get('private_always_ask', defaultValue: false) == true;
 
