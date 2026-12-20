@@ -30,6 +30,7 @@ import 'core/system/desktop_window.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'core/winter/winter_layer.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_celebration_host.dart';
@@ -197,7 +198,11 @@ class _MyAppState extends State<MyApp> {
             // keeps the whole navigation stack — a redirect would have thrown
             // away the pages below, and the `extra` arguments pages like the
             // player are opened with.
-            final routed = child ?? const SizedBox.shrink();
+            final page = child ?? const SizedBox.shrink();
+            // Not on a TV: its box is the weakest thing the app runs on.
+            final routed = isTvPlatform
+                ? page
+                : WinterLayer(theme: _theme, child: page);
             // What every glass under it reads: whether an Android phone can
             // spend the refraction, and whether an iPhone asks for Reduce
             // Transparency. Both answer nothing elsewhere.

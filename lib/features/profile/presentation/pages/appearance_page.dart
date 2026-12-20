@@ -197,6 +197,38 @@ class _AppearanceSettingsState extends State<AppearanceSettings> {
           SettingsFootnote('appearance.amoled_footnote'.tr()),
           const SizedBox(height: 20),
 
+          // ── Winter ──────────────────────────────────────────────────────
+          SettingsLabel('appearance.section_winter'.tr()),
+          SettingsCard(
+            children: [
+              SettingsSwitchTile(
+                icon: Icons.ac_unit_rounded,
+                title: 'appearance.winter_mode'.tr(),
+                subtitle: 'appearance.winter_mode_desc'.tr(),
+                value: _theme.isWinter,
+                onChanged: (on) async {
+                  _tap();
+                  await _theme.setWinter(on);
+                },
+              ),
+              if (_theme.isWinter && !isTvPlatform) ...[
+                const SettingsDivider(),
+                SettingsSwitchTile(
+                  icon: Icons.grain_rounded,
+                  title: 'appearance.winter_snow'.tr(),
+                  subtitle: 'appearance.winter_snow_desc'.tr(),
+                  value: _theme.hasSnow,
+                  onChanged: (on) async {
+                    _tap();
+                    await _theme.setSnow(on);
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 20),
+
           // ── Where the accent is allowed to go ───────────────────────────
           SettingsLabel('appearance.section_extras'.tr()),
           SettingsCard(
@@ -336,6 +368,7 @@ class _AccentStrip extends StatelessWidget {
                     accent: option,
                     darkness: AppPalette.current.darkness,
                     tintNav: AppPalette.current.tintNav,
+                    winter: AppPalette.current.winter,
                   ),
                   label: custom
                       ? 'appearance.accent_custom'.tr()
@@ -628,7 +661,11 @@ class _DarknessTile extends StatelessWidget {
   Widget build(BuildContext context) {
     // Each tile previews ITS OWN mode in the CURRENT accent — the whole point
     // is to show the user the option they have not chosen.
-    final palette = AppPalette.resolve(accent: accent, darkness: darkness);
+    final palette = AppPalette.resolve(
+      accent: accent,
+      darkness: darkness,
+      winter: AppPalette.current.winter,
+    );
     return Semantics(
       label: labelKey.tr(),
       selected: selected,

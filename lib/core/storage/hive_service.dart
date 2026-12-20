@@ -1032,6 +1032,18 @@ class HiveService {
     await _settingsBox.put(AppConstants.amoledModeKey, enabled);
   }
 
+  bool get isWinterMode =>
+      _settingsBox.get(AppConstants.winterModeKey, defaultValue: false) == true;
+
+  Future<void> setWinterMode(bool enabled) =>
+      _settingsBox.put(AppConstants.winterModeKey, enabled);
+
+  bool get isWinterSnow =>
+      _settingsBox.get(AppConstants.winterSnowKey, defaultValue: true) != false;
+
+  Future<void> setWinterSnow(bool enabled) =>
+      _settingsBox.put(AppConstants.winterSnowKey, enabled);
+
   /// Accent colour id, or `AppAccent.customId`. Empty ⇒ never chosen, so the
   /// caller falls back to the shipped default rather than to a stored value.
   String get accentId {
