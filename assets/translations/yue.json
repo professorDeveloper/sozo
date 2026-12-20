@@ -536,6 +536,7 @@
     "alt_guess": "估計",
     "alt_guess_spoken": "唔肯定係咪同一套 — 播之前睇清楚個標題",
     "alt_your_pick": "你揀嘅",
+    "failover_in": "{} 秒後試另一個來源",
     "alt_auto": "自動",
     "alt_auto_hint": "由第一個有呢套嘅來源播放",
     "alt_auto_trying": "試緊 {}…",

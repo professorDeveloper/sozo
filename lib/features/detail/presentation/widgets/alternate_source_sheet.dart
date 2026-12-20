@@ -68,6 +68,8 @@ class AlternateSourceSheet extends StatefulWidget {
     required this.episodeNumber,
     this.seasonEpisode,
     this.resumeAt = Duration.zero,
+    this.auto = false,
+    this.skip = const {},
   }) : candidates = null,
        choices = null;
 
@@ -86,6 +88,8 @@ class AlternateSourceSheet extends StatefulWidget {
     required this.episodeNumber,
     this.seasonEpisode,
     this.resumeAt = Duration.zero,
+    this.auto = false,
+    this.skip = const {},
     required this.candidates,
     required this.choices,
   });
@@ -106,6 +110,12 @@ class AlternateSourceSheet extends StatefulWidget {
   /// case that must not restart it.
   final Duration resumeAt;
 
+  /// Opens with Auto already going down the list.
+  final bool auto;
+
+  /// Sources Auto passes over: they failed this already. Still listed.
+  final Set<String> skip;
+
   /// Every source the app can reach, or null to read them off [ProviderBloc].
   final List<ProviderEntity>? candidates;
 
@@ -120,6 +130,8 @@ class AlternateSourceSheet extends StatefulWidget {
     required int? episodeNumber,
     SeasonEpisode? seasonEpisode,
     Duration resumeAt = Duration.zero,
+    bool auto = false,
+    Set<String> skip = const {},
   }) async {
     final picked = await _open(
       context,
@@ -129,6 +141,8 @@ class AlternateSourceSheet extends StatefulWidget {
       episodeNumber: episodeNumber,
       seasonEpisode: seasonEpisode,
       resumeAt: resumeAt,
+      auto: auto,
+      skip: skip,
     );
     return picked is PlayerArgs ? picked : null;
   }
@@ -161,6 +175,8 @@ class AlternateSourceSheet extends StatefulWidget {
     required int? episodeNumber,
     SeasonEpisode? seasonEpisode,
     Duration resumeAt = Duration.zero,
+    bool auto = false,
+    Set<String> skip = const {},
   }) {
     return showAdaptiveModal<Object>(
       context: context,
@@ -176,6 +192,8 @@ class AlternateSourceSheet extends StatefulWidget {
         episodeNumber: episodeNumber,
         seasonEpisode: seasonEpisode,
         resumeAt: resumeAt,
+        auto: auto,
+        skip: skip,
       ),
     );
   }
@@ -289,6 +307,11 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
             if (mounted) setState(() => _searching = false);
           },
         );
+    if (widget.auto) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _runAuto();
+      });
+    }
   }
 
   List<ProviderEntity> _fromBloc() {
@@ -473,7 +496,9 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
       candidates: () => _rows,
       searching: () => _searching,
       idOf: (r) => r.provider.id,
-      isEligible: (r) => r.chosen || r.source.isTrustworthy,
+      isEligible: (r) =>
+          !widget.skip.contains(r.provider.id) &&
+          (r.chosen || r.source.isTrustworthy),
       attempt: (r) async {
         final result = await service.resolveArgs(
           source: r.source,

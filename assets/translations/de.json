@@ -536,6 +536,7 @@
     "alt_guess": "Vermutung",
     "alt_guess_spoken": "Unsichere Übereinstimmung — prüfe den Titel vor dem Abspielen",
     "alt_your_pick": "Deine Wahl",
+    "failover_in": "Andere Quelle in {}",
     "alt_auto": "Automatisch",
     "alt_auto_hint": "Spielt von der ersten Quelle ab, die es hat",
     "alt_auto_trying": "{} wird versucht…",

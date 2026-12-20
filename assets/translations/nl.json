@@ -536,6 +536,7 @@
     "alt_guess": "Gok",
     "alt_guess_spoken": "Onzekere match — controleer de titel voordat je afspeelt",
     "alt_your_pick": "Jouw keuze",
+    "failover_in": "Andere bron over {}",
     "alt_auto": "Automatisch",
     "alt_auto_hint": "Speelt af van de eerste bron die het heeft",
     "alt_auto_trying": "{} proberen…",

@@ -536,6 +536,7 @@
     "alt_guess": "Suposición",
     "alt_guess_spoken": "Coincidencia dudosa: comprueba el título antes de reproducir",
     "alt_your_pick": "Tu elección",
+    "failover_in": "Probando otra fuente en {}",
     "alt_auto": "Automático",
     "alt_auto_hint": "Reproduce desde la primera fuente que lo tenga",
     "alt_auto_trying": "Probando {}…",

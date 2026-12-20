@@ -536,6 +536,7 @@
     "alt_guess": "Đoán",
     "alt_guess_spoken": "Chưa chắc khớp — hãy kiểm tra tên phim trước khi phát",
     "alt_your_pick": "Bạn chọn",
+    "failover_in": "Thử nguồn khác sau {}",
     "alt_auto": "Tự động",
     "alt_auto_hint": "Phát từ nguồn đầu tiên có phim này",
     "alt_auto_trying": "Đang thử {}…",

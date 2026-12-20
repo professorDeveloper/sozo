@@ -536,6 +536,7 @@
     "alt_guess": "Perkiraan",
     "alt_guess_spoken": "Kecocokan tidak pasti — periksa judulnya sebelum diputar",
     "alt_your_pick": "Pilihan Anda",
+    "failover_in": "Mencoba sumber lain dalam {}",
     "alt_auto": "Otomatis",
     "alt_auto_hint": "Memutar dari sumber pertama yang memilikinya",
     "alt_auto_trying": "Mencoba {}…",
