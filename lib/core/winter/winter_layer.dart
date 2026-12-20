@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/navigation/nav_controller.dart';
+import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/router/app_router.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
 
@@ -15,13 +18,16 @@ class WinterLayer extends StatelessWidget {
 
   static const Set<String> quietPaths = {'/player', '/play', '/reader'};
 
-  static bool snowsOn(String path) => !quietPaths.contains(path);
+  /// [shorts]: the Shorts tab is the one showing on the main page.
+  static bool snowsOn(String path, {bool shorts = false}) =>
+      !quietPaths.contains(path) && !(shorts && path == '/main');
 
   @override
   Widget build(BuildContext context) {
     final router = AppRouter.router.routerDelegate;
+    final nav = getIt<NavController>();
     return ListenableBuilder(
-      listenable: Listenable.merge([theme, router]),
+      listenable: Listenable.merge([theme, router, nav.index]),
       child: child,
       builder: (context, child) {
         final matches = router.currentConfiguration;
@@ -32,7 +38,7 @@ class WinterLayer extends StatelessWidget {
           enabled:
               theme.isWinter &&
               theme.hasSnow &&
-              snowsOn(path) &&
+              snowsOn(path, shorts: nav.isActive(TabId.shorts)) &&
               snowsOn(matches.uri.path),
           child: child!,
         );

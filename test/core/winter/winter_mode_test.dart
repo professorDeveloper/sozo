@@ -57,6 +57,8 @@ void main() {
     expect(WinterLayer.snowsOn('/player'), isFalse);
     expect(WinterLayer.snowsOn('/reader'), isFalse);
     expect(WinterLayer.snowsOn('/main'), isTrue);
+    expect(WinterLayer.snowsOn('/main', shorts: true), isFalse);
+    expect(WinterLayer.snowsOn('/detail', shorts: true), isTrue);
   });
 
   testWidgets('snow falls and lets touches through', (tester) async {
