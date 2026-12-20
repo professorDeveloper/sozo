@@ -71,6 +71,17 @@ class CloudStreamApp : Application() {
         private var lastActivity: WeakReference<Activity>? = null
 
         /**
+         * What plugins see as CommonActivity.activity: a screen only while the
+         * viewer has one of their settings open. With it at any time, whole
+         * repos put a donation popup over the app as it starts.
+         */
+        val pluginActivity: Activity?
+            get() = currentActivity.takeIf { settingsOpen }
+
+        /** Set when a plugin's settings open, dropped when the app is left. */
+        var settingsOpen = false
+
+        /**
          * The resumed activity, or the last one still alive. For loading a
          * plugin, which wants an Activity even when the app is paused.
          */
@@ -98,6 +109,7 @@ class CloudStreamApp : Application() {
 
                     override fun onActivityPaused(activity: Activity) {
                         if (currentActivity === activity) currentActivity = null
+                        settingsOpen = false
                     }
 
                     override fun onActivityCreated(a: Activity, b: android.os.Bundle?) {

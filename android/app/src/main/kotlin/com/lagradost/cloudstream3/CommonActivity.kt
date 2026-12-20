@@ -22,7 +22,7 @@ import android.widget.Toast
  *
  * An `object`, because plugin bytecode calls `CommonActivity.INSTANCE.getActivity()`.
  *
- * [activity] delegates to [CloudStreamApp.currentActivity] rather than keeping a
+ * [activity] delegates to [CloudStreamApp.pluginActivity] rather than keeping a
  * reference of its own, so there is one source of truth for the resumed activity
  * and not a second copy to get out of date.
  *
@@ -46,9 +46,9 @@ object CommonActivity {
     // `showToast$default` lost its receiver parameter — ten more plugins, dying
     // the first time they reported anything to the viewer.
 
-    /** The resumed activity, or null while none is. */
+    /** A screen while a plugin's settings are open, otherwise null. */
     var activity: Activity?
-        get() = CloudStreamApp.currentActivity
+        get() = CloudStreamApp.pluginActivity
         set(_) {
             // One source of truth: the lifecycle callbacks CloudStreamApp
             // registers. Plugins that assign here are telling us what we know.

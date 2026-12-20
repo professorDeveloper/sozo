@@ -228,6 +228,7 @@ class PluginHost(private val appContext: Context) {
     fun loadCs3(
         file: File, internalName: String, iconUrl: String? = null,
         repo: String? = null, lang: String = "", nsfw: Boolean = false,
+        forSettings: Boolean = false,
     ): List<String> {
         // Already loaded this process → don't register twice (avoids duplicates).
         loaded[internalName]?.let { return pluginProviders[internalName] ?: emptyList() }
@@ -258,19 +259,20 @@ class PluginHost(private val appContext: Context) {
                     assets, appContext.resources.displayMetrics, appContext.resources.configuration
                 )
             }
-            // The resumed Activity when there is one, not the Application.
-            //
-            // Upstream hands Plugin.load() an Activity, and four plugins cast
-            // it straight to AppCompatActivity to put up a settings dialog —
-            // Aniworld, Jellyfin, MovieBox and ShowBox all died on
-            // "android.app.Application cannot be cast to AppCompatActivity"
-            // before they had registered anything. Loading is lazy and happens
-            // on first use, so an Activity is normally resumed; the Application
-            // stays as the fallback rather than refusing to load at all.
-            val host = CloudStreamApp.hostActivity ?: appContext
-            val loadError = runCatching {
+            // Without a screen first. Given one, whole repos open a donation
+            // popup over whatever the viewer is doing, at launch and at every
+            // plugin after it. The few that cast it to AppCompatActivity
+            // before registering anything get it on a second try.
+            fun load(host: Context) = runCatching {
                 if (instance is Plugin) instance.load(host) else instance.load()
             }.exceptionOrNull()
+            fun registeredNone() = APIHolder.allProviders.none { it.name !in before }
+
+            val screen = CloudStreamApp.hostActivity
+            var loadError = load(if (forSettings && screen != null) screen else appContext)
+            if (loadError != null && !forSettings && screen != null && registeredNone()) {
+                loadError = load(screen)
+            }
             val added = APIHolder.allProviders.map { it.name }.filter { it !in before }
             // Many plugins register their source first and their settings
             // dialog after. A throw from the second half leaves a working
@@ -331,13 +333,17 @@ class PluginHost(private val appContext: Context) {
         val answer = JSONObject().put("opened", false)
         metas.values.firstOrNull { it.internalName == internalName }
             ?.let { ensurePluginLoaded(it.provider) }
-        val plugin = loaded[internalName] as? Plugin
-            ?: return answer.put("error", lastErrors[internalName].orEmpty()).toString()
-        val open = plugin.openSettings ?: return answer.toString()
+        if (loaded[internalName] == null) {
+            return answer.put("error", lastErrors[internalName].orEmpty()).toString()
+        }
+        val open = (loaded[internalName] as? Plugin)?.openSettings
+            ?: settingsOnScreen(internalName)
+            ?: return answer.toString()
         return withContext(Dispatchers.Main) {
             val activity = CloudStreamApp.currentActivity
                 ?: return@withContext answer.put("error", "no screen to show them on").toString()
             try {
+                CloudStreamApp.settingsOpen = true
                 open(activity)
                 answer.put("opened", true)
             } catch (t: Throwable) {
@@ -345,6 +351,23 @@ class PluginHost(private val appContext: Context) {
                 answer.put("error", describeLoadFailure(t))
             }.toString()
         }
+    }
+
+    /** Some plugins offer settings only when they are loaded with a screen. */
+    @Synchronized
+    private fun settingsOnScreen(internalName: String): ((Context) -> Unit)? {
+        if (loaded[internalName] !is Plugin || CloudStreamApp.hostActivity == null) return null
+        val meta = metas.values.firstOrNull { it.internalName == internalName } ?: return null
+        val file = File(meta.cs3Path)
+        fun reload(forSettings: Boolean) {
+            unload(internalName)
+            loadCs3(
+                file, internalName, meta.icon, meta.repo, meta.lang, meta.nsfw, forSettings,
+            )
+        }
+        reload(forSettings = true)
+        if (loaded[internalName] == null) reload(forSettings = false)
+        return (loaded[internalName] as? Plugin)?.openSettings
     }
 
     private fun unload(internalName: String) {
