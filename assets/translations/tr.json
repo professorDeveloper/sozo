@@ -36,7 +36,8 @@
     "hide": "Gizle",
     "installed": "Yüklendi",
     "load_more_failed": "Daha fazlası yüklenemedi",
-    "go_home": "Ana sayfaya dön"
+    "go_home": "Ana sayfaya dön",
+    "back_online": "Yeniden çevrimiçi"
   },
   "auth": {
     "login": "Giriş yap",

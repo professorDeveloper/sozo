@@ -36,7 +36,8 @@
     "hide": "隱藏",
     "installed": "已安裝",
     "load_more_failed": "載入唔到更多",
-    "go_home": "返去主頁"
+    "go_home": "返去主頁",
+    "back_online": "網絡恢復咗"
   },
   "auth": {
     "login": "登入",

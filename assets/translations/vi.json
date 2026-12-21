@@ -36,7 +36,8 @@
     "hide": "Ẩn",
     "installed": "Đã cài",
     "load_more_failed": "Không thể tải thêm",
-    "go_home": "Về trang chủ"
+    "go_home": "Về trang chủ",
+    "back_online": "Đã có mạng trở lại"
   },
   "auth": {
     "login": "Đăng nhập",

@@ -36,7 +36,8 @@
     "hide": "Hide",
     "installed": "Installed",
     "load_more_failed": "Couldn't load more",
-    "go_home": "Go home"
+    "go_home": "Go home",
+    "back_online": "Back online"
   },
   "auth": {
     "login": "Login",

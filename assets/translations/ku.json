@@ -36,7 +36,8 @@
     "hide": "Veşêre",
     "installed": "Sazkirî",
     "load_more_failed": "Bêtir nehat barkirin",
-    "go_home": "Biçe destpêkê"
+    "go_home": "Biçe destpêkê",
+    "back_online": "Dîsa serhêl"
   },
   "auth": {
     "login": "Têkeve",

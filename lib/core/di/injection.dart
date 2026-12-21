@@ -41,6 +41,7 @@ import 'package:soplay/core/network/auth_interceptor.dart';
 import 'package:soplay/core/network/token_refresher.dart';
 import 'package:soplay/core/network/cf_bypass_interceptor.dart';
 import 'package:soplay/core/network/cf_bypass_service.dart';
+import 'package:soplay/core/network/connection_watch.dart';
 import 'package:soplay/core/network/dio_client.dart';
 import 'package:soplay/core/network/logging_interceptor.dart';
 import 'package:soplay/core/network/no_internet_interceptor.dart';
@@ -1338,9 +1339,7 @@ Future<void> _onProfileScopeChanged({required bool resync}) async {
 
 Future<bool> _hasNoNetwork() async {
   try {
-    final result = await Connectivity().checkConnectivity();
-    return result.isNotEmpty &&
-        result.every((r) => r == ConnectivityResult.none);
+    return isOffline(await Connectivity().checkConnectivity());
   } catch (_) {
     return false;
   }

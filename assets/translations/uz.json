@@ -36,7 +36,8 @@
     "hide": "Yashirish",
     "installed": "O‘rnatilgan",
     "load_more_failed": "Ko‘proq yuklab bo‘lmadi",
-    "go_home": "Bosh sahifaga"
+    "go_home": "Bosh sahifaga",
+    "back_online": "Internet qaytdi"
   },
   "auth": {
     "login": "Kirish",

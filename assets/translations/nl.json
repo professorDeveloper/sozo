@@ -36,7 +36,8 @@
     "hide": "Verbergen",
     "installed": "Geïnstalleerd",
     "load_more_failed": "Kon niet meer laden",
-    "go_home": "Naar start"
+    "go_home": "Naar start",
+    "back_online": "Weer online"
   },
   "auth": {
     "login": "Inloggen",

@@ -36,7 +36,8 @@
     "hide": "Sembunyikan",
     "installed": "Terpasang",
     "load_more_failed": "Tidak dapat memuat lebih banyak",
-    "go_home": "Ke beranda"
+    "go_home": "Ke beranda",
+    "back_online": "Kembali online"
   },
   "auth": {
     "login": "Masuk",

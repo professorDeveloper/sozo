@@ -36,7 +36,8 @@
     "hide": "छिपाएँ",
     "installed": "इंस्टॉल है",
     "load_more_failed": "और लोड नहीं हो सका",
-    "go_home": "होम पर जाएँ"
+    "go_home": "होम पर जाएँ",
+    "back_online": "फिर से ऑनलाइन"
   },
   "auth": {
     "login": "साइन इन",

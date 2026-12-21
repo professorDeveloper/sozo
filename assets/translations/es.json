@@ -36,7 +36,8 @@
     "hide": "Ocultar",
     "installed": "Instalado",
     "load_more_failed": "No se pudo cargar más",
-    "go_home": "Ir al inicio"
+    "go_home": "Ir al inicio",
+    "back_online": "Conexión recuperada"
   },
   "auth": {
     "login": "Iniciar sesión",
