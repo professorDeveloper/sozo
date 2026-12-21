@@ -1104,7 +1104,7 @@ class StremioBridge {
       if (await plays(await _embedded(a, target))) return true;
       if (!a.manifest.accepts('stream', ref.type, videoId)) return false;
       final raw = await client.streams(a, ref.type, videoId);
-      return plays([for (final s in raw) ?StremioStream.parse(s)]);
+      return await plays([for (final s in raw) ?StremioStream.parse(s)]);
     } catch (_) {
       return false;
     }
