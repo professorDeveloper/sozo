@@ -2197,7 +2197,7 @@
   },
   "catalog": {
     "title": "Sources par langue",
-    "subtitle": "Parcours toutes les sources d’extension des quatre écosystèmes",
+    "subtitle": "Trouve des sources par type et langue, et ajoute-les",
     "type_all": "Toutes",
     "type_anime": "Anime",
     "type_video": "Films et séries",

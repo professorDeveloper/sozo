@@ -2197,7 +2197,7 @@
   },
   "catalog": {
     "title": "Sources by language",
-    "subtitle": "Browse every extension source across all four ecosystems",
+    "subtitle": "Find sources by type and language, and add them",
     "type_all": "All",
     "type_anime": "Anime",
     "type_video": "Movies & series",
