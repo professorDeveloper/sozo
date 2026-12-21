@@ -136,7 +136,7 @@ abstract final class TorrentPlayback {
         return null;
       }
 
-      final named = _namedIn(link, videos);
+      final named = namedFile(link, videos);
       var file = named ?? videos.first;
       if (named == null && videos.length > 1) {
         // The picker needs the screen to itself; the sheet comes back for the
@@ -192,7 +192,8 @@ abstract final class TorrentPlayback {
   /// The file a magnet names in its `dn`, when that is one of the torrent's
   /// videos. A Stremio addon names the episode it means, so asking which file
   /// of the season pack to play would be asking twice.
-  static TorrentFileEntry? _namedIn(String link, List<TorrentFileEntry> videos) {
+  @visibleForTesting
+  static TorrentFileEntry? namedFile(String link, List<TorrentFileEntry> videos) {
     final name = Uri.tryParse(link)?.queryParameters['dn']?.toLowerCase();
     if (name == null || name.isEmpty) return null;
     for (final v in videos) {
