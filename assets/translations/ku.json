@@ -3279,5 +3279,22 @@
     "color_crimson": "Sorê tarî",
     "color_aurora": "Ronahiya bakur",
     "color_ember": "Pelû"
+  },
+  "settings_search": {
+    "hint": "Li mîhengan bigere",
+    "none": "Tu mîheng bi “{}” re li hev nayê",
+    "words_language": "ziman werger navrû",
+    "words_look": "rûkar tarî şev reng",
+    "words_subtitles": "binnivîs jêrnivîs mezinahiya nivîsê font",
+    "words_next": "beşa din lêdana xweber",
+    "words_skip": "derbaskirin destpêk dawî",
+    "words_pip": "paceya biçûk a herikbar paşperde",
+    "words_data": "daneyên mobîl înternet teserûf",
+    "words_lock": "şîfre kod şopa tiliyê rû ewlehî",
+    "words_adult": "tenê ji bo mezinan sînorê temenî",
+    "words_alerts": "agahdarî bîranîn deng",
+    "words_sources": "pêşkêşkar malper dabînker pêvek zêdekirin",
+    "words_storage": "bîr depo cihê vala jêbirin",
+    "words_backup": "tomarkirin kopî veguhestina têlefona nû"
   }
 }

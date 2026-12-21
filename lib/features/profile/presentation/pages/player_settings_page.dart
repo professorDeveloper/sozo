@@ -20,6 +20,7 @@ import 'package:soplay/features/detail/domain/entities/subtitle_style.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_engine_sheet.dart';
 import 'package:soplay/features/detail/presentation/widgets/subtitle_size_control.dart';
 import 'package:soplay/features/profile/presentation/widgets/player_controls_style_section.dart';
+import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:soplay/features/comments/data/social_playback_prefs.dart';
 
@@ -182,6 +183,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
         ),
       ),
       body: ListView(
+        scrollCacheExtent: SettingsReveal.cacheExtent,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         children: [
           if (canChoosePlayerEngine) ...[

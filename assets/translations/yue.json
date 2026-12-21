@@ -3279,5 +3279,22 @@
     "color_crimson": "深紅",
     "color_aurora": "極光",
     "color_ember": "餘燼"
+  },
+  "settings_search": {
+    "hint": "搜尋設定",
+    "none": "搵唔到同「{}」相符嘅設定",
+    "words_language": "語言 翻譯 介面",
+    "words_look": "主題 深色 夜間 顏色 外觀",
+    "words_subtitles": "字幕 字型 字體大小 文字",
+    "words_next": "下一集 自動播放",
+    "words_skip": "跳過 片頭 片尾 開場",
+    "words_pip": "細視窗 浮動 影片 背景 子母畫面",
+    "words_data": "流動數據 上網 流量 慳數據",
+    "words_lock": "密碼 指紋 面容 保安 鎖",
+    "words_adult": "成人 年齡限制",
+    "words_alerts": "通知 提示 提醒 聲音",
+    "words_sources": "伺服器 網站 來源 擴充 新增",
+    "words_storage": "儲存空間 記憶體 可用空間 刪除",
+    "words_backup": "儲存 副本 搬去新手機"
   }
 }

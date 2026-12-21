@@ -465,6 +465,12 @@ class _SettingsSidebar extends StatelessWidget {
               ),
             ),
           ),
+          _SettingsNavItem(
+            icon: Icons.search_rounded,
+            label: 'settings_search.hint'.tr(),
+            active: false,
+            onTap: () => context.push('/settings'),
+          ),
           for (int i = 0; i < items.length; i++)
             _SettingsNavItem(
               icon: items[i].$1,

@@ -3279,5 +3279,22 @@
     "color_crimson": "Carmesim",
     "color_aurora": "Aurora",
     "color_ember": "Brasa"
+  },
+  "settings_search": {
+    "hint": "Buscar nas configurações",
+    "none": "Nenhuma configuração corresponde a “{}”",
+    "words_language": "idioma língua tradução interface",
+    "words_look": "tema escuro noite cor aparência",
+    "words_subtitles": "legendas tamanho do texto fonte letra",
+    "words_next": "próximo episódio reprodução automática",
+    "words_skip": "pular abertura introdução encerramento créditos",
+    "words_pip": "janela pequena flutuante segundo plano",
+    "words_data": "dados móveis internet consumo economia",
+    "words_lock": "senha código impressão digital rosto segurança",
+    "words_adult": "só para adultos restrição de idade",
+    "words_alerts": "notificações avisos lembretes som",
+    "words_sources": "servidor site provedor extensão adicionar",
+    "words_storage": "armazenamento memória espaço livre apagar",
+    "words_backup": "salvar cópia passar para um novo celular"
   }
 }

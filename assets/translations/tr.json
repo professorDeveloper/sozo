@@ -3279,5 +3279,22 @@
     "color_crimson": "Kızıl",
     "color_aurora": "Kutup ışığı",
     "color_ember": "Kor"
+  },
+  "settings_search": {
+    "hint": "Ayarlarda ara",
+    "none": "“{}” ile eşleşen ayar yok",
+    "words_language": "dil çeviri arayüz",
+    "words_look": "tema karanlık koyu gece renk görünüm",
+    "words_subtitles": "altyazı yazı boyutu yazı tipi metin",
+    "words_next": "sonraki bölüm otomatik oynatma",
+    "words_skip": "atla geç intro jenerik açılış kapanış",
+    "words_pip": "küçük pencere yüzen video arka plan",
+    "words_data": "mobil veri internet kota tasarruf",
+    "words_lock": "şifre parola kod parmak izi yüz güvenlik",
+    "words_adult": "yalnızca yetişkinler yaş sınırı",
+    "words_alerts": "bildirim uyarı hatırlatma ses",
+    "words_sources": "sunucu site sağlayıcı eklenti ekle",
+    "words_storage": "depolama hafıza boş alan sil",
+    "words_backup": "kaydet kopya yeni telefona taşı"
   }
 }

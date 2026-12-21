@@ -3279,5 +3279,22 @@
     "color_crimson": "Cramoisi",
     "color_aurora": "Aurore",
     "color_ember": "Braise"
+  },
+  "settings_search": {
+    "hint": "Rechercher dans les réglages",
+    "none": "Aucun réglage ne correspond à « {} »",
+    "words_language": "langue traduction interface",
+    "words_look": "thème sombre nuit couleur apparence",
+    "words_subtitles": "sous-titres taille du texte police",
+    "words_next": "épisode suivant lecture automatique",
+    "words_skip": "passer générique intro début fin",
+    "words_pip": "petite fenêtre flottante arrière-plan",
+    "words_data": "données mobiles internet consommation économie",
+    "words_lock": "mot de passe code empreinte visage sécurité",
+    "words_adult": "réservé aux adultes limite d’âge",
+    "words_alerts": "notifications alertes rappels son",
+    "words_sources": "serveur site fournisseur extension ajouter",
+    "words_storage": "stockage mémoire espace libre supprimer",
+    "words_backup": "sauvegarder copie passer à un nouveau téléphone"
   }
 }

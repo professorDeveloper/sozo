@@ -3279,5 +3279,22 @@
     "color_crimson": "Merah tua",
     "color_aurora": "Aurora",
     "color_ember": "Bara"
+  },
+  "settings_search": {
+    "hint": "Cari pengaturan",
+    "none": "Tidak ada pengaturan yang cocok dengan “{}”",
+    "words_language": "bahasa terjemahan antarmuka",
+    "words_look": "tema gelap malam warna tampilan",
+    "words_subtitles": "subtitel takarir ukuran teks huruf",
+    "words_next": "episode berikutnya putar otomatis",
+    "words_skip": "lewati intro pembuka penutup kredit",
+    "words_pip": "jendela kecil mengambang latar belakang",
+    "words_data": "data seluler internet kuota hemat",
+    "words_lock": "kata sandi kode sidik jari wajah keamanan",
+    "words_adult": "khusus dewasa batasan usia",
+    "words_alerts": "notifikasi pemberitahuan pengingat suara",
+    "words_sources": "server situs penyedia ekstensi tambah",
+    "words_storage": "penyimpanan memori ruang kosong hapus",
+    "words_backup": "simpan salinan pindah ke ponsel baru"
   }
 }

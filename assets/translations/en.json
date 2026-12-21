@@ -3279,5 +3279,22 @@
     "color_crimson": "Crimson",
     "color_aurora": "Aurora",
     "color_ember": "Ember"
+  },
+  "settings_search": {
+    "hint": "Search settings",
+    "none": "No setting matches “{}”",
+    "words_language": "language translation interface",
+    "words_look": "theme dark night colour color",
+    "words_subtitles": "subtitles captions text size font",
+    "words_next": "next episode autoplay automatically",
+    "words_skip": "skip intro opening ending credits",
+    "words_pip": "small window floating video background",
+    "words_data": "mobile data internet traffic save",
+    "words_lock": "password code fingerprint face security",
+    "words_adult": "adults only age restriction",
+    "words_alerts": "notifications alerts reminders sound",
+    "words_sources": "server site provider extension add",
+    "words_storage": "storage memory free space delete",
+    "words_backup": "save copy move to a new phone"
   }
 }

@@ -3279,5 +3279,22 @@
     "color_crimson": "Đỏ thẫm",
     "color_aurora": "Cực quang",
     "color_ember": "Than hồng"
+  },
+  "settings_search": {
+    "hint": "Tìm trong cài đặt",
+    "none": "Không có cài đặt nào khớp với “{}”",
+    "words_language": "ngôn ngữ dịch giao diện",
+    "words_look": "chủ đề tối ban đêm màu giao diện",
+    "words_subtitles": "phụ đề cỡ chữ phông chữ",
+    "words_next": "tập tiếp theo tự động phát",
+    "words_skip": "bỏ qua đoạn mở đầu kết thúc giới thiệu",
+    "words_pip": "cửa sổ nhỏ nổi video nền",
+    "words_data": "dữ liệu di động mạng tiết kiệm",
+    "words_lock": "mật khẩu mã vân tay khuôn mặt bảo mật",
+    "words_adult": "chỉ dành cho người lớn giới hạn độ tuổi",
+    "words_alerts": "thông báo nhắc nhở âm thanh",
+    "words_sources": "máy chủ trang web nguồn tiện ích thêm",
+    "words_storage": "bộ nhớ dung lượng trống xóa",
+    "words_backup": "lưu bản sao chuyển sang điện thoại mới"
   }
 }

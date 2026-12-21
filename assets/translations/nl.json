@@ -3279,5 +3279,22 @@
     "color_crimson": "Karmozijn",
     "color_aurora": "Poollicht",
     "color_ember": "Gloed"
+  },
+  "settings_search": {
+    "hint": "Zoeken in instellingen",
+    "none": "Geen instelling gevonden voor ‘{}’",
+    "words_language": "taal vertaling interface",
+    "words_look": "thema donker nacht kleur uiterlijk",
+    "words_subtitles": "ondertiteling tekstgrootte lettertype",
+    "words_next": "volgende aflevering automatisch afspelen",
+    "words_skip": "overslaan intro begin aftiteling",
+    "words_pip": "klein venster zwevend achtergrond",
+    "words_data": "mobiele data internet verbruik besparen",
+    "words_lock": "wachtwoord code vingerafdruk gezicht beveiliging",
+    "words_adult": "alleen volwassenen leeftijdsgrens",
+    "words_alerts": "meldingen herinneringen geluid",
+    "words_sources": "server site aanbieder extensie toevoegen",
+    "words_storage": "opslag geheugen vrije ruimte verwijderen",
+    "words_backup": "bewaren kopie overzetten naar nieuwe telefoon"
   }
 }

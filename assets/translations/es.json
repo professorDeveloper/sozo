@@ -3279,5 +3279,22 @@
     "color_crimson": "Carmesí",
     "color_aurora": "Aurora",
     "color_ember": "Brasa"
+  },
+  "settings_search": {
+    "hint": "Buscar en los ajustes",
+    "none": "Ningún ajuste coincide con «{}»",
+    "words_language": "idioma lengua traducción interfaz",
+    "words_look": "tema oscuro noche color aspecto",
+    "words_subtitles": "subtítulos tamaño de letra fuente texto",
+    "words_next": "siguiente episodio reproducción automática",
+    "words_skip": "saltar intro introducción créditos final",
+    "words_pip": "ventana pequeña flotante segundo plano",
+    "words_data": "datos móviles internet consumo ahorro",
+    "words_lock": "contraseña código huella rostro seguridad",
+    "words_adult": "solo adultos restricción de edad",
+    "words_alerts": "notificaciones avisos recordatorios sonido",
+    "words_sources": "servidor sitio proveedor extensión añadir",
+    "words_storage": "almacenamiento memoria espacio libre borrar",
+    "words_backup": "guardar copia pasar a un teléfono nuevo"
   }
 }

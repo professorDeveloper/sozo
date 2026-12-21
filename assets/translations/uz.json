@@ -3279,5 +3279,22 @@
     "color_crimson": "Qirmizi",
     "color_aurora": "Qutb shafag‘i",
     "color_ember": "Cho‘g‘"
+  },
+  "settings_search": {
+    "hint": "Sozlamalardan qidirish",
+    "none": "“{}” bo'yicha sozlama topilmadi",
+    "words_language": "til tarjima interfeys",
+    "words_look": "mavzu qorong'i tungi rang ko'rinish",
+    "words_subtitles": "subtitr taglavha yozuv o'lchami shrift matn",
+    "words_next": "keyingi qism avtomatik ijro avtoijro",
+    "words_skip": "o'tkazib yuborish boshlanish zastavka titr oxiri",
+    "words_pip": "kichik oyna suzuvchi video fonda",
+    "words_data": "mobil internet trafik tejash",
+    "words_lock": "parol kod barmoq izi yuz xavfsizlik qulf",
+    "words_adult": "kattalar uchun yosh cheklovi",
+    "words_alerts": "bildirishnoma xabar eslatma ovoz",
+    "words_sources": "server sayt provayder kengaytma manba qo'shish",
+    "words_storage": "xotira bo'sh joy o'chirish",
+    "words_backup": "saqlash nusxa yangi telefonga ko'chirish"
   }
 }

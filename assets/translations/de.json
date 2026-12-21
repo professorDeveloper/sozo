@@ -3279,5 +3279,22 @@
     "color_crimson": "Karmesin",
     "color_aurora": "Polarlicht",
     "color_ember": "Glut"
+  },
+  "settings_search": {
+    "hint": "Einstellungen durchsuchen",
+    "none": "Keine Einstellung passt zu „{}“",
+    "words_language": "Sprache Übersetzung Oberfläche",
+    "words_look": "Design Thema dunkel Nacht Farbe",
+    "words_subtitles": "Untertitel Schriftgröße Schrift Text",
+    "words_next": "nächste Folge automatisch abspielen Autoplay",
+    "words_skip": "überspringen Vorspann Abspann Intro",
+    "words_pip": "kleines Fenster schwebendes Video Hintergrund",
+    "words_data": "mobile Daten Internet Datenverbrauch sparen",
+    "words_lock": "Passwort Code Fingerabdruck Gesicht Sicherheit",
+    "words_adult": "nur für Erwachsene Altersbeschränkung",
+    "words_alerts": "Benachrichtigungen Hinweise Erinnerungen Ton",
+    "words_sources": "Server Website Anbieter Erweiterung hinzufügen",
+    "words_storage": "Speicher Speicherplatz freigeben löschen",
+    "words_backup": "sichern Kopie auf neues Handy übertragen"
   }
 }
