@@ -124,6 +124,26 @@ void main() {
     });
   });
 
+  group('a phone draws few buttons', () {
+    test('what comes off its bars stays on a television and a desktop', () {
+      final phone = PlayerControlsLayout.defaults();
+      final big = PlayerControlsLayout.bigScreen();
+      for (final id in ['sleep', 'party', 'download', 'shader']) {
+        expect(phone.slotOf(id), PlayerControlSlot.hidden, reason: id);
+        expect(big.slotOf(id), PlayerControlSlot.bottomRight, reason: id);
+      }
+      // Aspect and lock are drawn sideways only, so five of these upright.
+      expect(phone.of(PlayerControlSlot.bottomRight), hasLength(7));
+    });
+
+    test('an arrangement the viewer made is left as they made it', () {
+      final stored = PlayerControlsLayout.bigScreen().toStored();
+      final l = PlayerControlsLayout.fromStored(stored);
+      expect(l.slotOf('download'), PlayerControlSlot.bottomRight);
+      expect(l.slotOf('sleep'), PlayerControlSlot.bottomRight);
+    });
+  });
+
   group('the pinned control', () {
     test('settings cannot be hidden', () {
       // It is the way back to every panel that is not on a bar, so hiding it
