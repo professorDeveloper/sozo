@@ -167,12 +167,17 @@ final class NativeGlassView: NSObject, FlutterPlatformView {
     effectView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 
     if radius > 0 {
-      effectView.layer.cornerRadius = CGFloat(radius)
-      // `.continuous` is the squircle UIKit uses for its own bars and
-      // buttons; `.circular` next to a Flutter `BorderRadius` on the same
-      // screen is visibly a different corner.
-      effectView.layer.cornerCurve = .continuous
-      effectView.clipsToBounds = true
+      if #available(iOS 26.0, *) {
+        // A mask would cut off the light the glass draws along its own edge.
+        effectView.cornerConfiguration = .corners(radius: .fixed(CGFloat(radius)))
+      } else {
+        effectView.layer.cornerRadius = CGFloat(radius)
+        // `.continuous` is the squircle UIKit uses for its own bars and
+        // buttons; `.circular` next to a Flutter `BorderRadius` on the same
+        // screen is visibly a different corner.
+        effectView.layer.cornerCurve = .continuous
+        effectView.clipsToBounds = true
+      }
     }
 
     // A tint on the pre-26 material is laid on by hand: `UIBlurEffect` has
