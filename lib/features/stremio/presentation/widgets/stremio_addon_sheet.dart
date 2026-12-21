@@ -69,7 +69,13 @@ class StremioAddonSheet extends StatelessWidget {
     final blocked = m.adult && !adultAllowed;
     final usable = offers.isNotEmpty && !blocked && !mustConfigure;
     final notes = <(IconData, String)>[
-      if (blocked) (Icons.block_rounded, 'stremio.adult_off'.tr()),
+      if (blocked)
+        (
+          Icons.block_rounded,
+          'stremio.adult_off'.tr(
+            namedArgs: {'setting': 'profile.adult_content'.tr()},
+          ),
+        ),
       if (mustConfigure)
         (Icons.tune_rounded, 'stremio.configure_required'.tr()),
       if (offers.isEmpty)
