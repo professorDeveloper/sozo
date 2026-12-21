@@ -78,6 +78,10 @@ abstract final class RetryPolicy {
     required Duration playedSinceLast,
   }) => playedSinceLast >= networkReconnectsRenewAfter ? 0 : reconnects;
 
+  /// How long the seek to the resume point may take. AVPlayer answers one only
+  /// once the picture there has arrived, so on a silent server it never does.
+  static const Duration openingSeekLimit = Duration(seconds: 20);
+
   /// What a stream that stopped arriving is called: AVPlayer has no words for
   /// it. See [FrozenWatch].
   static const String frozenStream = 'Connection timed out: no data arriving';

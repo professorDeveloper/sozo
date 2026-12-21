@@ -1458,7 +1458,7 @@ extension _PlayerControls on _PlayerPageState {
     // outside the fade and cross-fades against it, so exactly one buffering
     // indicator is on screen: this, or the ring on the play button.
     Widget? spinner;
-    if (isBuffering) {
+    if (isBuffering && !_initializing) {
       spinner = IgnorePointer(
         child: Center(
           // The system's own spinner on an iPhone, as AVKit draws it over a

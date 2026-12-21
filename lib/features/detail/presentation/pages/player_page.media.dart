@@ -1711,9 +1711,9 @@ extension _PlayerMedia on _PlayerPageState {
         if (!_isLive) {
           final expected = party.expectedPositionAt(DateTime.now());
           if (expected > 0) {
-            await controller.seekTo(
-              Duration(milliseconds: (expected * 1000).round()),
-            );
+            await controller
+                .seekTo(Duration(milliseconds: (expected * 1000).round()))
+                .timeout(RetryPolicy.openingSeekLimit);
           }
         }
         if (!mounted || generation != _mediaGeneration) return;
@@ -1725,7 +1725,9 @@ extension _PlayerMedia on _PlayerPageState {
         await _reapplyVolume(controller);
         if (!mounted || generation != _mediaGeneration) return;
         if (resumeAt > Duration.zero && !_isLive) {
-          await controller.seekTo(resumeAt);
+          await controller
+              .seekTo(resumeAt)
+              .timeout(RetryPolicy.openingSeekLimit);
         }
         _pendingResume = Duration.zero;
         if (!mounted || generation != _mediaGeneration) return;
