@@ -211,9 +211,9 @@ class _MyAppState extends State<MyApp> {
                 child: AppLockOverlay(
                   child: ProfileGate(
                     child: AchievementCelebrationHost(
-                      // Desktop: the corner player lives here, above the
-                      // Navigator, so it keeps playing while pages change
-                      // under it. Inside the lock, which covers it too; below
+                      // The corner player lives here, above the Navigator, so
+                      // it keeps playing while pages change under it. Inside
+                      // the lock, which covers it too; on the desktop below
                       // the title bar, so its corners are the content area's.
                       child: PlayerDock.supported
                           ? PlayerDockHost(child: routed)
