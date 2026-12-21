@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -70,6 +71,10 @@ class _ShortReelItemState extends State<ShortReelItem>
   );
 
   static const _hideDelay = Duration(seconds: 3);
+
+  /// A server that takes the request and never answers is an error with a
+  /// Retry, not a ring that turns for ever.
+  static const _openDeadline = Duration(seconds: 20);
 
   @override
   void initState() {
@@ -156,9 +161,10 @@ class _ShortReelItemState extends State<ShortReelItem>
       return;
     }
 
+    PlayerController? c;
     try {
-      final c = PlayerController.networkUrl(Uri.parse(url));
-      await c.initialize();
+      c = PlayerController.networkUrl(Uri.parse(url));
+      await c.initialize().timeout(_openDeadline);
       if (!mounted || token != _playerToken) {
         await c.dispose();
         return;
@@ -170,6 +176,8 @@ class _ShortReelItemState extends State<ShortReelItem>
       if (widget.active && _tickerEnabled) _play();
       setState(() {});
     } catch (_) {
+      // Left open, a failed one keeps one of the phone's few decoders.
+      if (c != null) unawaited(c.dispose().catchError((Object _) {}));
       if (mounted && token == _playerToken) {
         setState(() => _hasError = true);
       }
@@ -221,6 +229,11 @@ class _ShortReelItemState extends State<ShortReelItem>
 
   void _onTap() {
     HapticFeedback.lightImpact();
+    if (_hasError) {
+      _resetPlayerState();
+      _initPlayer();
+      return;
+    }
     if (_isPlaying) {
       _vpc?.pause();
       _discAnim.stop();
@@ -449,6 +462,16 @@ class _ShortReelItemState extends State<ShortReelItem>
                 'shorts.video_unavailable'.tr(),
                 style: const TextStyle(color: Colors.white54, fontSize: 13),
               ),
+              const SizedBox(height: 12),
+              // The whole picture is the button (_onTap).
+              Text(
+                'general.retry'.tr(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),
@@ -549,9 +572,9 @@ class _ShortReelItemState extends State<ShortReelItem>
       targetId: s.id,
     );
     if (ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('shorts.report_submitted'.tr())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('shorts.report_submitted'.tr())));
     }
   }
 
