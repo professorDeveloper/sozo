@@ -239,28 +239,38 @@ class SearchResultCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          movie.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 12,
-            height: lineHeightFor(context, 1.15),
-            fontWeight: FontWeight.w600,
+        // The caption's full height whatever the title: a one-line title gave
+        // its spare line to the poster, and a row of covers stepped up and down.
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: _captionHeight(context) - 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                movie.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 12,
+                  height: lineHeightFor(context, 1.15),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (subtitle.isNotEmpty)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textHint,
+                    fontSize: 10.5,
+                    height: 1.2,
+                  ),
+                ),
+            ],
           ),
         ),
-        if (subtitle.isNotEmpty)
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textHint,
-              fontSize: 10.5,
-              height: 1.2,
-            ),
-          ),
       ],
     );
 

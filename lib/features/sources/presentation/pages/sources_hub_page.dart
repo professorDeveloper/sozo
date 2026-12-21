@@ -519,7 +519,7 @@ class _SourcesHubPageState extends State<SourcesHubPage>
       // you have and what you could have, and they should not look the same
       // as the modes inside one of them.
       bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(46),
+        preferredSize: const Size.fromHeight(54),
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: Padding(
@@ -536,7 +536,7 @@ class _SourcesHubPageState extends State<SourcesHubPage>
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 36),
+                      minimumSize: const Size(0, 44),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 16, 0),
                     ),
@@ -1507,7 +1507,7 @@ class _LevelPill extends StatelessWidget {
         child: InkWell(
           onTap: active ? null : onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             child: Text(
               label,
               style: TextStyle(
