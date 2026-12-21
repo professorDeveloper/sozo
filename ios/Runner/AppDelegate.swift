@@ -75,6 +75,7 @@ import UIKit
     NativeGlass.register(with: registrar)
     NativePlayerBar.register(with: registrar)
     NativePip.register(messenger: registrar.messenger())
+    DownloadKeepAlive.register(messenger: registrar.messenger())
 
     let previewChannel = FlutterMethodChannel(
       name: "soplay/preview",

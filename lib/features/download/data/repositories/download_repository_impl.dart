@@ -15,6 +15,7 @@ import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/detail/domain/playback/wakelock_holds.dart';
 import 'package:soplay/features/detail/domain/usecases/get_pages_usecase.dart';
+import 'package:soplay/features/download/data/datasources/download_keep_alive.dart';
 import 'package:soplay/features/download/data/datasources/download_local_data_source.dart';
 import 'package:soplay/features/download/data/datasources/download_native_data_source.dart';
 import 'package:soplay/features/download/data/datasources/download_transfer_data_source.dart';
@@ -61,12 +62,16 @@ class DownloadRepositoryImpl implements DownloadRepository {
     required DownloadTransferDataSource transfer,
     required HiveService hive,
     SubtitleSidecar? subtitles,
+    DownloadKeepAlive? keepAlive,
   }) : _local = local,
        _storage = storage,
        _native = native,
        _transfer = transfer,
        _hive = hive,
-       _subtitles = subtitles;
+       _subtitles = subtitles,
+       _keepAlive = keepAlive ?? DownloadKeepAlive();
+
+  final DownloadKeepAlive _keepAlive;
 
   /// The subtitle files kept with a video download, removed with it.
   final SubtitleSidecar? _subtitles;
@@ -413,6 +418,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
         _waitingForWifi = true;
         _local.touch();
       }
+      _keepAlive.settle(more: _moreToCome);
       return;
     }
     if (_waitingForWifi) {
@@ -459,10 +465,19 @@ class DownloadRepositoryImpl implements DownloadRepository {
           // Draining from here rather than from a timer means the next item
           // starts the instant a slot frees.
           _pump();
+          _keepAlive.settle(more: _moreToCome);
         }),
       );
     }
   }
+
+  /// Failed transfers whose automatic retry has not come round yet.
+  int _retrying = 0;
+
+  bool get _moreToCome =>
+      _running.isNotEmpty ||
+      _retrying > 0 ||
+      (_queue.isNotEmpty && !_waitingForWifi);
 
   /// When the queue may start another file. Null when nothing is waiting.
   DateTime? _cooldownUntil;
@@ -561,6 +576,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     final cancel = CancelToken();
     _tokens[item.id] = cancel;
     await _acquireWakelock();
+    _keepAlive.running(item, waiting: _queue.length);
 
     var latest = item;
     // The transfer reports every received chunk — dozens a second on a fast
@@ -591,6 +607,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
           final done = p.totalUnits > 0 && p.completedUnits >= p.totalUnits;
           if (!done && sincePersist.elapsedMilliseconds < 500) return;
           sincePersist.reset();
+          _keepAlive.running(latest, waiting: _queue.length);
           unawaited(_local.put(latest, notify: true));
         },
       );
@@ -614,6 +631,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       }
     } finally {
       _tokens.remove(item.id);
+      _keepAlive.stopped(item.id);
       await _releaseWakelock();
     }
   }
@@ -699,10 +717,16 @@ class DownloadRepositoryImpl implements DownloadRepository {
     // fails identically every time, so those are not retried at all.
     if (failed.canAutoRetry) {
       final delay = Duration(seconds: 5 * (1 << (failed.attempts - 1)));
-      Timer(delay, () {
-        final still = _local.get(failed.id);
-        if (still?.status == DownloadStatus.failed) {
-          unawaited(_requeue(still!, resetAttempts: false));
+      _retrying++;
+      Timer(delay, () async {
+        try {
+          final still = _local.get(failed.id);
+          if (still?.status == DownloadStatus.failed) {
+            await _requeue(still!, resetAttempts: false);
+          }
+        } finally {
+          _retrying--;
+          _keepAlive.settle(more: _moreToCome);
         }
       });
     }

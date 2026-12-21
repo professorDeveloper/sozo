@@ -20,6 +20,11 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<!-- Downloads that go on after the app is left (DownloadKeepAlive). -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).downloads.*</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
