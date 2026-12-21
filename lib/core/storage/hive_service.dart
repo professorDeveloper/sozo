@@ -624,18 +624,21 @@ class HiveService {
   /// The style the viewer chose, or null when they never have.
   PlayerControlsStyle? get storedPlayerControlsStyle {
     final raw = _settingsBox.get(AppConstants.playerControlsStyleKey);
-    return raw == null ? null : PlayerControlsStyle.fromName(raw);
+    if (raw == null) return null;
+    final style = PlayerControlsStyle.fromName(raw);
+    // An offer the app no longer makes wrote "classic" for anything but a yes,
+    // a tap beside its card included. That was not a choice.
+    if (style == PlayerControlsStyle.classicGlass &&
+        _settingsBox.get(AppConstants.nativeControlsOfferedKey) == true) {
+      return null;
+    }
+    return style;
   }
 
-  /// Whether the player has offered the native controls already.
-  bool get nativeControlsOffered =>
-      _settingsBox.get(AppConstants.nativeControlsOfferedKey) == true;
-
-  Future<void> markNativeControlsOffered() =>
-      _settingsBox.put(AppConstants.nativeControlsOfferedKey, true);
-
-  Future<void> setPlayerControlsStyle(PlayerControlsStyle style) =>
-      _settingsBox.put(AppConstants.playerControlsStyleKey, style.name);
+  Future<void> setPlayerControlsStyle(PlayerControlsStyle style) async {
+    await _settingsBox.delete(AppConstants.nativeControlsOfferedKey);
+    await _settingsBox.put(AppConstants.playerControlsStyleKey, style.name);
+  }
 
   /// A [QualityPreference] value; anything unknown reads as Auto.
   int get preferredQuality => QualityPreference.normalize(

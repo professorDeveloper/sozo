@@ -40,7 +40,6 @@ import 'package:go_router/go_router.dart';
 import 'package:dart_cast/dart_cast.dart';
 import 'package:soplay/core/cast/cast_controller.dart';
 import 'package:soplay/core/cast/cast_handoff.dart';
-import 'package:soplay/core/router/app_router.dart';
 import 'package:soplay/core/subtitles/subtitle_auto_translate.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/discord/discord_activity.dart';
@@ -92,7 +91,6 @@ import 'package:soplay/core/native/player_controls_style.dart';
 import 'package:soplay/core/native/native_glass_bar.dart';
 import 'package:soplay/core/native/sf_symbols.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_control_face.dart';
-import 'package:soplay/features/detail/presentation/widgets/native_controls_offer.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_menus.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_sheet_look.dart';
 import 'package:soplay/features/anilist/data/anilist_tracker.dart';
@@ -186,7 +184,6 @@ part 'player_page.upnext.dart';
 part 'player_page.reactions.dart';
 part 'player_page.menus.dart';
 part 'player_page.sheets.dart';
-part 'player_page.native_offer.dart';
 part 'player_page.system.dart';
 part 'player_page.toast.dart';
 
@@ -555,9 +552,6 @@ class _PlayerPageState extends State<PlayerPage>
   late final VoidCallback _majorChange = _onMajorChange;
   late final VoidCallback _seekRefusal = _onSeekRefused;
   late final VoidCallback _partyChange = _onPartyStateChanged;
-
-  /// Whether leaving this player may offer the native controls.
-  bool _nativeOffer = false;
 
   /// The small players draw no native bars: the corner player is moved and
   /// clipped as a whole, which a hosted view cannot follow.
@@ -1013,7 +1007,6 @@ class _PlayerPageState extends State<PlayerPage>
 
   @override
   void dispose() {
-    _offerNativeControlsAfter();
     _previewWarm?.cancel();
     // Leaving the player from the mini window must not leave the app a
     // thumbnail above everything else.
@@ -1128,11 +1121,6 @@ class _PlayerPageState extends State<PlayerPage>
       _nativeControls = NativeControls.decide(
         context,
         chosen: _controlsStyle,
-      );
-      _nativeOffer = NativeControls.shouldOffer(
-        context,
-        stored: _hive.storedPlayerControlsStyle,
-        alreadyOffered: _hive.nativeControlsOffered,
       );
     }
   }
