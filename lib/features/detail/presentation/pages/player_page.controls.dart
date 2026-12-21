@@ -1383,14 +1383,8 @@ extension _PlayerControls on _PlayerPageState {
                                   ],
                                 ] else if (!isDesktopPlatform) ...[
                                   // Phone: the viewer's arrangement, in their
-                                  // order. Every control stays ON a bar — a
-                                  // previous pass filed six of them behind a ⋯
-                                  // sheet to buy room and had to undo it, because
-                                  // a control one tap away is a control people
-                                  // use and one two taps away is a control they
-                                  // stop reaching for. What changed is only that
-                                  // WHICH controls sit here is now a preference
-                                  // instead of an argument about a Row.
+                                  // order. What they keep off the bars is a
+                                  // named row in the settings sheet.
                                   //
                                   // The capacity that PlayerControlsLayout
                                   // enforces is this bar's: the group is wrapped
@@ -1425,7 +1419,12 @@ extension _PlayerControls on _PlayerPageState {
               right: 20,
               child: _fadeFlutter(IgnorePointer(child: _topTitle())),
             ),
-          if (initialized && !isDesktopPlatform) _buildCenterPlayCluster(c),
+          // Not over the loading card or the error, which stand in its place.
+          if (initialized &&
+              !isDesktopPlatform &&
+              !_initializing &&
+              _errorMessage == null)
+            _buildCenterPlayCluster(c),
           if (initialized)
             _buildBottomBar(c, hasEpisodes, hasServers, hasQualities),
         ],
