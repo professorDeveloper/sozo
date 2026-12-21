@@ -538,6 +538,13 @@ class _PlayerPageState extends State<PlayerPage>
   /// Settings → Player → Controls style, read once as the page opens.
   late final PlayerControlsStyle _controlsStyle = _hive.playerControlsStyle;
 
+  /// Added and removed as listeners through these, never by method name: the
+  /// methods live in extensions, whose tear-offs are a new closure each time,
+  /// and `removeListener` would match none of them.
+  late final VoidCallback _majorChange = _onMajorChange;
+  late final VoidCallback _seekRefusal = _onSeekRefused;
+  late final VoidCallback _partyChange = _onPartyStateChanged;
+
   /// Whether leaving this player may offer the native controls.
   bool _nativeOffer = false;
 
@@ -1028,7 +1035,11 @@ class _PlayerPageState extends State<PlayerPage>
       _torrentEngine.dispose();
     }
     _jellyfinStop();
-    _saveHistory();
+    // The screens below hear of it once this frame is done: the tree is locked
+    // while a page is being torn down.
+    final history = _history;
+    WidgetsBinding.instance.addPostFrameCallback((_) => history.flushQuiet());
+    _saveHistory(flush: false);
     _schedulePruneAfterPlayback();
     // Push the position the viewer just stopped at, so another device can pick
     // it up. Without this the progress only leaves the phone the next time the
@@ -1074,8 +1085,8 @@ class _PlayerPageState extends State<PlayerPage>
     _subtitleRate.dispose();
     final c = _controller;
     if (c != null) {
-      c.removeListener(_onMajorChange);
-      c.seekRefused.removeListener(_onSeekRefused);
+      c.removeListener(_majorChange);
+      c.seekRefused.removeListener(_seekRefusal);
       try {
         c.pause();
       } catch (_) {}

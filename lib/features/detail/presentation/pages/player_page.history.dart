@@ -86,11 +86,11 @@ extension _PlayerHistory on _PlayerPageState {
     return label.isEmpty ? 'Episode ${ep.episode}' : label;
   }
 
-  void _saveHistory({bool notify = true}) {
+  void _saveHistory({bool notify = true, bool flush = true}) {
     // A notifying save can still write nothing — an episode played to its
     // end returns below — so the rows the quiet ticks wrote are announced
     // first, or the screens under the player keep their old progress.
-    if (notify) _history.flushQuiet();
+    if (notify && flush) _history.flushQuiet();
     if (!WatchProgress.countsAsAViewing(_playbackWatch.elapsed)) return;
 
     // Time watched since the last save, banked before anything can return

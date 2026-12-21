@@ -167,18 +167,14 @@ void main() {
     );
   });
 
-  test('a yes to the offer swaps the controls in place', () {
-    final source = read('player_page.native_offer.dart');
-    expect(source, contains('NativeControls.decide(context, chosen: style)'));
-    expect(source, contains('_controlsStyle = style;'));
+  test('the offer waits until the film is left', () {
     expect(
-      read('player_page.controls.dart'),
-      contains('_maybeOfferNativeControls();'),
+      read('player_page.dart'),
+      contains('void dispose() {\n    _offerNativeControlsAfter();'),
     );
-    expect(
-      read('player_page.media.dart'),
-      contains('_maybeOfferNativeControls();'),
-    );
+    for (final part in ['player_page.controls.dart', 'player_page.media.dart']) {
+      expect(read(part), isNot(contains('_offerNativeControls')), reason: part);
+    }
   });
 
   test('every player sheet goes through the one that knows the iOS look', () {
