@@ -213,8 +213,7 @@ class _HoverTapState extends State<HoverTap> {
   /// media app went dead. Enter is the unambiguous "activate the focused thing"
   /// key and collides with nothing.
   static bool _isActivationKey(LogicalKeyboardKey key) =>
-      key == LogicalKeyboardKey.enter ||
-      key == LogicalKeyboardKey.numpadEnter;
+      key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter;
 
   void _setPressed(bool value) {
     if (_pressed != value && mounted) setState(() => _pressed = value);
@@ -374,7 +373,7 @@ class PointerRegion extends StatelessWidget {
   }
 }
 
-class DesktopRefreshButton extends StatefulWidget {
+class DesktopRefreshButton extends StatelessWidget {
   const DesktopRefreshButton({
     super.key,
     required this.onRefresh,
@@ -388,11 +387,37 @@ class DesktopRefreshButton extends StatefulWidget {
   final String? tooltip;
   final bool spinning;
 
+  // Decided out here: a phone must not carry the animation at all. Its
+  // controller was first made in dispose(), which breaks the tree.
   @override
-  State<DesktopRefreshButton> createState() => _DesktopRefreshButtonState();
+  Widget build(BuildContext context) => isDesktopPlatform
+      ? _RefreshIcon(
+          onRefresh: onRefresh,
+          color: color,
+          tooltip: tooltip,
+          spinning: spinning,
+        )
+      : const SizedBox.shrink();
 }
 
-class _DesktopRefreshButtonState extends State<DesktopRefreshButton>
+class _RefreshIcon extends StatefulWidget {
+  const _RefreshIcon({
+    required this.onRefresh,
+    required this.color,
+    required this.tooltip,
+    required this.spinning,
+  });
+
+  final VoidCallback onRefresh;
+  final Color? color;
+  final String? tooltip;
+  final bool spinning;
+
+  @override
+  State<_RefreshIcon> createState() => _RefreshIconState();
+}
+
+class _RefreshIconState extends State<_RefreshIcon>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
@@ -400,7 +425,7 @@ class _DesktopRefreshButtonState extends State<DesktopRefreshButton>
   );
 
   @override
-  void didUpdateWidget(covariant DesktopRefreshButton old) {
+  void didUpdateWidget(covariant _RefreshIcon old) {
     super.didUpdateWidget(old);
     if (widget.spinning && !_c.isAnimating) {
       _c.repeat();
@@ -426,7 +451,6 @@ class _DesktopRefreshButtonState extends State<DesktopRefreshButton>
 
   @override
   Widget build(BuildContext context) {
-    if (!isDesktopPlatform) return const SizedBox.shrink();
     return IconButton(
       tooltip: widget.tooltip ?? 'desktop.refresh'.tr(),
       onPressed: _tap,
@@ -561,7 +585,9 @@ Future<T?> showAdaptiveModal<T>({
             horizontal: 48,
             vertical: 32,
           ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: tvMaxWidth,

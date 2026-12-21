@@ -32,6 +32,7 @@ class DetailContentHeader extends StatefulWidget {
     required this.onPrimaryAction,
     required this.playButtonKey,
     this.onDownload,
+    this.onBrowseEpisodes,
     this.via,
     this.resolvingSource = false,
     this.onChangeSource,
@@ -66,6 +67,10 @@ class DetailContentHeader extends StatefulWidget {
   /// Queues the title for offline viewing, or opens the episode list when
   /// "which episodes" is a question only the user can answer.
   final VoidCallback? onDownload;
+
+  /// Opens the episode list. Shown once there is an episode to continue, since
+  /// Continue then plays instead of listing.
+  final VoidCallback? onBrowseEpisodes;
 
   @override
   State<DetailContentHeader> createState() => _DetailContentHeaderState();
@@ -226,6 +231,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                 onTap: widget.onPrimaryAction,
                 reader: widget.detail.provider.opensReader,
                 playButtonKey: widget.playButtonKey,
+                onBrowseEpisodes: widget.onBrowseEpisodes,
                 trailing: [
                   if (recap != null) ...[
                     const SizedBox(width: 10),
@@ -282,7 +288,10 @@ class _ContinueWatchingCard extends StatelessWidget {
     required this.trailing,
     this.reader = false,
     this.playButtonKey,
+    this.onBrowseEpisodes,
   });
+
+  final VoidCallback? onBrowseEpisodes;
 
   /// null when nothing has been watched yet, in which case this is just the
   /// play button and its neighbours.
@@ -330,6 +339,10 @@ class _ContinueWatchingCard extends StatelessWidget {
             else if (!reader && progress > 0)
               'detail.watched_pct'.tr(args: ['${(progress * 100).round()}']),
           ].join(' \u00b7 ');
+
+    final browse = item?.episodeNumber != null || item?.episodeIndex != null
+        ? onBrowseEpisodes
+        : null;
 
     return SizedBox(
       width: isDesktopPlatform ? 460 : double.infinity,
@@ -395,15 +408,43 @@ class _ContinueWatchingCard extends StatelessWidget {
               ),
             ),
           ],
-          if (caption.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              caption,
-              style: const TextStyle(
-                color: AppColors.textHint,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+          if (caption.isNotEmpty || browse != null) ...[
+            SizedBox(height: browse == null ? 6 : 2),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    caption,
+                    style: const TextStyle(
+                      color: AppColors.textHint,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (browse != null)
+                  TextButton.icon(
+                    onPressed: browse,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textPrimary,
+                      minimumSize: const Size(48, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.format_list_bulleted_rounded,
+                      size: 18,
+                    ),
+                    label: Text(
+                      reader
+                          ? 'detail.about_chapters'.tr()
+                          : 'detail.about_episodes'.tr(),
+                    ),
+                  ),
+              ],
             ),
           ],
         ],
@@ -909,7 +950,6 @@ class _GuessPill extends StatelessWidget {
     );
   }
 }
-
 
 /// What stands where Play stood, for a title this source will not play.
 ///

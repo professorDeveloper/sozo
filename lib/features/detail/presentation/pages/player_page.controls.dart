@@ -589,6 +589,14 @@ extension _PlayerControls on _PlayerPageState {
                   ),
                 ),
                 if (detail != null) _buildErrorDetails(detail),
+                if (_failoverOffered) ...[
+                  const SizedBox(height: 12),
+                  SourceFailoverCountdown(
+                    key: ValueKey(_failoverKey),
+                    onElapsed: _moveToAnotherSource,
+                    onCancel: _declineFailover,
+                  ),
+                ],
               ],
             );
             final Widget body;

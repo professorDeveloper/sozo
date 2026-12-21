@@ -197,6 +197,12 @@ class AppConstants {
   /// always shipped.
   static const String amoledModeKey = 'amoled_mode';
 
+  /// Appearance → "Winter mode". Absent ⇒ off.
+  static const String winterModeKey = 'winter_mode';
+
+  /// The snow that comes with it. Absent ⇒ on.
+  static const String winterSnowKey = 'winter_snow';
+
   /// Appearance → accent colour. Holds an [AppAccent] preset id, or
   /// `AppAccent.customId` when the user picked their own colour — in which case
   /// the colour itself lives under [customAccentKey]. Absent ⇒ the default red.

@@ -120,6 +120,8 @@ import 'package:soplay/features/detail/presentation/pages/player_controls_page.d
 import 'package:soplay/features/detail/presentation/widgets/subtitle_size_control.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_transport_row.dart';
 import 'package:soplay/features/detail/presentation/widgets/alternate_source_sheet.dart';
+import 'package:soplay/features/detail/domain/services/source_failover.dart';
+import 'package:soplay/features/detail/presentation/widgets/source_failover_countdown.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_info_fields_sheet.dart';
 import 'package:soplay/features/streak/data/streak_service.dart';
 import 'package:soplay/features/streak/presentation/dialogs/streak_milestone_dialog.dart';
@@ -476,6 +478,11 @@ class _PlayerPageState extends State<PlayerPage>
   /// code: the one screen where a challenge is visible to the viewer was the
   /// one screen that could not offer to solve it.
   String? _errorRaw;
+
+  /// Whether the error on screen moves to another source by itself, worked
+  /// out once per error (see `_failoverOffered`).
+  String? _failoverKey;
+  bool _failoverOffer = false;
   bool _isCodecError = false;
   bool _initializing = true;
   _LoadingStage _stage = _LoadingStage.loading;

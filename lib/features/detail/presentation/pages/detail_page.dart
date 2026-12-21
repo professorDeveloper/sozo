@@ -71,11 +71,12 @@ import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
+import 'package:soplay/features/detail/domain/services/episode_title.dart';
+import 'package:soplay/features/detail/domain/services/source_failover.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/download/presentation/widgets/offline_copy_banner.dart';
-import 'package:showcaseview/showcaseview.dart';
 import 'package:soplay/features/support/presentation/widgets/support_suggestion.dart';
 import 'package:soplay/features/support/data/support_models.dart';
 
@@ -342,11 +343,6 @@ class _DetailViewState extends State<_DetailView>
   /// before any scrolling never moves the page.
   double _tabsPinOffset = double.infinity;
 
-  final GlobalKey _listActionShowcaseKey = GlobalKey();
-  late final String _showcaseScope = 'detail-private-${identityHashCode(this)}';
-  ShowcaseView? _showcaseView;
-  bool _privateShowcaseStarted = false;
-
   final ValueNotifier<double> _collapse = ValueNotifier<double>(0);
 
   /// Whether the header is still near enough the top for a flight to make
@@ -379,8 +375,8 @@ class _DetailViewState extends State<_DetailView>
 
   /// Whether the next episode list opened should go straight on to the
   /// episode history points at. True only for the auto-play that Continue
-  /// Watching starts, and spent by the first list it opens: a later Play from
-  /// this page is somebody choosing to browse.
+  /// Watching or the page's own Continue starts, and spent by the first list it
+  /// opens.
   late bool _resumeOnOpen =
       widget.autoPlay && widget.resumeEpisodeIndex != null;
 
@@ -428,43 +424,12 @@ class _DetailViewState extends State<_DetailView>
     _tabController = TabController(length: _tabs.length, vsync: this);
     _tabController.addListener(_onTabChanged);
     _scrollController.addListener(_onScroll);
-    _showcaseView = ShowcaseView.register(
-      scope: _showcaseScope,
-      blurValue: 1.5,
-      overlayColor: Colors.black,
-      overlayOpacity: 0.76,
-      skipIfTargetNotPresent: true,
-      onFinish: _markPrivateShowcaseSeen,
-      onDismiss: (_) => _markPrivateShowcaseSeen(),
-    );
     if (widget.autoPlay && !_autoPlayTriggered) {
       _autoPlayTriggered = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _onPrimaryAction();
       });
     }
-    _maybeShowPrivateShowcase();
-  }
-
-  void _maybeShowPrivateShowcase() {
-    if (_privateShowcaseStarted ||
-        getIt<HiveService>().hasSeenPrivateShowcase) {
-      return;
-    }
-    _privateShowcaseStarted = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Future<void>.delayed(const Duration(milliseconds: 600), () {
-        if (!mounted) return;
-        _showcaseView?.startShowCase([_listActionShowcaseKey]);
-        _markPrivateShowcaseSeen();
-      });
-    });
-  }
-
-  void _markPrivateShowcaseSeen() {
-    if (getIt<HiveService>().hasSeenPrivateShowcase) return;
-    unawaited(getIt<HiveService>().markPrivateShowcaseSeen());
   }
 
   /// No setState: [DetailTabPanes] listens to the controller itself, and
@@ -548,7 +513,6 @@ class _DetailViewState extends State<_DetailView>
   @override
   void dispose() {
     getIt<FollowService>().revision.removeListener(_onFollowsChanged);
-    _showcaseView?.unregister();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _tabController.removeListener(_onTabChanged);
@@ -607,6 +571,18 @@ class _DetailViewState extends State<_DetailView>
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  /// Continue goes straight back into the episode; the list has its own button.
+  void _onPlayTap() {
+    final item = getIt<HistoryService>().get(widget.detail.contentUrl);
+    _resumeOnOpen = item?.episodeNumber != null || item?.episodeIndex != null;
+    _onPrimaryAction();
+  }
+
+  void _onBrowseEpisodes() {
+    _resumeOnOpen = false;
+    _onPrimaryAction();
   }
 
   void _onPrimaryAction() {
@@ -687,6 +663,7 @@ class _DetailViewState extends State<_DetailView>
     final state = context.read<EpisodesBloc>().state;
     if (state is EpisodesLoading) return;
     _pendingDownload = true;
+    _resumeOnOpen = false;
     context.read<EpisodesBloc>().add(
       EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
     );
@@ -1067,6 +1044,36 @@ class _DetailViewState extends State<_DetailView>
     context.push('/player', extra: args);
   }
 
+  /// A film this source gave no stream for. The player moves on to another
+  /// source by itself when one fails; without this, a film that never reached
+  /// the player only flashed [message].
+  Future<void> _playElsewhere(String message) async {
+    _showSnack(message);
+    final detail = widget.detail;
+    final failover = SourceFailover.instance;
+    if (detail.provider.contentMode != ContentMode.video ||
+        !failover.shouldMove(detail.title, null, detail.provider)) {
+      return;
+    }
+    final asked = splitEpisodeTitle(detail.title);
+    final args = await AlternateSourceSheet.show(
+      context,
+      title: asked.title,
+      provider: detail.provider,
+      category: getIt<HiveService>().providerCategory(detail.provider),
+      episodeNumber: asked.episode,
+      auto: true,
+      skip: failover.failedFor(detail.title, null),
+    );
+    if (args == null) {
+      failover.decline(detail.title, null);
+      return;
+    }
+    failover.moved(detail.title, null, args.title);
+    if (!mounted || !await confirmPlayerEngine(context) || !mounted) return;
+    context.push('/player', extra: args);
+  }
+
   Future<void> _toggleFollow() => toggleFollow(context, widget.detail);
 
   void _onFollowsChanged() {
@@ -1284,7 +1291,7 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _playMovieDirect(PlaybackEntity playback) async {
     final movieUrl = _pickMovieUrl(playback);
     if (movieUrl == null || movieUrl.isEmpty) {
-      _showSnack('detail.no_playable_source'.tr());
+      unawaited(_playElsewhere('detail.no_playable_source'.tr()));
       return;
     }
     Duration resumePos = Duration.zero;
@@ -1411,7 +1418,9 @@ class _DetailViewState extends State<_DetailView>
           _onSourceNotice(error.notice, playback);
           return;
         }
-        _showSnack(error.toString().replaceFirst('Exception: ', ''));
+        unawaited(
+          _playElsewhere(error.toString().replaceFirst('Exception: ', '')),
+        );
     }
   }
 
@@ -1563,7 +1572,8 @@ class _DetailViewState extends State<_DetailView>
               SliverToBoxAdapter(
                 child: DetailContentHeader(
                   detail: detail,
-                  onPrimaryAction: _onPrimaryAction,
+                  onPrimaryAction: _onPlayTap,
+                  onBrowseEpisodes: _onBrowseEpisodes,
                   onDownload: _onDownloadAction,
                   playButtonKey: _bodyPlayKey,
                   via: widget.via,
@@ -1687,10 +1697,8 @@ class _DetailViewState extends State<_DetailView>
                             isLoading: state is EpisodesLoading,
                             showListAction: showListAction,
                             isListActionLoading: listActionLoading,
-                            listActionShowcaseKey: _listActionShowcaseKey,
-                            showcaseScope: _showcaseScope,
                             onBack: _goBack,
-                            onPrimaryAction: _onPrimaryAction,
+                            onPrimaryAction: _onPlayTap,
                             onSave: _openSaveSheet,
                             onMoveToPrivate: _onMoveToPrivate,
                             onPrivateActions: _showPrivateActions,
@@ -1751,8 +1759,6 @@ class _AnimatedTopBar extends StatelessWidget {
     required this.isLoading,
     required this.showListAction,
     required this.isListActionLoading,
-    required this.listActionShowcaseKey,
-    required this.showcaseScope,
     required this.moreButtonKey,
     required this.onBack,
     required this.onPrimaryAction,
@@ -1773,8 +1779,6 @@ class _AnimatedTopBar extends StatelessWidget {
   final bool isLoading;
   final bool showListAction;
   final bool isListActionLoading;
-  final GlobalKey listActionShowcaseKey;
-  final String showcaseScope;
   final GlobalKey moreButtonKey;
   final VoidCallback onBack;
   final VoidCallback onPrimaryAction;
@@ -1875,40 +1879,33 @@ class _AnimatedTopBar extends StatelessWidget {
                       : const SizedBox(key: ValueKey('no-pill'), width: 0),
                 ),
                 if (showListAction) ...[
-                  Showcase(
-                    key: listActionShowcaseKey,
-                    scope: showcaseScope,
-                    description: 'app_lock.private_long_press_hint'.tr(),
-                    targetBorderRadius: BorderRadius.circular(18),
-                    targetPadding: const EdgeInsets.all(4),
-                    child: _CircleIconButton(
-                      icon: isListActionLoading
-                          ? Icons.more_horiz_rounded
-                          : inPrivate
-                          ? Icons.lock_rounded
-                          : isInList
-                          ? Icons.check_rounded
-                          : Icons.add_rounded,
-                      iconColor: inPrivate ? AppColors.rating : Colors.white,
-                      // The icon has four states and the label follows it —
-                      // "Add to list" announced on a button that would in fact
-                      // remove it is worse than no label.
-                      // One label, because the tap now opens the lists
-                      // rather than committing to one of them. It used to
-                      // announce "Remove from My List" on a button that, after
-                      // the sheet, might do nothing of the sort.
-                      semanticLabel: inPrivate
-                          ? 'detail.in_private_list'.tr()
-                          : 'detail.save_action'.tr(),
-                      onTap: isListActionLoading
-                          ? null
-                          : inPrivate
-                          ? onPrivateActions
-                          : onSave,
-                      onLongPress: isListActionLoading || inPrivate
-                          ? null
-                          : onMoveToPrivate,
-                    ),
+                  _CircleIconButton(
+                    icon: isListActionLoading
+                        ? Icons.more_horiz_rounded
+                        : inPrivate
+                        ? Icons.lock_rounded
+                        : isInList
+                        ? Icons.check_rounded
+                        : Icons.add_rounded,
+                    iconColor: inPrivate ? AppColors.rating : Colors.white,
+                    // The icon has four states and the label follows it —
+                    // "Add to list" announced on a button that would in fact
+                    // remove it is worse than no label.
+                    // One label, because the tap now opens the lists
+                    // rather than committing to one of them. It used to
+                    // announce "Remove from My List" on a button that, after
+                    // the sheet, might do nothing of the sort.
+                    semanticLabel: inPrivate
+                        ? 'detail.in_private_list'.tr()
+                        : 'detail.save_action'.tr(),
+                    onTap: isListActionLoading
+                        ? null
+                        : inPrivate
+                        ? onPrivateActions
+                        : onSave,
+                    onLongPress: isListActionLoading || inPrivate
+                        ? null
+                        : onMoveToPrivate,
                   ),
                   const SizedBox(width: 8),
                 ],

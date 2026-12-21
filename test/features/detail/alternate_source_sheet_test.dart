@@ -56,6 +56,7 @@ class _Service implements AlternateSourceService {
     String titleProvider = '',
     List<ProviderEntity>? candidates,
     void Function(AlternateSearchOutcome outcome)? onOutcome,
+    void Function(int answered, int total)? onProgress,
   }) async* {
     for (final source in sources) {
       yield source;
@@ -166,6 +167,8 @@ void main() {
     _Service service, {
     List<ProviderEntity> candidates = const [],
     SourceChoiceStore? choices,
+    bool auto = false,
+    Set<String> skip = const {},
   }) async {
     getIt.registerSingleton<AlternateSourceService>(service);
     await tester.pumpWidget(
@@ -178,6 +181,8 @@ void main() {
             episodeNumber: null,
             candidates: candidates,
             choices: choices ?? SourceChoiceStore(box: box),
+            auto: auto,
+            skip: skip,
           ),
         ),
       ),
@@ -563,6 +568,27 @@ void main() {
       expect(find.text('general.try_again'), findsOneWidget);
     });
 
+    testWidgets('starts by itself after a failure, past what failed already', (
+      tester,
+    ) async {
+      final tried = <String>[];
+      await pump(
+        tester,
+        _Service(
+          sources: [...sources, _source('an:three', 'AniThree', _title)],
+          resolve: (s) async {
+            tried.add(s.provider.id);
+            return const AlternateArgs.failed(AlternateArgsFailure.unreachable);
+          },
+        ),
+        candidates: [...providers, _provider('an:three', 'AniThree')],
+        auto: true,
+        skip: {'an:one'},
+      );
+      expect(tried, ['an:three']);
+      expect(find.text('AniOne'), findsWidgets, reason: 'still listed');
+    });
+
     testWidgets('Stop ends the run while a source is still answering', (
       tester,
     ) async {
@@ -714,6 +740,7 @@ class _Slow implements AlternateSourceService {
     String titleProvider = '',
     List<ProviderEntity>? candidates,
     void Function(AlternateSearchOutcome outcome)? onOutcome,
+    void Function(int answered, int total)? onProgress,
   }) => _open.stream;
 
   @override
@@ -729,6 +756,7 @@ class _Silent implements AlternateSourceService {
     String titleProvider = '',
     List<ProviderEntity>? candidates,
     void Function(AlternateSearchOutcome outcome)? onOutcome,
+    void Function(int answered, int total)? onProgress,
   }) async* {}
 
   @override

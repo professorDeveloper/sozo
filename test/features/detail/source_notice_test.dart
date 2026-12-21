@@ -51,11 +51,17 @@ class _Mangayomi implements MangayomiBridge {
 }
 
 class _History implements HistoryService {
+  _History([this.item]);
+  final HistoryItem? item;
+
   @override
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
   @override
-  HistoryItem? get(String contentUrl, {int? episodeIndex, int? episodeNumber}) =>
-      null;
+  HistoryItem? get(
+    String contentUrl, {
+    int? episodeIndex,
+    int? episodeNumber,
+  }) => item;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -220,7 +226,8 @@ void main() {
   test('a failed resolve comes back with the reason, not with "Video URL '
       'aniqlanmadi"', () async {
     final result = await _repo(422, {
-      'message': 'SOURCE_MOVED_TO_APP: asilmedia serves this title only in '
+      'message':
+          'SOURCE_MOVED_TO_APP: asilmedia serves this title only in '
           'its own app',
       'providerNotice': 'asilmedia: Ushbu filmni Yangi TV ilovasidan ...',
     }).resolveMedia(ref: 'https://asilmedia.org/18717', provider: 'asilmedia');
@@ -289,5 +296,69 @@ void main() {
       find.textContaining('moved this title into its own app'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a series in progress offers its episode list beside Continue', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    getIt.registerSingleton<HistoryService>(
+      _History(
+        const HistoryItem(
+          contentUrl: 'x',
+          provider: 'p',
+          title: 't',
+          isSerial: true,
+          episodeNumber: 12,
+          positionMs: 600000,
+          durationMs: 1400000,
+          watchedAt: 1,
+        ),
+      ),
+    );
+    getIt.registerSingleton<AnilistService>(_Anilist());
+    getIt.registerSingleton<MalService>(_Mal());
+    getIt.registerSingleton<TrailerService>(_Trailer());
+    addTearDown(getIt.reset);
+
+    var played = 0;
+    var listed = 0;
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: const [Locale('en')],
+        startLocale: const Locale('en'),
+        path: 'assets/translations',
+        assetLoader: const _Translations(),
+        saveLocale: false,
+        child: Builder(
+          builder: (context) => MaterialApp(
+            locale: context.locale,
+            supportedLocales: context.supportedLocales,
+            localizationsDelegates: context.localizationDelegates,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: DetailContentHeader(
+                  detail: _detail,
+                  onPrimaryAction: () => played++,
+                  onBrowseEpisodes: () => listed++,
+                  onDownload: () {},
+                  playButtonKey: const Key('play'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.tap(find.byIcon(Icons.format_list_bulleted_rounded));
+    expect((played, listed), (0, 1));
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    expect((played, listed), (1, 1));
+    expect(tester.takeException(), isNull);
   });
 }

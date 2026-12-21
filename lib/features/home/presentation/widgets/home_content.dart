@@ -19,6 +19,7 @@ import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/system/startup_prompts.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/core/tv/tv.dart';
@@ -623,8 +624,16 @@ class TelegramPromo {
       // Re-read: the persisted flag may have landed during the frame gap.
       if (hive.hasTelegramPromoSeen || _open) return;
 
-      _open = true;
-      showAdaptiveModal<void>(
+      StartupPrompts.run(() => _show(context));
+    });
+  }
+
+  static Future<bool> _show(BuildContext context) async {
+    final hive = getIt<HiveService>();
+    if (!context.mounted || hive.hasTelegramPromoSeen || _open) return false;
+    _open = true;
+    try {
+      await showAdaptiveModal<void>(
         context: context,
         backgroundColor: AppColors.surface,
         shape: const RoundedRectangleBorder(
@@ -648,8 +657,11 @@ class TelegramPromo {
           onDontShowAgain: hive.setTelegramPromoSeen,
         ),
         // Covers every close path: button, swipe, barrier tap, system back.
-      ).whenComplete(() => _open = false);
-    });
+      );
+    } finally {
+      _open = false;
+    }
+    return true;
   }
 }
 

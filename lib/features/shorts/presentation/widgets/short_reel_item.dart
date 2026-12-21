@@ -804,7 +804,7 @@ class _ShortReelItemState extends State<ShortReelItem>
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
-                                '#$tag',
+                                '#${tag.replaceFirst(RegExp('^#+'), '')}',
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 11,

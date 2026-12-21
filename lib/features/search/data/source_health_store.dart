@@ -274,6 +274,11 @@ class SourceHealthStore {
     null => SourceHealth.ok,
   };
 
+  /// Nearly every source down at once is the checker failing, not the
+  /// sources: a sweep run while the server was overloaded said that of all 37.
+  static bool _serverFailed(int down, Object? total) =>
+      total is int && total >= 5 && down >= total * 0.8;
+
   static bool _fresh(Object? at) =>
       at is int &&
       DateTime.now().millisecondsSinceEpoch - at <= remoteTtl.inMilliseconds;
@@ -285,7 +290,10 @@ class SourceHealthStore {
     if (raw is! Map) return null;
     final checkedAt = raw['checkedAt'];
     final down = raw['down'];
-    if (_fresh(checkedAt) && down is List && down.contains(key)) {
+    if (_fresh(checkedAt) &&
+        down is List &&
+        !_serverFailed(down.length, raw['total']) &&
+        down.contains(key)) {
       return RemoteVerdict(
         state: RemoteHealth.dead,
         checkedAt: DateTime.fromMillisecondsSinceEpoch(checkedAt as int),
@@ -414,7 +422,13 @@ class SourceHealthStore {
     // A record from before extension verdicts existed is refetched at once
     // rather than waiting out the window with nothing to show.
     final hasExt = raw is Map && raw.containsKey('extCheckedAt');
+    final down = raw is Map ? raw['down'] : null;
+    final trusted =
+        raw is Map &&
+        raw['total'] is int &&
+        !_serverFailed(down is List ? down.length : 0, raw['total']);
     if (hasExt &&
+        trusted &&
         fetchedAt is int &&
         DateTime.now().millisecondsSinceEpoch - fetchedAt <
             remoteRefreshEvery.inMilliseconds) {
@@ -431,6 +445,7 @@ class SourceHealthStore {
         // The report's own date, not the fetch's: a fetch that brings back
         // last month's report should not make it look fresh.
         'checkedAt': checkedAt?.millisecondsSinceEpoch,
+        'total': sources is Map ? sources.length : 0,
         'down': [
           if (sources is Map)
             for (final e in sources.entries)
