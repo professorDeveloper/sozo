@@ -85,10 +85,10 @@ abstract final class StremioDefaults {
       aboutKey: 'stremio.about_cinemeta',
     ),
     RecommendedStremioAddon(
-      id: 'com.linvo.stremiochannels',
-      name: 'YouTube',
-      manifestUrl: 'https://v3-channels.strem.io/manifest.json',
-      aboutKey: 'stremio.about_youtube',
+      id: 'org.stremio.watchhub',
+      name: 'WatchHub',
+      manifestUrl: 'https://watchhub.strem.io/manifest.json',
+      aboutKey: 'stremio.about_watchhub',
     ),
     RecommendedStremioAddon(
       id: 'nl.leander.motorsport-hub',

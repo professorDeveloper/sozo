@@ -2799,11 +2799,11 @@
     "empty_catalogues": "Niha tiştekî vê pêvekê tune ku nîşan bide.",
     "error_only_mkv": "Pêvekên te tenê pelên MKV dîtin û ev cîhaz nikare wan bilîze.",
     "error_only_torrents": "Pêvekên te tenê torrent dîtin. Sozo wan tenê li ser Androidê dilîze.",
-    "error_youtube": "YouTube vîdyoyeke ku tê lîstin neda. Paşê dîsa biceribîne.",
+    "error_youtube": "Sozo nikarîbû vê vîdyoyê ji YouTubeyê bîne. Tu dikarî li wir temaşe bikî.",
     "error_no_stream_addon": "Tu pêveka te ji bo vî cureyê sernavê vîdyo nade. Yeka ku dide zêde bike.",
     "error_no_streams": "Pêvekên te ji bo vê sernavê vîdyo nedît.",
     "about_cinemeta": "Kataloga fermî ya fîlm û rêzefîlmên Stremio, bi hemû agahiyan",
-    "about_youtube": "Kanalên navdar ên YouTubeyê û vîdyoyên wan",
+    "about_watchhub": "Sernavek bi awayê fermî li ku tê temaşekirin: abonetî, kirê û firoşgeh",
     "about_motorsport": "Pêşbazî û kurteyên ji weşanên fermî yên belaş",
     "about_opensubtitles": "Jêrnivîsên fîlm û rêzefîlman bi gelek zimanan"
   },

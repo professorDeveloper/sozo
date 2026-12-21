@@ -2799,11 +2799,11 @@
     "empty_catalogues": "Este complemento no tiene nada que mostrar ahora mismo.",
     "error_only_mkv": "Tus complementos solo encontraron archivos MKV y este dispositivo no puede reproducirlos.",
     "error_only_torrents": "Tus complementos solo encontraron torrents. Sozo solo los reproduce en Android.",
-    "error_youtube": "YouTube no dio un vídeo que se pueda reproducir. Inténtalo más tarde.",
+    "error_youtube": "Sozo no pudo obtener este vídeo de YouTube. Puedes verlo allí.",
     "error_no_stream_addon": "Ninguno de tus complementos tiene vídeos para este tipo de título. Añade uno que los tenga.",
     "error_no_streams": "Tus complementos no encontraron ningún vídeo de este título.",
     "about_cinemeta": "El catálogo oficial de películas y series de Stremio, con todos los detalles",
-    "about_youtube": "Canales populares de YouTube y sus vídeos",
+    "about_watchhub": "Dónde ver un título de forma oficial: suscripciones, alquiler y tiendas",
     "about_motorsport": "Carreras y resúmenes de emisiones oficiales gratuitas",
     "about_opensubtitles": "Subtítulos de películas y series en muchos idiomas"
   },

@@ -2799,11 +2799,11 @@
     "empty_catalogues": "Cette extension n'a rien à afficher pour le moment.",
     "error_only_mkv": "Vos extensions n'ont trouvé que des fichiers MKV, que cet appareil ne peut pas lire.",
     "error_only_torrents": "Vos extensions n'ont trouvé que des torrents. Sozo ne les lit que sur Android.",
-    "error_youtube": "YouTube n'a pas fourni de vidéo lisible. Réessayez plus tard.",
+    "error_youtube": "Sozo n'a pas pu obtenir cette vidéo de YouTube. Vous pouvez la regarder là-bas.",
     "error_no_stream_addon": "Aucune de vos extensions n'a de vidéos pour ce type de titre. Ajoutez-en une qui en a.",
     "error_no_streams": "Vos extensions n'ont trouvé aucune vidéo pour ce titre.",
     "about_cinemeta": "Le catalogue officiel de films et séries de Stremio, avec toutes les fiches",
-    "about_youtube": "Des chaînes YouTube populaires et leurs vidéos",
+    "about_watchhub": "Où regarder un titre officiellement : abonnements, location et achat",
     "about_motorsport": "Courses et résumés issus de diffusions officielles gratuites",
     "about_opensubtitles": "Sous-titres de films et séries dans de nombreuses langues"
   },

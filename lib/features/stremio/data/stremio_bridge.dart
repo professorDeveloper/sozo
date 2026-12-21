@@ -835,9 +835,22 @@ class StremioBridge {
         ?StremioStream.parse({'ytId': yt}),
     ];
     final first = Completer<void>();
+    final youtube = <String, Future<String?>>{};
     Object? failure;
+    void ready() {
+      if (!first.isCompleted) first.complete();
+    }
+
     void check(List<StremioStream> streams) {
-      if (!first.isCompleted && streams.any(_canPlay)) first.complete();
+      for (final s in streams) {
+        if (s.kind != StremioStreamKind.youtube) {
+          if (_canPlay(s)) ready();
+        } else if (youtube.length < 3) {
+          (youtube[s.target] ??= _fromYoutube(s.target)).then((url) {
+            if (url != null) ready();
+          });
+        }
+      }
     }
 
     check(embedded);
@@ -872,14 +885,16 @@ class StremioBridge {
       for (var i = 0; i < asked.length; i++)
         for (final s in answers[i] ?? const <StremioStream>[]) (asked[i], s),
     ];
-    final sources = await _sources(found);
+    final sources = await _sources(found, youtube);
     if (sources.isEmpty) {
+      final pages = <String>{};
       return {
         'videoSources': const [],
         'error': _whyNothing(found, asked, failure),
         'externalLinks': [
           for (final (x, s) in found)
-            if (s.kind == StremioStreamKind.external) s.toExternalLink(x.name),
+            if (s.toExternalLink(x.name) case final link?)
+              if (pages.add(link.url)) link,
         ].take(20).toList(),
       };
     }
@@ -931,17 +946,18 @@ class StremioBridge {
     }
   }
 
+  Future<String?> _fromYoutube(String id) async {
+    try {
+      return await _youtube(id).timeout(const Duration(seconds: 15));
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<_Source>> _sources(
     List<(StremioAddon, StremioStream)> found,
+    Map<String, Future<String?>> youtube,
   ) async {
-    final youtube = <String, Future<String?>>{};
-    for (final (_, s) in found) {
-      if (s.kind == StremioStreamKind.youtube && youtube.length < 3) {
-        youtube[s.target] ??= _youtube(
-          s.target,
-        ).timeout(const Duration(seconds: 15)).catchError((Object _) => null);
-      }
-    }
     final seen = <String>{};
     final counts = <String, int>{};
     final direct = <_Source>[];
@@ -1047,16 +1063,25 @@ class StremioBridge {
       if (parsed == null) return false;
       videoId = parsed.streamId;
     }
-    if (_youtubeVideo.hasMatch(videoId)) return true;
+    Future<bool> plays(Iterable<StremioStream> streams) async =>
+        streams.any(
+          (s) => s.kind != StremioStreamKind.youtube && _canPlay(s),
+        ) ||
+        switch (streams
+            .where((s) => s.kind == StremioStreamKind.youtube)
+            .firstOrNull) {
+          final s? => await _fromYoutube(s.target) != null,
+          null => false,
+        };
+    if (_youtubeVideo.firstMatch(videoId)?.group(1) case final id?) {
+      return await _fromYoutube(id) != null;
+    }
     try {
       final target = StremioRef(ref.type, ref.metaId, videoId);
-      if ((await _embedded(a, target)).any(_canPlay)) return true;
+      if (await plays(await _embedded(a, target))) return true;
       if (!a.manifest.accepts('stream', ref.type, videoId)) return false;
       final raw = await client.streams(a, ref.type, videoId);
-      return raw.any((s) {
-        final stream = StremioStream.parse(s);
-        return stream != null && _canPlay(stream);
-      });
+      return plays([for (final s in raw) ?StremioStream.parse(s)]);
     } catch (_) {
       return false;
     }

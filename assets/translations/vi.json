@@ -2799,11 +2799,11 @@
     "empty_catalogues": "Hiện addon này không có gì để hiển thị.",
     "error_only_mkv": "Addon của bạn chỉ tìm thấy tệp MKV, thiết bị này không phát được.",
     "error_only_torrents": "Addon của bạn chỉ tìm thấy torrent. Sozo chỉ phát torrent trên Android.",
-    "error_youtube": "YouTube không cung cấp video phát được. Hãy thử lại sau.",
+    "error_youtube": "Sozo không lấy được video này từ YouTube. Bạn có thể xem trực tiếp trên YouTube.",
     "error_no_stream_addon": "Không addon nào của bạn có video cho loại nội dung này. Hãy thêm một addon có.",
     "error_no_streams": "Addon của bạn không tìm thấy video nào cho phim này.",
     "about_cinemeta": "Danh mục phim lẻ và phim bộ chính thức của Stremio, đầy đủ thông tin",
-    "about_youtube": "Các kênh YouTube nổi tiếng và video của họ",
+    "about_watchhub": "Nơi xem phim chính thức: gói thuê bao, thuê lẻ và cửa hàng",
     "about_motorsport": "Các cuộc đua và điểm nhấn từ nguồn phát chính thức miễn phí",
     "about_opensubtitles": "Phụ đề phim lẻ và phim bộ bằng nhiều ngôn ngữ"
   },

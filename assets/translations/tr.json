@@ -2799,11 +2799,11 @@
     "empty_catalogues": "Bu eklentinin şu anda gösterecek bir şeyi yok.",
     "error_only_mkv": "Eklentilerin yalnızca MKV dosyaları buldu; bu cihaz onları oynatamaz.",
     "error_only_torrents": "Eklentilerin yalnızca torrent buldu. Sozo bunları yalnızca Android'de oynatır.",
-    "error_youtube": "YouTube oynatılabilir bir video vermedi. Daha sonra tekrar dene.",
+    "error_youtube": "Sozo bu videoyu YouTube'dan alamadı. Orada izleyebilirsin.",
     "error_no_stream_addon": "Eklentilerinin hiçbirinde bu tür içerik için video yok. Olan bir eklenti ekle.",
     "error_no_streams": "Eklentilerin bu içerik için video bulamadı.",
     "about_cinemeta": "Stremio'nun tüm bilgileriyle resmi film ve dizi kataloğu",
-    "about_youtube": "Popüler YouTube kanalları ve videoları",
+    "about_watchhub": "Bir içeriğin resmi olarak nerede izlenebileceği: abonelik, kiralama ve satın alma",
     "about_motorsport": "Resmi ücretsiz yayınlardan yarışlar ve özetler",
     "about_opensubtitles": "Film ve diziler için birçok dilde altyazı"
   },

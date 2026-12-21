@@ -268,11 +268,20 @@ class StremioStream {
     ].join('&');
   }
 
-  ExternalLink toExternalLink(String addonName) => ExternalLink(
-    label: name.isEmpty ? addonName : _oneLine(name),
-    detail: _oneLine(details),
-    url: target,
-  );
+  /// Where to watch it outside the app; null when there is no such page.
+  ExternalLink? toExternalLink(String addonName) => switch (kind) {
+    StremioStreamKind.external => ExternalLink(
+      label: name.isEmpty ? addonName : _oneLine(name),
+      detail: _oneLine(details),
+      url: target,
+    ),
+    StremioStreamKind.youtube => ExternalLink(
+      label: 'YouTube',
+      detail: _oneLine('$name $details'),
+      url: 'https://www.youtube.com/watch?v=$target',
+    ),
+    _ => null,
+  };
 }
 
 /// Subtitle tracks from one or more addons as the player's own list: native

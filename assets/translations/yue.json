@@ -2799,11 +2799,11 @@
     "empty_catalogues": "呢個附加元件而家冇嘢可以顯示。",
     "error_only_mkv": "你嘅附加元件只搵到 MKV 檔案，呢部裝置播唔到。",
     "error_only_torrents": "你嘅附加元件只搵到 torrent，Sozo 只可以喺 Android 播放。",
-    "error_youtube": "YouTube 冇提供播得到嘅影片，請遲啲再試。",
+    "error_youtube": "Sozo 攞唔到呢條 YouTube 影片，你可以直接喺 YouTube 睇。",
     "error_no_stream_addon": "你嘅附加元件都冇呢類作品嘅影片，請加入一個有嘅。",
     "error_no_streams": "你嘅附加元件搵唔到呢個作品嘅影片。",
     "about_cinemeta": "Stremio 官方嘅電影同劇集目錄，資料齊全",
-    "about_youtube": "熱門 YouTube 頻道同佢哋嘅影片",
+    "about_watchhub": "喺邊度可以正式睇到作品：訂閱、租借同購買",
     "about_motorsport": "官方免費直播嘅賽事同精華",
     "about_opensubtitles": "電影同劇集嘅多種語言字幕"
   },

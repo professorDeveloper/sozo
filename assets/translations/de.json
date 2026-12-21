@@ -2799,11 +2799,11 @@
     "empty_catalogues": "Dieses Add-on hat gerade nichts anzuzeigen.",
     "error_only_mkv": "Deine Add-ons haben nur MKV-Dateien gefunden, und die spielt dieses Gerät nicht ab.",
     "error_only_torrents": "Deine Add-ons haben nur Torrents gefunden. Die spielt Sozo nur unter Android ab.",
-    "error_youtube": "YouTube hat kein abspielbares Video geliefert. Versuch es später noch einmal.",
+    "error_youtube": "Sozo konnte dieses Video nicht von YouTube laden. Du kannst es dort ansehen.",
     "error_no_stream_addon": "Keines deiner Add-ons hat Streams für diese Art von Titel. Füge eines hinzu, das sie hat.",
     "error_no_streams": "Deine Add-ons haben keinen Stream für diesen Titel gefunden.",
     "about_cinemeta": "Stremios offizieller Katalog mit Filmen und Serien samt allen Details",
-    "about_youtube": "Beliebte YouTube-Kanäle und ihre Videos",
+    "about_watchhub": "Wo ein Titel offiziell läuft: Abos, Leihen und Kaufen",
     "about_motorsport": "Rennen und Highlights aus offiziellen kostenlosen Streams",
     "about_opensubtitles": "Untertitel für Filme und Serien in vielen Sprachen"
   },

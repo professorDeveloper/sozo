@@ -2799,11 +2799,11 @@
     "empty_catalogues": "Add-on ini belum punya apa pun untuk ditampilkan.",
     "error_only_mkv": "Add-on kamu hanya menemukan berkas MKV, dan perangkat ini tidak bisa memutarnya.",
     "error_only_torrents": "Add-on kamu hanya menemukan torrent. Sozo hanya memutarnya di Android.",
-    "error_youtube": "YouTube tidak memberi video yang bisa diputar. Coba lagi nanti.",
+    "error_youtube": "Sozo tidak bisa mengambil video ini dari YouTube. Kamu bisa menontonnya di sana.",
     "error_no_stream_addon": "Tidak ada add-on kamu yang punya video untuk jenis judul ini. Tambahkan yang punya.",
     "error_no_streams": "Add-on kamu tidak menemukan video untuk judul ini.",
     "about_cinemeta": "Katalog resmi film dan serial Stremio, lengkap dengan detailnya",
-    "about_youtube": "Kanal YouTube populer beserta videonya",
+    "about_watchhub": "Tempat resmi untuk menonton sebuah judul: langganan, sewa, dan toko",
     "about_motorsport": "Balapan dan cuplikan dari siaran resmi gratis",
     "about_opensubtitles": "Subtitle film dan serial dalam banyak bahasa"
   },

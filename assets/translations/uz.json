@@ -2799,11 +2799,11 @@
     "empty_catalogues": "Bu addonda hozircha ko'rsatadigan narsa yo'q.",
     "error_only_mkv": "Addonlaringiz faqat MKV fayllar topdi, bu qurilma ularni ijro eta olmaydi.",
     "error_only_torrents": "Addonlaringiz faqat torrentlar topdi. Sozo ularni faqat Android'da ijro etadi.",
-    "error_youtube": "YouTube ijro etiladigan video bermadi. Keyinroq urinib ko'ring.",
+    "error_youtube": "Sozo bu videoni YouTube'dan ololmadi. Uni YouTube'ning o'zida ko'rishingiz mumkin.",
     "error_no_stream_addon": "Addonlaringizning hech biri bunday kontent uchun video bermaydi. Beradiganini qo'shing.",
     "error_no_streams": "Addonlaringiz bu nom uchun video topmadi.",
     "about_cinemeta": "Stremio'ning rasmiy film va seriallar katalogi, to'liq ma'lumotlari bilan",
-    "about_youtube": "Mashhur YouTube kanallari va ularning videolari",
+    "about_watchhub": "Film yoki serialni rasmiy ravishda qayerda ko'rish mumkin: obuna, ijara va do'konlar",
     "about_motorsport": "Rasmiy bepul translyatsiyalardan poygalar va eng yaxshi lahzalar",
     "about_opensubtitles": "Film va seriallar uchun ko'plab tillarda subtitrlar"
   },

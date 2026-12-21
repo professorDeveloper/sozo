@@ -515,6 +515,54 @@ void main() {
       },
     );
 
+    test('a YouTube video that cannot be had is offered on YouTube', () async {
+      final web = FakeAddons({
+        'a.example/stream/movie/tt1.json': {
+          'streams': [
+            {'ytId': 'dQw4w9WgXcQ'},
+          ],
+        },
+      });
+      final refused = await bridge(web, [streamsOnly('a')]);
+      final page = await refused.loadLinks('st:a', 'movie/tt1');
+      expect(page['error'], 'stremio.error_youtube');
+      expect(
+        ((page['externalLinks'] as List).single as ExternalLink).url,
+        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      );
+      expect(await refused.hasStreams('st:a', 'movie/tt1'), isFalse);
+      final had = await bridge(web, [
+        streamsOnly('a'),
+      ], youtube: (id) async => 'https://yt.example/$id');
+      expect(await had.hasStreams('st:a', 'movie/tt1'), isTrue);
+    });
+
+    test('and it does not cut the other addons short', () {
+      fakeAsync((async) {
+        final late = Completer<Object?>();
+        final web = FakeAddons({
+          'a.example/stream/movie/tt1.json': {
+            'streams': [
+              {'ytId': 'dQw4w9WgXcQ'},
+            ],
+          },
+          'b.example/stream/movie/tt1.json': late.future,
+        });
+        Map<String, dynamic>? result;
+        bridge(
+          web,
+          [streamsOnly('a'), streamsOnly('b')],
+        ).then((b) => b.loadLinks('st:a', 'movie/tt1')).then((r) => result = r);
+        async.elapse(const Duration(seconds: 12));
+        expect(result, isNull);
+        late.complete({
+          'streams': [direct('https://v.example/b.mp4')],
+        });
+        async.elapse(const Duration(seconds: 1));
+        expect(result!['videoUrl'], 'https://v.example/b.mp4');
+      });
+    });
+
     test('subtitles come from the stream first, then the addons', () async {
       final web = FakeAddons({
         'a.example/stream/movie/tt1.json': {

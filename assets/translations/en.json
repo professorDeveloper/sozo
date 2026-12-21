@@ -2799,11 +2799,11 @@
     "empty_catalogues": "This addon has nothing to show right now.",
     "error_only_mkv": "Your addons found only MKV files, and this device can't play them.",
     "error_only_torrents": "Your addons found only torrents. Sozo plays those only on Android.",
-    "error_youtube": "YouTube didn't give a video that plays. Try again later.",
+    "error_youtube": "Sozo couldn't get this video from YouTube. You can watch it there.",
     "error_no_stream_addon": "None of your addons has streams for this kind of title. Add one that does.",
     "error_no_streams": "Your addons found no stream for this title.",
     "about_cinemeta": "Stremio's official catalogue of films and series, with full details",
-    "about_youtube": "Popular YouTube channels and their videos",
+    "about_watchhub": "Where a title can be watched officially: subscriptions, rentals and shops",
     "about_motorsport": "Races and highlights from official free streams",
     "about_opensubtitles": "Subtitles for films and series in many languages"
   },
