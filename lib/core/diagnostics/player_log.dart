@@ -111,7 +111,7 @@ class PlayerLog {
     if (url.length < 12) return;
     _hidden.remove(url);
     _hidden.add(url);
-    while (_hidden.length > 300) {
+    while (_hidden.length > 600) {
       _hidden.remove(_hidden.first);
     }
   }

@@ -904,6 +904,21 @@ class StremioBridge {
       subtitleGrace,
       onTimeout: () => const [],
     );
+    final tracks = stremioSubtitles([
+      ...picked.stream.subtitles,
+      for (final s in sources) ...s.stream.subtitles,
+      for (final (_, track) in extra) track,
+    ]);
+    final private = {
+      for (final (a, s) in found)
+        if (a.isPrivate)
+          for (final t in s.subtitles) t['url'],
+      for (final (a, track) in extra)
+        if (a.isPrivate) track['url'],
+    };
+    for (final t in tracks) {
+      if (private.contains(t['file'])) onPrivateLink?.call('${t['file']}');
+    }
     return {
       'videoUrl': picked.row['videoUrl'],
       'type': picked.row['type'],
@@ -913,11 +928,7 @@ class StremioBridge {
         _previews[StremioRef(ref.type, ref.metaId).encode()],
       ),
       'videoSources': [for (final s in sources) s.row],
-      'subtitles': stremioSubtitles([
-        ...picked.stream.subtitles,
-        for (final s in sources) ...s.stream.subtitles,
-        ...extra,
-      ]),
+      'subtitles': tracks,
     };
   }
 
@@ -1026,13 +1037,25 @@ class StremioBridge {
         : describe(failure);
   }
 
-  Future<List<Map<String, dynamic>>> _subtitles(StremioRef ref) async {
+  Future<List<(StremioAddon, Map<String, dynamic>)>> _subtitles(
+    StremioRef ref,
+  ) async {
+    Future<List<(StremioAddon, Map<String, dynamic>)>> ask(
+      StremioAddon a,
+    ) async {
+      try {
+        return [
+          for (final t in await client.subtitles(a, ref.type, ref.streamId))
+            (a, t),
+        ];
+      } catch (_) {
+        return const [];
+      }
+    }
+
     final lists = await Future.wait([
       for (final x in _enabled)
-        if (x.manifest.accepts('subtitles', ref.type, ref.streamId))
-          client
-              .subtitles(x, ref.type, ref.streamId)
-              .catchError((Object _) => const <Map<String, dynamic>>[]),
+        if (x.manifest.accepts('subtitles', ref.type, ref.streamId)) ask(x),
     ]);
     return [for (final l in lists) ...l];
   }

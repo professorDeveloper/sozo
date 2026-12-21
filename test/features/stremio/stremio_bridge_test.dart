@@ -600,13 +600,31 @@ void main() {
         'b.example/stream/movie/tt1.json': {
           'streams': [direct('https://v.example/b.mp4')],
         },
+        'subs.example/k3y/subtitles/movie/tt1.json': {
+          'subtitles': [
+            {'lang': 'eng', 'url': 'https://s.example/mine.srt'},
+          ],
+        },
+        'open.example/subtitles/movie/tt1.json': {
+          'subtitles': [
+            {'lang': 'eng', 'url': 'https://s.example/open.srt'},
+          ],
+        },
       });
+      StremioAddon subtitles(String id, String url) =>
+          films(id: id, url: url, resources: ['subtitles'], catalogs: const []);
       final b = await bridge(web, [
         streamsOnly('a', url: 'https://a.example/s3cretkey/manifest.json'),
         streamsOnly('b'),
+        subtitles('subs', 'https://subs.example/k3y/manifest.json'),
+        subtitles('open', 'https://open.example/manifest.json'),
       ], onPrivateLink: hidden.add);
-      await b.loadLinks('st:a', 'movie/tt1');
-      expect(hidden, ['https://v.example/s3cretkey/a.mp4']);
+      final r = await b.loadLinks('st:a', 'movie/tt1');
+      expect(r['subtitles'], hasLength(2));
+      expect(hidden, [
+        'https://v.example/s3cretkey/a.mp4',
+        'https://s.example/mine.srt',
+      ]);
     });
 
     test('why there is nothing', () async {

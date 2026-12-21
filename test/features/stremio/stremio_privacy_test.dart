@@ -2,6 +2,7 @@
 // must not leave the device in a log, a backup or a synced row.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/diagnostics/player_log.dart';
+import 'package:soplay/core/subtitles/subtitle_translation_service.dart';
 import 'package:soplay/features/profile/data/extension_backup.dart';
 import 'package:soplay/features/stremio/data/stremio_addon_store.dart';
 import 'package:soplay/features/stremio/domain/stremio_urls.dart';
@@ -25,6 +26,18 @@ void main() {
     expect(line, isNot(contains('abcdef')));
     expect(line, contains('v.example'));
     expect(line, contains('https://w.example/x.mp4'));
+  });
+
+  test('the translation server is not told a private subtitle address', () {
+    const url = 'https://a.example/s3cretkey9/subs/1.srt';
+    for (final provider in ['st:a', 'jf:srv1']) {
+      final key = subtitleDocKey(provider, url);
+      expect(key, isNot(contains('s3cretkey9')));
+      expect(key, isNot(contains('a.example')));
+      expect(key, subtitleDocKey(provider, url));
+      expect(key, isNot(subtitleDocKey(provider, '$url?2')));
+    }
+    expect(subtitleDocKey('vidapi', url), url);
   });
 
   test('a backup carries open addresses and only names private ones', () async {
