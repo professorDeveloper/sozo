@@ -6,6 +6,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_linked_badge.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 
 const double _posterRatio = 2 / 3;
@@ -264,6 +265,13 @@ class SearchResultCard extends StatelessWidget {
       ],
     );
 
+    void showActions() => showTitleActions(
+      context,
+      movie: movie,
+      provider: provider,
+      onDetails: onTap,
+    );
+
     final tappable = HoverTap(
       behavior: HitTestBehavior.opaque,
       // Opening a title is the tap on this screen that commits to something,
@@ -272,6 +280,8 @@ class SearchResultCard extends StatelessWidget {
       // both reach the detail page through here and neither was being felt.
       haptic: true,
       onTap: onTap,
+      onLongPress: showActions,
+      onSecondaryTap: showActions,
       child: card,
     );
 

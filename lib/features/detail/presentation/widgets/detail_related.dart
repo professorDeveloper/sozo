@@ -9,6 +9,7 @@ import 'package:soplay/features/detail/domain/entities/related_entity.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 
 class DetailRelatedSection extends StatelessWidget {
   const DetailRelatedSection({super.key, required this.related});
@@ -80,7 +81,12 @@ class _RelatedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void showActions() =>
+        showTitleActions(context, movie: _preview, provider: item.provider);
+
     return HoverTap(
+      onLongPress: showActions,
+      onSecondaryTap: showActions,
       onTap: () {
         if (item.contentUrl.isNotEmpty) {
           context.push(

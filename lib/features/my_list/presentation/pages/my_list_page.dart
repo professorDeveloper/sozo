@@ -11,6 +11,7 @@ import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/models/favorite_model.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
@@ -243,6 +244,11 @@ class _MyListViewState extends State<_MyListView>
                           item: item,
                           synced: item is FavoriteModel && item.synced,
                           onTap: () => _openDetail(item),
+                          onLongPress: () => showFavoriteActions(
+                            context,
+                            item,
+                            onDetails: () => _openDetail(item),
+                          ),
                         ),
                       );
                     }, childCount: items.length),

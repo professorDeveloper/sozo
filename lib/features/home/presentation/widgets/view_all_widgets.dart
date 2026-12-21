@@ -15,6 +15,7 @@ import 'package:soplay/features/home/presentation/bloc/view_all/view_all_event.d
 import 'package:soplay/features/home/presentation/bloc/view_all/view_all_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/core/glass/reducible_blur.dart';
 import 'package:soplay/core/widgets/load_more_failed_footer.dart';
@@ -232,20 +233,31 @@ class ViewAllMovieCard extends StatelessWidget {
                   MediaQuery.devicePixelRatioOf(context))
               .round();
 
+    void openDetail() {
+      if (movie.url.isNotEmpty) {
+        context.push(
+          '/detail',
+          extra: DetailArgs(
+            contentUrl: movie.url,
+            preview: movie,
+            heroTag: heroTag,
+            provider: provider,
+          ),
+        );
+      }
+    }
+
+    void showActions() => showTitleActions(
+      context,
+      movie: movie,
+      provider: provider,
+      onDetails: openDetail,
+    );
+
     return HoverTap(
-      onTap: () {
-        if (movie.url.isNotEmpty) {
-          context.push(
-            '/detail',
-            extra: DetailArgs(
-              contentUrl: movie.url,
-              preview: movie,
-              heroTag: heroTag,
-              provider: provider,
-            ),
-          );
-        }
-      },
+      onTap: openDetail,
+      onLongPress: showActions,
+      onSecondaryTap: showActions,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
