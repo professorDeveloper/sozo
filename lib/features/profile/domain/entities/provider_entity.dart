@@ -113,7 +113,8 @@ class ProviderEntity {
       id.startsWith('an:') ||
       id.startsWith('mn:') ||
       id.startsWith('my:') ||
-      id.startsWith('jf:');
+      id.startsWith('jf:') ||
+      id.startsWith('st:');
 
   bool get scopesResolveMedia =>
       extractor != null &&

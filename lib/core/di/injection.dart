@@ -172,6 +172,7 @@ import 'package:soplay/features/profile/domain/repositories/provider_repository.
 import 'package:soplay/features/profile/domain/usecases/get_providers_usecase.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/core/analytics/analytics.dart';
+import 'package:soplay/core/diagnostics/player_log.dart';
 import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/search/data/datasources/search_data_source.dart';
 import 'package:soplay/features/search/data/title_suggestion_service.dart';
@@ -180,6 +181,8 @@ import 'package:soplay/features/search/data/source_health_store.dart';
 import 'package:soplay/features/search/domain/services/cross_search_engine.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
+import 'package:soplay/core/player/source_ladder.dart';
+import 'package:soplay/core/torrent/torrent_engine.dart';
 import 'package:soplay/features/automation/data/auto_download_service.dart';
 import 'package:soplay/features/automation/data/automation_settings.dart';
 import 'package:soplay/features/automation/data/download_watched.dart';
@@ -258,6 +261,11 @@ import 'package:soplay/features/progress/data/progress_remote_data_source.dart';
 import 'package:soplay/features/progress/data/progress_service.dart';
 import 'package:soplay/features/progress/data/watch_time_uploader.dart';
 import 'package:soplay/features/home_widget/home_widget_sync.dart';
+import 'package:soplay/features/stremio/data/stremio_addon_store.dart';
+import 'package:soplay/features/stremio/data/stremio_bridge.dart';
+import 'package:soplay/features/stremio/data/stremio_client.dart';
+import 'package:soplay/features/stremio/domain/stremio_addon.dart';
+import 'package:soplay/features/stremio/domain/stremio_urls.dart';
 
 final getIt = GetIt.instance;
 
@@ -490,6 +498,16 @@ Future<void> configureDependencies() async {
       engine: getIt<CrossSearchEngine>(),
       providers: getIt<GetProvidersUseCase>(),
       episodes: getIt<GetEpisodesUseCase>(),
+      // A Stremio stream addon borrows Cinemeta's list, so it "has" every
+      // title there is until it is asked for a stream.
+      confirm: (s, at) => s.provider.id.startsWith(StremioAddon.prefix)
+          ? getIt<StremioBridge>().hasStreams(
+              s.provider.id,
+              s.item.url,
+              season: at?.season,
+              episode: at?.number,
+            )
+          : true,
     ),
   );
 
@@ -682,6 +700,25 @@ Future<void> configureDependencies() async {
     ),
   );
 
+  getIt.registerLazySingleton<StremioAddonStore>(StremioAddonStore.new);
+  getIt.registerLazySingleton<StremioClient>(StremioClient.new);
+  getIt.registerLazySingleton<StremioBridge>(
+    () => StremioBridge(
+      client: getIt<StremioClient>(),
+      store: getIt<StremioAddonStore>(),
+      youtube: (id) async =>
+          (await getIt<TrailerService>().resolve(id))?.streamUrl,
+      torrents: () => TorrentEngine().isSupported,
+      playsMatroska: () => SourceLadder.playsMatroska,
+      adultAllowed: () => getIt<HiveService>().showAdultContent,
+      onPrivateLink: PlayerLog.hide,
+    ),
+  );
+  PlayerLog.privateParts = () => [
+    for (final a in getIt<StremioAddonStore>().addons())
+      ...StremioUrls.privateParts(a.manifestUrl),
+  ];
+
   // Browsing a source without becoming it: both kinds of catalogue answer
   // through one repository, so the hub renders them with one widget.
   getIt.registerLazySingleton<SourceBrowseRepository>(
@@ -689,6 +726,7 @@ Future<void> configureDependencies() async {
       dio: getIt<Dio>(),
       bridge: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
+      stremio: getIt<StremioBridge>(),
     ),
   );
   getIt.registerSingleton<SourceCheckStore>(SourceCheckStore.shared);
@@ -715,6 +753,7 @@ Future<void> configureDependencies() async {
       getIt<HomeDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
+      stremio: getIt<StremioBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
       onOutcome: (id, ok, error) =>
@@ -753,6 +792,7 @@ Future<void> configureDependencies() async {
       dataSource: getIt<SearchDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
+      stremio: getIt<StremioBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
     ),
@@ -785,6 +825,7 @@ Future<void> configureDependencies() async {
       dataSource: getIt<SearchDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
+      stremio: getIt<StremioBridge>(),
       health: getIt<SourceHealthStore>(),
     ),
   );
@@ -794,6 +835,7 @@ Future<void> configureDependencies() async {
       getIt<DetailDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
+      stremio: getIt<StremioBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
     ),

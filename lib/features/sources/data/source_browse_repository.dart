@@ -6,6 +6,7 @@ import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/features/home/data/models/home_data_model.dart';
 import 'package:soplay/features/home/domain/entities/home_data_entity.dart';
+import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 /// One source's catalogue, without making it the app's source.
 ///
@@ -29,11 +30,13 @@ class SourceBrowseRepository {
     required this.dio,
     required this.bridge,
     this.jellyfin,
+    this.stremio,
   });
 
   final Dio dio;
   final MangayomiBridge bridge;
   final JellyfinBridge? jellyfin;
+  final StremioBridge? stremio;
 
   Future<HomeDataEntity> load(String providerId) async {
     final bare = providerId.length > 3 ? providerId.substring(3) : providerId;
@@ -53,6 +56,10 @@ class SourceBrowseRepository {
     final jf = jellyfin;
     if (jf != null && providerId.startsWith('jf:')) {
       return _fromHost(() => jf.getMainPage(bare), 'Jellyfin');
+    }
+    final st = stremio;
+    if (st != null && providerId.startsWith('st:')) {
+      return _fromHost(() => st.getMainPage(providerId), 'Stremio');
     }
 
     final res = await dio.get<Map<String, dynamic>>(

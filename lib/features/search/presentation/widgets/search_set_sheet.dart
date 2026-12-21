@@ -70,6 +70,7 @@ class _SearchSetSheetState extends State<SearchSetSheet> {
     if (p.id.startsWith('mn:')) return 'MN';
     if (p.id.startsWith('my:')) return 'JS';
     if (p.id.startsWith('jf:')) return 'JF';
+    if (p.id.startsWith('st:')) return 'ST';
     return p.scopesAll ? 'JS' : 'SOZO';
   }
 

@@ -290,6 +290,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
           excludeProvider: widget.provider,
           titleProvider: widget.provider,
           candidates: _candidates.isEmpty ? null : _candidates,
+          seasonEpisode: widget.seasonEpisode,
           onOutcome: (o) {
             if (mounted) setState(() => _outcome = o);
           },
@@ -445,6 +446,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
     'manga',
     'mangayomi',
     'jellyfin',
+    'stremio',
   };
 
   static bool _sameKind(String want, String have) {
