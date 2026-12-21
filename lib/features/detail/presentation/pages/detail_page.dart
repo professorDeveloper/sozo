@@ -68,11 +68,13 @@ import 'package:soplay/features/detail/presentation/widgets/detail_circle_button
 import 'package:soplay/features/detail/presentation/widgets/detail_preview_skeleton.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
+import 'package:soplay/features/detail/domain/entities/external_links.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
 import 'package:soplay/features/detail/domain/services/episode_title.dart';
 import 'package:soplay/features/detail/domain/services/source_failover.dart';
+import 'package:soplay/features/detail/presentation/widgets/external_links_sheet.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
@@ -1416,6 +1418,16 @@ class _DetailViewState extends State<_DetailView>
         // source, and it decides what the page offers from here on.
         if (error is SourceNoticeException) {
           _onSourceNotice(error.notice, playback);
+          return;
+        }
+        if (error is ExternalLinksException) {
+          unawaited(
+            showExternalLinksSheet(
+              context,
+              found: error,
+              onFindOther: _onFindOtherSources,
+            ),
+          );
           return;
         }
         unawaited(

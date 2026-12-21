@@ -162,6 +162,8 @@ import 'package:soplay/features/comments/presentation/widgets/episode_comments_s
 import 'package:soplay/features/comments/presentation/widgets/reaction_heatmap.dart';
 import 'package:soplay/features/comments/presentation/widgets/reaction_lane.dart';
 import 'package:soplay/features/comments/presentation/widgets/reaction_picker.dart';
+import 'package:soplay/features/detail/domain/entities/external_links.dart';
+import 'package:soplay/features/detail/presentation/widgets/external_links_sheet.dart';
 
 part 'player_page.models.dart';
 part 'player_page.widgets.dart';
@@ -478,6 +480,10 @@ class _PlayerPageState extends State<PlayerPage>
   /// code: the one screen where a challenge is visible to the viewer was the
   /// one screen that could not offer to solve it.
   String? _errorRaw;
+
+  /// Where the episode is outside the app, when that is all its source had.
+  /// Counts only while [_errorRaw] is still its message.
+  ExternalLinksException? _externalLinks;
 
   /// Whether the error on screen moves to another source by itself, worked
   /// out once per error (see `_failoverOffered`).
