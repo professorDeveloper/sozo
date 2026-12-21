@@ -581,6 +581,8 @@
     "rewind_by": "Rewind {}s",
     "forward_by": "Forward {}s",
     "mini_restore": "Back to the full window",
+    "minimise": "Minimise player",
+    "mini_open": "Open the full player",
     "pip_unavailable": "Picture-in-picture could not start for this video.",
     "scrub_release_cancel": "Release to cancel",
     "auto_quality_desc_mpv": "Starts at the best quality the stream offers",

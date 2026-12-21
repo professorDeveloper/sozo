@@ -581,6 +581,8 @@
     "rewind_by": "倒帶 {} 秒",
     "forward_by": "快進 {} 秒",
     "mini_restore": "返去大視窗",
+    "minimise": "縮細播放器",
+    "mini_open": "打開完整播放器",
     "pip_unavailable": "呢條片開唔到子母畫面。",
     "scrub_release_cancel": "鬆手就取消",
     "auto_quality_desc_mpv": "由串流最好嘅畫質開始",
