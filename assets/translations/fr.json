@@ -579,6 +579,8 @@
     "rewind_by": "Reculer de {} s",
     "forward_by": "Avancer de {} s",
     "mini_restore": "Revenir à la fenêtre complète",
+    "minimise": "Réduire le lecteur",
+    "mini_open": "Ouvrir le lecteur en grand",
     "pip_unavailable": "Impossible de lancer l’image dans l’image pour cette vidéo.",
     "scrub_release_cancel": "Relâchez pour annuler",
     "auto_quality_desc_mpv": "Commence à la meilleure qualité du flux",

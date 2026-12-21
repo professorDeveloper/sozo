@@ -2122,6 +2122,7 @@ extension _PlayerMedia on _PlayerPageState {
       changed = true;
       if (_isPip) _refreshPipActions();
       if (v.isPlaying) {
+        SoloSound.take(this, _yieldSound);
         _playbackWatch.start();
         _scheduleHistorySave();
       } else {

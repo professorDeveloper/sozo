@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/player/media_controller.dart';
+import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/trailer/trailer_query.dart';
@@ -41,7 +42,9 @@ import 'package:soplay/core/trailer/trailer_service.dart';
 /// ## What stops it
 ///
 /// Scrolling past the header, leaving the page, the app going to the
-/// background, and the setting being turned off while it plays. A trailer that
+/// background, a phone's corner player playing something already (even muted,
+/// the trailer would take Android's audio focus from it), and the setting
+/// being turned off while it plays. A trailer that
 /// keeps decoding under a page nobody is looking at is a battery drain the
 /// viewer cannot see the cause of.
 class HeroTrailerPreview extends StatefulWidget {
@@ -86,7 +89,8 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
       widget.active &&
       _routeActive &&
       _foreground &&
-      _hive.heroTrailerAutoplay;
+      _hive.heroTrailerAutoplay &&
+      !(PlayerDock.onPhone && PlayerDock.instance.isDocked);
 
   /// Guards against a resolve finishing after this page is gone, and against
   /// two starts racing when `active` flickers during a scroll.
@@ -99,6 +103,7 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _hive.heroTrailerAutoplayChanged.addListener(_onSettingChanged);
+    PlayerDock.instance.addListener(_onDockChanged);
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
   }
@@ -128,6 +133,10 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
   }
 
   void _onSettingChanged() => _syncPlayback();
+
+  void _onDockChanged() {
+    if (PlayerDock.onPhone) _syncPlayback();
+  }
 
   void _syncPlayback() {
     if (_canPlay) {
@@ -212,6 +221,7 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _hive.heroTrailerAutoplayChanged.removeListener(_onSettingChanged);
+    PlayerDock.instance.removeListener(_onDockChanged);
     _startTimer?.cancel();
     unawaited(_controller?.dispose());
     super.dispose();

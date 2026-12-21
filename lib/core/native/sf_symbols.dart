@@ -7,6 +7,7 @@
 /// phone's own list in test/core/native/sf_symbols_test.dart.
 const Map<String, String> playerSymbols = {
   'back': 'chevron.backward',
+  'minimise': 'chevron.down',
   'language': 'character.bubble',
   'subtitles': 'captions.bubble',
   'settings': 'gearshape',

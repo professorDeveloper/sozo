@@ -2066,6 +2066,7 @@ extension _PlayerSubtitles on _PlayerPageState {
   }
 
   double get _subtitleBottomOffset {
+    if (_phoneDocked) return 8;
     final base = _controlsVisible ? 100.0 : 24.0;
     switch (_subtitleStyle.position) {
       case SubtitlePosition.lower:

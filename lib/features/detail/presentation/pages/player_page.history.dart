@@ -319,8 +319,10 @@ extension _PlayerHistory on _PlayerPageState {
       if (result == null || !mounted) return;
       final milestone = result.newMilestone;
       if (milestone != null) {
+        final host = _dialogContext;
+        if (!host.mounted) return;
         await StreakMilestoneDialog.show(
-          context,
+          host,
           milestone,
           freezeAwarded: result.freezeAwarded,
           badgeTier: result.streakBadgeTier,
@@ -330,7 +332,8 @@ extension _PlayerHistory on _PlayerPageState {
       // consume a banked freeze to rescue a missed day. Surface the freeze
       // rescue too (re-checking mounted after the milestone dialog's await).
       if (result.freezeSaved && mounted) {
-        await StreakFreezeSavedDialog.show(context);
+        final host = _dialogContext;
+        if (host.mounted) await StreakFreezeSavedDialog.show(host);
       }
     } catch (_) {}
   }

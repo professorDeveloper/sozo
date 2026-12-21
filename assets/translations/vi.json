@@ -579,6 +579,8 @@
     "rewind_by": "Tua lại {} giây",
     "forward_by": "Tua tới {} giây",
     "mini_restore": "Trở về cửa sổ đầy đủ",
+    "minimise": "Thu nhỏ trình phát",
+    "mini_open": "Mở trình phát đầy đủ",
     "pip_unavailable": "Không thể bật hình trong hình cho video này.",
     "scrub_release_cancel": "Thả ra để hủy",
     "auto_quality_desc_mpv": "Bắt đầu ở chất lượng tốt nhất mà luồng có",
