@@ -38,6 +38,7 @@ import 'package:soplay/features/sources/presentation/widgets/source_health_badge
 import 'package:soplay/features/sources/presentation/widgets/source_scope_menu.dart';
 import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/sources/domain/source_index.dart';
+import 'package:soplay/features/stremio/presentation/pages/stremio_addons_page.dart';
 
 /// Select an installed source with one tap, or preview it without switching.
 class SourcesHubPage extends StatefulWidget {
@@ -499,13 +500,19 @@ class _SourcesHubPageState extends State<SourcesHubPage>
             ),
           ),
         PopupMenuButton<String>(
-          onSelected: (v) => v == 'jellyfin'
-              ? JellyfinServersPage.open(context)
-              : _openExtensions(),
+          onSelected: (v) => switch (v) {
+            'jellyfin' => JellyfinServersPage.open(context),
+            'stremio' => StremioAddonsPage.open(context),
+            _ => _openExtensions(),
+          },
           itemBuilder: (_) => [
             PopupMenuItem(
               value: 'manage',
               child: Text('source_manager.manage_repositories'.tr()),
+            ),
+            PopupMenuItem(
+              value: 'stremio',
+              child: Text('stremio.add_menu'.tr()),
             ),
             PopupMenuItem(
               value: 'jellyfin',
