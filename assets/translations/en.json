@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Tap the + button on any title to save it here.",
     "unauth_title": "Sign in to view your list",
     "unauth_subtitle": "Your saved titles will appear here once you sign in.",
-    "error_title": "Could not load list"
+    "error_title": "Could not load list",
+    "search_hint": "Search My List",
+    "search_none": "Nothing in your list matches “{}”"
   },
   "deeplink": {
     "opt_in_title": "Open Sozo links in this app?",

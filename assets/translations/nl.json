@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Tik op + bij een titel om hem hier op te slaan.",
     "unauth_title": "Log in om je lijst te bekijken",
     "unauth_subtitle": "Je opgeslagen titels verschijnen hier zodra je bent ingelogd.",
-    "error_title": "Lijst kon niet worden geladen"
+    "error_title": "Lijst kon niet worden geladen",
+    "search_hint": "Zoeken in Mijn lijst",
+    "search_none": "Niets in je lijst komt overeen met ‘{}’"
   },
   "deeplink": {
     "opt_in_title": "Sozo-links in deze app openen?",

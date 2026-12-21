@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Appuie sur + sur n’importe quel titre pour l’enregistrer ici.",
     "unauth_title": "Connecte-toi pour voir ta liste",
     "unauth_subtitle": "Tes titres enregistrés apparaîtront ici dès que tu seras connecté.",
-    "error_title": "Impossible de charger la liste"
+    "error_title": "Impossible de charger la liste",
+    "search_hint": "Rechercher dans Ma liste",
+    "search_none": "Rien dans ta liste ne correspond à « {} »"
   },
   "deeplink": {
     "opt_in_title": "Ouvrir les liens Sozo dans cette appli ?",

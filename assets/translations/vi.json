@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Nhấn nút + trên bất kỳ phim nào để lưu vào đây.",
     "unauth_title": "Đăng nhập để xem danh sách",
     "unauth_subtitle": "Các phim đã lưu sẽ hiện ở đây sau khi bạn đăng nhập.",
-    "error_title": "Không tải được danh sách"
+    "error_title": "Không tải được danh sách",
+    "search_hint": "Tìm trong Danh sách của tôi",
+    "search_none": "Không có gì trong danh sách khớp với “{}”"
   },
   "deeplink": {
     "opt_in_title": "Mở liên kết Sozo trong ứng dụng này?",

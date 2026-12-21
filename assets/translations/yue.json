@@ -1158,7 +1158,9 @@
     "empty_subtitle": "撳任何作品上面個 + 掣，就可以儲存喺呢度。",
     "unauth_title": "登入先睇到你個清單",
     "unauth_subtitle": "登入之後，你收藏咗嘅作品就會喺呢度出現。",
-    "error_title": "載入唔到清單"
+    "error_title": "載入唔到清單",
+    "search_hint": "喺我嘅清單搜尋",
+    "search_none": "你個清單入面冇嘢同「{}」相符"
   },
   "deeplink": {
     "opt_in_title": "用呢個 app 開 Sozo 連結？",

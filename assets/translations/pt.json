@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Toque no botão + em qualquer título para salvá-lo aqui.",
     "unauth_title": "Entre para ver sua lista",
     "unauth_subtitle": "Seus títulos salvos aparecerão aqui assim que você entrar.",
-    "error_title": "Não foi possível carregar a lista"
+    "error_title": "Não foi possível carregar a lista",
+    "search_hint": "Buscar na Minha lista",
+    "search_none": "Nada na sua lista corresponde a “{}”"
   },
   "deeplink": {
     "opt_in_title": "Abrir links do Sozo neste app?",

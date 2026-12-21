@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Li ser her sernavekê bişkoka + bitikîne da ku li vir tomar bikî.",
     "unauth_title": "Têkeve da ku lîsteya xwe bibînî",
     "unauth_subtitle": "Piştî ku tu têkevî, sernavên te yên tomarkirî dê li vir xuya bibin.",
-    "error_title": "Lîste nehat barkirin"
+    "error_title": "Lîste nehat barkirin",
+    "search_hint": "Di Lîsteya min de bigere",
+    "search_none": "Di lîsteya te de tiştek bi “{}” re li hev nayê"
   },
   "deeplink": {
     "opt_in_title": "Girêdanên Sozo di vê sepanê de veke?",

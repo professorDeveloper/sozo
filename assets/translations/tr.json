@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Buraya kaydetmek için herhangi bir yapımdaki + düğmesine dokun.",
     "unauth_title": "Listeni görmek için giriş yap",
     "unauth_subtitle": "Kaydettiğin yapımlar giriş yaptığında burada görünecek.",
-    "error_title": "Liste yüklenemedi"
+    "error_title": "Liste yüklenemedi",
+    "search_hint": "Listemde ara",
+    "search_none": "Listende “{}” ile eşleşen bir şey yok"
   },
   "deeplink": {
     "opt_in_title": "Sozo bağlantıları bu uygulamada açılsın mı?",

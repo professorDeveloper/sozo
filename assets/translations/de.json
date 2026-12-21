@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Tippe bei einem Titel auf +, um ihn hier zu speichern.",
     "unauth_title": "Melde dich an, um deine Liste zu sehen",
     "unauth_subtitle": "Deine gespeicherten Titel erscheinen hier, sobald du angemeldet bist.",
-    "error_title": "Liste konnte nicht geladen werden"
+    "error_title": "Liste konnte nicht geladen werden",
+    "search_hint": "Meine Liste durchsuchen",
+    "search_none": "Nichts in deiner Liste passt zu „{}“"
   },
   "deeplink": {
     "opt_in_title": "Sozo-Links in dieser App öffnen?",

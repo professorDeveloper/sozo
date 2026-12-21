@@ -125,9 +125,7 @@ void main() {
         GoRoute(
           path: '/',
           builder: (_, _) => Scaffold(
-            body: Center(
-              child: SizedBox(width: 200, height: 420, child: card),
-            ),
+            body: Center(child: SizedBox(width: 200, height: 420, child: card)),
           ),
         ),
         GoRoute(
@@ -256,32 +254,33 @@ void main() {
     expect(find.text('detail.remove_from_my_list_action'), findsNothing);
   });
 
-  testWidgets('every kind of poster has it, and Details is the card\'s own tap', (
-    tester,
-  ) async {
-    var taps = 0;
-    final cards = <Widget>[
-      SearchResultCard(movie: _movie(), onTap: () => taps++),
-      SingleChildScrollView(
-        child: MovieSection(
-          title: 'Row',
-          movies: [_movie()],
-          type: '',
-          slug: '',
+  testWidgets(
+    'every kind of poster has it, and Details is the card\'s own tap',
+    (tester) async {
+      var taps = 0;
+      final cards = <Widget>[
+        SearchResultCard(movie: _movie(), onTap: () => taps++),
+        SingleChildScrollView(
+          child: MovieSection(
+            title: 'Row',
+            movies: [_movie()],
+            type: '',
+            slug: '',
+          ),
         ),
-      ),
-    ];
-    for (final card in cards) {
-      await show(tester, card);
-      await hold(tester);
-      expect(find.text('player.fault.details'), findsOneWidget);
-      await pick(tester, 'player.fault.details');
-      await tester.pumpWidget(const SizedBox());
-    }
-    expect(taps, 1);
-    expect(opened, hasLength(1));
-    expect(opened.single.autoPlay, isFalse);
-  });
+      ];
+      for (final card in cards) {
+        await show(tester, card);
+        await hold(tester);
+        expect(find.text('player.fault.details'), findsOneWidget);
+        await pick(tester, 'player.fault.details');
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(taps, 1);
+      expect(opened, hasLength(1));
+      expect(opened.single.autoPlay, isFalse);
+    },
+  );
 
   testWidgets('a right click opens it on a desktop', (tester) async {
     await show(tester, ViewAllMovieCard(movie: _movie()));

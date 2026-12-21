@@ -1158,7 +1158,9 @@
     "empty_subtitle": "Saqlash uchun istalgan sarlavhadagi + tugmasini bosing.",
     "unauth_title": "Ro'yxatingizni ko'rish uchun kiring",
     "unauth_subtitle": "Tizimga kirganingizdan so'ng saqlangan sarlavhalar shu yerda ko'rinadi.",
-    "error_title": "Ro'yxatni yuklab bo'lmadi"
+    "error_title": "Ro'yxatni yuklab bo'lmadi",
+    "search_hint": "Ro'yxatimdan qidirish",
+    "search_none": "Ro'yxatingizda “{}” ga mos hech narsa yo'q"
   },
   "deeplink": {
     "opt_in_title": "Sozo havolalarini ushbu ilovada ochasizmi?",
