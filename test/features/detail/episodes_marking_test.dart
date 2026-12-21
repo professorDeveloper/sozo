@@ -17,6 +17,7 @@ import 'package:soplay/features/download/domain/usecases/download_request_builde
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/history/data/history_service.dart';
+import 'package:soplay/features/manga/data/chapter_read_store.dart';
 
 class _NoDownloads implements GetDownloadsUseCase {
   @override
@@ -77,6 +78,7 @@ void main() {
     int from = 1,
     int page = 1,
     int total = 5,
+    String provider = 'src',
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -84,7 +86,7 @@ void main() {
           args: EpisodesArgs(
             title: 'Show',
             contentUrl: _url,
-            provider: 'src',
+            provider: provider,
             page: page,
             total: total,
             totalPages: (total / 100).ceil(),
@@ -166,5 +168,21 @@ void main() {
     expect(sent, [
       [2, 4],
     ]);
+  });
+
+  testWidgets('a chapter is marked read, and is never watch history', (
+    tester,
+  ) async {
+    const manga = 'mn:src';
+    await open(tester, provider: manga);
+    await tester.longPress(find.text('Title 3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('episodes.mark_read_up_to'));
+    await tester.pumpAndSettle();
+
+    expect(ChapterReadStore().read(manga, _url), {1, 2, 3});
+    expect(history.get(_url), isNull);
+    await tester.pump(const Duration(seconds: 10));
+    expect(sent, isEmpty);
   });
 }
