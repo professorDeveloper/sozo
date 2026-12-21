@@ -2013,97 +2013,7 @@ extension _PlayerMedia on _PlayerPageState {
     if (v.hasError) {
       final msg = v.errorDescription;
       if (msg != null && msg != _lastError && mounted) {
-        _lastError = msg;
-        _plog('playback error: $msg', level: LogLevel.error);
-        // The connection went away under a stream that was playing: the same
-        // server, where the viewer was, before anything else. Walking to the
-        // next mirror is for a server that failed; this one was fine a moment
-        // ago (log_2e4886: a vidapi episode lost twice to a phone whose
-        // connection dropped, not to vidapi).
-        _networkReconnects = RetryPolicy.networkReconnectsSpent(
-          reconnects: _networkReconnects,
-          playedSinceLast: _playbackWatch.elapsed - _networkReconnectWatch,
-        );
-        if (!_autoRetrying &&
-            RetryPolicy.shouldReconnectInPlace(
-              message: msg,
-              isLive: _isLive,
-              reconnects: _networkReconnects,
-            )) {
-          _networkReconnects++;
-          _networkReconnectWatch = _playbackWatch.elapsed;
-          _autoRetrying = true;
-          unawaited(_reconnectInPlace());
-          return;
-        }
-        // A live channel reconnects rather than giving up: a drop mid-broadcast
-        // is the normal case, not a broken source. It also reconnects on errors
-        // a file would call fatal — a 403 or a 404 on a live edge is usually a
-        // rotated token or a segment that expired while we were away, and the
-        // next playlist fetch has the current one.
-        final liveRetry = _isLive && _lifetimeRetries < _kMaxLiveRetries;
-        if (!_autoRetrying &&
-            (liveRetry ||
-                (_retryAttempts < 2 &&
-                    _lifetimeRetries < _kMaxLifetimeRetries &&
-                    _isRecoverableError(msg)))) {
-          _retryAttempts++;
-          _lifetimeRetries++;
-          _autoRetrying = true;
-          if (_isLive) {
-            _liveReconnect();
-          } else {
-            _autoRetry();
-          }
-          return;
-        }
-        // A decoder failure mid-playback is the same fault as one at init: this
-        // encode does not play on this device, another mirror may. _isRecoverable
-        // deliberately returns false for it, so without this the walk stopped
-        // here with untried mirrors left and the viewer had to open Quality and
-        // pick one by hand.
-        // mpv that played and then failed: once, the same stream at the same
-        // place with software decoding, before this server is given up on.
-        if (!_autoRetrying &&
-            !_isLive &&
-            c.isMpv &&
-            !_mpvSoftwareRetried &&
-            _lastPlayedPosition > Duration.zero &&
-            PlaybackFault.classify(msg).kind != PlaybackFaultKind.network) {
-          _mpvSoftwareRetried = true;
-          PlayerController.mpvHwdec = 'no';
-          _autoRetrying = true;
-          _plog(
-            'mpv failed mid-playback — reopening with hwdec=no',
-            level: LogLevel.warn,
-          );
-          unawaited(_reopenAt(_lastPlayedPosition, autoplay: true));
-          return;
-        }
-        if (!_autoRetrying && _isDecoderError(msg)) {
-          _decoderAvoidCodec =
-              _currentSourceIndex >= 0 &&
-                  _currentSourceIndex < _videoSources.length
-              ? _videoSources[_currentSourceIndex].codec
-              : null;
-          _markCurrentTried();
-          if (_hasUntriedSource && _lifetimeRetries < _kMaxLifetimeRetries) {
-            _retryAttempts++;
-            _lifetimeRetries++;
-            _autoRetrying = true;
-            _autoRetry();
-            return;
-          }
-          setState(() => _isCodecError = true);
-        }
-        // A dropped connection that outlasted the reconnects is said in the
-        // viewer's language (PlaybackFault.classify), not as ffmpeg's
-        // "tcp: ffurl_read returned 0xffffff92". The raw line is kept for
-        // the Cloudflare check and the report.
-        setState(() {
-          _errorMessage = _humanizeError(msg);
-          _errorRaw = msg;
-        });
+        _onPlaybackError(c, msg);
       }
       return;
     }
@@ -2172,6 +2082,126 @@ extension _PlayerMedia on _PlayerPageState {
     }
 
     if (changed && mounted) setState(() {});
+  }
+
+  /// What to do about a stream that failed mid-playback: the same one again,
+  /// another mirror, or the reason on screen.
+  void _onPlaybackError(PlayerController c, String msg) {
+    _lastError = msg;
+    _plog('playback error: $msg', level: LogLevel.error);
+    // The connection went away under a stream that was playing: the same
+    // server, where the viewer was, before anything else. Walking to the
+    // next mirror is for a server that failed; this one was fine a moment
+    // ago (log_2e4886: a vidapi episode lost twice to a phone whose
+    // connection dropped, not to vidapi).
+    _networkReconnects = RetryPolicy.networkReconnectsSpent(
+      reconnects: _networkReconnects,
+      playedSinceLast: _playbackWatch.elapsed - _networkReconnectWatch,
+    );
+    if (!_autoRetrying &&
+        RetryPolicy.shouldReconnectInPlace(
+          message: msg,
+          isLive: _isLive,
+          reconnects: _networkReconnects,
+        )) {
+      _networkReconnects++;
+      _networkReconnectWatch = _playbackWatch.elapsed;
+      _autoRetrying = true;
+      unawaited(_reconnectInPlace());
+      return;
+    }
+    // A live channel reconnects rather than giving up: a drop mid-broadcast
+    // is the normal case, not a broken source. It also reconnects on errors
+    // a file would call fatal — a 403 or a 404 on a live edge is usually a
+    // rotated token or a segment that expired while we were away, and the
+    // next playlist fetch has the current one.
+    final liveRetry = _isLive && _lifetimeRetries < _kMaxLiveRetries;
+    if (!_autoRetrying &&
+        (liveRetry ||
+            (_retryAttempts < 2 &&
+                _lifetimeRetries < _kMaxLifetimeRetries &&
+                _isRecoverableError(msg)))) {
+      _retryAttempts++;
+      _lifetimeRetries++;
+      _autoRetrying = true;
+      if (_isLive) {
+        _liveReconnect();
+      } else {
+        _autoRetry();
+      }
+      return;
+    }
+    // A decoder failure mid-playback is the same fault as one at init: this
+    // encode does not play on this device, another mirror may. _isRecoverable
+    // deliberately returns false for it, so without this the walk stopped
+    // here with untried mirrors left and the viewer had to open Quality and
+    // pick one by hand.
+    // mpv that played and then failed: once, the same stream at the same
+    // place with software decoding, before this server is given up on.
+    if (!_autoRetrying &&
+        !_isLive &&
+        c.isMpv &&
+        !_mpvSoftwareRetried &&
+        _lastPlayedPosition > Duration.zero &&
+        PlaybackFault.classify(msg).kind != PlaybackFaultKind.network) {
+      _mpvSoftwareRetried = true;
+      PlayerController.mpvHwdec = 'no';
+      _autoRetrying = true;
+      _plog(
+        'mpv failed mid-playback — reopening with hwdec=no',
+        level: LogLevel.warn,
+      );
+      unawaited(_reopenAt(_lastPlayedPosition, autoplay: true));
+      return;
+    }
+    if (!_autoRetrying && _isDecoderError(msg)) {
+      _decoderAvoidCodec =
+          _currentSourceIndex >= 0 && _currentSourceIndex < _videoSources.length
+          ? _videoSources[_currentSourceIndex].codec
+          : null;
+      _markCurrentTried();
+      if (_hasUntriedSource && _lifetimeRetries < _kMaxLifetimeRetries) {
+        _retryAttempts++;
+        _lifetimeRetries++;
+        _autoRetrying = true;
+        _autoRetry();
+        return;
+      }
+      setState(() => _isCodecError = true);
+    }
+    // A dropped connection that outlasted the reconnects is said in the
+    // viewer's language (PlaybackFault.classify), not as ffmpeg's
+    // "tcp: ffurl_read returned 0xffffff92". The raw line is kept for
+    // the Cloudflare check and the report.
+    setState(() {
+      _errorMessage = _humanizeError(msg);
+      _errorRaw = msg;
+    });
+  }
+
+  /// Reopens a stream that stopped arriving and never said so. iPhone only:
+  /// the other engines time out by themselves.
+  void _checkFrozen() {
+    final c = _controller;
+    if (c == null || !mounted || !isIosPlatform) return;
+    final v = c.value;
+    final frozen = _frozen.observe(
+      playing:
+          v.isInitialized &&
+          v.isPlaying &&
+          !v.isCompleted &&
+          !v.hasError &&
+          !_initializing &&
+          !_autoRetrying &&
+          !_cast.isCasting &&
+          _sliderDragValue.value == null,
+      position: v.position,
+      bufferedTo: v.buffered.isEmpty ? Duration.zero : v.buffered.last.end,
+      now: _now,
+    );
+    if (!frozen) return;
+    _plog('nothing arriving at ${v.position}', level: LogLevel.warn);
+    _onPlaybackError(c, RetryPolicy.frozenStream);
   }
 
   /// Looks for the end of the episode: the last two seconds, the engine's

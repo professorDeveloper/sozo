@@ -78,6 +78,10 @@ abstract final class RetryPolicy {
     required Duration playedSinceLast,
   }) => playedSinceLast >= networkReconnectsRenewAfter ? 0 : reconnects;
 
+  /// What a stream that stopped arriving is called: AVPlayer has no words for
+  /// it. See [FrozenWatch].
+  static const String frozenStream = 'Connection timed out: no data arriving';
+
   /// Whether [msg] says the connection went away, rather than that the server
   /// refused or the file is bad.
   ///

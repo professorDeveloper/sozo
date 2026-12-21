@@ -58,6 +58,7 @@ import 'package:soplay/features/detail/domain/player_affordances.dart';
 import 'package:soplay/features/detail/domain/playback/episode_window.dart';
 import 'package:soplay/features/detail/domain/playback/desktop_volume.dart';
 import 'package:soplay/features/detail/domain/playback/end_of_stream.dart';
+import 'package:soplay/features/detail/domain/playback/frozen_watch.dart';
 import 'package:soplay/features/detail/domain/playback/lock_pill.dart';
 import 'package:soplay/features/detail/domain/playback/tap_seek.dart';
 import 'package:soplay/core/player/mpv_auto_quality.dart';
@@ -840,6 +841,7 @@ class _PlayerPageState extends State<PlayerPage>
   /// mpv Auto: stalls counted for a step down, and the `hls-bitrate` in force
   /// after one (null = the start choice). [_autoBitrateBefore] is for Undo.
   final StallWatchdog _stallWatch = StallWatchdog();
+  final FrozenWatch _frozen = FrozenWatch();
   String? _autoBitrate;
   String? _autoBitrateBefore;
 
@@ -890,7 +892,9 @@ class _PlayerPageState extends State<PlayerPage>
       _desktopVolume = DesktopVolume.restore(stored.level, stored.muted);
       _volume = _desktopVolume.applied;
     }
-    _endWatch = Timer.periodic(const Duration(seconds: 1), (_) => _checkEnd());
+    _endWatch = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!_checkEnd()) _checkFrozen();
+    });
     _window = _window.at(
       widget.args.initialEpisodeIndex.clamp(
         0,
