@@ -213,9 +213,11 @@ class _MyListViewState extends State<_MyListView>
       MyListLoaded(items: final loaded) => switch (_sorted(loaded)) {
         final items =>
           items.isEmpty
-              ? const SliverFillRemaining(
+              ? SliverFillRemaining(
                   hasScrollBody: false,
-                  child: MyListEmptyView(),
+                  child: MyListEmptyView(
+                    onBrowse: () => _navController.goToId(TabId.search),
+                  ),
                 )
               : SliverPadding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad + 96),

@@ -6,7 +6,9 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/support/presentation/widgets/support_suggestion.dart';
 
 class MyListEmptyView extends StatelessWidget {
-  const MyListEmptyView({super.key});
+  const MyListEmptyView({super.key, this.onBrowse});
+
+  final VoidCallback? onBrowse;
 
   @override
   Widget build(BuildContext context) {
@@ -14,6 +16,8 @@ class MyListEmptyView extends StatelessWidget {
       icon: Icons.bookmark_border_rounded,
       title: 'my_list.empty_title'.tr(),
       message: 'my_list.empty_subtitle'.tr(),
+      actionLabel: onBrowse == null ? null : 'my_list.find_something'.tr(),
+      onAction: onBrowse,
     );
   }
 }

@@ -39,8 +39,9 @@ class DetailCircleButton extends StatelessWidget {
   /// either.
   final String semanticLabel;
 
-  static const double size = 38;
-  static const double _iconSize = 18;
+  /// The smallest target a thumb hits every time.
+  static const double size = 44;
+  static const double _iconSize = 20;
 
   @override
   Widget build(BuildContext context) {

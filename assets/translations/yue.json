@@ -260,8 +260,6 @@
     "empty_subtitle": "揀第二個來源，或者拉一拉重新整理。",
     "list_empty_title": "呢個清單係空嘅",
     "list_empty_subtitle": "呢個部分而家冇嘢顯示。",
-    "suggest_services_title": "喺主頁加串流平台？",
-    "suggest_services_body": "睇吓 Netflix、Disney+ 同其他平台喺你嗰度有咩睇。隨時可以移除。",
     "suggest_add": "加入",
     "suggest_no": "唔使喇",
     "remove_from_home": "喺主頁移除",
@@ -1155,6 +1153,7 @@
     "untitled": "冇標題",
     "empty_title": "你個清單係空嘅",
     "empty_subtitle": "撳任何作品上面個 + 掣，就可以儲存喺呢度。",
+    "find_something": "搵啲嘢睇",
     "unauth_title": "登入先睇到你個清單",
     "unauth_subtitle": "登入之後，你收藏咗嘅作品就會喺呢度出現。",
     "error_title": "載入唔到清單"

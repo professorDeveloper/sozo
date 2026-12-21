@@ -518,7 +518,8 @@ extension _PlayerPanels on _PlayerPageState {
                         _openShaderSheet();
                       },
                     )
-                  else
+                  // An iPhone has no engine to switch to.
+                  else if (!isIosPlatform)
                     _SettingsTile(
                       icon: Icons.auto_awesome_rounded,
                       label: 'player.shaders'.tr(),
@@ -598,10 +599,7 @@ extension _PlayerPanels on _PlayerPageState {
                         _openSubtitleAppearanceSheet();
                       },
                     ),
-                  // Audio tracks are a media_kit capability: video_player exposes no
-                  // track-selection API at all. Under the default engine the tile
-                  // stays disabled and says why, rather than opening an empty sheet.
-                  if (!hasLangs)
+                  if (!hasLangs && (!isIosPlatform || _hasAudioTrackChoice))
                     Builder(
                       builder: (_) {
                         final c = _controller;
@@ -713,7 +711,7 @@ extension _PlayerPanels on _PlayerPageState {
     return '—';
   }
 
-  /// Audio-track picker. media_kit only — the caller already guarantees
+  /// Audio-track picker. The caller already guarantees
   /// [PlayerController.supportsAudioTracks], so there is no empty state here.
   void _openAudioTrackSheet() {
     final c = _controller;

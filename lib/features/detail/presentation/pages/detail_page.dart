@@ -24,6 +24,7 @@ import 'package:soplay/features/banners/presentation/widgets/banners_carousel.da
 import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
 import 'package:soplay/features/detail/domain/download_choices.dart';
 import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dart';
+import 'package:soplay/features/detail/domain/first_episode.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
@@ -573,15 +574,21 @@ class _DetailViewState extends State<_DetailView>
     );
   }
 
-  /// Continue goes straight back into the episode; the list has its own button.
+  /// Plays: the episode being watched, or the first one. The list has its own
+  /// button. Chapters are still picked from their list.
   void _onPlayTap() {
     final item = getIt<HistoryService>().get(widget.detail.contentUrl);
     _resumeOnOpen = item?.episodeNumber != null || item?.episodeIndex != null;
+    _startOnOpen = !_resumeOnOpen && !widget.detail.provider.opensReader;
     _onPrimaryAction();
   }
 
+  /// The episode list about to open plays its first episode.
+  bool _startOnOpen = false;
+
   void _onBrowseEpisodes() {
     _resumeOnOpen = false;
+    _startOnOpen = false;
     _onPrimaryAction();
   }
 
@@ -664,6 +671,7 @@ class _DetailViewState extends State<_DetailView>
     if (state is EpisodesLoading) return;
     _pendingDownload = true;
     _resumeOnOpen = false;
+    _startOnOpen = false;
     context.read<EpisodesBloc>().add(
       EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
     );
@@ -1232,6 +1240,10 @@ class _DetailViewState extends State<_DetailView>
     final linkPositionMs = linkEpisode == null ? null : _linkPositionMs;
     _linkEpisode = null;
     _linkPositionMs = null;
+    final first = _startOnOpen && !playback.provider.opensReader
+        ? firstEpisodeToPlay(playback.episodes, total: playback.total)
+        : null;
+    _startOnOpen = false;
     context.push(
       '/episodes',
       extra: EpisodesArgs(
@@ -1250,7 +1262,7 @@ class _DetailViewState extends State<_DetailView>
         resumeFromHistory: resume && linkEpisode == null,
         offline: _episodesOffline,
         focusEpisode: _takeFocus(),
-        playEpisode: linkEpisode,
+        playEpisode: linkEpisode ?? first,
         startPositionMs: linkPositionMs,
       ),
     );
@@ -2099,8 +2111,8 @@ class _ErrorBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = Container(
-      width: 38,
-      height: 38,
+      width: DetailCircleButton.size,
+      height: DetailCircleButton.size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.surfaceVariant,
@@ -2116,7 +2128,7 @@ class _ErrorBackButton extends StatelessWidget {
     if (isTvPlatform) {
       return TvFocusable(
         onPressed: onBack,
-        borderRadius: 19,
+        borderRadius: DetailCircleButton.size / 2,
         autofocus: true,
         child: button,
       );

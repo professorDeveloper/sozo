@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soplay/features/reports/domain/entities/report_payload.dart';
 import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
+import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/player/media_controller.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -753,7 +755,10 @@ class _ShortReelItemState extends State<ShortReelItem>
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          s.provider,
+                          getIt<ProviderManager>()
+                                  .getProvider(s.provider)
+                                  ?.name ??
+                              s.provider,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

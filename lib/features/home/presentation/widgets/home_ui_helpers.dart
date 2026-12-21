@@ -12,16 +12,8 @@ String movieTitle(MovieEntity movie) {
   return provider.isNotEmpty ? provider : 'home.untitled'.tr();
 }
 
-String movieDescription(MovieEntity movie) {
-  // rating/year are nullable — interpolating them directly rendered the literal
-  // "null/10null" in the banner subtitle. Guard and separate them.
-  final stats = <String>[
-    if (movie.rating != null && movie.rating! > 0) '${movie.rating}/10',
-    if (movie.year != null) '${movie.year}',
-  ].join(' · ');
-  final desc = movie.description.trim();
-  return [if (stats.isNotEmpty) stats, if (desc.isNotEmpty) desc].join('  ');
-}
+/// Without the year and score: [movieMetaLabels] has them, on the same banner.
+String movieDescription(MovieEntity movie) => movie.description.trim();
 
 List<String> movieMetaLabels(MovieEntity movie) {
   final quality = primaryQuality(movie);

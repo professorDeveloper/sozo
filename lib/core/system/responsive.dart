@@ -632,6 +632,7 @@ Future<T?> showAdaptiveModal<T>({
     context: context,
     backgroundColor: backgroundColor,
     isScrollControlled: true,
+    useSafeArea: true,
     constraints: fitted,
     shape: shape,
     showDragHandle: showDragHandle,

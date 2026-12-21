@@ -2145,7 +2145,6 @@ extension _PlayerMedia on _PlayerPageState {
       _orientedFor = c;
       _autoOrient(v.size);
     }
-    _maybeOfferNativeControls();
 
     if (v.isInitialized && v.duration.inMilliseconds > 0) {
       if (WatchProgress.isWatched(v.position, v.duration)) {

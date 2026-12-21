@@ -5,7 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:soplay/core/native/player_controls_style.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 
-/// "Try the new player?", asked once over the player.
+/// "Try the new player?", asked once, after a film rather than over it.
 class NativeControlsOfferDialog extends StatelessWidget {
   const NativeControlsOfferDialog({super.key});
 

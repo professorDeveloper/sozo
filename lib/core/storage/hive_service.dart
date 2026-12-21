@@ -1023,6 +1023,24 @@ class HiveService {
 
   Future<void> markTelegramPromoSeen() => setTelegramPromoSeen(true);
 
+  /// It used to open on every launch until its checkbox was ticked.
+  static const Duration telegramPromoEvery = Duration(days: 30);
+
+  bool get telegramPromoDue {
+    if (hasTelegramPromoSeen) return false;
+    final at = _settingsBox.get(AppConstants.telegramPromoShownAtKey);
+    if (at is! int) return true;
+    final since = DateTime.now().difference(
+      DateTime.fromMillisecondsSinceEpoch(at),
+    );
+    return since >= telegramPromoEvery;
+  }
+
+  Future<void> markTelegramPromoShown() => _settingsBox.put(
+    AppConstants.telegramPromoShownAtKey,
+    DateTime.now().millisecondsSinceEpoch,
+  );
+
   bool get isAmoledMode {
     return _settingsBox.get(AppConstants.amoledModeKey, defaultValue: false) ==
         true;

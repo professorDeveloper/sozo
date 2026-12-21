@@ -364,9 +364,7 @@ class _HomeContentBody extends StatelessWidget {
                   child: RepaintBoundary(child: LiveTvSection()),
                 );
               case HomeRail.watchServices:
-                // Only ever here because somebody said yes: the band is in
-                // [HomeRail.optIn], so it is off until the suggestion below is
-                // answered the other way.
+                // On by default, with its own way off Home.
                 if (showServices) {
                   yield const SliverToBoxAdapter(
                     child: RepaintBoundary(child: HomeWatchServicesSection()),
@@ -391,47 +389,17 @@ class _HomeContentBody extends StatelessWidget {
 
           // The hero sits under the status bar when it is first. Moved down, it
           // is an ordinary rail and something else needs that clearance —
-          // otherwise the top band renders behind the clock. The suggestion
-          // card is the same case and arrived without it: a question drawn
-          // through the logo, the source chip and the notification bell.
+          // otherwise the top band renders behind the clock.
           //
           // The failure strip needs it too, and it is the reason this is not
           // just about the hero: the strip goes ABOVE the rails, so with the
           // hero first there was no clearance at all and the strip drew behind
           // the logo and the source chip — the one band whose whole job is to
           // be read.
-          final suggesting =
-              showServices &&
-              !hive.hasAnsweredHomeSuggestion(HomeRail.watchServices.id);
           final needsTopPad =
               catalogue is CatalogueFailed ||
               rails.first != HomeRail.hero ||
               !showHero;
-
-          // After Genres, where the other ways to browse are.
-          //
-          // The card is offering one more way to find something, and Genres is
-          // the band that already is one — so it lands next to its own kind,
-          // rather than between the banner and Continue Watching, which is
-          // where somebody is looking for what they were already watching.
-          //
-          // A cascade, because none of these bands is guaranteed: Genres only
-          // draws when the source HAS genres, and a band that drew nothing
-          // would leave the card floating after an invisible section. Failing
-          // that, the hero; failing that, whatever leads. It never leads
-          // itself — above the banner it pushed the screen's whole opening
-          // image down by its own height to ask a question nobody opened the
-          // app to answer, and first is also the one position that renders
-          // under the status bar.
-          final genresDraw =
-              rails.contains(HomeRail.genres) &&
-              loaded != null &&
-              loaded.genres.isNotEmpty;
-          final suggestionFollows = genresDraw
-              ? HomeRail.genres
-              : (showHero && rails.contains(HomeRail.hero)
-                    ? HomeRail.hero
-                    : rails.first);
 
           return CustomScrollView(
             controller: scrollController,
@@ -443,31 +411,7 @@ class _HomeContentBody extends StatelessWidget {
               // missing. Everything below it is local and still works.
               if (catalogue case CatalogueFailed(:final message))
                 SliverToBoxAdapter(child: HomeErrorStrip(message: message)),
-              // Asked once, at the top, where it can be answered and be done
-              // with. Not a dialog: Home is not a screen anybody came to in
-              // order to be interrupted, and a card that can be ignored until
-              // it is convenient is a question rather than a demand.
-              for (final rail in rails) ...[
-                ...sliversFor(rail),
-                // Asked once, and not as a dialog: Home is not a screen
-                // anybody came to in order to be interrupted, and a card that
-                // can be ignored until it is convenient is a question rather
-                // than a demand.
-                if (suggesting && rail == suggestionFollows)
-                  SliverToBoxAdapter(
-                    child: HomeSuggestionCard(
-                      rail: HomeRail.watchServices,
-                      title: 'home.suggest_services_title'.tr(),
-                      body: 'home.suggest_services_body'.tr(),
-                      icon: Icons.subscriptions_rounded,
-                      follows: suggestionFollows,
-                      // The bands are read at build time, so the answer has to
-                      // reach this widget the same way the customizer's does.
-                      onAnswered: () => hive.homeRailsChanged.value =
-                          !hive.homeRailsChanged.value,
-                    ),
-                  ),
-              ],
+              for (final rail in rails) ...sliversFor(rail),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -604,7 +548,7 @@ class TelegramPromo {
     if (_claimed || _open) return;
 
     final hive = getIt<HiveService>();
-    if (hive.hasTelegramPromoSeen) {
+    if (!hive.telegramPromoDue) {
       _claimed = true;
       return;
     }
@@ -632,6 +576,7 @@ class TelegramPromo {
     final hive = getIt<HiveService>();
     if (!context.mounted || hive.hasTelegramPromoSeen || _open) return false;
     _open = true;
+    unawaited(hive.markTelegramPromoShown());
     try {
       await showAdaptiveModal<void>(
         context: context,
@@ -641,6 +586,7 @@ class TelegramPromo {
         ),
         builder: (ctx) => _TelegramPromoSheet(
           onJoin: () {
+            unawaited(hive.markTelegramPromoSeen());
             Navigator.of(ctx).pop();
             launchUrl(
               Uri.parse(_channelUrl),
@@ -717,7 +663,7 @@ class _TelegramPromoSheetState extends State<_TelegramPromoSheet> {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -779,7 +725,16 @@ class _TelegramPromoSheetState extends State<_TelegramPromoSheet> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: () => widget.onDismiss(_dontShow),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textPrimary,
+              minimumSize: const Size.fromHeight(44),
+            ),
+            child: Text('onboarding.not_now'.tr()),
+          ),
+          const SizedBox(height: 6),
           // Android TV: the Join button is an ElevatedButton and focusable for
           // free, but this opt-out sat on a bare GestureDetector, so a remote
           // could never tick it. Off TV the GestureDetector below is the
@@ -792,7 +747,11 @@ class _TelegramPromoSheetState extends State<_TelegramPromoSheet> {
               child: dontShowRow,
             )
           else
-            GestureDetector(onTap: _toggleDontShow, child: dontShowRow),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _toggleDontShow,
+              child: SizedBox(height: 44, child: dontShowRow),
+            ),
         ],
       ),
     );

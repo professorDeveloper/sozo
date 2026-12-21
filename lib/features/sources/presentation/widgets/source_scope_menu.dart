@@ -43,6 +43,10 @@ class SourceScopeMenu extends StatelessWidget {
     final ecosystem =
         scope.ecosystem ?? (populated.length == 1 ? populated.single : null);
     final hasRepos = ecosystem != null && counts.reposIn(ecosystem).isNotEmpty;
+    // "All · 45" beside "Sozo · 45" is a choice between a list and itself.
+    if (scope.isAll && ecosystems.length < 2 && !hasRepos) {
+      return const SizedBox.shrink();
+    }
     final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -163,6 +167,7 @@ class SourceScopeMenu extends StatelessWidget {
       backgroundColor: AppColors.background,
       showDragHandle: true,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

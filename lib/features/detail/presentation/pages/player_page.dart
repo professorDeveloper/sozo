@@ -39,6 +39,7 @@ import 'package:go_router/go_router.dart';
 import 'package:dart_cast/dart_cast.dart';
 import 'package:soplay/core/cast/cast_controller.dart';
 import 'package:soplay/core/cast/cast_handoff.dart';
+import 'package:soplay/core/router/app_router.dart';
 import 'package:soplay/core/subtitles/subtitle_auto_translate.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/discord/discord_activity.dart';
@@ -534,11 +535,11 @@ class _PlayerPageState extends State<PlayerPage>
   bool _nativeControls = false;
   bool? _nativeDecidedUnder;
 
-  /// Settings → Player → Controls style, read once as the page opens; only
-  /// a yes to the one-time offer changes it while the page is up.
-  late PlayerControlsStyle _controlsStyle = _hive.playerControlsStyle;
-  bool _nativeOfferPending = true;
-  bool _nativeOfferOpen = false;
+  /// Settings → Player → Controls style, read once as the page opens.
+  late final PlayerControlsStyle _controlsStyle = _hive.playerControlsStyle;
+
+  /// Whether leaving this player may offer the native controls.
+  bool _nativeOffer = false;
 
   /// The small players draw no native bars: the corner player is moved and
   /// clipped as a whole, which a hosted view cannot follow.
@@ -986,6 +987,7 @@ class _PlayerPageState extends State<PlayerPage>
 
   @override
   void dispose() {
+    _offerNativeControlsAfter();
     _previewWarm?.cancel();
     // Leaving the player from the mini window must not leave the app a
     // thumbnail above everything else.
@@ -1094,6 +1096,11 @@ class _PlayerPageState extends State<PlayerPage>
       _nativeControls = NativeControls.decide(
         context,
         chosen: _controlsStyle,
+      );
+      _nativeOffer = NativeControls.shouldOffer(
+        context,
+        stored: _hive.storedPlayerControlsStyle,
+        alreadyOffered: _hive.nativeControlsOffered,
       );
     }
   }
@@ -1389,8 +1396,7 @@ class _PlayerPageState extends State<PlayerPage>
   /// Whether the audio-track sheet has anything to show.
   ///
   /// Mirrors [_openAudioTrackSheet]'s own guard, and the common case is that
-  /// it does not: only media_kit reports tracks at all, and most streams carry
-  /// a single one.
+  /// it does not: most streams carry a single one.
   bool get _hasAudioTrackChoice {
     final c = _controller;
     return c != null && c.supportsAudioTracks && c.audioTracks.length > 1;
