@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:soplay/core/glass/glass_power.dart';
+import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/theme/app_accent.dart';
 import 'package:soplay/core/theme/app_palette.dart';
+import 'package:soplay/core/theme/theme_controller.dart';
 import 'package:soplay/core/winter/snowfall.dart';
 import 'package:soplay/core/winter/winter_layer.dart';
 
@@ -109,6 +112,52 @@ void main() {
     await tester.pump();
     expect(_snow, findsOneWidget);
   });
+
+  testWidgets('the router can announce pages while the app is being built', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/main',
+      routes: [
+        for (final path in ['/main', '/player'])
+          GoRoute(path: path, builder: (_, _) => Text(path)),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        builder: (_, child) => WinterLayer(
+          theme: _Theme(),
+          router: router,
+          nav: NavController(),
+          child: child!,
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pump();
+    expect(_snow, findsOneWidget);
+
+    router.push('/player');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(_snow, findsNothing);
+
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(_snow, findsOneWidget);
+  });
+}
+
+class _Theme extends ChangeNotifier implements ThemeController {
+  @override
+  bool get isWinter => true;
+  @override
+  bool get hasSnow => true;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _Page extends StatefulWidget {
