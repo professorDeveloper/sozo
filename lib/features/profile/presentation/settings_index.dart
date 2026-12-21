@@ -20,6 +20,7 @@ import 'package:soplay/features/onboarding/presentation/onboarding_navigation.da
 import 'package:soplay/features/profile/presentation/pages/sources_page.dart';
 import 'package:soplay/features/profile/presentation/widgets/player_controls_style_section.dart';
 import 'package:soplay/features/profiles/data/profile_session.dart';
+import 'package:soplay/features/stremio/presentation/pages/stremio_addons_page.dart';
 
 /// Everything the settings search can find.
 ///
@@ -763,6 +764,15 @@ final List<SettingsPlace> settingsPlaces = [
     open: JellyfinServersPage.open,
     under: 'profile.sources_title',
     words: 'home media server nas plex emby',
+    topics: ['sources'],
+  ),
+  const SettingsPlace(
+    'stremio.row_title',
+    about: 'stremio.row_subtitle',
+    icon: Icons.extension_outlined,
+    open: StremioAddonsPage.open,
+    under: 'profile.sources_title',
+    words: 'stremio addon torrentio',
     topics: ['sources'],
   ),
   SettingsPlace(

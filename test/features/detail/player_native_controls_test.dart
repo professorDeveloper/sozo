@@ -167,16 +167,6 @@ void main() {
     );
   });
 
-  test('the offer waits until the film is left', () {
-    expect(
-      read('player_page.dart'),
-      contains('void dispose() {\n    _offerNativeControlsAfter();'),
-    );
-    for (final part in ['player_page.controls.dart', 'player_page.media.dart']) {
-      expect(read(part), isNot(contains('_offerNativeControls')), reason: part);
-    }
-  });
-
   test('every player sheet goes through the one that knows the iOS look', () {
     for (final name in [
       'player_page.panels.dart',

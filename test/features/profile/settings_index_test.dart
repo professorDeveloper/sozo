@@ -27,6 +27,7 @@ const _notSettings = {
   'lib/features/jellyfin/presentation/pages/jellyfin_connect_page.dart',
   'lib/features/jellyfin/presentation/pages/jellyfin_servers_page.dart',
   'lib/features/jellyfin/presentation/widgets/jellyfin_widgets.dart',
+  'lib/features/stremio/presentation/pages/stremio_addons_page.dart',
   'lib/features/profiles/presentation/pages/household_profile_edit_page.dart',
   'lib/features/support/presentation/pages/support_new_page.dart',
   // Options of the thing on screen: a source, a search, a party, a title.
