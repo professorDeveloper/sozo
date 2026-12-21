@@ -379,7 +379,34 @@ const Map<String, String> _languageNames = <String, String>{
   'tam': 'தமிழ்',
   'te': 'తెలుగు',
   'tel': 'తెలుగు',
+  'pob': 'Português (BR)',
+  'sl': 'Slovenščina',
+  'slv': 'Slovenščina',
+  'et': 'Eesti',
+  'est': 'Eesti',
+  'lt': 'Lietuvių',
+  'lit': 'Lietuvių',
+  'lv': 'Latviešu',
+  'lav': 'Latviešu',
+  'mk': 'Македонски',
+  'mkd': 'Македонски',
+  'bs': 'Bosanski',
+  'bos': 'Bosanski',
+  'sq': 'Shqip',
+  'sqi': 'Shqip',
+  'is': 'Íslenska',
+  'isl': 'Íslenska',
 };
+
+/// The native name of a language [code], or the code itself in capitals when
+/// it is not one we know. Null for an empty one.
+String? nativeLanguageName(String? code) {
+  final l = code?.trim().toLowerCase();
+  if (l == null || l.isEmpty) return null;
+  // Strip region/variant suffixes: `pt-BR`, `en_US`, `rus (dub)` → base code.
+  final base = l.split(RegExp(r'[-_ ]')).first;
+  return _languageNames[base] ?? base.toUpperCase();
+}
 
 /// One selectable audio track, flattened out of whatever the backend calls it.
 class PlayerAudioTrack {
@@ -412,13 +439,7 @@ class PlayerAudioTrack {
 
   /// Resolved native language name, e.g. `rus` → `Русский`. Null when the
   /// track carries no language code.
-  String? get languageName {
-    final l = language?.trim().toLowerCase();
-    if (l == null || l.isEmpty) return null;
-    // Strip region/variant suffixes: `pt-BR`, `en_US`, `rus (dub)` → base code.
-    final base = l.split(RegExp(r'[-_ ]')).first;
-    return _languageNames[base] ?? base.toUpperCase();
-  }
+  String? get languageName => nativeLanguageName(language);
 
   /// Human-readable label, best-effort: mpv fills `title` and `language`
   /// inconsistently depending on the container, so fall back through both
