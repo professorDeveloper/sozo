@@ -2173,8 +2173,24 @@ extension _PlayerControls on _PlayerPageState {
   /// so its tail sat past the right edge of a scroll view with no scrollbar.
   /// Dropping the labels is what lets the rarely-used icons live down here
   /// instead of crowding the title out of the top bar.
-  bool get _compactBottomBar =>
-      _isPortrait && !isTvPlatform && !isDesktopPlatform;
+  ///
+  /// Up to four buttons fit with their words, and four is what the shipped
+  /// arrangement draws, so only a fuller one goes without.
+  bool get _compactBottomBar {
+    if (!_isPortrait || isTvPlatform || isDesktopPlatform) return false;
+    const sidewaysOnly = {'lock', 'fit', 'shader', 'sleep'};
+    var drawn = 0;
+    for (final slot in const [
+      PlayerControlSlot.bottomLeft,
+      PlayerControlSlot.bottomRight,
+    ]) {
+      for (final id in _layout.of(slot)) {
+        if (sidewaysOnly.contains(id)) continue;
+        if (_topBarFace(id) != null) drawn++;
+      }
+    }
+    return drawn > 4;
+  }
 
   // ── the bars, built from the viewer's arrangement ──────────────────────────
   //

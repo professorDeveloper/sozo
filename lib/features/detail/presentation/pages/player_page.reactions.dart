@@ -224,7 +224,10 @@ extension _PlayerEpisodeSocial on _PlayerPageState {
       end: 8,
       top: 0,
       bottom: 0,
-      child: Center(
+      // Upright the transport row runs the whole width, and at the middle
+      // these two sat on Next.
+      child: Align(
+        alignment: Alignment(0, _isPortrait ? 0.5 : 0),
         child: _nativeBars
             ? NativeGlassBar(
                 look: NativeBarLook.capsule,
