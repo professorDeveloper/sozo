@@ -158,6 +158,9 @@ extension _PlayerSystem on _PlayerPageState {
         c.value.isInitialized &&
         c.value.isPlaying &&
         !_cast.isCasting &&
+        // Docked, the floating window would be the page under the player, with
+        // the picture in a corner of it. Home pauses it instead.
+        !_docked &&
         mounted;
     if (!want) {
       if (!_autoPipArmed) return;

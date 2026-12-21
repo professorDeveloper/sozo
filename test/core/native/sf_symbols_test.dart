@@ -13,7 +13,8 @@ final Set<String> _knownSymbols = {
   'arrow.counterclockwise', 'arrow.down.circle', 'arrow.down.circle.fill', //
   'arrow.up.left.and.arrow.down.right', 'aspectratio', 'backward.end.fill',
   'bubble.left.and.bubble.right', 'captions.bubble', 'captions.bubble.fill',
-  'character.bubble', 'chevron.backward', 'ellipsis.circle', 'face.smiling',
+  'character.bubble', 'chevron.backward', 'chevron.down', 'ellipsis.circle',
+  'face.smiling',
   'forward.end.fill', 'forward.fill', 'gauge.with.dots.needle.67percent',
   'gearshape', 'gobackward', 'goforward', 'info.circle', 'info.circle.fill',
   'lock.fill', 'lock.open.fill', 'moon.zzz', 'moon.zzz.fill', 'pause.fill',

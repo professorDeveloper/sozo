@@ -422,6 +422,7 @@ extension _PlayerControls on _PlayerPageState {
       TorrentStreamUrl.parse(_videoUrl) == null;
 
   Widget _buildCompactStatus() {
+    if (_phoneDocked) return _buildPhoneDockStatus();
     final error = _errorMessage;
     return ColoredBox(
       color: Colors.black,
@@ -692,7 +693,8 @@ extension _PlayerControls on _PlayerPageState {
     // whose buttons alone are taller than the corner box. A spinner, or the
     // reason in a line or two; Try again and the other sources are one click
     // away in the full player.
-    if (_compact && (_initializing || _errorMessage != null)) {
+    if (_compact && (_initializing || _errorMessage != null) ||
+        _phoneDocked && _pluginRequired != null) {
       return _buildCompactStatus();
     }
     if (_initializing) {
@@ -1280,26 +1282,16 @@ extension _PlayerControls on _PlayerPageState {
                           icon: Icons.arrow_back_ios_new_rounded,
                           onTap: _exit,
                         ),
+                        if (_canMinimise) _minimiseButton(),
                         const SizedBox(width: 3),
-                        Expanded(
-                          flex: 2,
-                          // Text takes the hit but has no gesture, so a tap on
-                          // the title did nothing while the same tap anywhere
-                          // else on the dimmed video hides the controls.
-                          child: IgnorePointer(
-                            child: Text(
-                              _episodeTitle(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                shadows: _kControlShadow,
-                              ),
-                            ),
+                        if (!_isPortrait)
+                          Expanded(
+                            flex: 2,
+                            // Text takes the hit but has no gesture, so a tap on
+                            // the title did nothing while the same tap anywhere
+                            // else on the dimmed video hides the controls.
+                            child: IgnorePointer(child: _topTitle()),
                           ),
-                        ),
                         // The action set outgrows a portrait phone. It used to
                         // take half the bar and scroll the surplus off the left,
                         // where nobody found it — orientation and Watch Party were
@@ -1427,6 +1419,13 @@ extension _PlayerControls on _PlayerPageState {
                 ),
               ),
             ),
+          if (_isPortrait)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + _kPortraitTitleTop,
+              left: 20,
+              right: 20,
+              child: _fadeFlutter(IgnorePointer(child: _topTitle())),
+            ),
           if (initialized && !isDesktopPlatform) _buildCenterPlayCluster(c),
           if (initialized)
             _buildBottomBar(c, hasEpisodes, hasServers, hasQualities),
@@ -1489,6 +1488,24 @@ extension _PlayerControls on _PlayerPageState {
     // seek, so each ±10 s tap rebuilt the controls from scratch twice.
     return Stack(fit: StackFit.expand, children: [gated, ?spinner]);
   }
+
+  Widget _topTitle() => Text(
+    _episodeTitle(),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(
+      color: Colors.white,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+      shadows: _kControlShadow,
+    ),
+  );
+
+  Widget _minimiseButton() => _IconButton(
+    icon: Icons.keyboard_arrow_down_rounded,
+    onTap: _dockToCorner,
+    tooltip: 'player.minimise'.tr(),
+  );
 
   /// One control of the cluster around play, or null when it does not apply.
   ///
@@ -1672,35 +1689,37 @@ extension _PlayerControls on _PlayerPageState {
                     size: 38,
                     onPressed: _exit,
                   ),
+                  if (_canMinimise)
+                    NativeBarItem(
+                      id: 'minimise',
+                      symbol: playerSymbol('minimise'),
+                      semanticLabel: 'player.minimise'.tr(),
+                      extent: 44,
+                      size: 38,
+                      onPressed: _dockToCorner,
+                    ),
                 ],
                 fallback: (_) => _fadeFlutter(
                   MediaGlassLayer(
-                    child: _IconButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
-                      onTap: _exit,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _IconButton(
+                          icon: Icons.arrow_back_ios_new_rounded,
+                          onTap: _exit,
+                        ),
+                        if (_canMinimise) _minimiseButton(),
+                      ],
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 3),
-              Expanded(
-                flex: 2,
-                child: _fadeFlutter(
-                  IgnorePointer(
-                    child: Text(
-                      _episodeTitle(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        shadows: _kControlShadow,
-                      ),
-                    ),
-                  ),
+              if (!_isPortrait)
+                Expanded(
+                  flex: 2,
+                  child: _fadeFlutter(IgnorePointer(child: _topTitle())),
                 ),
-              ),
               Expanded(
                 flex: 5,
                 child: Align(
@@ -2695,6 +2714,7 @@ extension _PlayerControls on _PlayerPageState {
             fields: _infoFields,
           ),
           onClose: () => setState(() => _showPlayerInfo = false),
+          top: _isPortrait ? _kPortraitTitleTop + 26 : 56,
         );
       },
     );
@@ -2922,3 +2942,7 @@ extension _PlayerControls on _PlayerPageState {
     );
   }
 }
+
+/// Upright, the top bar is all buttons and the title has a line of its own
+/// under them.
+const double _kPortraitTitleTop = 58;
