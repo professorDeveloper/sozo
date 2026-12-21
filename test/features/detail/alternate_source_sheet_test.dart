@@ -55,6 +55,7 @@ class _Service implements AlternateSourceService {
     required String excludeProvider,
     String titleProvider = '',
     List<ProviderEntity>? candidates,
+    SeasonEpisode? seasonEpisode,
     void Function(AlternateSearchOutcome outcome)? onOutcome,
     void Function(int answered, int total)? onProgress,
   }) async* {
@@ -739,6 +740,7 @@ class _Slow implements AlternateSourceService {
     required String excludeProvider,
     String titleProvider = '',
     List<ProviderEntity>? candidates,
+    SeasonEpisode? seasonEpisode,
     void Function(AlternateSearchOutcome outcome)? onOutcome,
     void Function(int answered, int total)? onProgress,
   }) => _open.stream;
@@ -755,6 +757,7 @@ class _Silent implements AlternateSourceService {
     required String excludeProvider,
     String titleProvider = '',
     List<ProviderEntity>? candidates,
+    SeasonEpisode? seasonEpisode,
     void Function(AlternateSearchOutcome outcome)? onOutcome,
     void Function(int answered, int total)? onProgress,
   }) async* {}

@@ -1256,7 +1256,7 @@ extension _PlayerSubtitles on _PlayerPageState {
     //    roughly ten minutes of dialogue — small enough to land fast, large
     //    enough that the whole movie is only a handful of requests.
     const chunkSize = 120;
-    final docKey = sub.url;
+    final docKey = subtitleDocKey(widget.args.provider, sub.url);
     final from = _iso2LangOrNull(sub.language);
     final service = const SubtitleTranslationService();
     var applied = 0;

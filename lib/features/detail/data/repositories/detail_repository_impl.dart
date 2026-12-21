@@ -15,11 +15,13 @@ import 'package:soplay/features/detail/data/models/detail_model.dart';
 import 'package:soplay/features/detail/data/models/media_resolve_model.dart';
 import 'package:soplay/features/detail/data/models/playback_model.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
+import 'package:soplay/features/detail/domain/entities/external_links.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
 import 'package:soplay/features/detail/domain/entities/source_notice.dart';
 import 'package:soplay/features/detail/domain/episode_seasons.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
+import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 class DetailRepositoryImpl implements DetailRepository {
   final DetailDataSource dataSource;
@@ -30,12 +32,14 @@ class DetailRepositoryImpl implements DetailRepository {
     this.dataSource, {
     required this.mangayomi,
     this.jellyfin,
+    this.stremio,
     this.jsRuntime,
     this.hive,
   });
 
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
+  final StremioBridge? stremio;
 
   /// The reason the host gave, when it gave one.
   ///
@@ -126,6 +130,10 @@ class DetailRepositoryImpl implements DetailRepository {
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
       }
+    }
+    final st = stremio;
+    if (st != null && effective != null && effective.startsWith('st:')) {
+      return _detailOf(await st.load(effective, contentUrl), 'Stremio');
     }
     if (js != null && effective != null) {
       try {
@@ -232,6 +240,14 @@ class DetailRepositoryImpl implements DetailRepository {
         return Failure(Exception(_normalizeJsError(e)));
       }
     }
+    final st = stremio;
+    if (st != null && effective != null && effective.startsWith('st:')) {
+      return _playbackFrom(
+        await st.load(effective, contentUrl),
+        'Stremio',
+        sort,
+      );
+    }
     if (js != null && effective != null) {
       try {
         final map = await js.tryGetEpisodes(effective, contentUrl);
@@ -334,6 +350,25 @@ class DetailRepositoryImpl implements DetailRepository {
         }
         return Failure(
           Exception(_hostError(map) ?? 'Jellyfin: stream not found'),
+        );
+      } catch (e) {
+        return Failure(Exception(_normalizeJsError(e)));
+      }
+    }
+    final st = stremio;
+    if (st != null && provider.startsWith('st:')) {
+      try {
+        final map = await st.loadLinks(provider, ref);
+        final sources = map['videoSources'];
+        if (sources is List && sources.isNotEmpty) {
+          return await _postProcess(MediaResolveModel.fromJson(map));
+        }
+        final reason = _hostError(map) ?? 'Stremio: stream not found';
+        final links = map['externalLinks'];
+        return Failure(
+          links is List<ExternalLink> && links.isNotEmpty
+              ? ExternalLinksException(reason, links)
+              : Exception(reason),
         );
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));

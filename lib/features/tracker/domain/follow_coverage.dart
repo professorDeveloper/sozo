@@ -3,13 +3,21 @@ import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
 /// Who announces a new episode: the server or this device.
 ///
 /// The server checks what it can reach itself: its own providers, AniList
-/// anime and TMDB shows. Extension hosts (`cs:`, `an:`, `mn:`, `my:`) and
-/// Jellyfin run on the phone and nowhere else, films never get episodes, and
-/// the AniList manga and novel shelves carry no chapter list anyone can read.
+/// anime and TMDB shows. Extension hosts (`cs:`, `an:`, `mn:`, `my:`), Jellyfin
+/// and Stremio addons run on the phone and nowhere else, films never get
+/// episodes, and the AniList manga and novel shelves carry no chapter list
+/// anyone can read.
 class FollowCoverage {
   const FollowCoverage._();
 
-  static const List<String> devicePrefixes = ['cs:', 'an:', 'mn:', 'my:', 'jf:'];
+  static const List<String> devicePrefixes = [
+    'cs:',
+    'an:',
+    'mn:',
+    'my:',
+    'jf:',
+    'st:',
+  ];
 
   static bool isExtension(String provider) => devicePrefixes.any(provider.startsWith);
 

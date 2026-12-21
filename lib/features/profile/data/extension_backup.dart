@@ -4,7 +4,11 @@ import 'package:flutter/foundation.dart';
 
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
+import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
+import 'package:soplay/features/stremio/data/stremio_addon_store.dart';
+import 'package:soplay/features/stremio/data/stremio_client.dart';
+import 'package:soplay/features/stremio/domain/stremio_urls.dart';
 
 /// One native extension system, as a backup sees it.
 ///
@@ -14,7 +18,8 @@ import 'package:soplay/core/manga/manga_channel.dart';
 /// the sources. This is the narrow surface a backup needs from each of them,
 /// and what a test stands in for.
 abstract class ExtensionHost {
-  /// `cloudstream`, `aniyomi` or `manga` — the key in the backup file.
+  /// `cloudstream`, `aniyomi`, `manga` or `stremio` — the key in the backup
+  /// file.
   String get id;
 
   bool get supported;
@@ -97,7 +102,9 @@ class ExtensionRestoreReport {
 /// the backup keeps for the auth box.
 class ExtensionBackup {
   ExtensionBackup({List<ExtensionHost>? hosts})
-    : _hosts = hosts ?? [_CloudStreamHost(), _AniyomiHost(), _MangaHost()];
+    : _hosts =
+          hosts ??
+          [_CloudStreamHost(), _AniyomiHost(), _MangaHost(), StremioHost()];
 
   final List<ExtensionHost> _hosts;
 
@@ -338,6 +345,47 @@ class _AniyomiHost extends ExtensionHost {
     // A failed call comes back as an empty map, not an error.
     final r = await AniyomiChannel.addRepo(url);
     return r.isNotEmpty && r['error'] == null;
+  }
+}
+
+/// Stremio addons. One whose link carries the owner's own settings is named in
+/// the file but its link is not written: that link works like a password, and a
+/// backup is a file people send each other.
+class StremioHost extends ExtensionHost {
+  StremioHost({StremioAddonStore? store, StremioClient? client})
+    : _givenStore = store,
+      _givenClient = client;
+
+  final StremioAddonStore? _givenStore;
+  final StremioClient? _givenClient;
+
+  StremioAddonStore get _store => _givenStore ?? getIt<StremioAddonStore>();
+  StremioClient get _client => _givenClient ?? getIt<StremioClient>();
+
+  @override
+  String get id => 'stremio';
+  @override
+  bool get supported =>
+      _givenStore != null || getIt.isRegistered<StremioAddonStore>();
+  @override
+  Future<List<String>> repos() async => [
+    for (final a in _store.addons())
+      if (!a.isPrivate) a.manifestUrl,
+  ];
+  @override
+  Future<Map<String, String>> sources() async => {
+    for (final a in _store.addons()) a.id: a.name,
+  };
+  @override
+  Future<bool> addRepo(String url) async {
+    try {
+      final manifestUrl = StremioUrls.manifestUrl(url);
+      final manifest = await _client.manifest(manifestUrl);
+      await _store.add(manifestUrl, manifest);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }
 

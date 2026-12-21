@@ -51,6 +51,7 @@ import 'package:soplay/features/profiles/data/profile_session.dart';
 import 'package:soplay/features/app_lock/presentation/app_lock_gate.dart';
 import 'package:soplay/core/diagnostics/crash_log.dart';
 import 'package:soplay/core/diagnostics/friendly_error_widget.dart';
+import 'package:soplay/features/stremio/data/stremio_addon_store.dart';
 import 'app.dart';
 
 /// [args] is what the OS handed the process, and on Windows and Linux that is
@@ -447,6 +448,7 @@ Future<void> _initHive() async {
       BoxRecovery.open(name, directory: dir.path),
     secure(AppConstants.privateFavoritesBox),
     secure(JellyfinServerStore.boxName),
+    secure(StremioAddonStore.boxName),
   ]);
   ProfileStorage.directory = dir.path;
   final token = Hive.box(AppConstants.authBox).get(AppConstants.accessTokenKey);

@@ -351,8 +351,11 @@ extension _PlayerMedia on _PlayerPageState {
         setState(() {
           _initializing = false;
           // Translated headline; the provider's own words go under Details.
-          _errorMessage = _resolveFailureMessage(raw);
+          _errorMessage = error is ExternalLinksException
+              ? raw
+              : _resolveFailureMessage(raw);
           _errorRaw = raw;
+          _externalLinks = error is ExternalLinksException ? error : null;
         });
         return null;
     }

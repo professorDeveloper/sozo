@@ -499,6 +499,12 @@ extension _PlayerControls on _PlayerPageState {
         icon: Icons.refresh_rounded,
         label: 'general.try_again'.tr(),
       ),
+      if (_externalLinks case final links? when _errorRaw == links.message)
+        _PlayerGlassButton(
+          onPressed: () => showExternalLinksSheet(context, found: links),
+          icon: Icons.open_in_new_rounded,
+          label: 'stremio.external_open'.tr(),
+        ),
       if (_canTryMpv)
         _PlayerGlassButton(
           onPressed: _tryWithMpv,

@@ -15,6 +15,7 @@ import 'package:soplay/features/search/data/source_health_store.dart';
 import 'package:soplay/features/search/data/model/search_model.dart';
 import 'package:soplay/features/search/domain/entities/cross_search_result.dart';
 import 'package:soplay/features/search/domain/services/search_relevance.dart';
+import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 typedef _Leg = ({List<MovieEntity> items, int page, int totalPages});
 
@@ -71,6 +72,7 @@ class CrossSearchEngine implements SearchFanOut {
     required this.dataSource,
     required this.mangayomi,
     this.jellyfin,
+    this.stremio,
     SourceHealthStore? health,
   }) : health = health ?? SourceHealthStore();
 
@@ -78,6 +80,7 @@ class CrossSearchEngine implements SearchFanOut {
   final SearchDataSource dataSource;
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
+  final StremioBridge? stremio;
 
   /// What each source did last time. Decides who is asked first and for how
   /// long — see [SourceHealthStore].
@@ -335,6 +338,10 @@ class CrossSearchEngine implements SearchFanOut {
         await jf.search(JellyfinBridge.bare(id), query, page: page),
         ref.name,
       );
+    }
+    final st = stremio;
+    if (st != null && id.startsWith('st:')) {
+      return _unwrap(await st.search(id, query, page: page), ref.name);
     }
     if (ref.kind == ProviderKind.js) {
       final map = await jsRuntime.trySearch(id, query, page);
