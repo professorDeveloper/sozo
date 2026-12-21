@@ -1,5 +1,6 @@
 import 'package:soplay/core/player/media_segment_relay.dart';
 import 'package:soplay/core/player/player_dock.dart';
+import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/features/search/data/source_health_store.dart';
 import 'package:soplay/features/download/presentation/widgets/download_choice_sheet.dart';
 import 'package:share_plus/share_plus.dart';
@@ -57,6 +58,7 @@ import 'package:soplay/features/detail/domain/player_affordances.dart';
 import 'package:soplay/features/detail/domain/playback/episode_window.dart';
 import 'package:soplay/features/detail/domain/playback/desktop_volume.dart';
 import 'package:soplay/features/detail/domain/playback/end_of_stream.dart';
+import 'package:soplay/features/detail/domain/playback/frozen_watch.dart';
 import 'package:soplay/features/detail/domain/playback/lock_pill.dart';
 import 'package:soplay/features/detail/domain/playback/tap_seek.dart';
 import 'package:soplay/core/player/mpv_auto_quality.dart';
@@ -74,6 +76,7 @@ import 'package:soplay/features/detail/domain/playback/playback_readout.dart';
 import 'package:soplay/core/player/stream_warnings.dart';
 import 'package:soplay/core/player/webview_stream_extractor.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/app_lock/presentation/app_lock_gate.dart';
 import 'package:soplay/core/widgets/server_badge.dart';
 import 'package:soplay/core/system/app_orientation.dart';
 import 'package:soplay/core/system/desktop_window.dart';
@@ -89,7 +92,6 @@ import 'package:soplay/core/native/player_controls_style.dart';
 import 'package:soplay/core/native/native_glass_bar.dart';
 import 'package:soplay/core/native/sf_symbols.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_control_face.dart';
-import 'package:soplay/features/detail/presentation/widgets/native_controls_offer.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_menus.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_sheet_look.dart';
 import 'package:soplay/features/anilist/data/anilist_tracker.dart';
@@ -162,6 +164,8 @@ import 'package:soplay/features/comments/presentation/widgets/episode_comments_s
 import 'package:soplay/features/comments/presentation/widgets/reaction_heatmap.dart';
 import 'package:soplay/features/comments/presentation/widgets/reaction_lane.dart';
 import 'package:soplay/features/comments/presentation/widgets/reaction_picker.dart';
+import 'package:soplay/features/detail/domain/entities/external_links.dart';
+import 'package:soplay/features/detail/presentation/widgets/external_links_sheet.dart';
 
 part 'player_page.models.dart';
 part 'player_page.widgets.dart';
@@ -172,6 +176,7 @@ part 'player_page.subtitles.dart';
 part 'player_page.gestures.dart';
 part 'player_page.history.dart';
 part 'player_page.pip.dart';
+part 'player_page.mini.dart';
 part 'player_page.sleep.dart';
 part 'player_page.cast.dart';
 part 'player_page.aniskip.dart';
@@ -182,7 +187,6 @@ part 'player_page.upnext.dart';
 part 'player_page.reactions.dart';
 part 'player_page.menus.dart';
 part 'player_page.sheets.dart';
-part 'player_page.native_offer.dart';
 part 'player_page.system.dart';
 part 'player_page.toast.dart';
 
@@ -264,8 +268,8 @@ class _PlayerPageState extends State<PlayerPage>
   /// player. [_isPip] is set with it, which hides the full controls.
   bool _desktopMini = false;
 
-  /// Desktop picture-in-picture inside the app: this page is the corner
-  /// player over whatever screen the viewer moved on to (see [PlayerDock]).
+  /// Picture-in-picture inside the app: this page is the corner player over
+  /// whatever screen the viewer moved on to (see [PlayerDock]).
   /// [_isPip] is set with it, as for [_desktopMini], which hides the full
   /// controls.
   bool _docked = false;
@@ -275,6 +279,13 @@ class _PlayerPageState extends State<PlayerPage>
   /// the floating window puts the picture back in the corner it came from.
   bool _floatedFromDock = false;
 
+  /// Whether the picture was upright when it was docked, null while it had
+  /// no size yet.
+  bool? _dockedVertical;
+
+  /// The corner player as a phone has it (see player_page.mini.dart).
+  bool get _phoneDocked => _docked && PlayerDock.onPhone;
+
   /// Either compact form: the always-on-top window or the corner player.
   bool get _compact => _desktopMini || _docked;
 
@@ -283,6 +294,7 @@ class _PlayerPageState extends State<PlayerPage>
   final FocusNode _keyFocus = FocusNode(debugLabel: 'desktopPlayerKeys');
   final ValueNotifier<bool> _miniHover = ValueNotifier<bool>(false);
   bool _resumeAfterPause = false;
+  final AppLockGate _lockGate = getIt<AppLockGate>();
 
   /// Android PiP, audio focus, media session and brightness bookkeeping.
   /// See player_page.system.dart.
@@ -479,6 +491,10 @@ class _PlayerPageState extends State<PlayerPage>
   /// one screen that could not offer to solve it.
   String? _errorRaw;
 
+  /// Where the episode is outside the app, when that is all its source had.
+  /// Counts only while [_errorRaw] is still its message.
+  ExternalLinksException? _externalLinks;
+
   /// Whether the error on screen moves to another source by itself, worked
   /// out once per error (see `_failoverOffered`).
   String? _failoverKey;
@@ -534,11 +550,15 @@ class _PlayerPageState extends State<PlayerPage>
   bool _nativeControls = false;
   bool? _nativeDecidedUnder;
 
-  /// Settings → Player → Controls style, read once as the page opens; only
-  /// a yes to the one-time offer changes it while the page is up.
-  late PlayerControlsStyle _controlsStyle = _hive.playerControlsStyle;
-  bool _nativeOfferPending = true;
-  bool _nativeOfferOpen = false;
+  /// Settings → Player → Controls style, read once as the page opens.
+  late final PlayerControlsStyle _controlsStyle = _hive.playerControlsStyle;
+
+  /// Added and removed as listeners through these, never by method name: the
+  /// methods live in extensions, whose tear-offs are a new closure each time,
+  /// and `removeListener` would match none of them.
+  late final VoidCallback _majorChange = _onMajorChange;
+  late final VoidCallback _seekRefusal = _onSeekRefused;
+  late final VoidCallback _partyChange = _onPartyStateChanged;
 
   /// The small players draw no native bars: the corner player is moved and
   /// clipped as a whole, which a hosted view cannot follow.
@@ -827,6 +847,7 @@ class _PlayerPageState extends State<PlayerPage>
   /// mpv Auto: stalls counted for a step down, and the `hls-bitrate` in force
   /// after one (null = the start choice). [_autoBitrateBefore] is for Undo.
   final StallWatchdog _stallWatch = StallWatchdog();
+  final FrozenWatch _frozen = FrozenWatch();
   String? _autoBitrate;
   String? _autoBitrateBefore;
 
@@ -877,7 +898,9 @@ class _PlayerPageState extends State<PlayerPage>
       _desktopVolume = DesktopVolume.restore(stored.level, stored.muted);
       _volume = _desktopVolume.applied;
     }
-    _endWatch = Timer.periodic(const Duration(seconds: 1), (_) => _checkEnd());
+    _endWatch = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!_checkEnd()) _checkFrozen();
+    });
     _window = _window.at(
       widget.args.initialEpisodeIndex.clamp(
         0,
@@ -906,6 +929,7 @@ class _PlayerPageState extends State<PlayerPage>
       duration: const Duration(milliseconds: 600),
     );
     WidgetsBinding.instance.addObserver(this);
+    _lockGate.addListener(_resumeOnceUnlocked);
     _pipChannel.setMethodCallHandler(_onPipMethodCall);
     if (isIosPlatform) _iosPipChannel.setMethodCallHandler(_onIosPipCall);
     _attachPlayerSystem();
@@ -944,7 +968,9 @@ class _PlayerPageState extends State<PlayerPage>
         final leaving = pausesOnLifecycle(
           state,
           desktop: isDesktopPlatform,
-          inPip: _isPip || _pipTracker.active,
+          // A phone's corner player is not over the other apps: it stops
+          // with the app it is in.
+          inPip: (_isPip && !_phoneDocked) || _pipTracker.active,
         );
         if (leaving && c.value.isInitialized && c.value.isPlaying) {
           _resumeAfterPause = true;
@@ -968,17 +994,22 @@ class _PlayerPageState extends State<PlayerPage>
         if (_isPip && !_compact && mounted) {
           setState(() => _isPip = false);
         }
-        _reapplyBrightness();
-        if (_resumeAfterPause && c.value.isInitialized) {
-          c.play();
-        }
-        _resumeAfterPause = false;
+        if (!_phoneDocked) _reapplyBrightness();
+        _resumeOnceUnlocked();
         break;
       case AppLifecycleState.detached:
         // The engine is going away and dispose may never run. Last chance.
         _saveHistory();
         break;
     }
+  }
+
+  /// Plays on after the background, but never behind the PIN pad.
+  void _resumeOnceUnlocked() {
+    if (!_resumeAfterPause || isMobilePlatform && _lockGate.isLocked) return;
+    _resumeAfterPause = false;
+    final c = _controller;
+    if (c != null && c.value.isInitialized) c.play();
   }
 
   void _plog(String message, {LogLevel level = LogLevel.info}) =>
@@ -994,6 +1025,8 @@ class _PlayerPageState extends State<PlayerPage>
     // dock must not keep pointing at a page that no longer exists.
     final pageKey = widget.key;
     if (pageKey is GlobalKey) PlayerDock.instance.forget(pageKey);
+    SoloSound.release(this);
+    _lockGate.removeListener(_resumeOnceUnlocked);
     _keyFocus.dispose();
     _miniHover.dispose();
     // Leaving mid-play is a pause as far as Trakt's "watching now" goes.
@@ -1026,7 +1059,11 @@ class _PlayerPageState extends State<PlayerPage>
       _torrentEngine.dispose();
     }
     _jellyfinStop();
-    _saveHistory();
+    // The screens below hear of it once this frame is done: the tree is locked
+    // while a page is being torn down.
+    final history = _history;
+    WidgetsBinding.instance.addPostFrameCallback((_) => history.flushQuiet());
+    _saveHistory(flush: false);
     _schedulePruneAfterPlayback();
     // Push the position the viewer just stopped at, so another device can pick
     // it up. Without this the progress only leaves the phone the next time the
@@ -1072,8 +1109,8 @@ class _PlayerPageState extends State<PlayerPage>
     _subtitleRate.dispose();
     final c = _controller;
     if (c != null) {
-      c.removeListener(_onMajorChange);
-      c.seekRefused.removeListener(_onSeekRefused);
+      c.removeListener(_majorChange);
+      c.seekRefused.removeListener(_seekRefusal);
       try {
         c.pause();
       } catch (_) {}
@@ -1159,7 +1196,7 @@ class _PlayerPageState extends State<PlayerPage>
                   behavior: HitTestBehavior.opaque,
                   // Touch screens resolve taps themselves (_onVideoTap), so a
                   // single tap waits only when a double tap could follow.
-                  onTap: _tapTap
+                  onTap: _tapTap || _phoneDocked
                       ? null
                       : _locked
                       ? _showLockPill
@@ -1171,7 +1208,7 @@ class _PlayerPageState extends State<PlayerPage>
                             ? _showLockPill()
                             : _onVideoTap(d.localPosition, constraints)
                       : null,
-                  onDoubleTap: _locked || _tapTap
+                  onDoubleTap: _locked || _tapTap || _phoneDocked
                       ? null
                       : _docked
                       ? _expandFromDock
@@ -1206,7 +1243,7 @@ class _PlayerPageState extends State<PlayerPage>
                       _pointerCancelled = false;
                       // The corner player gave the keyboard to the page under
                       // it; a click on the player takes it back.
-                      if (_docked && !_keyFocus.hasFocus) {
+                      if (_docked && !_phoneDocked && !_keyFocus.hasFocus) {
                         _keyFocus.requestFocus();
                       }
                     },
@@ -1234,10 +1271,12 @@ class _PlayerPageState extends State<PlayerPage>
                             // It keeps showing while the controls are hidden if the
                             // pre-buffer is still filling — that is precisely when the
                             // picture is frozen and the user needs to know why.
-                            TorrentStatsOverlay(
-                              videoUrl: _videoUrl,
-                              visible: _controlsVisible && !_locked,
-                            ),
+                            if (!_phoneDocked)
+                              TorrentStatsOverlay(
+                                videoUrl: _videoUrl,
+                                visible: _controlsVisible && !_locked,
+                                top: _isPortrait ? _kPortraitTitleTop + 26 : 62,
+                              ),
                             // Above the controls layer so it is reachable while they are
                             // hidden — the offer is at its most useful to a viewer who has
                             // not touched the screen. Renders nothing when no interval is
@@ -1248,7 +1287,8 @@ class _PlayerPageState extends State<PlayerPage>
                             if (!_locked) _buildEpisodeSocialRail(),
                             if (!_locked && _panel != _SidePanel.none)
                               _buildSidePanel(),
-                            if (!_locked && _inParty) _buildPartyReactionsLayer(),
+                            if (!_locked && _inParty && !_phoneDocked)
+                              _buildPartyReactionsLayer(),
                             if (_compact) _buildDesktopMiniOverlay(),
                             if (!_compact) _buildPlayerToast(),
                             // Last, so it covers everything: while a television is
@@ -1288,7 +1328,8 @@ class _PlayerPageState extends State<PlayerPage>
       // A phone or tablet with a hardware keyboard: Space and the arrows.
       return Focus(
         focusNode: _keyFocus,
-        autofocus: true,
+        // Not in the corner, where the keyboard belongs to the page under it.
+        autofocus: !_docked,
         onKeyEvent: (node, event) =>
             node.hasPrimaryFocus && _kAndroidPlayerKeys.contains(event.logicalKey)
             ? _onPlayerKey(node, event)
@@ -1389,8 +1430,7 @@ class _PlayerPageState extends State<PlayerPage>
   /// Whether the audio-track sheet has anything to show.
   ///
   /// Mirrors [_openAudioTrackSheet]'s own guard, and the common case is that
-  /// it does not: only media_kit reports tracks at all, and most streams carry
-  /// a single one.
+  /// it does not: most streams carry a single one.
   bool get _hasAudioTrackChoice {
     final c = _controller;
     return c != null && c.supportsAudioTracks && c.audioTracks.length > 1;

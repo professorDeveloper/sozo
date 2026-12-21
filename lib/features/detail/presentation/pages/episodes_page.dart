@@ -17,7 +17,9 @@ import 'package:soplay/features/detail/domain/episode_blocks.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/detail/data/title_prefs_store.dart';
+import 'package:soplay/features/detail/data/watched_episodes.dart';
 import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/episode_seasons.dart';
@@ -56,6 +58,8 @@ import 'package:soplay/features/comments/presentation/widgets/episode_comments_s
 /// desktop keep the theme default and render unchanged.
 Color? get _kTvRowFocusFill =>
     isTvPlatform ? AppColors.primary.withValues(alpha: 0.22) : null;
+
+enum _EpisodeAction { toggle, upTo, select }
 
 class EpisodesPage extends StatefulWidget {
   const EpisodesPage({super.key, required this.args});
@@ -159,13 +163,15 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// download queue at all.
   final Set<int> _selected = <int>{};
 
-  /// Which chapter numbers this title already has marked read.
+  /// Which chapters this title has marked read, or which episodes count as
+  /// watched.
   ///
   /// Held in the page rather than read per row: the store answers from Hive,
   /// and a list that pages to a thousand rows would hit the box once per row
-  /// per frame. Refreshed when the page regains focus, because the reader is
-  /// where most of these get set.
+  /// per frame. Refreshed when the page regains focus, because the reader and
+  /// the player are where most of these get set.
   final ChapterReadStore _readStore = ChapterReadStore();
+  final WatchedEpisodes _watchedEpisodes = getIt<WatchedEpisodes>();
   Set<int> _read = <int>{};
 
   /// True while a batch is being resolved and queued. Each episode needs its
@@ -443,9 +449,12 @@ class _EpisodesPageState extends State<EpisodesPage> {
     _refreshRead();
   }
 
+  Set<int> _loadRead() => _isManga
+      ? _readStore.read(widget.args.provider, widget.args.contentUrl)
+      : _watchedEpisodes.of(widget.args.provider, widget.args.contentUrl);
+
   void _refreshRead() {
-    if (!_isManga) return;
-    final read = _readStore.read(widget.args.provider, widget.args.contentUrl);
+    final read = _loadRead();
     if (!mounted || setEquals(read, _read)) return;
     setState(() => _read = read);
   }
@@ -462,9 +471,35 @@ class _EpisodesPageState extends State<EpisodesPage> {
 
   Future<void> _toggleReadSelected() async {
     if (_selected.isEmpty) return;
-    final numbers = [for (final i in _selected) _episodes[i].episode];
-    final unread = !_selectionAllRead;
-    if (unread) {
+    final numbers = {for (final i in _selected) _episodes[i].episode};
+    await _setRead(numbers, read: !_selectionAllRead);
+  }
+
+  /// The run as marking an episode watched needs it.
+  EpisodeRun get _run {
+    final startLoaded = _sort == 'asc'
+        ? _indexOffset == 0
+        : _page >= _totalPages;
+    return EpisodeRun(
+      provider: widget.args.provider,
+      contentUrl: widget.args.contentUrl,
+      title: widget.args.title,
+      thumbnail: widget.args.thumbnail,
+      episodes: _episodes,
+      firstNumber: startLoaded ? null : _firstNumber,
+      lastNumber: _totalPages > 1 ? _firstNumber + _total - 1 : null,
+    );
+  }
+
+  Future<void> _setRead(Set<int> numbers, {required bool read}) async {
+    WatchedChange? change;
+    if (!_isManga) {
+      if (read) {
+        change = await _watchedEpisodes.mark(_run, numbers);
+      } else {
+        await _watchedEpisodes.unmark(_run, numbers);
+      }
+    } else if (read) {
       await _readStore.mark(
         widget.args.provider,
         widget.args.contentUrl,
@@ -479,19 +514,99 @@ class _EpisodesPageState extends State<EpisodesPage> {
     }
     if (!mounted) return;
     setState(() {
-      _read = _readStore.read(widget.args.provider, widget.args.contentUrl);
+      _read = _loadRead();
       _selected.clear();
     });
-    ScaffoldMessenger.of(context).showSnackBar(
+    if (change != null && change.added.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(
-          (unread ? 'manga.marked_read_n' : 'manga.marked_unread_n').tr(
-            args: ['${numbers.length}'],
-          ),
+          switch ((_isManga, read)) {
+            (true, true) => 'manga.marked_read_n',
+            (true, false) => 'manga.marked_unread_n',
+            (false, true) => 'episodes.marked_watched_n',
+            (false, false) => 'episodes.marked_unwatched_n',
+          }.tr(args: ['${change?.added.length ?? numbers.length}']),
         ),
         behavior: SnackBarBehavior.floating,
+        persist: false,
+        action: change == null
+            ? null
+            : SnackBarAction(
+                label: 'player.undo'.tr(),
+                textColor: AppColors.primary,
+                onPressed: () => unawaited(_undoWatched(change!)),
+              ),
       ),
     );
+  }
+
+  Future<void> _undoWatched(WatchedChange change) async {
+    await _watchedEpisodes.undo(change);
+    _refreshRead();
+  }
+
+  /// A long press on a row: marking it, or starting a selection from it.
+  Future<void> _showEpisodeActions(int i) async {
+    final episode = _episodes[i];
+    final number = episode.episode;
+    // 0 and below are extras no mark or tracker can hold.
+    if (number <= 0 || widget.args.contentUrl.isEmpty) {
+      _toggleSelection(i);
+      return;
+    }
+    final done = _read.contains(number);
+    final upTo = _run.upTo(number);
+    final title = episodeRowTitle(episode);
+    final action = await showActionSheet<_EpisodeAction>(
+      context,
+      title: [
+        'detail.episode_n'.tr(args: [episode.numberLabel]),
+        if (title.isNotEmpty) title,
+      ].join(' · '),
+      actions: [
+        SheetAction(
+          value: _EpisodeAction.toggle,
+          icon: done ? Icons.remove_done_rounded : Icons.done_rounded,
+          label: switch ((_isManga, done)) {
+            (true, false) => 'manga.mark_read',
+            (true, true) => 'manga.mark_unread',
+            (false, false) => 'episodes.mark_watched',
+            (false, true) => 'episodes.mark_unwatched',
+          }.tr(),
+        ),
+        if (upTo.length > 1 && !_read.containsAll(upTo))
+          SheetAction(
+            value: _EpisodeAction.upTo,
+            icon: Icons.done_all_rounded,
+            label:
+                (_isManga
+                        ? 'episodes.mark_read_up_to'
+                        : 'episodes.mark_watched_up_to')
+                    .tr(),
+          ),
+        SheetAction(
+          value: _EpisodeAction.select,
+          icon: Icons.checklist_rounded,
+          label: 'episodes.select_several'.tr(),
+        ),
+      ],
+    );
+    if (!mounted) return;
+    switch (action) {
+      case _EpisodeAction.toggle:
+        await _setRead({number}, read: !done);
+      case _EpisodeAction.upTo:
+        await _setRead(upTo, read: true);
+      case _EpisodeAction.select:
+        // The list may have moved under the sheet; the episode has not.
+        final now = _episodes.indexWhere((e) => e.episode == number);
+        if (now >= 0) _toggleSelection(now);
+      case null:
+        break;
+    }
   }
 
   static bool _hasAnyImage(List<EpisodeEntity> list) {
@@ -1476,7 +1591,9 @@ class _EpisodesPageState extends State<EpisodesPage> {
                               onTap: _selecting
                                   ? () => _toggleSelection(i)
                                   : () => _playFrom(i),
-                              onLongPress: () => _toggleSelection(i),
+                              onLongPress: _selecting
+                                  ? () => _toggleSelection(i)
+                                  : () => _showEpisodeActions(i),
                               selected: _selected.contains(i),
                               selecting: _selecting,
                               onDownload: _isManga
@@ -1484,9 +1601,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
                                   : () => _downloadEpisode(i),
                               downloadId: _downloadIdFor(i),
                               downloads: _downloads,
-                              read:
-                                  _isManga &&
-                                  _read.contains(_episodes[i].episode),
+                              read: _read.contains(_episodes[i].episode),
                               commentCount: _commentCountFor(i),
                               onComments: _isManga || widget.args.offline
                                   ? null
@@ -1561,11 +1676,11 @@ class _EpisodesPageState extends State<EpisodesPage> {
                     count: _selected.length,
                     busy: _queueing,
                     onDownload: _downloadSelected,
-                    // Reading only. An episode has watch history with a
-                    // position in it; a chapter has neither, which is exactly
-                    // why it needs somewhere to be told.
-                    onToggleRead: _isManga ? _toggleReadSelected : null,
+                    onToggleRead: widget.args.contentUrl.isEmpty
+                        ? null
+                        : _toggleReadSelected,
                     selectionRead: _selectionAllRead,
+                    isManga: _isManga,
                   ),
                 ),
             ],
@@ -2257,7 +2372,7 @@ class _EpisodeRow extends StatelessWidget {
   final double? progress;
   final VoidCallback? onDownload;
 
-  /// Already read, so the row steps back.
+  /// Already read or watched, so the row steps back.
   ///
   /// Dimmed rather than struck through or hidden: a list of four hundred
   /// chapters is scanned, not read, and the thing being looked for is the
@@ -2275,10 +2390,14 @@ class _EpisodeRow extends StatelessWidget {
     final hasSub = episode.hasSub == true;
     final hasDub = episode.hasDub == true;
     final label = episodeRowTitle(episode);
+    // Said with a tick as well as by dimming: an episode that was not
+    // downloaded is dimmed the same way in the offline list.
+    final watched = read && progress == null && !isManga;
 
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
+      onSecondaryTap: onLongPress,
       focusColor: _kTvRowFocusFill,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 260),
@@ -2416,7 +2535,12 @@ class _EpisodeRow extends StatelessWidget {
                       child: Icon(
                         isManga
                             ? Icons.menu_book_outlined
+                            : watched
+                            ? Icons.check_rounded
                             : Icons.play_arrow_rounded,
+                        semanticLabel: watched
+                            ? 'detail.watched'.tr()
+                            : null,
                         color: progress != null
                             ? AppColors.primary
                             : AppColors.textPrimary,
@@ -2514,15 +2638,16 @@ class _BatchDownloadBar extends StatelessWidget {
     required this.onDownload,
     this.onToggleRead,
     this.selectionRead = false,
+    this.isManga = false,
   });
 
   final int count;
   final bool busy;
   final VoidCallback onDownload;
 
-  /// Marks the selection read, or unread. Null for a video list, which has
-  /// watch history to say the same thing on its own.
+  /// Marks the selection read or watched, or takes that back.
   final VoidCallback? onToggleRead;
+  final bool isManga;
 
   /// Whether everything selected is already read, which is what names the
   /// action. See [_EpisodesPageState._selectionAllRead].
@@ -2587,9 +2712,12 @@ class _BatchDownloadBar extends StatelessWidget {
                     size: 19,
                   ),
                   label: Text(
-                    selectionRead
-                        ? 'manga.mark_unread'.tr()
-                        : 'manga.mark_read'.tr(),
+                    switch ((isManga, selectionRead)) {
+                      (true, true) => 'manga.mark_unread',
+                      (true, false) => 'manga.mark_read',
+                      (false, true) => 'episodes.unwatched',
+                      (false, false) => 'detail.watched',
+                    }.tr(),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

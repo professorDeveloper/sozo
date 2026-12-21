@@ -30,7 +30,7 @@ DetailEntity detailFromAnilist(AnilistMediaDetail d, {CatalogueLink? via}) {
     contentUrl:
         via?.contentUrl ?? (m.siteUrl ?? 'https://anilist.co/$path/${m.id}'),
     title: title,
-    description: _plain(m.description ?? ''),
+    description: plainDescription(m.description ?? ''),
     thumbnail: m.coverImage,
     year: m.seasonYear,
     duration: d.durationMinutes != null ? '${d.durationMinutes} min' : null,
@@ -112,7 +112,7 @@ int? anilistIdFrom(String contentUrl, {String? externalId}) {
 
 /// AniList descriptions arrive with `<br>` and `<i>` in them even when asked
 /// for plain text.
-String _plain(String html) => html
+String plainDescription(String html) => html
     .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
     .replaceAll(RegExp(r'<[^>]+>'), '')
     .replaceAll('&quot;', '"')

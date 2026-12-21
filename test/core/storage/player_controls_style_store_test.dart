@@ -23,9 +23,9 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  test('nothing stored reads as the classic glass', () {
+  test('nothing stored reads as the phones own glass', () {
     expect(hive.storedPlayerControlsStyle, isNull);
-    expect(hive.playerControlsStyle, PlayerControlsStyle.classicGlass);
+    expect(hive.playerControlsStyle, PlayerControlsStyle.native);
   });
 
   test('a stored choice is respected', () async {
@@ -36,9 +36,14 @@ void main() {
     }
   });
 
-  test('the offer is remembered as shown', () async {
-    expect(hive.nativeControlsOffered, isFalse);
-    await hive.markNativeControlsOffered();
-    expect(hive.nativeControlsOffered, isTrue);
+  test('what an old offer wrote when dismissed is not a choice', () async {
+    final box = Hive.box(AppConstants.settingsBox);
+    await box.put(AppConstants.nativeControlsOfferedKey, true);
+    await box.put(AppConstants.playerControlsStyleKey, 'classicGlass');
+    expect(hive.storedPlayerControlsStyle, isNull);
+    expect(hive.playerControlsStyle, PlayerControlsStyle.native);
+
+    await hive.setPlayerControlsStyle(PlayerControlsStyle.classicGlass);
+    expect(hive.playerControlsStyle, PlayerControlsStyle.classicGlass);
   });
 }

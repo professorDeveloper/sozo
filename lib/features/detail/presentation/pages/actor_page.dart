@@ -13,6 +13,7 @@ import 'package:soplay/features/home/presentation/bloc/view_all/view_all_event.d
 import 'package:soplay/features/home/presentation/bloc/view_all/view_all_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/core/widgets/load_more_failed_footer.dart';
 
@@ -667,7 +668,10 @@ class _ActorMovieCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quality = primaryQuality(movie);
+    void showActions() => showTitleActions(context, movie: movie);
     return HoverTap(
+      onLongPress: showActions,
+      onSecondaryTap: showActions,
       onTap: () {
         if (movie.url.isNotEmpty) {
           context.push(

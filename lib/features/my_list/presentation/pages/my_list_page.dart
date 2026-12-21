@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -10,11 +11,16 @@ import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/inline_search_field.dart';
+import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
+import 'package:soplay/features/mal/data/mal_link_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/models/favorite_model.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
+import 'package:soplay/features/my_list/domain/my_list_search.dart';
 import 'package:soplay/features/my_list/domain/usecases/get_favorites_usecase.dart';
 import 'package:soplay/features/my_list/presentation/bloc/my_list_bloc.dart';
 import 'package:soplay/features/my_list/presentation/bloc/my_list_event.dart';
@@ -24,6 +30,7 @@ import 'package:soplay/features/my_list/presentation/widgets/my_list_background.
 import 'package:soplay/features/my_list/presentation/widgets/my_list_header.dart';
 import 'package:soplay/features/my_list/presentation/widgets/my_list_skeleton.dart';
 import 'package:soplay/features/my_list/presentation/widgets/my_list_state_views.dart';
+import 'package:soplay/features/trakt/data/trakt_link_store.dart';
 
 class MyListPage extends StatelessWidget {
   const MyListPage({super.key});
@@ -51,6 +58,9 @@ class _MyListViewState extends State<_MyListView>
     with AutomaticKeepAliveClientMixin {
   final _scrollController = ScrollController();
   final _headerBlur = ValueNotifier<double>(0.0);
+  final _search = TextEditingController();
+  String _query = '';
+  Map<String, Set<String>> _names = const {};
   late final NavController _navController;
   late final MyListLocalDataSource _localFavorites;
   late final PrivateListService _privateFavorites;
@@ -90,6 +100,7 @@ class _MyListViewState extends State<_MyListView>
     _localFavorites.revision.addListener(_onFavoritesChanged);
     _privateFavorites.revision.addListener(_onFavoritesChanged);
     _scrollController.addListener(_onScroll);
+    _search.addListener(_onSearch);
   }
 
   @override
@@ -99,6 +110,7 @@ class _MyListViewState extends State<_MyListView>
     _privateFavorites.revision.removeListener(_onFavoritesChanged);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _search.dispose();
     _headerBlur.dispose();
     super.dispose();
   }
@@ -123,6 +135,24 @@ class _MyListViewState extends State<_MyListView>
     if (current is MyListLoaded && current.refreshing) return;
     bloc.add(const MyListRefresh());
   }
+
+  void _onSearch() {
+    final query = _search.text.trim();
+    if (query == _query) return;
+    // Read as a search begins, not on every letter of it.
+    if (_query.isEmpty) _names = _otherNames();
+    setState(() => _query = query);
+  }
+
+  static Map<String, Set<String>> _otherNames() => namesByTitle([
+    for (final link in [
+      ...getIt<AnilistLinkStore>().all(),
+      ...getIt<MalLinkStore>().all(),
+    ])
+      (link.provider, link.contentUrl, link.title),
+    for (final link in getIt<TraktLinkStore>().all())
+      (link.provider, link.contentUrl, link.title),
+  ]);
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
@@ -181,6 +211,18 @@ class _MyListViewState extends State<_MyListView>
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverToBoxAdapter(child: SizedBox(height: headerH + 16)),
+                    if (state is MyListLoaded &&
+                        (_query.isNotEmpty ||
+                            state.items.length >= myListSearchFrom))
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          child: InlineSearchField(
+                            hint: 'my_list.search_hint'.tr(),
+                            controller: _search,
+                          ),
+                        ),
+                      ),
                     _buildBody(state, bottomPad),
                   ],
                 );
@@ -210,13 +252,21 @@ class _MyListViewState extends State<_MyListView>
   Widget _buildBody(MyListState state, double bottomPad) {
     return switch (state) {
       MyListInitial() || MyListLoading() => const MyListSkeleton(),
-      MyListLoaded(items: final loaded) => switch (_sorted(loaded)) {
+      MyListLoaded(items: final loaded) => switch (searchMyList(
+        _sorted(loaded),
+        _query,
+        names: _names,
+      )) {
         final items =>
           items.isEmpty
-              ? const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: MyListEmptyView(),
-                )
+              ? _query.isEmpty
+                    ? SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: MyListEmptyView(
+                          onBrowse: () => _navController.goToId(TabId.search),
+                        ),
+                      )
+                    : SliverToBoxAdapter(child: _NothingFound(query: _query))
               : SliverPadding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad + 96),
                   sliver: SliverGrid(
@@ -243,6 +293,11 @@ class _MyListViewState extends State<_MyListView>
                           item: item,
                           synced: item is FavoriteModel && item.synced,
                           onTap: () => _openDetail(item),
+                          onLongPress: () => showFavoriteActions(
+                            context,
+                            item,
+                            onDetails: () => _openDetail(item),
+                          ),
                         ),
                       );
                     }, childCount: items.length),
@@ -262,4 +317,20 @@ class _MyListViewState extends State<_MyListView>
       ),
     };
   }
+}
+
+class _NothingFound extends StatelessWidget {
+  const _NothingFound({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+    child: Text(
+      'my_list.search_none'.tr(args: [query]),
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: AppColors.textSecondary),
+    ),
+  );
 }

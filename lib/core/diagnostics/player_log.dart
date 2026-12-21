@@ -100,6 +100,44 @@ class PlayerLog {
     caseSensitive: false,
   );
 
+  /// What else must not be kept: parts of the Stremio addon addresses the
+  /// person set up, which hold their settings and sometimes a key.
+  static List<String> Function()? privateParts;
+
+  static final Set<String> _hidden = {};
+
+  /// Keeps [url] out of the log for good: only its server is written.
+  static void hide(String url) {
+    if (url.length < 12) return;
+    _hidden.remove(url);
+    _hidden.add(url);
+    while (_hidden.length > 600) {
+      _hidden.remove(_hidden.first);
+    }
+  }
+
+  static String _withoutPrivate(String input) {
+    final parts = privateParts?.call() ?? const <String>[];
+    if (_hidden.isEmpty && parts.isEmpty) return input;
+    var out = input;
+    for (final url in _hidden) {
+      for (final form in {url, Uri.encodeComponent(url)}) {
+        if (!out.contains(form)) continue;
+        final uri = Uri.tryParse(url);
+        out = out.replaceAll(
+          form,
+          uri == null || uri.host.isEmpty
+              ? '<redacted>'
+              : '${uri.scheme}://${uri.host}/<redacted>',
+        );
+      }
+    }
+    for (final part in parts) {
+      out = out.replaceAll(part, '<redacted>');
+    }
+    return out;
+  }
+
   /// Strips credentials out of a line before it is kept.
   ///
   /// The log is shareable by design — the viewer's Share and Copy buttons
@@ -111,7 +149,7 @@ class PlayerLog {
   /// once, rather than at each of the call sites that log.
   static String redact(String input) {
     if (input.isEmpty) return input;
-    return input
+    return _withoutPrivate(input)
         .replaceAllMapped(
           _secretHeader,
           (m) => '${m[1]}${m[2]}${m[3]}<redacted>',

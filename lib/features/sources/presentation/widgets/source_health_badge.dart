@@ -56,7 +56,7 @@ class SourceHealthBadge extends StatelessWidget {
         },
         child: Padding(
           // A bigger target than the pill itself, without a bigger pill.
-          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(

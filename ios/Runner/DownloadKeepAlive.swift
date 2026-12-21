@@ -1,0 +1,141 @@
+import BackgroundTasks
+import Flutter
+import UIKit
+
+/// Keeps downloads going after the app is left (`soplay/download_keepalive`).
+///
+/// The transfers run in Dart, so they last as long as the process does. From
+/// iOS 26 a continued-processing task keeps it running and shows the system's
+/// own progress card. Before that there is only the half minute a background
+/// task gives: a chapter, or the end of an episode.
+final class DownloadKeepAlive {
+  static let shared = DownloadKeepAlive()
+
+  private var wanted = false
+  private var title = ""
+  private var subtitle = ""
+  private var fraction = 0.0
+
+  /// The BGContinuedProcessingTask in hand, and the id of one asked for.
+  private var task: BGTask?
+  private var requested: String?
+  private var grace: UIBackgroundTaskIdentifier = .invalid
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "soplay/download_keepalive", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "update":
+        let args = call.arguments as? [String: Any] ?? [:]
+        shared.update(
+          title: args["title"] as? String ?? "",
+          subtitle: args["subtitle"] as? String ?? "",
+          fraction: args["fraction"] as? Double ?? 0)
+        result(nil)
+      case "end":
+        shared.end()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    let center = NotificationCenter.default
+    center.addObserver(
+      forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+    ) { _ in shared.left() }
+    center.addObserver(
+      forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { _ in shared.returned() }
+  }
+
+  private func update(title: String, subtitle: String, fraction: Double) {
+    self.title = title
+    self.subtitle = subtitle
+    self.fraction = fraction
+    if !wanted {
+      wanted = true
+      ask()
+    }
+    report()
+  }
+
+  private func end() {
+    wanted = false
+    if let id = requested { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: id) }
+    requested = nil
+    fraction = 1
+    report()
+    task?.setTaskCompleted(success: true)
+    task = nil
+    endGrace()
+  }
+
+  /// Only from the foreground: the system refuses it otherwise.
+  private func ask() {
+    guard #available(iOS 26.0, *),
+      wanted, task == nil, requested == nil,
+      UIApplication.shared.applicationState != .background,
+      let bundle = Bundle.main.bundleIdentifier
+    else { return }
+    // A new id each time: a handler can be registered once per id.
+    let id = "\(bundle).downloads.\(UUID().uuidString)"
+    let registered = BGTaskScheduler.shared.register(
+      forTaskWithIdentifier: id, using: .main
+    ) { [weak self] task in
+      self?.run(task, id: id)
+    }
+    guard registered else { return }
+    let request = BGContinuedProcessingTaskRequest(
+      identifier: id, title: title, subtitle: subtitle)
+    do {
+      try BGTaskScheduler.shared.submit(request)
+      requested = id
+    } catch {
+      NSLog("[downloads] no background time: \(error)")
+    }
+  }
+
+  private func run(_ task: BGTask, id: String) {
+    guard wanted, requested == id else {
+      task.setTaskCompleted(success: true)
+      return
+    }
+    requested = nil
+    self.task = task
+    // Out of time, or stopped from the system's card. The app is suspended,
+    // and the transfers pick up where they were when it is opened again.
+    task.expirationHandler = { [weak self] in
+      DispatchQueue.main.async {
+        task.setTaskCompleted(success: false)
+        if self?.task === task { self?.task = nil }
+      }
+    }
+    report()
+  }
+
+  private func report() {
+    guard #available(iOS 26.0, *), let task = task as? BGContinuedProcessingTask else { return }
+    task.progress.totalUnitCount = 1000
+    task.progress.completedUnitCount = Int64(fraction * 1000)
+    task.updateTitle(title, subtitle: subtitle)
+  }
+
+  private func left() {
+    guard wanted, task == nil, grace == .invalid else { return }
+    grace = UIApplication.shared.beginBackgroundTask(withName: "downloads") { [weak self] in
+      self?.endGrace()
+    }
+  }
+
+  private func returned() {
+    endGrace()
+    ask()
+  }
+
+  private func endGrace() {
+    guard grace != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(grace)
+    grace = .invalid
+  }
+}

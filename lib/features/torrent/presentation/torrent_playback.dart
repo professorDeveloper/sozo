@@ -136,8 +136,9 @@ abstract final class TorrentPlayback {
         return null;
       }
 
-      var file = videos.first;
-      if (videos.length > 1) {
+      final named = namedFile(link, videos);
+      var file = named ?? videos.first;
+      if (named == null && videos.length > 1) {
         // The picker needs the screen to itself; the sheet comes back for the
         // buffering step right after.
         _closeSheet(navigator);
@@ -186,6 +187,19 @@ abstract final class TorrentPlayback {
     } finally {
       progress.dispose();
     }
+  }
+
+  /// The file a magnet names in its `dn`, when that is one of the torrent's
+  /// videos. A Stremio addon names the episode it means, so asking which file
+  /// of the season pack to play would be asking twice.
+  @visibleForTesting
+  static TorrentFileEntry? namedFile(String link, List<TorrentFileEntry> videos) {
+    final name = Uri.tryParse(link)?.queryParameters['dn']?.toLowerCase();
+    if (name == null || name.isEmpty) return null;
+    for (final v in videos) {
+      if (v.name.toLowerCase() == name) return v;
+    }
+    return null;
   }
 
   static void _openSheet(NavigatorState navigator, _PreparationProgress progress) {

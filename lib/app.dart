@@ -30,6 +30,7 @@ import 'core/system/desktop_window.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'core/widgets/connection_pill.dart';
 import 'core/winter/winter_layer.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/home/presentation/bloc/home/home_bloc.dart';
@@ -200,9 +201,11 @@ class _MyAppState extends State<MyApp> {
             // player are opened with.
             final page = child ?? const SizedBox.shrink();
             // Not on a TV: its box is the weakest thing the app runs on.
-            final routed = isTvPlatform
-                ? page
-                : WinterLayer(theme: _theme, child: page);
+            final routed = ConnectionPill(
+              child: isTvPlatform
+                  ? page
+                  : WinterLayer(theme: _theme, child: page),
+            );
             // What every glass under it reads: whether an Android phone can
             // spend the refraction, and whether an iPhone asks for Reduce
             // Transparency. Both answer nothing elsewhere.
@@ -211,9 +214,9 @@ class _MyAppState extends State<MyApp> {
                 child: AppLockOverlay(
                   child: ProfileGate(
                     child: AchievementCelebrationHost(
-                      // Desktop: the corner player lives here, above the
-                      // Navigator, so it keeps playing while pages change
-                      // under it. Inside the lock, which covers it too; below
+                      // The corner player lives here, above the Navigator, so
+                      // it keeps playing while pages change under it. Inside
+                      // the lock, which covers it too; on the desktop below
                       // the title bar, so its corners are the content area's.
                       child: PlayerDock.supported
                           ? PlayerDockHost(child: routed)

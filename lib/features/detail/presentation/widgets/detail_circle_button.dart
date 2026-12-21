@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/glass/native_glass.dart';
 import 'package:soplay/core/system/responsive.dart';
 
 /// The round chrome button over the detail header — back, add-to-list, more.
@@ -39,8 +40,9 @@ class DetailCircleButton extends StatelessWidget {
   /// either.
   final String semanticLabel;
 
-  static const double size = 38;
-  static const double _iconSize = 18;
+  /// The smallest target a thumb hits every time.
+  static const double size = 44;
+  static const double _iconSize = 20;
 
   @override
   Widget build(BuildContext context) {
@@ -62,18 +64,31 @@ class DetailCircleButton extends StatelessWidget {
           onLongPress: onLongPress,
           onSecondaryTap: onLongPress,
           scale: enabled ? 1.04 : 1.0,
-          child: Container(
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.black.withValues(alpha: 0.42),
-            ),
-            child: Icon(
-              icon,
-              color: enabled ? iconColor : iconColor.withValues(alpha: 0.38),
-              size: _iconSize,
+          child: SizedBox.square(
+            dimension: size,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: NativeGlass(
+                    borderRadius: BorderRadius.circular(size / 2),
+                    tint: Colors.black.withValues(alpha: 0.2),
+                    fallback: (_) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.black.withValues(alpha: 0.42),
+                      ),
+                    ),
+                  ),
+                ),
+                Icon(
+                  icon,
+                  color: enabled
+                      ? iconColor
+                      : iconColor.withValues(alpha: 0.38),
+                  size: _iconSize,
+                ),
+              ],
             ),
           ),
         ),

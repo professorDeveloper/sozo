@@ -6,6 +6,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_linked_badge.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 
 const double _posterRatio = 2 / 3;
@@ -239,29 +240,46 @@ class SearchResultCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          movie.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 12,
-            height: lineHeightFor(context, 1.15),
-            fontWeight: FontWeight.w600,
+        // The caption's full height whatever the title: a one-line title gave
+        // its spare line to the poster, and a row of covers stepped up and down.
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: _captionHeight(context) - 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                movie.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 12,
+                  height: lineHeightFor(context, 1.15),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (subtitle.isNotEmpty)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textHint,
+                    fontSize: 10.5,
+                    height: 1.2,
+                  ),
+                ),
+            ],
           ),
         ),
-        if (subtitle.isNotEmpty)
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textHint,
-              fontSize: 10.5,
-              height: 1.2,
-            ),
-          ),
       ],
+    );
+
+    void showActions() => showTitleActions(
+      context,
+      movie: movie,
+      provider: provider,
+      onDetails: onTap,
     );
 
     final tappable = HoverTap(
@@ -272,6 +290,8 @@ class SearchResultCard extends StatelessWidget {
       // both reach the detail page through here and neither was being felt.
       haptic: true,
       onTap: onTap,
+      onLongPress: showActions,
+      onSecondaryTap: showActions,
       child: card,
     );
 

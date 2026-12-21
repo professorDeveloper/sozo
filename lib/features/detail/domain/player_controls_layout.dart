@@ -121,7 +121,7 @@ abstract final class PlayerControlCatalogue {
     PlayerControlSpec(
       id: 'shader',
       labelKey: 'player.enhance',
-      defaultSlot: PlayerControlSlot.bottomRight,
+      defaultSlot: PlayerControlSlot.hidden,
     ),
     PlayerControlSpec(
       id: 'fit',
@@ -131,7 +131,7 @@ abstract final class PlayerControlCatalogue {
     PlayerControlSpec(
       id: 'sleep',
       labelKey: 'player.sleep_timer',
-      defaultSlot: PlayerControlSlot.bottomRight,
+      defaultSlot: PlayerControlSlot.hidden,
     ),
     PlayerControlSpec(
       id: 'cast',
@@ -141,7 +141,7 @@ abstract final class PlayerControlCatalogue {
     PlayerControlSpec(
       id: 'party',
       labelKey: 'watch_party.title',
-      defaultSlot: PlayerControlSlot.bottomRight,
+      defaultSlot: PlayerControlSlot.hidden,
     ),
     PlayerControlSpec(
       id: 'pip',
@@ -151,7 +151,7 @@ abstract final class PlayerControlCatalogue {
     PlayerControlSpec(
       id: 'download',
       labelKey: 'detail.download_action',
-      defaultSlot: PlayerControlSlot.bottomRight,
+      defaultSlot: PlayerControlSlot.hidden,
     ),
     // ── the top bar ──────────────────────────────────────────────────────
     PlayerControlSpec(
@@ -246,12 +246,38 @@ class PlayerControlsLayout {
   static const int landscapeTopBarCapacity = 9;
 
   /// The arrangement for a viewer who has never edited it.
+  ///
+  /// Few on purpose: fourteen unlabelled circles on a phone said nothing about
+  /// which was which. What is `hidden` here is a named row in the player's
+  /// settings sheet, so nothing is lost by it.
   factory PlayerControlsLayout.defaults() {
     final slots = <PlayerControlSlot, List<String>>{
       for (final s in PlayerControlSlot.values) s: <String>[],
     };
     for (final spec in PlayerControlCatalogue.all) {
       slots[spec.defaultSlot]!.add(spec.id);
+    }
+    return PlayerControlsLayout._(slots);
+  }
+
+  /// What a phone files in the settings sheet and a wider screen still draws.
+  static const Set<String> _bigScreenOnly = {
+    'shader',
+    'sleep',
+    'party',
+    'download',
+  };
+
+  /// The arrangement for a television or a desktop window.
+  factory PlayerControlsLayout.bigScreen() {
+    final slots = <PlayerControlSlot, List<String>>{
+      for (final s in PlayerControlSlot.values) s: <String>[],
+    };
+    for (final spec in PlayerControlCatalogue.all) {
+      final slot = _bigScreenOnly.contains(spec.id)
+          ? PlayerControlSlot.bottomRight
+          : spec.defaultSlot;
+      slots[slot]!.add(spec.id);
     }
     return PlayerControlsLayout._(slots);
   }

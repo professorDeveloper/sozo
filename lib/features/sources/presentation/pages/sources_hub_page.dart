@@ -38,6 +38,7 @@ import 'package:soplay/features/sources/presentation/widgets/source_health_badge
 import 'package:soplay/features/sources/presentation/widgets/source_scope_menu.dart';
 import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/sources/domain/source_index.dart';
+import 'package:soplay/features/stremio/presentation/pages/stremio_addons_page.dart';
 
 /// Select an installed source with one tap, or preview it without switching.
 class SourcesHubPage extends StatefulWidget {
@@ -499,13 +500,19 @@ class _SourcesHubPageState extends State<SourcesHubPage>
             ),
           ),
         PopupMenuButton<String>(
-          onSelected: (v) => v == 'jellyfin'
-              ? JellyfinServersPage.open(context)
-              : _openExtensions(),
+          onSelected: (v) => switch (v) {
+            'jellyfin' => JellyfinServersPage.open(context),
+            'stremio' => StremioAddonsPage.open(context),
+            _ => _openExtensions(),
+          },
           itemBuilder: (_) => [
             PopupMenuItem(
               value: 'manage',
               child: Text('source_manager.manage_repositories'.tr()),
+            ),
+            PopupMenuItem(
+              value: 'stremio',
+              child: Text('stremio.add_menu'.tr()),
             ),
             PopupMenuItem(
               value: 'jellyfin',
@@ -519,7 +526,7 @@ class _SourcesHubPageState extends State<SourcesHubPage>
       // you have and what you could have, and they should not look the same
       // as the modes inside one of them.
       bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(46),
+        preferredSize: const Size.fromHeight(54),
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: Padding(
@@ -536,7 +543,7 @@ class _SourcesHubPageState extends State<SourcesHubPage>
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 36),
+                      minimumSize: const Size(0, 44),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 16, 0),
                     ),
@@ -1507,7 +1514,7 @@ class _LevelPill extends StatelessWidget {
         child: InkWell(
           onTap: active ? null : onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             child: Text(
               label,
               style: TextStyle(

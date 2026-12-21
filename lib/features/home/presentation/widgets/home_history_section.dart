@@ -5,6 +5,7 @@ import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
@@ -129,92 +130,30 @@ class _HistoryCard extends StatelessWidget {
 
   Future<void> _showActions(BuildContext context) async {
     final recap = RecapRequest.fromHistory(item);
-    final action = await showModalBottomSheet<_HistoryAction>(
-      context: context,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: Icon(Icons.play_arrow_rounded, color: AppColors.primary),
-              title: Text(
-                'player.resume'.tr(),
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onTap: () => Navigator.of(sheetCtx).pop(_HistoryAction.resume),
-            ),
-            if (recap != null)
-              ListTile(
-                leading: Icon(
-                  Icons.history_edu_rounded,
-                  color: AppColors.textPrimary,
-                ),
-                title: Text(
-                  'recap.action'.tr(),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Text(
-                  'recap.action_hint'.tr(args: ['${recap.episode}']),
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-                onTap: () => Navigator.of(sheetCtx).pop(_HistoryAction.recap),
-              ),
-            ListTile(
-              leading: const Icon(
-                Icons.delete_outline_rounded,
-                color: AppColors.error,
-              ),
-              title: Text(
-                'home.remove_from_continue'.tr(),
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onTap: () => Navigator.of(sheetCtx).pop(_HistoryAction.remove),
-            ),
-            const SizedBox(height: 8),
-          ],
+    final action = await showActionSheet<_HistoryAction>(
+      context,
+      title: item.title,
+      actions: [
+        SheetAction(
+          value: _HistoryAction.resume,
+          icon: Icons.play_arrow_rounded,
+          iconColor: AppColors.primary,
+          label: 'player.resume'.tr(),
         ),
-      ),
+        if (recap != null)
+          SheetAction(
+            value: _HistoryAction.recap,
+            icon: Icons.history_edu_rounded,
+            label: 'recap.action'.tr(),
+            hint: 'recap.action_hint'.tr(args: ['${recap.episode}']),
+          ),
+        SheetAction(
+          value: _HistoryAction.remove,
+          icon: Icons.delete_outline_rounded,
+          iconColor: AppColors.error,
+          label: 'home.remove_from_continue'.tr(),
+        ),
+      ],
     );
     if (!context.mounted) return;
     switch (action) {

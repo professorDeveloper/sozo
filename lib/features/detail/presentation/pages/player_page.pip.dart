@@ -171,10 +171,10 @@ extension _PlayerPip on _PlayerPageState {
     }
   }
 
-  /// Whether this page can move into the corner player: on the desktop, when
-  /// it was opened through PlayerRoute (which keys it), and not while a
-  /// television is playing — the corner would only show the "playing on"
-  /// card.
+  /// Whether this page can move into the corner player: anywhere but on a
+  /// television, when it was opened through PlayerRoute (which keys it), and
+  /// not while a television is playing it — the corner would only show the
+  /// "playing on" card.
   bool get _canDock =>
       PlayerDock.supported && widget.key is GlobalKey && !_cast.isCasting;
 
@@ -277,6 +277,7 @@ extension _PlayerPip on _PlayerPageState {
     } else {
       context.go('/main');
     }
+    if (_phoneDocked) _leaveScreen();
   }
 
   /// From the corner back to the full player, the same State again.
@@ -287,6 +288,7 @@ extension _PlayerPip on _PlayerPageState {
       _isPip = false;
     });
     _miniHover.value = false;
+    if (PlayerDock.onPhone) _takeScreenBack();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _keyFocus.requestFocus();
@@ -316,6 +318,7 @@ extension _PlayerPip on _PlayerPageState {
   /// is a handle: in the always-on-top window it moves the OS window, in the
   /// corner it moves the corner player.
   Widget _buildDesktopMiniOverlay() {
+    if (_phoneDocked) return _buildPhoneDock();
     final c = _controller;
     final inApp = _docked;
     Widget round(
@@ -562,10 +565,14 @@ extension _PlayerPip on _PlayerPageState {
     if (isDesktopPlatform) return;
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     try {
-      await AppOrientation.set([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
+      await AppOrientation.set(
+        _isPortrait
+            ? [DeviceOrientation.portraitUp]
+            : [
+                DeviceOrientation.landscapeLeft,
+                DeviceOrientation.landscapeRight,
+              ],
+      );
     } catch (_) {}
   }
 
@@ -606,6 +613,15 @@ extension _PlayerPip on _PlayerPageState {
     }
     _brightnessKeeper.onExit();
     unawaited(SystemControls.resetBrightness());
+    // Closed from the corner, the screen is already the app's, and the page
+    // on it may have asked for something else since (the reader hides the
+    // bars).
+    if (!_docked) await _restoreAppScreen();
+    _wakelockHeld = false;
+    await WakelockHolds.release(this);
+  }
+
+  Future<void> _restoreAppScreen() async {
     try {
       await SystemChrome.setEnabledSystemUIMode(
         SystemUiMode.manual,
@@ -613,8 +629,6 @@ extension _PlayerPip on _PlayerPageState {
       );
       await AppOrientation.set([DeviceOrientation.portraitUp]);
     } catch (_) {}
-    _wakelockHeld = false;
-    await WakelockHolds.release(this);
   }
 
   /// A swipe asks for a new level on every touch sample — 120 a second on a

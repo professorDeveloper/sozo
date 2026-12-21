@@ -20,6 +20,7 @@ import 'package:soplay/features/notifications/domain/repositories/notifications_
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/profile/presentation/widgets/provider_quick_switch.dart';
+import 'package:soplay/core/glass/native_glass.dart';
 import 'package:soplay/core/glass/reducible_blur.dart';
 
 class HomeTopBar extends StatelessWidget {
@@ -150,16 +151,7 @@ class _ProviderSwitcher extends StatelessWidget {
             // Keep a 48dp touch target without making the visible pill bulky.
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 36, maxWidth: 180),
-                padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
+              child: _PillGlass(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -195,6 +187,41 @@ class _ProviderSwitcher extends StatelessWidget {
       },
     );
   }
+}
+
+/// The source pill's plate: Apple's own glass where the iPhone has it.
+class _PillGlass extends StatelessWidget {
+  const _PillGlass({required this.child});
+
+  final Widget child;
+
+  static const double _height = 36;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: _height, maxWidth: 180),
+    child: Stack(
+      alignment: AlignmentDirectional.centerStart,
+      children: [
+        Positioned.fill(
+          child: NativeGlass(
+            borderRadius: BorderRadius.circular(_height / 2),
+            fallback: (_) => DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          child: child,
+        ),
+      ],
+    ),
+  );
 }
 
 class _NotificationsIndicator extends StatefulWidget {

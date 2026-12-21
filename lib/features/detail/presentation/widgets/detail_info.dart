@@ -68,8 +68,7 @@ class DetailContentHeader extends StatefulWidget {
   /// "which episodes" is a question only the user can answer.
   final VoidCallback? onDownload;
 
-  /// Opens the episode list. Shown once there is an episode to continue, since
-  /// Continue then plays instead of listing.
+  /// Opens the episode list: Play plays, so the list needs its own way in.
   final VoidCallback? onBrowseEpisodes;
 
   @override
@@ -97,6 +96,18 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
     final item = _history.get(widget.detail.contentUrl);
     if (!mounted) return;
     setState(() => _item = item);
+  }
+
+  bool _showsEpisodes(HistoryItem? item) {
+    final detail = widget.detail;
+    if (widget.onBrowseEpisodes == null || widget.unplayable != null) {
+      return false;
+    }
+    if (Catalogue.isId(detail.provider)) return false;
+    return detail.isSerial ||
+        detail.provider.opensReader ||
+        item?.episodeNumber != null ||
+        item?.episodeIndex != null;
   }
 
   RecapRequest? _recapRequest(HistoryItem? item) {
@@ -231,7 +242,6 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                 onTap: widget.onPrimaryAction,
                 reader: widget.detail.provider.opensReader,
                 playButtonKey: widget.playButtonKey,
-                onBrowseEpisodes: widget.onBrowseEpisodes,
                 trailing: [
                   if (recap != null) ...[
                     const SizedBox(width: 10),
@@ -260,6 +270,16 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                 ],
               ),
             ),
+          if (_showsEpisodes(item)) ...[
+            const SizedBox(height: 10),
+            ItemAppear(
+              index: 6,
+              child: _EpisodesButton(
+                reader: widget.detail.provider.opensReader,
+                onTap: widget.onBrowseEpisodes!,
+              ),
+            ),
+          ],
           // Following is for things that keep coming: a series, a manga, a
           // novel. A film has nothing to be told about.
           if (widget.detail.isSerial || widget.detail.provider.opensReader) ...[
@@ -288,10 +308,7 @@ class _ContinueWatchingCard extends StatelessWidget {
     required this.trailing,
     this.reader = false,
     this.playButtonKey,
-    this.onBrowseEpisodes,
   });
-
-  final VoidCallback? onBrowseEpisodes;
 
   /// null when nothing has been watched yet, in which case this is just the
   /// play button and its neighbours.
@@ -339,10 +356,6 @@ class _ContinueWatchingCard extends StatelessWidget {
             else if (!reader && progress > 0)
               'detail.watched_pct'.tr(args: ['${(progress * 100).round()}']),
           ].join(' \u00b7 ');
-
-    final browse = item?.episodeNumber != null || item?.episodeIndex != null
-        ? onBrowseEpisodes
-        : null;
 
     return SizedBox(
       width: isDesktopPlatform ? 460 : double.infinity,
@@ -408,49 +421,50 @@ class _ContinueWatchingCard extends StatelessWidget {
               ),
             ),
           ],
-          if (caption.isNotEmpty || browse != null) ...[
-            SizedBox(height: browse == null ? 6 : 2),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    caption,
-                    style: const TextStyle(
-                      color: AppColors.textHint,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (browse != null)
-                  TextButton.icon(
-                    onPressed: browse,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      minimumSize: const Size(48, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      textStyle: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    icon: const Icon(
-                      Icons.format_list_bulleted_rounded,
-                      size: 18,
-                    ),
-                    label: Text(
-                      reader
-                          ? 'detail.about_chapters'.tr()
-                          : 'detail.about_episodes'.tr(),
-                    ),
-                  ),
-              ],
+          if (caption.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              caption,
+              style: const TextStyle(
+                color: AppColors.textHint,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ],
       ),
     );
   }
+}
+
+class _EpisodesButton extends StatelessWidget {
+  const _EpisodesButton({required this.reader, required this.onTap});
+
+  final bool reader;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: isDesktopPlatform ? 460 : double.infinity,
+    height: 46,
+    child: FilledButton.icon(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.surfaceVariant,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(kButtonRadius),
+        ),
+      ),
+      icon: const Icon(Icons.format_list_bulleted_rounded, size: 20),
+      label: Text(
+        reader ? 'detail.about_chapters'.tr() : 'detail.about_episodes'.tr(),
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
 }
 
 class _MetaLine extends StatelessWidget {
@@ -613,17 +627,17 @@ class _Chip extends StatelessWidget {
     // Container the splash painted under an opaque chip and was invisible.
     return Material(
       color: AppColors.surfaceVariant,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Text(
             label,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),

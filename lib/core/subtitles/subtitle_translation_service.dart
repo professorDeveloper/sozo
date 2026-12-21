@@ -1,5 +1,16 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:soplay/core/di/injection.dart';
+
+/// What names a subtitle file to the server, which counts translations by it.
+/// A Jellyfin or Stremio address can hold its owner's key, so those are named
+/// by a digest.
+String subtitleDocKey(String provider, String url) =>
+    provider.startsWith('jf:') || provider.startsWith('st:')
+    ? 'sub:${sha1.convert(utf8.encode(url))}'
+    : url;
 
 /// Result of asking the backend to translate a subtitle.
 class SubtitleTranslationResult {

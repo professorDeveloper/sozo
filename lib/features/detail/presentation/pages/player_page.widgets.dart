@@ -1208,10 +1208,15 @@ class _QualityRow extends StatelessWidget {
 /// pointers entirely — it is a readout, not a control, and swallowing taps here
 /// would make a corner of the video stop responding.
 class _PlayerInfoOverlay extends StatelessWidget {
-  const _PlayerInfoOverlay({required this.rows, required this.onClose});
+  const _PlayerInfoOverlay({
+    required this.rows,
+    required this.onClose,
+    this.top = 56,
+  });
 
   final List<PlaybackReadoutRow> rows;
   final VoidCallback onClose;
+  final double top;
 
   @override
   Widget build(BuildContext context) {
@@ -1220,7 +1225,7 @@ class _PlayerInfoOverlay extends StatelessWidget {
       right: 0,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.only(top: 56, right: 12),
+          padding: EdgeInsets.only(top: top, right: 12),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 260),
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),

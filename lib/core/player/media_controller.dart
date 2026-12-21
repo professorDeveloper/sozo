@@ -59,6 +59,11 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
     return '$ceiling';
   }
 
+  /// The platform player over [inner], whatever engine is chosen.
+  @visibleForTesting
+  factory PlayerController.platform(vp.VideoPlayerController inner) =
+      _NativeController;
+
   factory PlayerController.networkUrl(
     Uri url, {
     Map<String, String> httpHeaders = const <String, String>{},
@@ -165,9 +170,8 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
 
   /// Whether this backend can enumerate and switch audio tracks at all.
   ///
-  /// False for `video_player`: ExoPlayer has track selection internally but the
-  /// plugin exposes no API for it, so the UI must hide or disable the control
-  /// rather than offer one that silently does nothing.
+  /// Where it is false the UI must hide or disable the control rather than
+  /// offer one that silently does nothing.
   bool get supportsAudioTracks => false;
 
   /// Selectable audio tracks, empty when unsupported or when the media has a
@@ -379,7 +383,34 @@ const Map<String, String> _languageNames = <String, String>{
   'tam': 'தமிழ்',
   'te': 'తెలుగు',
   'tel': 'తెలుగు',
+  'pob': 'Português (BR)',
+  'sl': 'Slovenščina',
+  'slv': 'Slovenščina',
+  'et': 'Eesti',
+  'est': 'Eesti',
+  'lt': 'Lietuvių',
+  'lit': 'Lietuvių',
+  'lv': 'Latviešu',
+  'lav': 'Latviešu',
+  'mk': 'Македонски',
+  'mkd': 'Македонски',
+  'bs': 'Bosanski',
+  'bos': 'Bosanski',
+  'sq': 'Shqip',
+  'sqi': 'Shqip',
+  'is': 'Íslenska',
+  'isl': 'Íslenska',
 };
+
+/// The native name of a language [code], or the code itself in capitals when
+/// it is not one we know. Null for an empty one.
+String? nativeLanguageName(String? code) {
+  final l = code?.trim().toLowerCase();
+  if (l == null || l.isEmpty) return null;
+  // Strip region/variant suffixes: `pt-BR`, `en_US`, `rus (dub)` → base code.
+  final base = l.split(RegExp(r'[-_ ]')).first;
+  return _languageNames[base] ?? base.toUpperCase();
+}
 
 /// One selectable audio track, flattened out of whatever the backend calls it.
 class PlayerAudioTrack {
@@ -412,13 +443,7 @@ class PlayerAudioTrack {
 
   /// Resolved native language name, e.g. `rus` → `Русский`. Null when the
   /// track carries no language code.
-  String? get languageName {
-    final l = language?.trim().toLowerCase();
-    if (l == null || l.isEmpty) return null;
-    // Strip region/variant suffixes: `pt-BR`, `en_US`, `rus (dub)` → base code.
-    final base = l.split(RegExp(r'[-_ ]')).first;
-    return _languageNames[base] ?? base.toUpperCase();
-  }
+  String? get languageName => nativeLanguageName(language);
 
   /// Human-readable label, best-effort: mpv fills `title` and `language`
   /// inconsistently depending on the container, so fall back through both
@@ -578,7 +603,56 @@ class _NativeController extends PlayerController {
   @override
   Future<void> initialize() async {
     await _inner.initialize();
-    if (!_disposed) value = _inner.value;
+    if (_disposed) return;
+    value = _inner.value;
+    unawaited(_loadAudioTracks());
+  }
+
+  List<PlayerAudioTrack> _audioTracks = const <PlayerAudioTrack>[];
+  String? _activeAudioTrackId;
+
+  /// After the picture is ready, and never in its way: a stream whose tracks
+  /// can't be read plays on with the one it started with.
+  Future<void> _loadAudioTracks() async {
+    if (!supportsAudioTracks) return;
+    try {
+      final found = await _inner.getAudioTracks();
+      if (_disposed) return;
+      _audioTracks = [
+        for (final (i, t) in found.indexed)
+          PlayerAudioTrack(
+            id: t.id,
+            title: t.label,
+            language: t.language,
+            ordinal: i + 1,
+          ),
+      ];
+      _activeAudioTrackId = found.where((t) => t.isSelected).firstOrNull?.id;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[PLAYER] audio tracks unavailable: $e');
+    }
+  }
+
+  @override
+  bool get supportsAudioTracks => _inner.isAudioTrackSupportAvailable();
+
+  @override
+  List<PlayerAudioTrack> get audioTracks => _audioTracks;
+
+  @override
+  String? get activeAudioTrackId => _activeAudioTrackId;
+
+  @override
+  Future<void> setAudioTrack(String id) async {
+    try {
+      await _inner.selectAudioTrack(id);
+      if (_disposed) return;
+      _activeAudioTrackId = id;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[PLAYER] audio track $id refused: $e');
+    }
   }
 
   @override

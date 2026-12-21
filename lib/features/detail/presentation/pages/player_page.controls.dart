@@ -76,7 +76,6 @@ extension _PlayerControls on _PlayerPageState {
     if (_controlsVisible) {
       _controlsAnimation.forward();
       _scheduleHide();
-      _maybeOfferNativeControls();
     } else {
       _controlsAnimation.reverse();
       _hideTimer?.cancel();
@@ -422,6 +421,7 @@ extension _PlayerControls on _PlayerPageState {
       TorrentStreamUrl.parse(_videoUrl) == null;
 
   Widget _buildCompactStatus() {
+    if (_phoneDocked) return _buildPhoneDockStatus();
     final error = _errorMessage;
     return ColoredBox(
       color: Colors.black,
@@ -499,6 +499,12 @@ extension _PlayerControls on _PlayerPageState {
         icon: Icons.refresh_rounded,
         label: 'general.try_again'.tr(),
       ),
+      if (_externalLinks case final links? when _errorRaw == links.message)
+        _PlayerGlassButton(
+          onPressed: () => showExternalLinksSheet(context, found: links),
+          icon: Icons.open_in_new_rounded,
+          label: 'stremio.external_open'.tr(),
+        ),
       if (_canTryMpv)
         _PlayerGlassButton(
           onPressed: _tryWithMpv,
@@ -692,7 +698,8 @@ extension _PlayerControls on _PlayerPageState {
     // whose buttons alone are taller than the corner box. A spinner, or the
     // reason in a line or two; Try again and the other sources are one click
     // away in the full player.
-    if (_compact && (_initializing || _errorMessage != null)) {
+    if (_compact && (_initializing || _errorMessage != null) ||
+        _phoneDocked && _pluginRequired != null) {
       return _buildCompactStatus();
     }
     if (_initializing) {
@@ -1280,26 +1287,16 @@ extension _PlayerControls on _PlayerPageState {
                           icon: Icons.arrow_back_ios_new_rounded,
                           onTap: _exit,
                         ),
+                        if (_canMinimise) _minimiseButton(),
                         const SizedBox(width: 3),
-                        Expanded(
-                          flex: 2,
-                          // Text takes the hit but has no gesture, so a tap on
-                          // the title did nothing while the same tap anywhere
-                          // else on the dimmed video hides the controls.
-                          child: IgnorePointer(
-                            child: Text(
-                              _episodeTitle(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                shadows: _kControlShadow,
-                              ),
-                            ),
+                        if (!_isPortrait)
+                          Expanded(
+                            flex: 2,
+                            // Text takes the hit but has no gesture, so a tap on
+                            // the title did nothing while the same tap anywhere
+                            // else on the dimmed video hides the controls.
+                            child: IgnorePointer(child: _topTitle()),
                           ),
-                        ),
                         // The action set outgrows a portrait phone. It used to
                         // take half the bar and scroll the surplus off the left,
                         // where nobody found it — orientation and Watch Party were
@@ -1392,14 +1389,8 @@ extension _PlayerControls on _PlayerPageState {
                                   ],
                                 ] else if (!isDesktopPlatform) ...[
                                   // Phone: the viewer's arrangement, in their
-                                  // order. Every control stays ON a bar — a
-                                  // previous pass filed six of them behind a ⋯
-                                  // sheet to buy room and had to undo it, because
-                                  // a control one tap away is a control people
-                                  // use and one two taps away is a control they
-                                  // stop reaching for. What changed is only that
-                                  // WHICH controls sit here is now a preference
-                                  // instead of an argument about a Row.
+                                  // order. What they keep off the bars is a
+                                  // named row in the settings sheet.
                                   //
                                   // The capacity that PlayerControlsLayout
                                   // enforces is this bar's: the group is wrapped
@@ -1427,7 +1418,19 @@ extension _PlayerControls on _PlayerPageState {
                 ),
               ),
             ),
-          if (initialized && !isDesktopPlatform) _buildCenterPlayCluster(c),
+          if (_isPortrait)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + _kPortraitTitleTop,
+              left: 20,
+              right: 20,
+              child: _fadeFlutter(IgnorePointer(child: _topTitle())),
+            ),
+          // Not over the loading card or the error, which stand in its place.
+          if (initialized &&
+              !isDesktopPlatform &&
+              !_initializing &&
+              _errorMessage == null)
+            _buildCenterPlayCluster(c),
           if (initialized)
             _buildBottomBar(c, hasEpisodes, hasServers, hasQualities),
         ],
@@ -1455,7 +1458,7 @@ extension _PlayerControls on _PlayerPageState {
     // outside the fade and cross-fades against it, so exactly one buffering
     // indicator is on screen: this, or the ring on the play button.
     Widget? spinner;
-    if (isBuffering) {
+    if (isBuffering && !_initializing) {
       spinner = IgnorePointer(
         child: Center(
           // The system's own spinner on an iPhone, as AVKit draws it over a
@@ -1489,6 +1492,24 @@ extension _PlayerControls on _PlayerPageState {
     // seek, so each ±10 s tap rebuilt the controls from scratch twice.
     return Stack(fit: StackFit.expand, children: [gated, ?spinner]);
   }
+
+  Widget _topTitle() => Text(
+    _episodeTitle(),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(
+      color: Colors.white,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+      shadows: _kControlShadow,
+    ),
+  );
+
+  Widget _minimiseButton() => _IconButton(
+    icon: Icons.keyboard_arrow_down_rounded,
+    onTap: _dockToCorner,
+    tooltip: 'player.minimise'.tr(),
+  );
 
   /// One control of the cluster around play, or null when it does not apply.
   ///
@@ -1672,35 +1693,37 @@ extension _PlayerControls on _PlayerPageState {
                     size: 38,
                     onPressed: _exit,
                   ),
+                  if (_canMinimise)
+                    NativeBarItem(
+                      id: 'minimise',
+                      symbol: playerSymbol('minimise'),
+                      semanticLabel: 'player.minimise'.tr(),
+                      extent: 44,
+                      size: 38,
+                      onPressed: _dockToCorner,
+                    ),
                 ],
                 fallback: (_) => _fadeFlutter(
                   MediaGlassLayer(
-                    child: _IconButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
-                      onTap: _exit,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _IconButton(
+                          icon: Icons.arrow_back_ios_new_rounded,
+                          onTap: _exit,
+                        ),
+                        if (_canMinimise) _minimiseButton(),
+                      ],
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 3),
-              Expanded(
-                flex: 2,
-                child: _fadeFlutter(
-                  IgnorePointer(
-                    child: Text(
-                      _episodeTitle(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        shadows: _kControlShadow,
-                      ),
-                    ),
-                  ),
+              if (!_isPortrait)
+                Expanded(
+                  flex: 2,
+                  child: _fadeFlutter(IgnorePointer(child: _topTitle())),
                 ),
-              ),
               Expanded(
                 flex: 5,
                 child: Align(
@@ -2155,8 +2178,24 @@ extension _PlayerControls on _PlayerPageState {
   /// so its tail sat past the right edge of a scroll view with no scrollbar.
   /// Dropping the labels is what lets the rarely-used icons live down here
   /// instead of crowding the title out of the top bar.
-  bool get _compactBottomBar =>
-      _isPortrait && !isTvPlatform && !isDesktopPlatform;
+  ///
+  /// Up to four buttons fit with their words, and four is what the shipped
+  /// arrangement draws, so only a fuller one goes without.
+  bool get _compactBottomBar {
+    if (!_isPortrait || isTvPlatform || isDesktopPlatform) return false;
+    const sidewaysOnly = {'lock', 'fit', 'shader', 'sleep'};
+    var drawn = 0;
+    for (final slot in const [
+      PlayerControlSlot.bottomLeft,
+      PlayerControlSlot.bottomRight,
+    ]) {
+      for (final id in _layout.of(slot)) {
+        if (sidewaysOnly.contains(id)) continue;
+        if (_topBarFace(id) != null) drawn++;
+      }
+    }
+    return drawn > 4;
+  }
 
   // ── the bars, built from the viewer's arrangement ──────────────────────────
   //
@@ -2172,6 +2211,17 @@ extension _PlayerControls on _PlayerPageState {
 
   /// Whether the viewer's arrangement drives the bars on this platform.
   bool get _layoutDrivesBars => !isTvPlatform && !isDesktopPlatform;
+
+  /// The controls on neither bar, for the settings sheet to list by name.
+  /// Left out: the ones the sheet has a row of its own for.
+  List<PlayerControlFace> get _offTheBars {
+    if (!_layoutDrivesBars) return const [];
+    const own = {'shader', 'fit', 'sleep', 'cast', 'language', 'stats'};
+    return [
+      for (final id in _layout.of(PlayerControlSlot.hidden))
+        if (!own.contains(id)) ?_topBarFace(id),
+    ];
+  }
 
   /// Which controls this build has taken out of the bottom row and put on the
   /// top bar. See [resolvedLockSlot] and [kLandscapeHoistOrder].
@@ -2631,7 +2681,7 @@ extension _PlayerControls on _PlayerPageState {
     // the defaults are worth keeping correct rather than treating as a seed.
     final layout = _layoutDrivesBars
         ? _layout
-        : PlayerControlsLayout.defaults();
+        : PlayerControlsLayout.bigScreen();
     // One place decides the hoist, so a control can never be drawn on both
     // bars or on neither: the bottom row drops whatever went up, and the top
     // bar takes it on the end.
@@ -2695,6 +2745,7 @@ extension _PlayerControls on _PlayerPageState {
             fields: _infoFields,
           ),
           onClose: () => setState(() => _showPlayerInfo = false),
+          top: _isPortrait ? _kPortraitTitleTop + 26 : 56,
         );
       },
     );
@@ -2922,3 +2973,7 @@ extension _PlayerControls on _PlayerPageState {
     );
   }
 }
+
+/// Upright, the top bar is all buttons and the title has a line of its own
+/// under them.
+const double _kPortraitTitleTop = 58;
