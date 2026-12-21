@@ -36,7 +36,8 @@
     "hide": "Ocultar",
     "installed": "Instalado",
     "load_more_failed": "No se pudo cargar más",
-    "go_home": "Ir al inicio"
+    "go_home": "Ir al inicio",
+    "back_online": "Conexión recuperada"
   },
   "auth": {
     "login": "Iniciar sesión",
@@ -1154,7 +1155,9 @@
     "find_something": "Buscar algo para ver",
     "unauth_title": "Inicia sesión para ver tu lista",
     "unauth_subtitle": "Tus títulos guardados aparecerán aquí en cuanto inicies sesión.",
-    "error_title": "No se pudo cargar la lista"
+    "error_title": "No se pudo cargar la lista",
+    "search_hint": "Buscar en Mi lista",
+    "search_none": "Nada de tu lista coincide con «{}»"
   },
   "deeplink": {
     "opt_in_title": "¿Abrir los enlaces de Sozo en esta app?",
@@ -1596,7 +1599,15 @@
     "jump_to": "Ir al episodio {n}",
     "jump_loads": "Carga {range}",
     "jump_missing": "El episodio {n} no está en esta página",
-    "range_of": "Episodios {from}–{to} de {total}"
+    "range_of": "Episodios {from}–{to} de {total}",
+    "mark_watched": "Marcar como visto",
+    "mark_unwatched": "Marcar como no visto",
+    "unwatched": "No visto",
+    "marked_watched_n": "{} marcados como vistos",
+    "marked_unwatched_n": "{} marcados como no vistos",
+    "mark_watched_up_to": "Marcar este y todos los anteriores como vistos",
+    "mark_read_up_to": "Marcar este y todos los anteriores como leídos",
+    "select_several": "Seleccionar varios"
   },
   "shorts": {
     "refresh": "Actualizar",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Carmesí",
     "color_aurora": "Aurora",
     "color_ember": "Brasa"
+  },
+  "settings_search": {
+    "hint": "Buscar en los ajustes",
+    "none": "Ningún ajuste coincide con «{}»",
+    "words_language": "idioma lengua traducción interfaz",
+    "words_look": "tema oscuro noche color aspecto",
+    "words_subtitles": "subtítulos tamaño de letra fuente texto",
+    "words_next": "siguiente episodio reproducción automática",
+    "words_skip": "saltar intro introducción créditos final",
+    "words_pip": "ventana pequeña flotante segundo plano",
+    "words_data": "datos móviles internet consumo ahorro",
+    "words_lock": "contraseña código huella rostro seguridad",
+    "words_adult": "solo adultos restricción de edad",
+    "words_alerts": "notificaciones avisos recordatorios sonido",
+    "words_sources": "servidor sitio proveedor extensión añadir",
+    "words_storage": "almacenamiento memoria espacio libre borrar",
+    "words_backup": "guardar copia pasar a un teléfono nuevo"
   }
 }

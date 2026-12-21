@@ -289,7 +289,8 @@ class _HoverTapState extends State<HoverTap> {
 
     Widget result = GestureDetector(
       onTap: tappable ? _handleTap : null,
-      onLongPress: widget.onLongPress,
+      // The tick an InkWell gives a long press; a bare detector gives none.
+      onLongPress: Feedback.wrapForLongPress(widget.onLongPress, context),
       onSecondaryTap: widget.onSecondaryTap,
       onTapDown: pressFeedback ? (_) => _setPressed(true) : null,
       onTapUp: pressFeedback ? (_) => _setPressed(false) : null,

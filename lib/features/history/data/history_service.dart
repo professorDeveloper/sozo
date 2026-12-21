@@ -203,19 +203,25 @@ class HistoryService {
     revision.value++;
   }
 
-  Future<void> removeByContentUrl(String contentUrl) async {
-    final keys = _box.keys
+  Future<void> removeByContentUrl(String contentUrl) => removeAll(
+    _box.keys
         .whereType<String>()
         .where((k) => k == contentUrl || k.startsWith('$contentUrl::'))
-        .toList();
+        .toList(),
+  );
+
+  /// Removes several rows as one change: one sync, one notification.
+  Future<void> removeAll(Iterable<String> keys) async {
+    final doomed = keys.toList(growable: false);
+    if (doomed.isEmpty) return;
     await _rememberDeleted(
-      keys.map(_read).whereType<HistoryItem>().toList(growable: false),
+      doomed.map(_read).whereType<HistoryItem>().toList(growable: false),
     );
-    for (final k in keys) {
+    for (final k in doomed) {
       await _box.delete(k);
       _invalidate(k);
     }
-    if (keys.isNotEmpty) revision.value++;
+    revision.value++;
   }
 
   /// Drops every local row WITHOUT recording tombstones.

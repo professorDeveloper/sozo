@@ -41,6 +41,7 @@ import 'package:soplay/core/network/auth_interceptor.dart';
 import 'package:soplay/core/network/token_refresher.dart';
 import 'package:soplay/core/network/cf_bypass_interceptor.dart';
 import 'package:soplay/core/network/cf_bypass_service.dart';
+import 'package:soplay/core/network/connection_watch.dart';
 import 'package:soplay/core/network/dio_client.dart';
 import 'package:soplay/core/network/logging_interceptor.dart';
 import 'package:soplay/core/network/no_internet_interceptor.dart';
@@ -154,6 +155,8 @@ import 'package:soplay/features/support/data/support_repository.dart';
 import 'package:soplay/features/detail/data/datasources/detail_data_source.dart';
 import 'package:soplay/features/detail/data/repositories/detail_repository_impl.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
+import 'package:soplay/features/detail/data/watched_episodes.dart';
+import 'package:soplay/features/tracker/data/marked_episodes_report.dart';
 import 'package:soplay/features/detail/domain/usecases/get_detail_usecase.dart';
 import 'package:soplay/features/detail/domain/usecases/get_episodes_usecase.dart';
 import 'package:soplay/features/detail/domain/usecases/get_pages_usecase.dart';
@@ -1000,6 +1003,19 @@ Future<void> configureDependencies() async {
       outbox: getIt<TrackerOutbox>(),
     ),
   );
+  getIt.registerSingleton<WatchedEpisodes>(
+    WatchedEpisodes(
+      history: getIt<HistoryService>(),
+      report: (run, episodes) => reportMarkedEpisodes(
+        run,
+        episodes,
+        incognito: getIt<HiveService>().isIncognito,
+        anilist: getIt<AnilistTracker>(),
+        mal: getIt<MalTracker>(),
+        trakt: getIt<TraktTracker>(),
+      ),
+    ),
+  );
   getIt.registerSingleton<ResolveMediaUseCase>(
     ResolveMediaUseCase(getIt<DetailRepository>()),
   );
@@ -1323,9 +1339,7 @@ Future<void> _onProfileScopeChanged({required bool resync}) async {
 
 Future<bool> _hasNoNetwork() async {
   try {
-    final result = await Connectivity().checkConnectivity();
-    return result.isNotEmpty &&
-        result.every((r) => r == ConnectivityResult.none);
+    return isOffline(await Connectivity().checkConnectivity());
   } catch (_) {
     return false;
   }

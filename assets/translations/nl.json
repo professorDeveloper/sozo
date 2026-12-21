@@ -36,7 +36,8 @@
     "hide": "Verbergen",
     "installed": "Geïnstalleerd",
     "load_more_failed": "Kon niet meer laden",
-    "go_home": "Naar start"
+    "go_home": "Naar start",
+    "back_online": "Weer online"
   },
   "auth": {
     "login": "Inloggen",
@@ -1154,7 +1155,9 @@
     "find_something": "Zoek iets om te kijken",
     "unauth_title": "Log in om je lijst te bekijken",
     "unauth_subtitle": "Je opgeslagen titels verschijnen hier zodra je bent ingelogd.",
-    "error_title": "Lijst kon niet worden geladen"
+    "error_title": "Lijst kon niet worden geladen",
+    "search_hint": "Zoeken in Mijn lijst",
+    "search_none": "Niets in je lijst komt overeen met ‘{}’"
   },
   "deeplink": {
     "opt_in_title": "Sozo-links in deze app openen?",
@@ -1596,7 +1599,15 @@
     "jump_to": "Naar aflevering {n}",
     "jump_loads": "Laadt {range}",
     "jump_missing": "Aflevering {n} staat niet op deze pagina",
-    "range_of": "Afleveringen {from}–{to} van {total}"
+    "range_of": "Afleveringen {from}–{to} van {total}",
+    "mark_watched": "Als bekeken markeren",
+    "mark_unwatched": "Als niet bekeken markeren",
+    "unwatched": "Niet bekeken",
+    "marked_watched_n": "{} als bekeken gemarkeerd",
+    "marked_unwatched_n": "{} als niet bekeken gemarkeerd",
+    "mark_watched_up_to": "Deze en alle eerdere als bekeken markeren",
+    "mark_read_up_to": "Dit en alle eerdere als gelezen markeren",
+    "select_several": "Meerdere selecteren"
   },
   "shorts": {
     "refresh": "Verversen",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Karmozijn",
     "color_aurora": "Poollicht",
     "color_ember": "Gloed"
+  },
+  "settings_search": {
+    "hint": "Zoeken in instellingen",
+    "none": "Geen instelling gevonden voor ‘{}’",
+    "words_language": "taal vertaling interface",
+    "words_look": "thema donker nacht kleur uiterlijk",
+    "words_subtitles": "ondertiteling tekstgrootte lettertype",
+    "words_next": "volgende aflevering automatisch afspelen",
+    "words_skip": "overslaan intro begin aftiteling",
+    "words_pip": "klein venster zwevend achtergrond",
+    "words_data": "mobiele data internet verbruik besparen",
+    "words_lock": "wachtwoord code vingerafdruk gezicht beveiliging",
+    "words_adult": "alleen volwassenen leeftijdsgrens",
+    "words_alerts": "meldingen herinneringen geluid",
+    "words_sources": "server site aanbieder extensie toevoegen",
+    "words_storage": "opslag geheugen vrije ruimte verwijderen",
+    "words_backup": "bewaren kopie overzetten naar nieuwe telefoon"
   }
 }

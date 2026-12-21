@@ -36,7 +36,8 @@
     "hide": "Hide",
     "installed": "Installed",
     "load_more_failed": "Couldn't load more",
-    "go_home": "Go home"
+    "go_home": "Go home",
+    "back_online": "Back online"
   },
   "auth": {
     "login": "Login",
@@ -1154,7 +1155,9 @@
     "find_something": "Find something to watch",
     "unauth_title": "Sign in to view your list",
     "unauth_subtitle": "Your saved titles will appear here once you sign in.",
-    "error_title": "Could not load list"
+    "error_title": "Could not load list",
+    "search_hint": "Search My List",
+    "search_none": "Nothing in your list matches “{}”"
   },
   "deeplink": {
     "opt_in_title": "Open Sozo links in this app?",
@@ -1596,7 +1599,15 @@
     "jump_to": "Go to episode {n}",
     "jump_loads": "Loads {range}",
     "jump_missing": "Episode {n} is not on this page",
-    "range_of": "Episodes {from}–{to} of {total}"
+    "range_of": "Episodes {from}–{to} of {total}",
+    "mark_watched": "Mark watched",
+    "mark_unwatched": "Mark unwatched",
+    "unwatched": "Unwatched",
+    "marked_watched_n": "{} marked watched",
+    "marked_unwatched_n": "{} marked unwatched",
+    "mark_watched_up_to": "Mark this and all before as watched",
+    "mark_read_up_to": "Mark this and all before as read",
+    "select_several": "Select several"
   },
   "shorts": {
     "refresh": "Refresh",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Crimson",
     "color_aurora": "Aurora",
     "color_ember": "Ember"
+  },
+  "settings_search": {
+    "hint": "Search settings",
+    "none": "No setting matches “{}”",
+    "words_language": "language translation interface",
+    "words_look": "theme dark night colour color",
+    "words_subtitles": "subtitles captions text size font",
+    "words_next": "next episode autoplay automatically",
+    "words_skip": "skip intro opening ending credits",
+    "words_pip": "small window floating video background",
+    "words_data": "mobile data internet traffic save",
+    "words_lock": "password code fingerprint face security",
+    "words_adult": "adults only age restriction",
+    "words_alerts": "notifications alerts reminders sound",
+    "words_sources": "server site provider extension add",
+    "words_storage": "storage memory free space delete",
+    "words_backup": "save copy move to a new phone"
   }
 }

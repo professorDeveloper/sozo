@@ -11,11 +11,13 @@ class FavoriteCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
+    this.onLongPress,
     this.synced = false,
   });
 
   final FavoriteEntity item;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   final bool synced;
 
@@ -36,6 +38,8 @@ class FavoriteCard extends StatelessWidget {
 
     return HoverTap(
       onTap: onTap,
+      onLongPress: onLongPress,
+      onSecondaryTap: onLongPress,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

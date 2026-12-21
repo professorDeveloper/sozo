@@ -36,7 +36,8 @@
     "hide": "Ocultar",
     "installed": "Instalado",
     "load_more_failed": "Não foi possível carregar mais",
-    "go_home": "Ir para o início"
+    "go_home": "Ir para o início",
+    "back_online": "Conexão restabelecida"
   },
   "auth": {
     "login": "Entrar",
@@ -1154,7 +1155,9 @@
     "find_something": "Encontrar algo para assistir",
     "unauth_title": "Entre para ver sua lista",
     "unauth_subtitle": "Seus títulos salvos aparecerão aqui assim que você entrar.",
-    "error_title": "Não foi possível carregar a lista"
+    "error_title": "Não foi possível carregar a lista",
+    "search_hint": "Buscar na Minha lista",
+    "search_none": "Nada na sua lista corresponde a “{}”"
   },
   "deeplink": {
     "opt_in_title": "Abrir links do Sozo neste app?",
@@ -1596,7 +1599,15 @@
     "jump_to": "Ir para o episódio {n}",
     "jump_loads": "Carrega {range}",
     "jump_missing": "O episódio {n} não está nesta página",
-    "range_of": "Episódios {from}–{to} de {total}"
+    "range_of": "Episódios {from}–{to} de {total}",
+    "mark_watched": "Marcar como assistido",
+    "mark_unwatched": "Marcar como não assistido",
+    "unwatched": "Não assistido",
+    "marked_watched_n": "{} marcados como assistidos",
+    "marked_unwatched_n": "{} marcados como não assistidos",
+    "mark_watched_up_to": "Marcar este e todos os anteriores como assistidos",
+    "mark_read_up_to": "Marcar este e todos os anteriores como lidos",
+    "select_several": "Selecionar vários"
   },
   "shorts": {
     "refresh": "Atualizar",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Carmesim",
     "color_aurora": "Aurora",
     "color_ember": "Brasa"
+  },
+  "settings_search": {
+    "hint": "Buscar nas configurações",
+    "none": "Nenhuma configuração corresponde a “{}”",
+    "words_language": "idioma língua tradução interface",
+    "words_look": "tema escuro noite cor aparência",
+    "words_subtitles": "legendas tamanho do texto fonte letra",
+    "words_next": "próximo episódio reprodução automática",
+    "words_skip": "pular abertura introdução encerramento créditos",
+    "words_pip": "janela pequena flutuante segundo plano",
+    "words_data": "dados móveis internet consumo economia",
+    "words_lock": "senha código impressão digital rosto segurança",
+    "words_adult": "só para adultos restrição de idade",
+    "words_alerts": "notificações avisos lembretes som",
+    "words_sources": "servidor site provedor extensão adicionar",
+    "words_storage": "armazenamento memória espaço livre apagar",
+    "words_backup": "salvar cópia passar para um novo celular"
   }
 }

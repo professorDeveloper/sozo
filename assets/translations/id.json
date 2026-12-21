@@ -36,7 +36,8 @@
     "hide": "Sembunyikan",
     "installed": "Terpasang",
     "load_more_failed": "Tidak dapat memuat lebih banyak",
-    "go_home": "Ke beranda"
+    "go_home": "Ke beranda",
+    "back_online": "Kembali online"
   },
   "auth": {
     "login": "Masuk",
@@ -1154,7 +1155,9 @@
     "find_something": "Cari tontonan",
     "unauth_title": "Masuk untuk melihat daftarmu",
     "unauth_subtitle": "Judul yang kamu simpan akan muncul di sini setelah kamu masuk.",
-    "error_title": "Daftar tidak bisa dimuat"
+    "error_title": "Daftar tidak bisa dimuat",
+    "search_hint": "Cari di Daftar saya",
+    "search_none": "Tidak ada yang cocok dengan “{}” di daftarmu"
   },
   "deeplink": {
     "opt_in_title": "Buka tautan Sozo di aplikasi ini?",
@@ -1596,7 +1599,15 @@
     "jump_to": "Ke episode {n}",
     "jump_loads": "Memuat {range}",
     "jump_missing": "Episode {n} tidak ada di halaman ini",
-    "range_of": "Episode {from}–{to} dari {total}"
+    "range_of": "Episode {from}–{to} dari {total}",
+    "mark_watched": "Tandai sudah ditonton",
+    "mark_unwatched": "Tandai belum ditonton",
+    "unwatched": "Belum ditonton",
+    "marked_watched_n": "{} ditandai sudah ditonton",
+    "marked_unwatched_n": "{} ditandai belum ditonton",
+    "mark_watched_up_to": "Tandai ini dan semua sebelumnya sudah ditonton",
+    "mark_read_up_to": "Tandai ini dan semua sebelumnya sudah dibaca",
+    "select_several": "Pilih beberapa"
   },
   "shorts": {
     "refresh": "Segarkan",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Merah tua",
     "color_aurora": "Aurora",
     "color_ember": "Bara"
+  },
+  "settings_search": {
+    "hint": "Cari pengaturan",
+    "none": "Tidak ada pengaturan yang cocok dengan “{}”",
+    "words_language": "bahasa terjemahan antarmuka",
+    "words_look": "tema gelap malam warna tampilan",
+    "words_subtitles": "subtitel takarir ukuran teks huruf",
+    "words_next": "episode berikutnya putar otomatis",
+    "words_skip": "lewati intro pembuka penutup kredit",
+    "words_pip": "jendela kecil mengambang latar belakang",
+    "words_data": "data seluler internet kuota hemat",
+    "words_lock": "kata sandi kode sidik jari wajah keamanan",
+    "words_adult": "khusus dewasa batasan usia",
+    "words_alerts": "notifikasi pemberitahuan pengingat suara",
+    "words_sources": "server situs penyedia ekstensi tambah",
+    "words_storage": "penyimpanan memori ruang kosong hapus",
+    "words_backup": "simpan salinan pindah ke ponsel baru"
   }
 }

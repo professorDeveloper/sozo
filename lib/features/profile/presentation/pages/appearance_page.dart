@@ -11,6 +11,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_palette.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
 import 'package:soplay/features/profile/presentation/widgets/library_accents.dart';
+import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:soplay/features/profile/presentation/widgets/theme_preview.dart';
 import 'package:soplay/features/profile/presentation/widgets/accent_preview_card.dart';
@@ -542,7 +543,7 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final row = Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
@@ -590,6 +591,7 @@ class _ActionRow extends StatelessWidget {
         ),
       ),
     );
+    return SettingsReveal(title: title, child: row);
   }
 }
 

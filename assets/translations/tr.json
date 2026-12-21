@@ -36,7 +36,8 @@
     "hide": "Gizle",
     "installed": "Yüklendi",
     "load_more_failed": "Daha fazlası yüklenemedi",
-    "go_home": "Ana sayfaya dön"
+    "go_home": "Ana sayfaya dön",
+    "back_online": "Yeniden çevrimiçi"
   },
   "auth": {
     "login": "Giriş yap",
@@ -1154,7 +1155,9 @@
     "find_something": "İzleyecek bir şey bul",
     "unauth_title": "Listeni görmek için giriş yap",
     "unauth_subtitle": "Kaydettiğin yapımlar giriş yaptığında burada görünecek.",
-    "error_title": "Liste yüklenemedi"
+    "error_title": "Liste yüklenemedi",
+    "search_hint": "Listemde ara",
+    "search_none": "Listende “{}” ile eşleşen bir şey yok"
   },
   "deeplink": {
     "opt_in_title": "Sozo bağlantıları bu uygulamada açılsın mı?",
@@ -1596,7 +1599,15 @@
     "jump_to": "{n}. bölüme git",
     "jump_loads": "{range} yüklenir",
     "jump_missing": "{n}. bölüm bu sayfada değil",
-    "range_of": "{total} bölümden {from}–{to}"
+    "range_of": "{total} bölümden {from}–{to}",
+    "mark_watched": "İzlendi olarak işaretle",
+    "mark_unwatched": "İzlenmedi olarak işaretle",
+    "unwatched": "İzlenmedi",
+    "marked_watched_n": "{} izlendi olarak işaretlendi",
+    "marked_unwatched_n": "{} izlenmedi olarak işaretlendi",
+    "mark_watched_up_to": "Bunu ve öncekilerin hepsini izlendi olarak işaretle",
+    "mark_read_up_to": "Bunu ve öncekilerin hepsini okundu olarak işaretle",
+    "select_several": "Birden fazla seç"
   },
   "shorts": {
     "refresh": "Yenile",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Kızıl",
     "color_aurora": "Kutup ışığı",
     "color_ember": "Kor"
+  },
+  "settings_search": {
+    "hint": "Ayarlarda ara",
+    "none": "“{}” ile eşleşen ayar yok",
+    "words_language": "dil çeviri arayüz",
+    "words_look": "tema karanlık koyu gece renk görünüm",
+    "words_subtitles": "altyazı yazı boyutu yazı tipi metin",
+    "words_next": "sonraki bölüm otomatik oynatma",
+    "words_skip": "atla geç intro jenerik açılış kapanış",
+    "words_pip": "küçük pencere yüzen video arka plan",
+    "words_data": "mobil veri internet kota tasarruf",
+    "words_lock": "şifre parola kod parmak izi yüz güvenlik",
+    "words_adult": "yalnızca yetişkinler yaş sınırı",
+    "words_alerts": "bildirim uyarı hatırlatma ses",
+    "words_sources": "sunucu site sağlayıcı eklenti ekle",
+    "words_storage": "depolama hafıza boş alan sil",
+    "words_backup": "kaydet kopya yeni telefona taşı"
   }
 }

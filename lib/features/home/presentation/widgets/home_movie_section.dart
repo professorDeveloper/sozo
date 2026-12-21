@@ -11,6 +11,7 @@ import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/domain/entities/view_all.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 
 class MovieSection extends StatelessWidget {
   const MovieSection({
@@ -187,6 +188,9 @@ class _MovieCardState extends State<_MovieCard> {
     }
   }
 
+  void _showActions() =>
+      showTitleActions(context, movie: widget.movie, onDetails: _openDetail);
+
   @override
   Widget build(BuildContext context) {
     final movie = widget.movie;
@@ -358,7 +362,11 @@ class _MovieCardState extends State<_MovieCard> {
     );
 
     if (!desktop) {
-      return HoverTap(onTap: _openDetail, child: content);
+      return HoverTap(
+        onTap: _openDetail,
+        onLongPress: _showActions,
+        child: content,
+      );
     }
 
     return MouseRegion(
@@ -367,6 +375,8 @@ class _MovieCardState extends State<_MovieCard> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: _openDetail,
+        onLongPress: _showActions,
+        onSecondaryTap: _showActions,
         child: AnimatedScale(
           scale: _hover ? 1.06 : 1.0,
           duration: const Duration(milliseconds: 200),

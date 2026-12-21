@@ -36,7 +36,8 @@
     "hide": "Ẩn",
     "installed": "Đã cài",
     "load_more_failed": "Không thể tải thêm",
-    "go_home": "Về trang chủ"
+    "go_home": "Về trang chủ",
+    "back_online": "Đã có mạng trở lại"
   },
   "auth": {
     "login": "Đăng nhập",
@@ -1154,7 +1155,9 @@
     "find_something": "Tìm gì đó để xem",
     "unauth_title": "Đăng nhập để xem danh sách",
     "unauth_subtitle": "Các phim đã lưu sẽ hiện ở đây sau khi bạn đăng nhập.",
-    "error_title": "Không tải được danh sách"
+    "error_title": "Không tải được danh sách",
+    "search_hint": "Tìm trong Danh sách của tôi",
+    "search_none": "Không có gì trong danh sách khớp với “{}”"
   },
   "deeplink": {
     "opt_in_title": "Mở liên kết Sozo trong ứng dụng này?",
@@ -1596,7 +1599,15 @@
     "jump_to": "Đến tập {n}",
     "jump_loads": "Tải {range}",
     "jump_missing": "Tập {n} không có trên trang này",
-    "range_of": "Tập {from}–{to} trên {total}"
+    "range_of": "Tập {from}–{to} trên {total}",
+    "mark_watched": "Đánh dấu đã xem",
+    "mark_unwatched": "Đánh dấu chưa xem",
+    "unwatched": "Chưa xem",
+    "marked_watched_n": "Đã đánh dấu {} tập là đã xem",
+    "marked_unwatched_n": "Đã đánh dấu {} tập là chưa xem",
+    "mark_watched_up_to": "Đánh dấu tập này và mọi tập trước là đã xem",
+    "mark_read_up_to": "Đánh dấu chương này và mọi chương trước là đã đọc",
+    "select_several": "Chọn nhiều mục"
   },
   "shorts": {
     "refresh": "Làm mới",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Đỏ thẫm",
     "color_aurora": "Cực quang",
     "color_ember": "Than hồng"
+  },
+  "settings_search": {
+    "hint": "Tìm trong cài đặt",
+    "none": "Không có cài đặt nào khớp với “{}”",
+    "words_language": "ngôn ngữ dịch giao diện",
+    "words_look": "chủ đề tối ban đêm màu giao diện",
+    "words_subtitles": "phụ đề cỡ chữ phông chữ",
+    "words_next": "tập tiếp theo tự động phát",
+    "words_skip": "bỏ qua đoạn mở đầu kết thúc giới thiệu",
+    "words_pip": "cửa sổ nhỏ nổi video nền",
+    "words_data": "dữ liệu di động mạng tiết kiệm",
+    "words_lock": "mật khẩu mã vân tay khuôn mặt bảo mật",
+    "words_adult": "chỉ dành cho người lớn giới hạn độ tuổi",
+    "words_alerts": "thông báo nhắc nhở âm thanh",
+    "words_sources": "máy chủ trang web nguồn tiện ích thêm",
+    "words_storage": "bộ nhớ dung lượng trống xóa",
+    "words_backup": "lưu bản sao chuyển sang điện thoại mới"
   }
 }

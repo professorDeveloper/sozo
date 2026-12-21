@@ -36,7 +36,8 @@
     "hide": "Ausblenden",
     "installed": "Installiert",
     "load_more_failed": "Mehr konnte nicht geladen werden",
-    "go_home": "Zur Startseite"
+    "go_home": "Zur Startseite",
+    "back_online": "Wieder online"
   },
   "auth": {
     "login": "Anmelden",
@@ -1154,7 +1155,9 @@
     "find_something": "Etwas zum Ansehen finden",
     "unauth_title": "Melde dich an, um deine Liste zu sehen",
     "unauth_subtitle": "Deine gespeicherten Titel erscheinen hier, sobald du angemeldet bist.",
-    "error_title": "Liste konnte nicht geladen werden"
+    "error_title": "Liste konnte nicht geladen werden",
+    "search_hint": "Meine Liste durchsuchen",
+    "search_none": "Nichts in deiner Liste passt zu „{}“"
   },
   "deeplink": {
     "opt_in_title": "Sozo-Links in dieser App öffnen?",
@@ -1596,7 +1599,15 @@
     "jump_to": "Zu Folge {n}",
     "jump_loads": "Lädt {range}",
     "jump_missing": "Folge {n} ist nicht auf dieser Seite",
-    "range_of": "Folgen {from}–{to} von {total}"
+    "range_of": "Folgen {from}–{to} von {total}",
+    "mark_watched": "Als gesehen markieren",
+    "mark_unwatched": "Als ungesehen markieren",
+    "unwatched": "Nicht gesehen",
+    "marked_watched_n": "{} als gesehen markiert",
+    "marked_unwatched_n": "{} als ungesehen markiert",
+    "mark_watched_up_to": "Diese und alle davor als gesehen markieren",
+    "mark_read_up_to": "Dieses und alle davor als gelesen markieren",
+    "select_several": "Mehrere auswählen"
   },
   "shorts": {
     "refresh": "Aktualisieren",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Karmesin",
     "color_aurora": "Polarlicht",
     "color_ember": "Glut"
+  },
+  "settings_search": {
+    "hint": "Einstellungen durchsuchen",
+    "none": "Keine Einstellung passt zu „{}“",
+    "words_language": "Sprache Übersetzung Oberfläche",
+    "words_look": "Design Thema dunkel Nacht Farbe",
+    "words_subtitles": "Untertitel Schriftgröße Schrift Text",
+    "words_next": "nächste Folge automatisch abspielen Autoplay",
+    "words_skip": "überspringen Vorspann Abspann Intro",
+    "words_pip": "kleines Fenster schwebendes Video Hintergrund",
+    "words_data": "mobile Daten Internet Datenverbrauch sparen",
+    "words_lock": "Passwort Code Fingerabdruck Gesicht Sicherheit",
+    "words_adult": "nur für Erwachsene Altersbeschränkung",
+    "words_alerts": "Benachrichtigungen Hinweise Erinnerungen Ton",
+    "words_sources": "Server Website Anbieter Erweiterung hinzufügen",
+    "words_storage": "Speicher Speicherplatz freigeben löschen",
+    "words_backup": "sichern Kopie auf neues Handy übertragen"
   }
 }

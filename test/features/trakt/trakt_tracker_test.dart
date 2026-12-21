@@ -19,6 +19,7 @@ class _FakeApi extends TraktApi {
   TraktMedia? tmdb;
   List<TraktSeason> seasonList = const [];
   bool failScrobble = false;
+  bool failHistory = false;
   int searches = 0;
   final List<(String, Map<String, dynamic>)> scrobbles = [];
   final List<Map<String, dynamic>> written = [];
@@ -63,7 +64,10 @@ class _FakeApi extends TraktApi {
     Map<String, dynamic> body, {
     required String clientId,
     required String token,
-  }) async => written.add(body);
+  }) async {
+    if (failHistory) throw const TraktException('offline');
+    written.add(body);
+  }
 }
 
 TraktMedia _show(int id, String title, {int? year}) =>
@@ -270,6 +274,53 @@ void main() {
         progress: 3,
       );
       expect(api.scrobbles, isEmpty);
+    });
+  });
+
+  group('episodes marked by hand', () {
+    setUp(() {
+      api.found = [_show(7, 'Show')];
+      api.seasonList = const [
+        TraktSeason(1, 3),
+        TraktSeason(2, 10),
+      ];
+    });
+
+    test('go out in one history write, split into seasons', () async {
+      final ok = await tracker.addWatched(
+        provider: 'p',
+        contentUrl: 'u',
+        title: 'Show',
+        episodes: [2, 3, 4, 5],
+      );
+      expect(ok, isTrue);
+      expect(api.scrobbles, isEmpty);
+      expect(api.written, hasLength(1));
+      final seasons =
+          ((api.written.single['shows'] as List).single as Map)['seasons']
+              as List;
+      expect(
+        [
+          for (final s in seasons.cast<Map>())
+            (
+              s['number'],
+              [for (final e in s['episodes'] as List) (e as Map)['number']],
+            ),
+        ].toString(),
+        '[(1, [2, 3]), (2, [1, 2])]',
+      );
+    });
+
+    test('a write that fails leaves the furthest in the outbox', () async {
+      api.failHistory = true;
+      final ok = await tracker.addWatched(
+        provider: 'p',
+        contentUrl: 'u',
+        title: 'Show',
+        episodes: [1, 2, 3],
+      );
+      expect(ok, isFalse);
+      expect(outbox.pending('trakt').single.number, 3);
     });
   });
 }

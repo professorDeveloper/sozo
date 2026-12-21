@@ -36,7 +36,8 @@
     "hide": "Veşêre",
     "installed": "Sazkirî",
     "load_more_failed": "Bêtir nehat barkirin",
-    "go_home": "Biçe destpêkê"
+    "go_home": "Biçe destpêkê",
+    "back_online": "Dîsa serhêl"
   },
   "auth": {
     "login": "Têkeve",
@@ -1154,7 +1155,9 @@
     "find_something": "Tiştekî ji bo temaşekirinê bibîne",
     "unauth_title": "Têkeve da ku lîsteya xwe bibînî",
     "unauth_subtitle": "Piştî ku tu têkevî, sernavên te yên tomarkirî dê li vir xuya bibin.",
-    "error_title": "Lîste nehat barkirin"
+    "error_title": "Lîste nehat barkirin",
+    "search_hint": "Di Lîsteya min de bigere",
+    "search_none": "Di lîsteya te de tiştek bi “{}” re li hev nayê"
   },
   "deeplink": {
     "opt_in_title": "Girêdanên Sozo di vê sepanê de veke?",
@@ -1596,7 +1599,15 @@
     "jump_to": "Biçe beşa {n}",
     "jump_loads": "{range} bar dike",
     "jump_missing": "Beşa {n} ne li ser vê rûpelê ye",
-    "range_of": "Beşên {from}–{to} ji {total}"
+    "range_of": "Beşên {from}–{to} ji {total}",
+    "mark_watched": "Wek temaşekirî nîşan bide",
+    "mark_unwatched": "Wek netemaşekirî nîşan bide",
+    "unwatched": "Netemaşekirî",
+    "marked_watched_n": "{} wek temaşekirî hatin nîşandan",
+    "marked_unwatched_n": "{} wek netemaşekirî hatin nîşandan",
+    "mark_watched_up_to": "Vê û hemûyên berê wek temaşekirî nîşan bide",
+    "mark_read_up_to": "Vê û hemûyên berê wek xwendî nîşan bide",
+    "select_several": "Çendan hilbijêre"
   },
   "shorts": {
     "refresh": "Nû bike",
@@ -3268,5 +3279,22 @@
     "color_crimson": "Sorê tarî",
     "color_aurora": "Ronahiya bakur",
     "color_ember": "Pelû"
+  },
+  "settings_search": {
+    "hint": "Li mîhengan bigere",
+    "none": "Tu mîheng bi “{}” re li hev nayê",
+    "words_language": "ziman werger navrû",
+    "words_look": "rûkar tarî şev reng",
+    "words_subtitles": "binnivîs jêrnivîs mezinahiya nivîsê font",
+    "words_next": "beşa din lêdana xweber",
+    "words_skip": "derbaskirin destpêk dawî",
+    "words_pip": "paceya biçûk a herikbar paşperde",
+    "words_data": "daneyên mobîl înternet teserûf",
+    "words_lock": "şîfre kod şopa tiliyê rû ewlehî",
+    "words_adult": "tenê ji bo mezinan sînorê temenî",
+    "words_alerts": "agahdarî bîranîn deng",
+    "words_sources": "pêşkêşkar malper dabînker pêvek zêdekirin",
+    "words_storage": "bîr depo cihê vala jêbirin",
+    "words_backup": "tomarkirin kopî veguhestina têlefona nû"
   }
 }

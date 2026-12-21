@@ -84,6 +84,14 @@ void main() {
 
     test('moving on to a later episode counts', () {
       expect(SpoilerRules.episodeFinished('e3', 'show', [_row(5)]), isTrue);
+      expect(
+        SpoilerRules.episodeFinished('e3', 'show', const [], marked: {3}),
+        isTrue,
+      );
+      expect(
+        SpoilerRules.episodeFinished('e3', 'show', const [], marked: {2}),
+        isFalse,
+      );
       expect(SpoilerRules.episodeFinished('e3', 'show', [_row(2)]), isFalse);
     });
 

@@ -433,6 +433,20 @@ class _DetailViewState extends State<_DetailView>
     }
   }
 
+  @override
+  void didUpdateWidget(_DetailView old) {
+    super.didUpdateWidget(old);
+    // Opened to play, but a catalogue title had no source to play from yet.
+    if (!widget.autoPlay || !old.resolvingSource || widget.resolvingSource) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+        _onPrimaryAction();
+      }
+    });
+  }
+
   /// No setState: [DetailTabPanes] listens to the controller itself, and
   /// rebuilding this page rebuilt the header and both bars on every switch.
   void _onTabChanged() {
