@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/player/media_controller.dart';
+import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -74,6 +75,7 @@ class _GameViewState extends State<_GameView> {
     _advanceTimer?.cancel();
     _playerToken++;
     _vpc?.dispose();
+    SoloSound.release(this);
     super.dispose();
   }
 
@@ -101,6 +103,9 @@ class _GameViewState extends State<_GameView> {
       }
       c.setLooping(true);
       c.setVolume(1);
+      SoloSound.take(this, () {
+        if (mounted) _vpc?.pause();
+      });
       c.play();
       setState(() => _vpc = c);
     } catch (_) {

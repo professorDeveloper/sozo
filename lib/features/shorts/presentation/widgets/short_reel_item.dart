@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:soplay/features/reports/domain/entities/report_payload.dart';
 import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
 import 'package:soplay/core/player/media_controller.dart';
+import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
@@ -84,8 +85,7 @@ class _ShortReelItemState extends State<ShortReelItem>
         _vpc?.pause();
         _discAnim.stop();
       } else if (widget.active) {
-        _vpc?.play();
-        _discAnim.repeat();
+        _play();
       }
     }
   }
@@ -107,8 +107,7 @@ class _ShortReelItemState extends State<ShortReelItem>
         _hideControlsNow();
         if (_speedBoosting) _stopSpeedBoost();
       } else if (_tickerEnabled) {
-        _vpc?.play();
-        _discAnim.repeat();
+        _play();
       }
     }
   }
@@ -121,7 +120,22 @@ class _ShortReelItemState extends State<ShortReelItem>
     _discAnim.dispose();
     _vpc?.removeListener(_onTick);
     _vpc?.dispose();
+    SoloSound.release(this);
     super.dispose();
+  }
+
+  void _play() {
+    final c = _vpc;
+    if (c != null) SoloSound.take(this, _hush);
+    c?.play();
+    _discAnim.repeat();
+  }
+
+  /// The corner player started: this one gives way, and plays again on a tap.
+  void _hush() {
+    if (!mounted) return;
+    _vpc?.pause();
+    _discAnim.stop();
   }
 
   Future<void> _initPlayer() async {
@@ -151,10 +165,7 @@ class _ShortReelItemState extends State<ShortReelItem>
       c.addListener(_onTick);
       c.setVolume(_muted ? 0.0 : 1.0);
       _vpc = c;
-      if (widget.active && _tickerEnabled) {
-        c.play();
-        _discAnim.repeat();
-      }
+      if (widget.active && _tickerEnabled) _play();
       setState(() {});
     } catch (_) {
       if (mounted && token == _playerToken) {
@@ -213,8 +224,7 @@ class _ShortReelItemState extends State<ShortReelItem>
       _discAnim.stop();
       _lastIconWasPause = true;
     } else {
-      _vpc?.play();
-      _discAnim.repeat();
+      _play();
       _lastIconWasPause = false;
     }
     _showPlayPauseIcon();
