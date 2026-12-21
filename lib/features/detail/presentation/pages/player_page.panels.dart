@@ -423,6 +423,27 @@ extension _PlayerPanels on _PlayerPageState {
                         _startDownload();
                       },
                     ),
+                  for (final face in _offTheBars)
+                    _SettingsTile(
+                      icon: face.icon,
+                      label: _controlName(face.id),
+                      value: switch (face.id) {
+                        'speed' ||
+                        'server' ||
+                        'quality' => _bottomFace(face.id)?.label ?? '',
+                        _ => '',
+                      },
+                      onTap: !face.enabled
+                          ? null
+                          : () {
+                              Navigator.of(sheetContext).pop();
+                              // On the bar a tap steps the speed; a row that
+                              // closes itself has to open the list.
+                              face.id == 'speed'
+                                  ? _openSpeedSheet()
+                                  : face.onTap!();
+                            },
+                    ),
                   // Three values, stepped in place.
                   //
                   // This opened a SECOND sheet over the first to choose one of

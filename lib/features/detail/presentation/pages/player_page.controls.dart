@@ -2191,6 +2191,17 @@ extension _PlayerControls on _PlayerPageState {
   /// Whether the viewer's arrangement drives the bars on this platform.
   bool get _layoutDrivesBars => !isTvPlatform && !isDesktopPlatform;
 
+  /// The controls on neither bar, for the settings sheet to list by name.
+  /// Left out: the ones the sheet has a row of its own for.
+  List<PlayerControlFace> get _offTheBars {
+    if (!_layoutDrivesBars) return const [];
+    const own = {'shader', 'fit', 'sleep', 'cast', 'language', 'stats'};
+    return [
+      for (final id in _layout.of(PlayerControlSlot.hidden))
+        if (!own.contains(id)) ?_topBarFace(id),
+    ];
+  }
+
   /// Which controls this build has taken out of the bottom row and put on the
   /// top bar. See [resolvedLockSlot] and [kLandscapeHoistOrder].
   ///
@@ -2649,7 +2660,7 @@ extension _PlayerControls on _PlayerPageState {
     // the defaults are worth keeping correct rather than treating as a seed.
     final layout = _layoutDrivesBars
         ? _layout
-        : PlayerControlsLayout.defaults();
+        : PlayerControlsLayout.bigScreen();
     // One place decides the hoist, so a control can never be drawn on both
     // bars or on neither: the bottom row drops whatever went up, and the top
     // bar takes it on the end.
