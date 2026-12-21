@@ -1599,7 +1599,15 @@
     "jump_to": "Go to episode {n}",
     "jump_loads": "Loads {range}",
     "jump_missing": "Episode {n} is not on this page",
-    "range_of": "Episodes {from}–{to} of {total}"
+    "range_of": "Episodes {from}–{to} of {total}",
+    "mark_watched": "Mark watched",
+    "mark_unwatched": "Mark unwatched",
+    "unwatched": "Unwatched",
+    "marked_watched_n": "{} marked watched",
+    "marked_unwatched_n": "{} marked unwatched",
+    "mark_watched_up_to": "Mark this and all before as watched",
+    "mark_read_up_to": "Mark this and all before as read",
+    "select_several": "Select several"
   },
   "shorts": {
     "refresh": "Refresh",

@@ -1599,7 +1599,15 @@
     "jump_to": "Перейти к серии {n}",
     "jump_loads": "Загрузит {range}",
     "jump_missing": "Серии {n} нет на этой странице",
-    "range_of": "Серии {from}–{to} из {total}"
+    "range_of": "Серии {from}–{to} из {total}",
+    "mark_watched": "Отметить просмотренным",
+    "mark_unwatched": "Снять отметку о просмотре",
+    "unwatched": "Не просмотрено",
+    "marked_watched_n": "Отмечено просмотренными: {}",
+    "marked_unwatched_n": "Отметка снята: {}",
+    "mark_watched_up_to": "Отметить этот и все предыдущие просмотренными",
+    "mark_read_up_to": "Отметить эту и все предыдущие прочитанными",
+    "select_several": "Выбрать несколько"
   },
   "shorts": {
     "refresh": "Обновить",

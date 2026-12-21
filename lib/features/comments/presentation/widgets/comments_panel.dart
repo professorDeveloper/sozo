@@ -9,6 +9,7 @@ import 'package:soplay/features/comments/data/social_playback_prefs.dart';
 import 'package:soplay/features/comments/domain/entities/comment_entity.dart';
 import 'package:soplay/features/comments/domain/spoiler_rules.dart';
 import 'package:soplay/features/history/data/history_service.dart';
+import 'package:soplay/features/manga/data/chapter_read_store.dart';
 import 'package:soplay/features/comments/presentation/blocs/comments_bloc/comments_bloc.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_card.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_compose.dart';
@@ -44,6 +45,7 @@ class CommentsPanel extends StatelessWidget {
           episodeKey: episodeKey,
         )),
       child: _CommentsView(
+        provider: provider,
         contentUrl: contentUrl,
         episodeKey: episodeKey,
         playheadSec: playheadSec,
@@ -54,11 +56,13 @@ class CommentsPanel extends StatelessWidget {
 
 class _CommentsView extends StatefulWidget {
   const _CommentsView({
+    required this.provider,
     required this.contentUrl,
     this.episodeKey,
     this.playheadSec,
   });
 
+  final String provider;
   final String contentUrl;
   final String? episodeKey;
   final int? Function()? playheadSec;
@@ -93,6 +97,7 @@ class _CommentsViewState extends State<_CommentsView> {
         widget.episodeKey,
         widget.contentUrl,
         getIt<HistoryService>().getAll(),
+        marked: ChapterReadStore().read(widget.provider, widget.contentUrl),
       );
 
   @override

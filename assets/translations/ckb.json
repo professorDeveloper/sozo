@@ -1599,7 +1599,15 @@
     "jump_to": "بڕۆ بۆ ئەڵقەی {n}",
     "jump_loads": "{range} بار دەکات",
     "jump_missing": "ئەڵقەی {n} لەم پەڕەیەدا نییە",
-    "range_of": "ئەڵقەکانی {from}–{to} لە {total}"
+    "range_of": "ئەڵقەکانی {from}–{to} لە {total}",
+    "mark_watched": "وەک سەیرکراو دیاری بکە",
+    "mark_unwatched": "وەک سەیرنەکراو دیاری بکە",
+    "unwatched": "سەیرنەکراو",
+    "marked_watched_n": "{} وەک سەیرکراو دیاریکرا",
+    "marked_unwatched_n": "{} وەک سەیرنەکراو دیاریکرا",
+    "mark_watched_up_to": "ئەمە و هەموو پێشووەکان وەک سەیرکراو دیاری بکە",
+    "mark_read_up_to": "ئەمە و هەموو پێشووەکان وەک خوێندراوە دیاری بکە",
+    "select_several": "هەڵبژاردنی چەند دانەیەک"
   },
   "shorts": {
     "refresh": "نوێکردنەوە",

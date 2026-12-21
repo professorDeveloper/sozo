@@ -1599,7 +1599,15 @@
     "jump_to": "去第 {n} 集",
     "jump_loads": "載入 {range}",
     "jump_missing": "呢一頁冇第 {n} 集",
-    "range_of": "第 {from}–{to} 集，共 {total} 集"
+    "range_of": "第 {from}–{to} 集，共 {total} 集",
+    "mark_watched": "標為已睇",
+    "mark_unwatched": "標為未睇",
+    "unwatched": "未睇",
+    "marked_watched_n": "{} 集標咗已睇",
+    "marked_unwatched_n": "{} 集標咗未睇",
+    "mark_watched_up_to": "呢集同之前嘅全部標為已睇",
+    "mark_read_up_to": "呢話同之前嘅全部標為已讀",
+    "select_several": "揀多個"
   },
   "shorts": {
     "refresh": "重新整理",

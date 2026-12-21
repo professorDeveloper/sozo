@@ -1599,7 +1599,15 @@
     "jump_to": "{n}. bölüme git",
     "jump_loads": "{range} yüklenir",
     "jump_missing": "{n}. bölüm bu sayfada değil",
-    "range_of": "{total} bölümden {from}–{to}"
+    "range_of": "{total} bölümden {from}–{to}",
+    "mark_watched": "İzlendi olarak işaretle",
+    "mark_unwatched": "İzlenmedi olarak işaretle",
+    "unwatched": "İzlenmedi",
+    "marked_watched_n": "{} izlendi olarak işaretlendi",
+    "marked_unwatched_n": "{} izlenmedi olarak işaretlendi",
+    "mark_watched_up_to": "Bunu ve öncekilerin hepsini izlendi olarak işaretle",
+    "mark_read_up_to": "Bunu ve öncekilerin hepsini okundu olarak işaretle",
+    "select_several": "Birden fazla seç"
   },
   "shorts": {
     "refresh": "Yenile",

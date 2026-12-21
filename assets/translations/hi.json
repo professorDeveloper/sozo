@@ -1599,7 +1599,15 @@
     "jump_to": "एपिसोड {n} पर जाएँ",
     "jump_loads": "{range} लोड होंगे",
     "jump_missing": "एपिसोड {n} इस पेज पर नहीं है",
-    "range_of": "{total} में से एपिसोड {from}–{to}"
+    "range_of": "{total} में से एपिसोड {from}–{to}",
+    "mark_watched": "देखा हुआ मार्क करें",
+    "mark_unwatched": "अनदेखा मार्क करें",
+    "unwatched": "नहीं देखा",
+    "marked_watched_n": "{} देखे हुए मार्क किए गए",
+    "marked_unwatched_n": "{} अनदेखे मार्क किए गए",
+    "mark_watched_up_to": "इसे और पहले के सभी को देखा हुआ मार्क करें",
+    "mark_read_up_to": "इसे और पहले के सभी को पढ़ा हुआ मार्क करें",
+    "select_several": "कई चुनें"
   },
   "shorts": {
     "refresh": "रीफ़्रेश करें",

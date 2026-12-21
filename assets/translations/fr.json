@@ -1599,7 +1599,15 @@
     "jump_to": "Aller à l’épisode {n}",
     "jump_loads": "Charge {range}",
     "jump_missing": "L’épisode {n} n’est pas sur cette page",
-    "range_of": "Épisodes {from}–{to} sur {total}"
+    "range_of": "Épisodes {from}–{to} sur {total}",
+    "mark_watched": "Marquer comme vu",
+    "mark_unwatched": "Marquer comme non vu",
+    "unwatched": "Non vu",
+    "marked_watched_n": "{} marqués comme vus",
+    "marked_unwatched_n": "{} marqués comme non vus",
+    "mark_watched_up_to": "Marquer celui-ci et tous les précédents comme vus",
+    "mark_read_up_to": "Marquer celui-ci et tous les précédents comme lus",
+    "select_several": "En sélectionner plusieurs"
   },
   "shorts": {
     "refresh": "Actualiser",

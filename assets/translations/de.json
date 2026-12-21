@@ -1599,7 +1599,15 @@
     "jump_to": "Zu Folge {n}",
     "jump_loads": "Lädt {range}",
     "jump_missing": "Folge {n} ist nicht auf dieser Seite",
-    "range_of": "Folgen {from}–{to} von {total}"
+    "range_of": "Folgen {from}–{to} von {total}",
+    "mark_watched": "Als gesehen markieren",
+    "mark_unwatched": "Als ungesehen markieren",
+    "unwatched": "Nicht gesehen",
+    "marked_watched_n": "{} als gesehen markiert",
+    "marked_unwatched_n": "{} als ungesehen markiert",
+    "mark_watched_up_to": "Diese und alle davor als gesehen markieren",
+    "mark_read_up_to": "Dieses und alle davor als gelesen markieren",
+    "select_several": "Mehrere auswählen"
   },
   "shorts": {
     "refresh": "Aktualisieren",

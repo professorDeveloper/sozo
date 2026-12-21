@@ -1599,7 +1599,15 @@
     "jump_to": "Naar aflevering {n}",
     "jump_loads": "Laadt {range}",
     "jump_missing": "Aflevering {n} staat niet op deze pagina",
-    "range_of": "Afleveringen {from}–{to} van {total}"
+    "range_of": "Afleveringen {from}–{to} van {total}",
+    "mark_watched": "Als bekeken markeren",
+    "mark_unwatched": "Als niet bekeken markeren",
+    "unwatched": "Niet bekeken",
+    "marked_watched_n": "{} als bekeken gemarkeerd",
+    "marked_unwatched_n": "{} als niet bekeken gemarkeerd",
+    "mark_watched_up_to": "Deze en alle eerdere als bekeken markeren",
+    "mark_read_up_to": "Dit en alle eerdere als gelezen markeren",
+    "select_several": "Meerdere selecteren"
   },
   "shorts": {
     "refresh": "Verversen",

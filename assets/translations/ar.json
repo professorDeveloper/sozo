@@ -1599,7 +1599,15 @@
     "jump_to": "الانتقال إلى الحلقة {n}",
     "jump_loads": "سيتم تحميل {range}",
     "jump_missing": "الحلقة {n} ليست في هذه الصفحة",
-    "range_of": "الحلقات {from}–{to} من أصل {total}"
+    "range_of": "الحلقات {from}–{to} من أصل {total}",
+    "mark_watched": "تحديد كمشاهَد",
+    "mark_unwatched": "تحديد كغير مشاهَد",
+    "unwatched": "غير مشاهَد",
+    "marked_watched_n": "تم تحديد {} كمشاهَد",
+    "marked_unwatched_n": "تم تحديد {} كغير مشاهَد",
+    "mark_watched_up_to": "تحديد هذه وكل ما قبلها كمشاهَدة",
+    "mark_read_up_to": "تحديد هذا وكل ما قبله كمقروء",
+    "select_several": "تحديد عدة عناصر"
   },
   "shorts": {
     "refresh": "تحديث",

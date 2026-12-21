@@ -1599,7 +1599,15 @@
     "jump_to": "Đến tập {n}",
     "jump_loads": "Tải {range}",
     "jump_missing": "Tập {n} không có trên trang này",
-    "range_of": "Tập {from}–{to} trên {total}"
+    "range_of": "Tập {from}–{to} trên {total}",
+    "mark_watched": "Đánh dấu đã xem",
+    "mark_unwatched": "Đánh dấu chưa xem",
+    "unwatched": "Chưa xem",
+    "marked_watched_n": "Đã đánh dấu {} tập là đã xem",
+    "marked_unwatched_n": "Đã đánh dấu {} tập là chưa xem",
+    "mark_watched_up_to": "Đánh dấu tập này và mọi tập trước là đã xem",
+    "mark_read_up_to": "Đánh dấu chương này và mọi chương trước là đã đọc",
+    "select_several": "Chọn nhiều mục"
   },
   "shorts": {
     "refresh": "Làm mới",

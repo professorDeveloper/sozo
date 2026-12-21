@@ -1599,7 +1599,15 @@
     "jump_to": "{n}-epizodga o‘tish",
     "jump_loads": "{range} yuklanadi",
     "jump_missing": "{n}-epizod bu sahifada yo‘q",
-    "range_of": "{from}–{to}-epizodlar, jami {total} ta"
+    "range_of": "{from}–{to}-epizodlar, jami {total} ta",
+    "mark_watched": "Ko‘rilgan deb belgilash",
+    "mark_unwatched": "Ko‘rilmagan deb belgilash",
+    "unwatched": "Ko‘rilmagan",
+    "marked_watched_n": "{} ta ko‘rilgan deb belgilandi",
+    "marked_unwatched_n": "{} ta ko‘rilmagan deb belgilandi",
+    "mark_watched_up_to": "Shu va oldingilarini ko‘rilgan deb belgilash",
+    "mark_read_up_to": "Shu va oldingilarini o‘qilgan deb belgilash",
+    "select_several": "Bir nechtasini tanlash"
   },
   "shorts": {
     "refresh": "Yangilash",

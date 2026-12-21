@@ -1599,7 +1599,15 @@
     "jump_to": "Biçe beşa {n}",
     "jump_loads": "{range} bar dike",
     "jump_missing": "Beşa {n} ne li ser vê rûpelê ye",
-    "range_of": "Beşên {from}–{to} ji {total}"
+    "range_of": "Beşên {from}–{to} ji {total}",
+    "mark_watched": "Wek temaşekirî nîşan bide",
+    "mark_unwatched": "Wek netemaşekirî nîşan bide",
+    "unwatched": "Netemaşekirî",
+    "marked_watched_n": "{} wek temaşekirî hatin nîşandan",
+    "marked_unwatched_n": "{} wek netemaşekirî hatin nîşandan",
+    "mark_watched_up_to": "Vê û hemûyên berê wek temaşekirî nîşan bide",
+    "mark_read_up_to": "Vê û hemûyên berê wek xwendî nîşan bide",
+    "select_several": "Çendan hilbijêre"
   },
   "shorts": {
     "refresh": "Nû bike",
