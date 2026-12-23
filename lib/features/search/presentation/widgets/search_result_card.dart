@@ -7,6 +7,7 @@ import 'package:soplay/features/anilist/presentation/widgets/anilist_linked_badg
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
+import 'package:soplay/core/content/rating_text.dart';
 
 const double _posterRatio = 2 / 3;
 
@@ -192,7 +193,7 @@ class SearchResultCard extends StatelessWidget {
                   provider: provider,
                 ),
               ),
-              if (movie.rating != null)
+              if (ratingText(movie.rating) != null)
                 PositionedDirectional(
                   top: 6,
                   end: 6,
@@ -208,7 +209,7 @@ class SearchResultCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 2),
                         Text(
-                          '${movie.rating}',
+                          ratingText(movie.rating)!,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 9.5,

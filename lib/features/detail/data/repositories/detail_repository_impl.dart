@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
@@ -479,13 +480,22 @@ class DetailRepositoryImpl implements DetailRepository {
     return model.copyWithEpisodes(eps);
   }
 
+  /// The engine's or the source's own words, said in the viewer's language.
+  ///
+  /// These three were Uzbek string literals, so every viewer read them in
+  /// Uzbek whatever language the app was in. The keys already existed in all
+  /// fifteen locales; only the call site was missing.
   String _normalizeJsError(Object error) {
     final raw = error.toString();
-    if (raw.contains('no playable source')) return 'Video manbasi topilmadi';
-    if (raw.contains('Invalid mediaRef')) {
-      return 'Provider versiyasi eskirgan';
+    if (raw.contains('no playable source')) {
+      return 'detail.no_playable_source'.tr();
     }
-    if (raw.contains('No servers found')) return 'Episode uchun server yo\'q';
+    // The device still holds an older copy of the source's code, so the
+    // reference it minted is one the current code cannot read.
+    if (raw.contains('Invalid mediaRef')) {
+      return 'sources.fail_outdated'.tr();
+    }
+    if (raw.contains('No servers found')) return 'player.fault.no_source'.tr();
     return raw.replaceFirst('Exception: ', '');
   }
 

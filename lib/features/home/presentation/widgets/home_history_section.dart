@@ -11,6 +11,7 @@ import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
+import 'package:soplay/features/home/domain/entities/movie.dart';
 
 class HistorySection extends StatelessWidget {
   const HistorySection({super.key, required this.items});
@@ -114,12 +115,34 @@ class _HistoryCard extends StatelessWidget {
 
   final HistoryItem item;
 
+  /// What history already knows, so the detail page can draw the poster and
+  /// the title at once instead of a grey skeleton.
+  ///
+  /// Every other row on Home passes a preview; Continue Watching did not, so
+  /// the one card a returning viewer taps most opened emptiest. History holds
+  /// the title, the artwork and the provider — the rest the page fetches
+  /// anyway, and null here reads as "not known yet", not as "none".
+  MovieEntity get _preview => MovieEntity(
+    externalId: '',
+    title: item.title,
+    description: '',
+    slug: '',
+    url: item.contentUrl,
+    provider: item.provider,
+    thumbnail: item.thumbnail,
+    year: null,
+    rating: null,
+    qualities: null,
+    category: '',
+  );
+
   void _openDetail(BuildContext context) {
     if (item.contentUrl.isEmpty) return;
     context.push(
       '/detail',
       extra: DetailArgs(
         contentUrl: item.contentUrl,
+        preview: _preview,
         autoPlay: true,
         resumeEpisodeIndex: item.episodeIndex,
         provider: item.provider,

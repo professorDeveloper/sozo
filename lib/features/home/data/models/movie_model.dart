@@ -28,7 +28,7 @@ class MovieModel extends MovieEntity {
       thumbnail: json['thumbnail'] as String?,
       banner: json['banner'] as String?,
       year: (json['year'] as num?)?.toInt(),
-      rating: (json['rating'] as num?)?.toInt(),
+      rating: (json['rating'] as num?)?.toDouble(),
       qualities: json['qualities'] != null
           ? List<String>.from(json['qualities'] as List)
           : null,

@@ -64,7 +64,7 @@ class _RelatedCard extends StatelessWidget {
     provider: item.provider,
     thumbnail: item.thumbnail,
     year: item.year,
-    rating: item.rating,
+    rating: item.rating.toDouble(),
     qualities: item.qualities,
     category: item.category,
   );
