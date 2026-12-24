@@ -58,6 +58,20 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   String? _lastProviderId;
   bool _shortsShowcaseStarted = false;
 
+  /// Tabs the user has actually been shown at least once. [IndexedStack] builds
+  /// every child, so on the phone shell the hidden Shorts tab used to open a
+  /// video stream and hold a hardware decoder from launch for a reel nobody had
+  /// looked at, while its feed request raced Home's posters for the first
+  /// screen. A tab outside this set is a [SizedBox.shrink] until it is
+  /// selected; once mounted it stays mounted, so switching tabs still keeps
+  /// scroll offsets and page state.
+  ///
+  /// Phone only. The TV rail arrows focus from one tab body into another and
+  /// the desktop shells swap between a rail and a pill at a width breakpoint —
+  /// both read as "every tab is already built", and neither is what overheats a
+  /// phone on battery.
+  final Set<TabId> _shownTabs = <TabId>{};
+
   // ---- Android TV shell state (unused on phone/desktop) ----
   /// Scope owning the rail's buttons. `requestFocus()` on it restores the rail
   /// item the D-pad last sat on, which is how BACK returns from the content.
@@ -163,6 +177,10 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     final next = sanitizeTabOrder(NavPrefs.tabOrder.value);
     setState(() {
       _visibleTabs = next;
+      // A tab taken off the bar has been torn down, so it is no longer shown.
+      // Adding it back must not re-mount it behind the current tab — that is
+      // how Shorts would get a player again without being looked at.
+      _shownTabs.removeWhere((id) => !next.contains(id));
       final keep = next.indexOf(currentId);
       _index = keep >= 0 ? keep : _homeIndex;
     });
@@ -437,6 +455,12 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final defs = [for (final id in _visibleTabs) kTabRegistry[id]!];
+    // The selected tab is on screen in the frame this build produces, so it
+    // joins [_shownTabs] before its child is decided.
+    if (_index >= 0 && _index < _visibleTabs.length) {
+      _shownTabs.add(_visibleTabs[_index]);
+    }
+    final lazyTabs = !isTvPlatform && !isDesktopPlatform;
     final tabs = <Widget>[
       for (var i = 0; i < defs.length; i++)
         KeyedSubtree(
@@ -459,17 +483,21 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
           // the Router around it puts that key in two live trees at once —
           // which asserts, immediately, on the first switch.
           key: ValueKey('${defs[i].id}:${context.locale.languageCode}'),
-          // No-op off TV: returns the page widget unchanged.
-          child: _tvWrapTab(
-            defs[i].builder(
-              TabBuildContext(
-                isActive: _index == i,
-                shortsRefreshTick: _shortsRefreshTick,
-              ),
-            ),
-            defs[i].id,
-            _index == i,
-          ),
+          // Nothing at all until this tab has been selected once (see
+          // [_shownTabs]); from then on the page itself, kept alive.
+          child: lazyTabs && !_shownTabs.contains(defs[i].id)
+              ? const SizedBox.shrink()
+              // No-op off TV: returns the page widget unchanged.
+              : _tvWrapTab(
+                  defs[i].builder(
+                    TabBuildContext(
+                      isActive: _index == i,
+                      shortsRefreshTick: _shortsRefreshTick,
+                    ),
+                  ),
+                  defs[i].id,
+                  _index == i,
+                ),
         ),
     ];
 

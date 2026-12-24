@@ -1,11 +1,14 @@
 package com.soplay.sozo
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
+import androidx.core.content.ContextCompat
 import java.io.File
 import java.io.OutputStream
 
@@ -38,7 +41,11 @@ import java.io.OutputStream
  * MediaStore Downloads collection is the supported route and needs no runtime
  * permission at all. Below Android 10 there is no MediaStore Downloads
  * collection, so the legacy path is used instead; that branch is why the
- * manifest still declares the storage permission with a `maxSdkVersion`.
+ * manifest still declares the storage permission with a `maxSdkVersion`. On
+ * Android 6 through 9 that declaration alone is not enough — the user has to
+ * agree to it — so the legacy path checks the grant and says what is missing
+ * instead of letting `mkdirs()` fail with a bare EACCES that reads, to the
+ * person who tapped Export, as the feature simply not working.
  */
 object DownloadExporter {
 
@@ -72,7 +79,7 @@ object DownloadExporter {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             exportViaMediaStore(context, write, safeName, mime)
         } else {
-            exportViaLegacyPath(write, safeName)
+            exportViaLegacyPath(context, write, safeName)
         }
     }
 
@@ -119,7 +126,25 @@ object DownloadExporter {
         return "Downloads/Sozo/$name"
     }
 
-    private fun exportViaLegacyPath(write: (OutputStream) -> Unit, name: String): String {
+    private fun exportViaLegacyPath(
+        context: Context,
+        write: (OutputStream) -> Unit,
+        name: String
+    ): String {
+        // Both checks are here rather than at the call site because each has a
+        // different answer for the person reading the message, and the raw
+        // failure for both is the same unhelpful EACCES from mkdirs().
+        if (Environment.getExternalStorageState() != Environment.MEDIA_MOUNTED) {
+            throw IllegalStateException(
+                "Shared storage is not available right now — it may be mounted on a computer"
+            )
+        }
+        if (!hasLegacyWritePermission(context)) {
+            throw IllegalStateException(
+                "Sozo needs storage access to save into Downloads on this version of Android. " +
+                    "Grant it under Settings, Apps, Sozo, Permissions, then try again."
+            )
+        }
         val dir = File(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
             "Sozo"
@@ -136,6 +161,21 @@ object DownloadExporter {
         }
         return "Downloads/Sozo/${target.name}"
     }
+
+    /**
+     * Whether writing into `/sdcard/Download` is allowed on this device.
+     *
+     * Android 5 grants `WRITE_EXTERNAL_STORAGE` at install time, Android 6
+     * through 9 only once the user has agreed to it, and Android 10 and above
+     * never grant it — which is why the caller only asks on the legacy branch.
+     * `ContextCompat` is what makes the first case answer true: the framework
+     * check exists only from API 23.
+     */
+    private fun hasLegacyWritePermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == PackageManager.PERMISSION_GRANTED
 
     /**
      * `name.mkv`, `name (2).mkv`, … — the legacy path overwrites silently

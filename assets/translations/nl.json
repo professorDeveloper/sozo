@@ -2301,7 +2301,13 @@
     "required_title": "Update vereist",
     "required_body": "Installeer de nieuwe versie (v{}) om de app te blijven gebruiken.",
     "exit_app": "App afsluiten",
-    "downloading": "Update downloaden…"
+    "downloading": "Update downloaden…",
+    "install_failed": "Update is niet geïnstalleerd",
+    "install_not_opened": "Android opende het gedownloade bestand niet. Geef Sozo in de systeeminstellingen toestemming om onbekende apps te installeren, of download de update in je browser.",
+    "install_insecure": "De updatelink is geen beveiligd (https) adres, dus er is niets gedownload.",
+    "install_not_sozo": "Het gedownloade bestand is geen Sozo-update en is daarom niet geïnstalleerd.",
+    "install_download_failed": "De update kon niet worden gedownload. Controleer je verbinding en probeer het opnieuw.",
+    "download_in_browser": "In browser downloaden"
   },
   "ext": {
     "cloudstream_title": "CloudStream-bronnen",

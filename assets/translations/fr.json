@@ -2301,7 +2301,13 @@
     "required_title": "Mise à jour requise",
     "required_body": "Installe la nouvelle version (v{}) pour continuer à utiliser l’application.",
     "exit_app": "Quitter l’application",
-    "downloading": "Téléchargement de la mise à jour…"
+    "downloading": "Téléchargement de la mise à jour…",
+    "install_failed": "La mise à jour n’a pas été installée",
+    "install_not_opened": "Android n’a pas ouvert le fichier téléchargé. Autorise Sozo à installer des applis inconnues dans les réglages du système, ou télécharge la mise à jour dans le navigateur.",
+    "install_insecure": "Le lien de la mise à jour n’est pas une adresse sécurisée (https), rien n’a donc été téléchargé.",
+    "install_not_sozo": "Le fichier téléchargé n’est pas une mise à jour de Sozo, il n’a donc pas été installé.",
+    "install_download_failed": "La mise à jour n’a pas pu être téléchargée. Vérifie ta connexion et réessaie.",
+    "download_in_browser": "Télécharger dans le navigateur"
   },
   "ext": {
     "cloudstream_title": "Sources CloudStream",

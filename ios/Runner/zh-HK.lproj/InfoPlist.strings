@@ -1,0 +1,15 @@
+/* Permission prompts for zh-HK. iOS reads these instead of the values in
+   Info.plist when the device is set to this language; Info.plist keeps the
+   Uzbek fallback for every other one. */
+
+"NSLocalNetworkUsageDescription" = "Sozo 會喺你嘅 Wi-Fi 上面搵 Chromecast 裝置，等你可以喺電視睇，亦都會連去網絡上嘅媒體伺服器例如 Jellyfin。";
+
+"NSCameraUsageDescription" = "相機用嚟掃電視上嘅 QR 碼同影個人頭像。";
+
+"NSPhotoLibraryUsageDescription" = "要揀個人頭像就需要存取你嘅相片。";
+
+"NSFaceIDUsageDescription" = "Face ID 用嚟唔使輸入 PIN 就解鎖 App。";
+
+"NSSpeechRecognitionUsageDescription" = "語音辨識用嚟用把聲搜尋。";
+
+"NSMicrophoneUsageDescription" = "咪高峰用嚟用把聲搜尋。";

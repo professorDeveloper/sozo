@@ -168,6 +168,21 @@ class _EpisodesPageState extends State<EpisodesPage> {
   final ChapterReadStore _readStore = ChapterReadStore();
   Set<int> _read = <int>{};
 
+  /// Which episode numbers of this title history has a row for — the video
+  /// equivalent of [_read].
+  ///
+  /// [_historyItem] is one row, the latest, and it was the only thing marking
+  /// this list: four hundred watched episodes of a two-thousand-episode run
+  /// looked exactly like the sixteen hundred nobody had opened, and the one
+  /// question asked of a list that long is "where did I get to". History has
+  /// kept a row per episode all along (see HistoryTrim, which protects them for
+  /// this very reason) — the list simply never asked for them.
+  ///
+  /// A set, built once per history revision rather than per row: a lookup per
+  /// row would walk the Hive box two thousand times per frame, and these rows
+  /// rebuild twice a second while anything is downloading.
+  Set<int> _watched = <int>{};
+
   /// True while a batch is being resolved and queued. Each episode needs its
   /// own resolve call, which is a network round trip per item, so the UI has to
   /// say it is working rather than looking frozen.
@@ -362,15 +377,26 @@ class _EpisodesPageState extends State<EpisodesPage> {
       _flashRow(index, hold: const Duration(milliseconds: 3200));
       return;
     }
-    final block = blockContaining(
-      number,
-      total: _total,
-      size: _size,
-      descending: _sort == 'desc',
-      firstNumber: _firstNumber,
-    );
+    final block = _blockToFetch(number);
     if (block != null) await _jumpToEpisode(number, block);
   }
+
+  /// The block that has to be loaded before [number] can be in the list, or
+  /// null when loading one cannot help.
+  ///
+  /// Null when the run is already loaded in full ([_allLoaded]): a number that
+  /// is not in the list is then not in the run at all, and the chip arithmetic
+  /// would happily name a block for it — sending the reader to the top of some
+  /// unrelated hundred and reporting the episode missing once they got there.
+  EpisodeBlock? _blockToFetch(int number) => _allLoaded
+      ? null
+      : blockContaining(
+          number,
+          total: _total,
+          size: _size,
+          descending: _sort == 'desc',
+          firstNumber: _firstNumber,
+        );
 
   /// Plays the episode history points at — what Continue Watching asked for.
   ///
@@ -385,13 +411,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
     if (index < 0) {
       final number = item.episodeNumber;
       if (number == null) return;
-      final block = blockContaining(
-        number,
-        total: _total,
-        size: _size,
-        descending: _sort == 'desc',
-        firstNumber: _firstNumber,
-      );
+      final block = _blockToFetch(number);
       if (block == null || !await _jumpToBlock(block) || !mounted) return;
       index = _indexOfHistoryEpisode();
       if (index < 0) return;
@@ -404,13 +424,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
   Future<void> _playLinkedEpisode(int number) async {
     var index = _episodes.indexWhere((e) => e.episode == number);
     if (index < 0) {
-      final block = blockContaining(
-        number,
-        total: _total,
-        size: _size,
-        descending: _sort == 'desc',
-        firstNumber: _firstNumber,
-      );
+      final block = _blockToFetch(number);
       if (block == null || !await _jumpToBlock(block) || !mounted) return;
       index = _episodes.indexWhere((e) => e.episode == number);
       if (index < 0) return;
@@ -447,8 +461,14 @@ class _EpisodesPageState extends State<EpisodesPage> {
 
   void _refreshHistory() {
     final item = _historyService.get(widget.args.contentUrl);
+    final watched = _historyService.watchedEpisodeNumbers(
+      widget.args.contentUrl,
+    );
     if (!mounted) return;
-    setState(() => _historyItem = item);
+    setState(() {
+      _historyItem = item;
+      _watched = watched;
+    });
     // The reader is where most marks get set, and it saves a history position
     // on the way out — so the one signal already being listened to is also the
     // moment this list is stale.
@@ -713,13 +733,22 @@ class _EpisodesPageState extends State<EpisodesPage> {
     ];
   }
 
-  /// Jumpable blocks, one per server page, or empty when there is nothing to
-  /// jump over.
+  /// Jumpable blocks — 1–100, 101–200 and so on — or empty when there is
+  /// nothing to jump over.
   ///
   /// A thousand-episode run is 20+ scroll-loads away from its own ending, and
-  /// the only way to reach a late episode was to sit there loading pages. The
-  /// blocks are the pages the server already serves, so a jump is one request
-  /// rather than every request in between.
+  /// the only way to reach a late episode was to sit there loading pages. On a
+  /// paged source the blocks line up with the pages it serves, so a jump is one
+  /// request rather than every request in between.
+  ///
+  /// Derived from the LENGTH of the run, not from `_totalPages`. Only the
+  /// server fills that field: every on-device source hands back the whole run
+  /// in one answer and so reports a single page (see playback_model.dart), and
+  /// keying the strip off it meant a two-thousand-episode run from CloudStream,
+  /// Aniyomi or Mangayomi — the runs long enough to actually need the strip —
+  /// was one flat list with no way to reach episode 1800. [episodeBlocks]
+  /// already returns nothing when the run fits in a single block, which is the
+  /// case the old guard was really there for.
   ///
   /// Numbers are derived from [_size] and the first episode actually loaded,
   /// not assumed to start at 1 — plenty of sources number from 0, and some
@@ -727,7 +756,6 @@ class _EpisodesPageState extends State<EpisodesPage> {
   List<EpisodeBlock> get _blocks => _blocksCache ??= _computeBlocks();
 
   List<EpisodeBlock> _computeBlocks() {
-    if (_totalPages < 2) return const [];
     return episodeBlocks(
       total: _total,
       size: _size,
@@ -747,6 +775,17 @@ class _EpisodesPageState extends State<EpisodesPage> {
         : loaded - (_total - 1 - _indexOffset);
   }
 
+  /// Whether `_episodes` already holds the entire run.
+  ///
+  /// True for every on-device source, which answers a whole run in one call,
+  /// and true again for a server run that has been scroll-loaded to its end.
+  /// It is the one thing a jump has to know: with the run in hand a block is a
+  /// place to scroll to, and asking the source for it would replace the list
+  /// with the same episodes — on an on-device source the page argument is
+  /// ignored, so the "jump" would reload all two thousand and put the reader
+  /// back at episode 1.
+  bool get _allLoaded => _indexOffset == 0 && _episodes.length >= _total;
+
   /// Loads one block and shows it on its own, rather than appending.
   ///
   /// Replacing is the point: appending would mean fetching every page between
@@ -759,6 +798,10 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// untouched.
   Future<bool> _jumpToBlock(EpisodeBlock block) async {
     if (_jumping || block.page == _activePage) return false;
+    // Nothing to fetch when the run is already here — see [_allLoaded]. The
+    // answer means the same thing either way, so callers cannot tell a scroll
+    // from a request.
+    if (_allLoaded) return _scrollToBlock(block);
     if (widget.args.contentUrl.isEmpty) return false;
     setState(() {
       _jumping = true;
@@ -806,6 +849,39 @@ class _EpisodesPageState extends State<EpisodesPage> {
     }
   }
 
+  /// Moves to [block] inside the loaded run, for the sources that have no
+  /// pages to ask for.
+  ///
+  /// Returns whether the block's first episode was found, so that the result
+  /// carries the same meaning as the fetching path's: false is "I could not
+  /// put you there", and the callers that go on to look for a number in the
+  /// window are right to stop.
+  ///
+  /// A run with gaps in its numbering is the false case — the labels come from
+  /// [episodeBlocks]' arithmetic, which cannot see a gap, so the number on the
+  /// chip need not exist.
+  bool _scrollToBlock(EpisodeBlock block) {
+    final index = _episodes.indexWhere((e) => e.episode == block.from);
+    if (index < 0) return false;
+    setState(() {
+      _activePage = block.page;
+      // The same two reasons as the fetching path: a selection is a set of
+      // positions the reader is about to lose sight of, and a filter would hide
+      // the very row this is scrolling to.
+      _selected.clear();
+      _query = '';
+      _jumpMiss = null;
+      _filter.clear();
+      _invalidateDerived();
+    });
+    // A source that lists several seasons in one run keeps the other seasons
+    // out of the list, and the chips are numbered across the whole run: 1–100
+    // can be a season the list is not showing.
+    _showSeasonOf(index);
+    _flashRow(index);
+    return true;
+  }
+
   /// Which block the window currently starts in.
   int get _pageOfWindow => _size < 1 ? 1 : (_indexOffset ~/ _size) + 1;
 
@@ -836,13 +912,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
     final number = _queryNumber;
     if (number == null || number == _jumpMiss) return null;
     if (_episodes.any((e) => e.episode == number)) return null;
-    return blockContaining(
-      number,
-      total: _total,
-      size: _size,
-      descending: _sort == 'desc',
-      firstNumber: _firstNumber,
-    );
+    return _blockToFetch(number);
   }
 
   /// Loads the page holding [number] and puts that row at the top.
@@ -911,9 +981,15 @@ class _EpisodesPageState extends State<EpisodesPage> {
     }
     if (attempt >= 4) return;
     final max = _scroll.position.maxScrollExtent;
-    final count = _visibleIndices.length;
-    if (max <= 0 || count < 2) return;
-    _scroll.jumpTo((max * index / (count - 1)).clamp(0.0, max));
+    final visible = _visibleIndices;
+    // The estimate is a fraction of the rows ON SCREEN, so it has to be the
+    // row's position in the visible list rather than its index in the run: a
+    // season or group filter makes those two different numbers, and episode
+    // 1500 of a filtered list estimated from 1500 lands at the bottom whatever
+    // the list is showing.
+    final position = visible.indexOf(index);
+    if (max <= 0 || visible.length < 2 || position < 0) return;
+    _scroll.jumpTo((max * position / (visible.length - 1)).clamp(0.0, max));
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _revealRow(index, attempt: attempt + 1),
     );
@@ -1544,9 +1620,14 @@ class _EpisodesPageState extends State<EpisodesPage> {
                                     : () => _downloadEpisode(i),
                                 downloadId: _downloadIdFor(i),
                                 downloads: _downloads,
-                                read:
-                                    _isManga &&
-                                    _read.contains(_episodes[i].episode),
+                                // Two stores answer the same question for the
+                                // two kinds of source. A chapter is done when
+                                // the read store says so — that is the mark the
+                                // batch action sets and clears — and an episode
+                                // is done when history holds a row for it.
+                                read: _isManga
+                                    ? _read.contains(_episodes[i].episode)
+                                    : _watched.contains(_episodes[i].episode),
                                 commentCount: _commentCountFor(i),
                                 onComments: _isManga || widget.args.offline
                                     ? null
@@ -2422,13 +2503,18 @@ class _EpisodeRow extends StatelessWidget {
   final double? progress;
   final VoidCallback? onDownload;
 
-  /// Already read, so the row steps back.
+  /// Already read or already watched, so the row steps back.
   ///
   /// Dimmed rather than struck through or hidden: a list of four hundred
   /// chapters is scanned, not read, and the thing being looked for is the
   /// boundary between what is done and what is not. Dimming makes that boundary
   /// a single visible edge; a tick on every finished row makes four hundred
   /// ticks. The row stays fully tappable — re-reading is normal.
+  ///
+  /// Named for the reading source it started on, and kept that way because a
+  /// source-reading gate in chapter_read_state_test spells it out; the page
+  /// decides which store answers it, and for a video source that store is
+  /// history.
   final bool read;
 
   /// Shown as a small chip when there is at least one; a tap opens the thread.
@@ -2457,9 +2543,9 @@ class _EpisodeRow extends StatelessWidget {
           vertical: showImage ? 8 : 14,
         ),
         child: Opacity(
-          // The current chapter keeps its full weight even once it is read:
-          // "where I am" outranks "what I have done" on a list somebody has
-          // just opened to carry on.
+          // The current chapter or episode keeps its full weight even once it
+          // is finished: "where I am" outranks "what I have done" on a list
+          // somebody has just opened to carry on.
           opacity: read && progress == null ? 0.45 : 1,
           child: Column(
             mainAxisSize: MainAxisSize.min,

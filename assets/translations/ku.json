@@ -2301,7 +2301,13 @@
     "required_title": "Nûkirin pêwîst e",
     "required_body": "Ji kerema xwe guhertoya nû (v{}) saz bike da ku bikaranîna sepanê bidomînî.",
     "exit_app": "Ji sepanê derkeve",
-    "downloading": "Nûkirin tê daxistin…"
+    "downloading": "Nûkirin tê daxistin…",
+    "install_failed": "Nûkirin nehat sazkirin",
+    "install_not_opened": "Android pelê daxistî venekir. Di mîhengên pergalê de destûrê bide Sozo ku sepanên nenas saz bike, an jî nûkirinê bi gerokê daxîne.",
+    "install_insecure": "Girêdana nûkirinê navnîşaneke ewle (https) nîne, ji ber vê yekê tiştek nehat daxistin.",
+    "install_not_sozo": "Pelê daxistî nûkirineke Sozo nîne, ji ber vê yekê nehat sazkirin.",
+    "install_download_failed": "Nûkirin nehat daxistin. Girêdana xwe kontrol bike û dîsa biceribîne.",
+    "download_in_browser": "Bi gerokê daxîne"
   },
   "ext": {
     "cloudstream_title": "Çavkaniyên CloudStream",

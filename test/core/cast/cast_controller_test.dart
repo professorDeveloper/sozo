@@ -4,6 +4,55 @@ import 'package:dart_cast/dart_cast.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/cast/cast_controller.dart';
 
+/// Records what the controller asked of the lock, and answers slowly enough to
+/// catch a release that overtakes the acquire it should follow.
+class _FakeMulticastLock implements MulticastLock {
+  final List<String> calls = [];
+
+  @override
+  Future<void> acquire() async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    calls.add('acquire');
+  }
+
+  @override
+  Future<void> release() async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    calls.add('release');
+  }
+}
+
+/// A scan that finds one TV and then finishes, in a few milliseconds instead of
+/// the eight seconds the real mDNS sweep takes.
+class _FakeDiscoveryProvider implements DeviceDiscoveryProvider {
+  @override
+  CastProtocol get protocol => CastProtocol.chromecast;
+
+  @override
+  Stream<List<CastDevice>> startDiscovery({
+    Duration timeout = const Duration(seconds: 10),
+  }) async* {
+    yield [
+      CastDevice(
+        id: 'tv',
+        name: 'Living room',
+        protocol: CastProtocol.chromecast,
+        address: InternetAddress('192.168.1.50'),
+        port: 8009,
+      ),
+    ];
+  }
+
+  @override
+  void stopDiscovery() {}
+
+  @override
+  void dispose() {}
+}
+
+CastService _scannableService() =>
+    CastService(discoveryProviders: [_FakeDiscoveryProvider()]);
+
 void main() {
   group('castTypeFor', () {
     test('an m3u8 is HLS, which is most of what this app plays', () {
@@ -107,6 +156,99 @@ void main() {
       expect(c.isCasting, isFalse, reason: 'nothing is left connected');
       expect(c.device, isNull, reason: 'and no TV is claimed in the UI');
       expect(c.error, isNotNull, reason: 'the reason survives for the toast');
+    });
+  });
+
+  group('CastController multicast lock', () {
+    // Without the lock the Wi-Fi driver filters out the mDNS replies a
+    // Chromecast answers with, and the scan reports no devices for a TV that is
+    // sitting there answering. Holding it keeps the radio awake, so every path
+    // that ends a scan has to give it back.
+
+    test('the lock is held while the scan runs, and only then', () async {
+      final lock = _FakeMulticastLock();
+      final c = CastController(
+        service: _scannableService(),
+        multicastLock: lock,
+      );
+      addTearDown(c.dispose);
+
+      c.startDiscovery();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(c.scanning, isTrue, reason: 'the sweep is still running');
+      expect(lock.calls, ['acquire']);
+
+      // What closing the device sheet, or picking a TV, does.
+      c.stopDiscovery();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(lock.calls, ['acquire', 'release']);
+    });
+
+    test(
+      'a scan that cannot even start does not leave the lock held',
+      () async {
+        // A service with no provider for the protocol refuses outright: neither
+        // onDone nor onError ever runs, so the release has to come from the
+        // failure path itself.
+        final lock = _FakeMulticastLock();
+        final c = CastController(service: CastService(), multicastLock: lock);
+        addTearDown(c.dispose);
+
+        c.startDiscovery();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(lock.calls, ['acquire', 'release']);
+        expect(c.scanning, isFalse, reason: 'the sheet must not spin forever');
+      },
+    );
+
+    test('a scan stopped in the same frame still releases, and once', () async {
+      // The device sheet being closed the instant it opened: the release must
+      // not overtake the acquire still in flight, or the lock stays held for
+      // the rest of the session.
+      final lock = _FakeMulticastLock();
+      final c = CastController(
+        service: _scannableService(),
+        multicastLock: lock,
+      );
+      addTearDown(c.dispose);
+
+      c.startDiscovery();
+      c.stopDiscovery();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(lock.calls, ['acquire', 'release']);
+    });
+
+    test('disposing while scanning releases the lock', () async {
+      // dispose cancels the subscription, so onDone never arrives and this is
+      // the only path left to hand the lock back.
+      final lock = _FakeMulticastLock();
+      final c = CastController(
+        service: _scannableService(),
+        multicastLock: lock,
+      );
+
+      c.startDiscovery();
+      c.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(lock.calls, ['acquire', 'release']);
+    });
+
+    test('stopping without a scan never touches the lock', () async {
+      final lock = _FakeMulticastLock();
+      final c = CastController(
+        service: _scannableService(),
+        multicastLock: lock,
+      );
+      addTearDown(c.dispose);
+
+      c.stopDiscovery();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(lock.calls, isEmpty, reason: 'nothing was ever held');
     });
   });
 }

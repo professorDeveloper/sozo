@@ -2301,7 +2301,13 @@
     "required_title": "Güncelleme gerekli",
     "required_body": "Uygulamayı kullanmaya devam etmek için yeni sürümü (v{}) yükle.",
     "exit_app": "Uygulamadan çık",
-    "downloading": "Güncelleme indiriliyor…"
+    "downloading": "Güncelleme indiriliyor…",
+    "install_failed": "Güncelleme yüklenemedi",
+    "install_not_opened": "Android indirilen dosyayı açmadı. Sistem ayarlarından Sozo’nun bilinmeyen uygulamaları yüklemesine izin ver ya da güncellemeyi tarayıcıda indir.",
+    "install_insecure": "Güncelleme bağlantısı güvenli (https) bir adres değil, bu yüzden hiçbir şey indirilmedi.",
+    "install_not_sozo": "İndirilen dosya bir Sozo güncellemesi değil, bu yüzden yüklenmedi.",
+    "install_download_failed": "Güncelleme indirilemedi. Bağlantını kontrol edip tekrar dene.",
+    "download_in_browser": "Tarayıcıda indir"
   },
   "ext": {
     "cloudstream_title": "CloudStream kaynakları",

@@ -44,10 +44,15 @@ class SubtitleParseResult {
 /// timestamp regex is `\d\d:\d\d:\d\d,\d\d\d` so single-digit hours drop every
 /// cue. We sniff the container, decode the text with the right codec, and
 /// re-emit canonical SubRip before parsing.
+///
+/// [charset] is whatever the response said it was — a bare encoding name or a
+/// whole `Content-Type` — and it is believed before anything is guessed from
+/// the bytes.
 SubtitleParseResult parseSubtitleBytes(
   List<int> bytes, {
   String url = '',
   String declaredFormat = '',
+  String charset = '',
 }) {
   if (bytes.isEmpty) {
     return const SubtitleParseResult.failed(SubtitleParseFailure.empty);
@@ -60,6 +65,7 @@ SubtitleParseResult parseSubtitleBytes(
         gzip.decode(bytes),
         url: url,
         declaredFormat: declaredFormat,
+        charset: charset,
       );
     } catch (_) {
       return const SubtitleParseResult.failed(SubtitleParseFailure.archive);
@@ -75,7 +81,7 @@ SubtitleParseResult parseSubtitleBytes(
     return const SubtitleParseResult.failed(SubtitleParseFailure.archive);
   }
 
-  final text = decodeSubtitleBytes(bytes);
+  final text = decodeSubtitleBytes(bytes, charset: charset);
   return parseSubtitleText(text, url: url, declaredFormat: declaredFormat);
 }
 
@@ -331,15 +337,165 @@ Duration? _parseAssStamp(String value) {
 /// `utf8.decode(bytes, allowMalformed: true)` and therefore turns every
 /// cp1251/latin1 file into a wall of U+FFFD while leaving the ASCII timings
 /// intact — the cues load, the text is destroyed.
-String decodeSubtitleBytes(List<int> bytes) {
+///
+/// The order is evidence first, guesswork last: a byte order mark, then the
+/// charset the server declared, then UTF-8 (which validates itself), and only
+/// then a sniff of the high bytes. A UTF-16 file used to reach that sniff —
+/// its BOM reads as two high bytes above 0xC0, so it was "Cyrillic", and the
+/// NUL between every letter left a body the parser found no cues in.
+///
+/// [charset] accepts a whole `Content-Type` as well as a bare encoding name.
+/// An encoding this does not implement is ignored rather than approximated:
+/// the sniff below is a better answer than the wrong codepage.
+String decodeSubtitleBytes(List<int> bytes, {String charset = ''}) {
+  final byBom = _decodeByBom(bytes);
+  if (byBom != null) return byBom;
+  final declared = _decodeByCharset(bytes, charset);
+  if (declared != null) return declared;
   try {
     return utf8.decode(bytes);
   } on FormatException {
+    // Arabic before Cyrillic. cp1256 and cp1251 both fill the high bytes, so
+    // Arabic passes [_looksCyrillic] outright and a whole subtitle came out as
+    // Russian-looking rubbish; [_looksArabic] is the narrower test and has to
+    // be asked first.
+    if (_looksArabic(bytes)) return _decodeCp1256(bytes);
     return _looksCyrillic(bytes)
         ? _decodeCp1251(bytes)
         : latin1.decode(bytes, allowInvalid: true);
   }
 }
+
+/// The text behind a byte order mark, or null when there is none.
+///
+/// The mark itself is dropped. Dart's [String.trim] does remove U+FEFF, but
+/// the format sniff reads `text` as well as its trimmed form, and a file whose
+/// first character is invisible is not worth reasoning about twice.
+String? _decodeByBom(List<int> bytes) {
+  if (bytes.length >= 3 &&
+      bytes[0] == 0xEF &&
+      bytes[1] == 0xBB &&
+      bytes[2] == 0xBF) {
+    return utf8.decode(bytes.sublist(3), allowMalformed: true);
+  }
+  if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
+    return _decodeUtf16(bytes.sublist(2), littleEndian: true);
+  }
+  if (bytes.length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) {
+    return _decodeUtf16(bytes.sublist(2), littleEndian: false);
+  }
+  return null;
+}
+
+/// The text in the encoding [charset] names, or null when it names none this
+/// understands.
+String? _decodeByCharset(List<int> bytes, String charset) {
+  final name = _charsetNameOf(charset);
+  if (name.isEmpty) return null;
+  switch (name) {
+    case 'utf-8':
+    case 'utf8':
+      // allowMalformed, not the strict decode above: a server that declares
+      // UTF-8 and sends one broken byte should still deliver its subtitle.
+      return utf8.decode(bytes, allowMalformed: true);
+    case 'utf-16':
+    case 'utf-16le':
+    case 'ucs-2':
+      return _decodeUtf16(bytes, littleEndian: true);
+    case 'utf-16be':
+      return _decodeUtf16(bytes, littleEndian: false);
+    case 'windows-1251':
+    case 'cp1251':
+    case 'x-cp1251':
+      return _decodeCp1251(bytes);
+    case 'windows-1256':
+    case 'cp1256':
+    case 'x-cp1256':
+      return _decodeCp1256(bytes);
+    case 'iso-8859-1':
+    case 'latin1':
+    case 'us-ascii':
+    case 'ascii':
+    case 'windows-1252':
+    case 'cp1252':
+      return latin1.decode(bytes, allowInvalid: true);
+  }
+  return null;
+}
+
+/// The encoding named in [value], lowercased: `charset=` out of a
+/// `Content-Type`, or the whole string when it is a bare name.
+String _charsetNameOf(String value) {
+  final lower = value.trim().toLowerCase();
+  if (lower.isEmpty) return '';
+  final at = lower.indexOf('charset=');
+  if (at < 0) return lower.contains(';') || lower.contains('/') ? '' : lower;
+  var name = lower.substring(at + 'charset='.length).trim();
+  final end = name.indexOf(';');
+  if (end >= 0) name = name.substring(0, end).trim();
+  return name.replaceAll('"', '').replaceAll("'", '').trim();
+}
+
+/// UTF-16 code units, pairs in the order [littleEndian] says.
+///
+/// Surrogate pairs need no special handling: a Dart string IS UTF-16, so the
+/// units go through as they are.
+String _decodeUtf16(List<int> bytes, {required bool littleEndian}) {
+  final units = <int>[];
+  for (var i = 0; i + 1 < bytes.length; i += 2) {
+    final lo = bytes[i] & 0xFF;
+    final hi = bytes[i + 1] & 0xFF;
+    units.add(littleEndian ? (hi << 8) | lo : (lo << 8) | hi);
+  }
+  return String.fromCharCodes(units);
+}
+
+/// Arabic text in cp1256, told apart from Cyrillic text in cp1251.
+///
+/// The evidence is what is ABSENT. cp1256 spends fourteen of its high slots on
+/// Latin letters and symbols (à, ç, è, é, ê, ë, î, ï, ô, ù, û, ü, ×) that no
+/// Arabic sentence contains, and those same bytes are the commonest letters in
+/// Russian — о, и, к, л, п, ф, ч, щ, ы, ь among them. A file with plenty of
+/// high bytes, none of those, and the rest inside cp1256's Arabic block is
+/// Arabic; anything else is left to the Cyrillic test, which is why Hebrew and
+/// Greek (whose alphabets do sit in those slots) are not claimed here.
+bool _looksArabic(List<int> bytes) {
+  var high = 0;
+  var arabic = 0;
+  var impossible = 0;
+  for (final b in bytes) {
+    if (b < 0x80) continue;
+    high += 1;
+    if (_cp1256NonArabic.contains(b)) {
+      impossible += 1;
+    } else if (_isCp1256Arabic(b)) {
+      arabic += 1;
+    }
+  }
+  // Below this a handful of accented Latin letters would decide it, and a
+  // wrong guess reads worse than the Off it replaces.
+  if (high < 32) return false;
+  return impossible / high <= 0.01 && arabic / high >= 0.8;
+}
+
+/// cp1256 slots that are a Latin letter or a sign, not Arabic.
+const Set<int> _cp1256NonArabic = <int>{
+  0xD7, 0xE0, 0xE2, 0xE7, 0xE8, 0xE9, 0xEA, 0xEB, //
+  0xEE, 0xEF, 0xF4, 0xF7, 0xF9, 0xFB, 0xFC,
+};
+
+/// cp1256 slots that carry a letter or mark of the Arabic block — the Arabic
+/// alphabet at 0xC0-0xDF, the letters scattered through 0xE1-0xED and 0xFF,
+/// the harakat in 0xF0-0xFA, and the Persian and Urdu additions below 0xC0.
+bool _isCp1256Arabic(int b) =>
+    (b >= 0xC0 && b <= 0xD6) ||
+    (b >= 0xD8 && b <= 0xDF) ||
+    const {0xE1, 0xE3, 0xE4, 0xE5, 0xE6, 0xEC, 0xED, 0xFF}.contains(b) ||
+    const {0xF0, 0xF1, 0xF2, 0xF3, 0xF5, 0xF6, 0xF8, 0xFA}.contains(b) ||
+    const {
+      0x81, 0x8A, 0x8D, 0x8E, 0x8F, 0x90, //
+      0x98, 0x9A, 0x9F, 0xA1, 0xAA, 0xBA, 0xBF,
+    }.contains(b);
 
 /// In cp1251 the Cyrillic alphabet occupies 0xC0-0xFF, so a Russian/Ukrainian
 /// file is almost entirely high bytes in that range. Western latin1 text uses
@@ -382,6 +538,36 @@ String _decodeCp1251(List<int> bytes) {
     } else {
       out[i] = 0x0410 + (b - 0xC0);
     }
+  }
+  return String.fromCharCodes(out);
+}
+
+/// cp1256 0x80-0xFF, tabulated whole: unlike cp1251 the Arabic letters are
+/// broken up by Latin ones, so there is no contiguous run to compute.
+const List<int> _cp1256High = <int>[
+  0x20AC, 0x067E, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, //
+  0x02C6, 0x2030, 0x0679, 0x2039, 0x0152, 0x0686, 0x0698, 0x0688,
+  0x06AF, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+  0x06A9, 0x2122, 0x0691, 0x203A, 0x0153, 0x200C, 0x200D, 0x06BA,
+  0x00A0, 0x060C, 0x00A2, 0x00A3, 0x00A4, 0x00A5, 0x00A6, 0x00A7,
+  0x00A8, 0x00A9, 0x06BE, 0x00AB, 0x00AC, 0x00AD, 0x00AE, 0x00AF,
+  0x00B0, 0x00B1, 0x00B2, 0x00B3, 0x00B4, 0x00B5, 0x00B6, 0x00B7,
+  0x00B8, 0x00B9, 0x061B, 0x00BB, 0x00BC, 0x00BD, 0x00BE, 0x061F,
+  0x06C1, 0x0621, 0x0622, 0x0623, 0x0624, 0x0625, 0x0626, 0x0627,
+  0x0628, 0x0629, 0x062A, 0x062B, 0x062C, 0x062D, 0x062E, 0x062F,
+  0x0630, 0x0631, 0x0632, 0x0633, 0x0634, 0x0635, 0x0636, 0x00D7,
+  0x0637, 0x0638, 0x0639, 0x063A, 0x0640, 0x0641, 0x0642, 0x0643,
+  0x00E0, 0x0644, 0x00E2, 0x0645, 0x0646, 0x0647, 0x0648, 0x00E7,
+  0x00E8, 0x00E9, 0x00EA, 0x00EB, 0x0649, 0x064A, 0x00EE, 0x00EF,
+  0x064B, 0x064C, 0x064D, 0x064E, 0x00F4, 0x064F, 0x0650, 0x00F7,
+  0x0651, 0x00F9, 0x0652, 0x00FB, 0x00FC, 0x200E, 0x200F, 0x06D2,
+];
+
+String _decodeCp1256(List<int> bytes) {
+  final out = List<int>.filled(bytes.length, 0);
+  for (var i = 0; i < bytes.length; i++) {
+    final b = bytes[i] & 0xFF;
+    out[i] = b < 0x80 ? b : _cp1256High[b - 0x80];
   }
   return String.fromCharCodes(out);
 }

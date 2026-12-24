@@ -93,6 +93,34 @@ class DownloadRepositoryImpl implements DownloadRepository {
   bool _waitingForWifi = false;
   int _wakelocks = 0;
 
+  /// The automatic retries in flight, so they can be cancelled with the
+  /// repository. A timer that fires after [dispose] requeues into a queue
+  /// nothing is draining.
+  final Map<String, Timer> _retries = <String, Timer>{};
+
+  /// Transfers stopped because the network changed under them, waiting to go
+  /// back in the queue.
+  ///
+  /// They cannot be requeued where they are stopped: the id is still in
+  /// [_running] until the transfer lets go of it, and [_requeue] refuses a
+  /// running download. [_pumpNow] empties this set when the slot frees.
+  final Set<String> _heldByNetwork = <String>{};
+
+  /// What the Android service writes in `error` on a transfer it stopped
+  /// itself — the phone left Wi-Fi, or Android 15's time cap expired.
+  ///
+  /// Those arrive as `paused`, which is also what the viewer's own pause looks
+  /// like, and nothing ever resumes a pause. Without this distinction a phone
+  /// on a hotspot parked every download within a second of starting it and
+  /// Resume only repeated the cycle. The strings are the service's own
+  /// (`DownloadForegroundService.WAITING_FOR_WIFI` and `STOPPED_BY_SYSTEM`)
+  /// and both sides have to spell them the same way.
+  @visibleForTesting
+  static const Set<String> platformHolds = <String>{
+    'waiting for Wi-Fi',
+    'stopped by the system',
+  };
+
   /// The one initialisation, shared by everyone who asks for it.
   ///
   /// A plain `bool _initialized` set before the awaits let a second caller
@@ -134,7 +162,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
     // or walking back into Wi-Fi left downloads sitting there until something
     // else happened to pump the queue — which for most people is never.
     _hive.downloadWifiOnlyChanged.addListener(_pump);
-    _connectivity = Connectivity().onConnectivityChanged.listen((_) => _pump());
+    _connectivity = Connectivity().onConnectivityChanged.listen(
+      (_) => _onNetworkChanged(),
+    );
 
     if (_useNative) {
       _nativePoll = Timer.periodic(
@@ -151,6 +181,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
     _hive.downloadWifiOnlyChanged.removeListener(_pump);
     _nativePoll?.cancel();
     _cooldownTimer?.cancel();
+    for (final timer in _retries.values) {
+      timer.cancel();
+    }
+    _retries.clear();
     _transfer.dispose();
   }
 
@@ -346,6 +380,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     await _storage.deleteItem(id);
     await _local.delete(id);
     await _subtitles?.delete(id);
+    _forgetDiskRanOut();
   }
 
   @override
@@ -362,6 +397,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       await _subtitles?.delete(id);
     }
     await _local.deleteAll(list);
+    _forgetDiskRanOut();
   }
 
   @override
@@ -374,6 +410,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     if (_useNative) await _native.cancelAll();
     await _storage.deleteEverything();
     await _local.clear();
+    _forgetDiskRanOut();
   }
 
   @override
@@ -388,7 +425,48 @@ class DownloadRepositoryImpl implements DownloadRepository {
         await _requeue(item, resetAttempts: false);
       }
     }
+    // The automatic retries live in memory, so a row that failed in a tunnel
+    // and was still waiting out its backoff when the app was killed would stay
+    // `failed` for ever. A launch is a fresh chance at the network, the same
+    // way a reconnection is.
+    await _retryNetworkFailures();
   }
+
+  /// Queues again every row that failed because of the network.
+  ///
+  /// The three automatic retries are spent inside 35 seconds, which a metro
+  /// ride comfortably outlasts; after them the row said `failed` for good even
+  /// though the only thing ever wrong with it was that the phone had no
+  /// signal. A network that comes back is new information rather than another
+  /// attempt, so the budget starts over — and nothing else is touched, because
+  /// a refused or missing link fails the same way on every network there is.
+  Future<void> _retryNetworkFailures() async {
+    for (final item in _local.all()) {
+      if (item.status == DownloadStatus.failed &&
+          item.failure == DownloadFailureKind.network) {
+        await _requeue(item, resetAttempts: true);
+      }
+    }
+  }
+
+  /// The network changed: pump the queue, and give the tunnel's casualties
+  /// another go.
+  ///
+  /// Rate-limited because connectivity flaps — a train pulling into a station
+  /// can produce several events a second, and each one would otherwise restart
+  /// every failed download in the library.
+  void _onNetworkChanged() {
+    final now = DateTime.now();
+    final last = _lastNetworkRevive;
+    if (last == null || now.difference(last) >= _networkReviveGap) {
+      _lastNetworkRevive = now;
+      unawaited(_retryNetworkFailures());
+    }
+    _pump();
+  }
+
+  DateTime? _lastNetworkRevive;
+  static const Duration _networkReviveGap = Duration(seconds: 30);
 
   // --- the queue -----------------------------------------------------------
 
@@ -406,6 +484,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
 
   Future<void> _pumpWhenAllowed() async {
     if (!await _networkAllows()) {
+      await _holdRunningForNetwork();
       // Held, not failed. The items stay queued and start on their own when
       // the setting changes or Wi-Fi comes back; reporting an error here would
       // mean starting each one again by hand.
@@ -450,6 +529,16 @@ class DownloadRepositoryImpl implements DownloadRepository {
       unawaited(
         _start(item).whenComplete(() {
           _running.remove(id);
+          // A transfer stopped because the network changed under it goes back
+          // in the queue. This is the first moment it can: until the transfer
+          // let go of its slot the id was still running, and the queue refuses
+          // to enqueue a download it believes is already moving.
+          if (_heldByNetwork.remove(id)) {
+            final held = _local.get(id);
+            if (held != null && held.status != DownloadStatus.completed) {
+              unawaited(_requeue(held, resetAttempts: false));
+            }
+          }
           // Measured from the finish, not the start: the point is the gap
           // between requests, and a long file has already provided one.
           final wait = _hive.downloadCooldownSeconds;
@@ -467,6 +556,42 @@ class DownloadRepositoryImpl implements DownloadRepository {
   /// When the queue may start another file. Null when nothing is waiting.
   DateTime? _cooldownUntil;
   Timer? _cooldownTimer;
+
+  /// Stops the transfers that are mid-flight on a network the viewer did not
+  /// agree to pay for.
+  ///
+  /// "Wi-Fi only" used to be read once, when a transfer started: somebody who
+  /// queued a season at home and then left the house paid for the rest of it
+  /// over mobile data while the setting on screen still said Wi-Fi only. The
+  /// partial file is kept and the row goes back to `pending`, where the whole
+  /// queue already waits for Wi-Fi, so returning to it continues the episode
+  /// instead of asking for it again.
+  ///
+  /// Only the in-process transfers are stopped here. On Android the bytes move
+  /// in a foreground service that this isolate cannot reach, and that service
+  /// now watches the network itself — telling it to pause from here as well
+  /// would have two state machines writing the same row.
+  Future<void> _holdRunningForNetwork() async {
+    if (_tokens.isEmpty) return;
+    for (final id in _tokens.keys.toList()) {
+      final item = _local.get(id);
+      if (item == null || item.status == DownloadStatus.completed) continue;
+      _heldByNetwork.add(id);
+      _tokens.remove(id)?.cancel('wifi-only');
+      // Written now rather than when the slot frees, so the row stops showing
+      // a progress bar that is no longer moving.
+      await _local.put(
+        _stamp(
+          item.copyWith(
+            status: DownloadStatus.pending,
+            failure: null,
+            failureDetail: '',
+          ),
+        ),
+        notify: true,
+      );
+    }
+  }
 
   Future<bool> _networkAllows() async {
     if (!_hive.downloadWifiOnly) return true;
@@ -694,18 +819,36 @@ class DownloadRepositoryImpl implements DownloadRepository {
     );
     await _local.put(failed);
     debugPrint('[downloads] ${item.id} failed: ${kind.id} — $detail');
+    if (kind == DownloadFailureKind.noSpace) _diskRanOut = true;
+    _scheduleAutoRetry(failed);
+  }
 
-    // A network blip should not cost the episode. A refused or missing link
-    // fails identically every time, so those are not retried at all.
-    if (failed.canAutoRetry) {
-      final delay = Duration(seconds: 5 * (1 << (failed.attempts - 1)));
-      Timer(delay, () {
-        final still = _local.get(failed.id);
-        if (still?.status == DownloadStatus.failed) {
-          unawaited(_requeue(still!, resetAttempts: false));
-        }
-      });
-    }
+  /// Brings a failed download back on its own, after a widening wait.
+  ///
+  /// A network blip should not cost the episode. A refused or missing link
+  /// fails identically every time, so those are not retried at all — and the
+  /// budget is finite, because a queue that retries one dead link for ever is
+  /// a queue that never reaches the next episode. What comes after the budget
+  /// is [_retryNetworkFailures], which waits for the network to change rather
+  /// than for the clock.
+  ///
+  /// Called from both engines. The Android path used to write `failed`
+  /// straight into Hive from [_syncNative] and schedule nothing at all, so the
+  /// one platform where a download survives the app being closed was also the
+  /// one with no automatic retry.
+  void _scheduleAutoRetry(DownloadItem failed) {
+    if (!failed.canAutoRetry) return;
+    // Clamped: the shift is undefined for a zero attempt count, and a row that
+    // reached Hive from an older build may carry one.
+    final step = (failed.attempts - 1).clamp(0, 4);
+    _retries.remove(failed.id)?.cancel();
+    _retries[failed.id] = Timer(Duration(seconds: 5 * (1 << step)), () {
+      _retries.remove(failed.id);
+      final still = _local.get(failed.id);
+      if (still?.status == DownloadStatus.failed) {
+        unawaited(_requeue(still!, resetAttempts: false));
+      }
+    });
   }
 
   // --- native reconciliation ----------------------------------------------
@@ -716,6 +859,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
     if (states.isEmpty) return;
 
     final updates = <DownloadItem>[];
+    // Rows that have just turned `failed`, retried after the batch is written:
+    // the timer reads the row back out of Hive, so it has to be there first.
+    final newlyFailed = <DownloadItem>[];
     for (final state in states) {
       final item = _local.get(state.id);
       if (item == null) continue;
@@ -735,6 +881,11 @@ class DownloadRepositoryImpl implements DownloadRepository {
       // A pause the service has not caught up with yet. Its `downloading` is
       // stale by up to one poll, and applying it would undo the tap.
       final intent = _pendingIntent[state.id];
+      // The viewer asked for this stop, whatever else the service says about
+      // it: a pause that lands in the same second as the network dropping is
+      // still a pause, and resuming it would override the tap.
+      final viewerPaused =
+          intent == DownloadStatus.paused && reported == DownloadStatus.paused;
       if (intent != null) {
         if (reported == DownloadStatus.downloading ||
             reported == DownloadStatus.pending) {
@@ -753,6 +904,27 @@ class DownloadRepositoryImpl implements DownloadRepository {
         totalUnits: state.totalUnits,
         sizeBytes: state.sizeBytes > 0 ? state.sizeBytes : item.sizeBytes,
       );
+
+      // A stop the service made for itself, not one the viewer chose. It keeps
+      // its bytes and goes back in the queue, which is where the wait for Wi-Fi
+      // already lives; written as a plain `paused` it looked like the viewer's
+      // own and nothing ever started it again.
+      if (!viewerPaused &&
+          status == DownloadStatus.paused &&
+          platformHolds.contains(state.error)) {
+        // Only once the queue has let the id go. [_startNative] syncs before
+        // releasing its slot, and a requeue refuses a download it believes is
+        // running — dropping the service's record there would leave the row
+        // stranded at `downloading` with nothing left to correct it. A later
+        // poll finds it again.
+        if (!_running.contains(state.id) && !_queue.contains(state.id)) {
+          // The service's record goes with it, or every poll would hold the row
+          // again against a queue that has already taken it back.
+          await _native.forget(state.id);
+          await _requeue(next, resetAttempts: false);
+        }
+        continue;
+      }
 
       if (status == DownloadStatus.completed) {
         // The service says it finished. Believe the filesystem instead: a
@@ -784,11 +956,24 @@ class DownloadRepositoryImpl implements DownloadRepository {
           unawaited(_native.forget(state.id));
         }
       } else if (status == DownloadStatus.failed) {
+        // Counted once, on the step into `failed`. The in-process path counts
+        // in [_fail]; this one counted nothing, so `attempts` stayed at zero
+        // for every download the service ever lost — and with no retry
+        // scheduled either, Android was the platform where a transfer that
+        // dropped in a tunnel simply stopped and stayed stopped.
+        final justFailed = item.status != DownloadStatus.failed;
+        final kind = DownloadFailureKind.classify(state.error);
+        if (kind == DownloadFailureKind.noSpace) _diskRanOut = true;
         next = next.copyWith(
           status: DownloadStatus.failed,
-          failure: DownloadFailureKind.classify(state.error),
+          failure: kind,
           failureDetail: state.error,
+          attempts: justFailed ? item.attempts + 1 : item.attempts,
         );
+        // A cancel is not a failure to recover from, however the service
+        // records it. Retrying one would re-download what somebody has just
+        // asked to be rid of.
+        if (justFailed && state.status != 'cancelled') newlyFailed.add(next);
       } else {
         next = next.copyWith(status: status);
       }
@@ -802,6 +987,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
           await _writeSidecar(item);
         }
       }
+    }
+    for (final failed in newlyFailed) {
+      _scheduleAutoRetry(failed);
     }
   }
 
@@ -1009,7 +1197,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
     for (final id in orphans) {
       await _storage.deleteItem(id);
     }
-    if (orphans.isNotEmpty) _local.touch();
+    if (orphans.isNotEmpty) {
+      _forgetDiskRanOut();
+      _local.touch();
+    }
     return orphans.length;
   }
 
@@ -1020,18 +1211,41 @@ class DownloadRepositoryImpl implements DownloadRepository {
   /// completely breaks far more than this feature.
   static const int _headroomBytes = 300 * 1024 * 1024;
 
+  /// Whether a transfer has already run the disk out, on a platform that will
+  /// not say how much room is left.
+  ///
+  /// Cleared when something is deleted, which is the only thing that can have
+  /// changed the answer, and forgotten with the process.
+  bool _diskRanOut = false;
+
   Future<bool> _hasHeadroom() async {
     // The volume the library is ON, not the phone's internal one. With the
     // downloads moved to an SD card, asking about internal storage is asking
     // about the wrong disk.
-    final free = await _storage.freeBytes(
+    final free = await _storage.freeBytesOrUnknown(
       () => _native.freeBytes(path: _storage.base),
     );
-    // Zero means the platform did not answer, and refusing on an unknown is a
-    // download that never starts with nothing on screen explaining it.
-    if (free <= 0) return true;
-    return free > _headroomBytes;
+    if (free != null) {
+      // Zero included, and deliberately: `getUsableSpace` answering zero means
+      // the app may write nothing at all, which the old `free <= 0` read as
+      // permission to start a four-gigabyte film.
+      return free > _headroomBytes;
+    }
+
+    // Nobody answered, which on iOS is every single time — the free-space probe
+    // goes through the Android-only download channel, so there is no guard on
+    // iPhone at all and a 4 GB film is accepted onto a phone with 700 MB left,
+    // fills the disk and dies with ENOSPC an hour later. What can be said
+    // honestly is this: once a transfer has reported that the disk is full, it
+    // is full until something is removed, so the next download is refused
+    // instead of repeating the hour. Making this a real guard needs the host to
+    // answer `freeSpaceBytes` on iOS as well.
+    return !_diskRanOut;
   }
+
+  /// Something was deleted, so the one thing this process knows about the disk
+  /// is no longer true.
+  void _forgetDiskRanOut() => _diskRanOut = false;
 
   // --- where the library lives ---------------------------------------------
 

@@ -2301,7 +2301,13 @@
     "required_title": "Cần cập nhật",
     "required_body": "Vui lòng cài phiên bản mới (v{}) để tiếp tục dùng ứng dụng.",
     "exit_app": "Thoát ứng dụng",
-    "downloading": "Đang tải bản cập nhật…"
+    "downloading": "Đang tải bản cập nhật…",
+    "install_failed": "Không cài được bản cập nhật",
+    "install_not_opened": "Android đã không mở tệp vừa tải. Hãy cho phép Sozo cài ứng dụng không rõ nguồn trong cài đặt hệ thống, hoặc tải bản cập nhật bằng trình duyệt.",
+    "install_insecure": "Liên kết cập nhật không phải địa chỉ an toàn (https) nên không tải gì cả.",
+    "install_not_sozo": "Tệp vừa tải không phải bản cập nhật của Sozo nên không được cài.",
+    "install_download_failed": "Không tải được bản cập nhật. Hãy kiểm tra kết nối rồi thử lại.",
+    "download_in_browser": "Tải bằng trình duyệt"
   },
   "ext": {
     "cloudstream_title": "Nguồn CloudStream",

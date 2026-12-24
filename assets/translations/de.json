@@ -2301,7 +2301,13 @@
     "required_title": "Update erforderlich",
     "required_body": "Installiere die neue Version (v{}), um die App weiter zu nutzen.",
     "exit_app": "App beenden",
-    "downloading": "Update wird geladen …"
+    "downloading": "Update wird geladen …",
+    "install_failed": "Update wurde nicht installiert",
+    "install_not_opened": "Android hat die geladene Datei nicht geöffnet. Erlaube Sozo in den Systemeinstellungen die Installation unbekannter Apps oder lade das Update im Browser.",
+    "install_insecure": "Der Update-Link ist keine sichere (https) Adresse, deshalb wurde nichts geladen.",
+    "install_not_sozo": "Die geladene Datei ist kein Sozo-Update und wurde deshalb nicht installiert.",
+    "install_download_failed": "Das Update konnte nicht geladen werden. Prüfe deine Verbindung und versuch es erneut.",
+    "download_in_browser": "Im Browser laden"
   },
   "ext": {
     "cloudstream_title": "CloudStream-Quellen",

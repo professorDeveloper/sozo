@@ -2301,7 +2301,13 @@
     "required_title": "Yangilash shart",
     "required_body": "Ilovadan foydalanishni davom ettirish uchun yangi versiyani (v{}) o‘rnating.",
     "exit_app": "Ilovadan chiqish",
-    "downloading": "Yangilanish yuklanmoqda…"
+    "downloading": "Yangilanish yuklanmoqda…",
+    "install_failed": "Yangilanish o‘rnatilmadi",
+    "install_not_opened": "Android yuklab olingan faylni ocholmadi. Tizim sozlamalarida Sozo’ga noma’lum ilovalarni o‘rnatishga ruxsat bering yoki yangilanishni brauzerda yuklab oling.",
+    "install_insecure": "Yangilanish havolasi xavfsiz (https) manzil emas, shuning uchun hech narsa yuklab olinmadi.",
+    "install_not_sozo": "Yuklab olingan fayl Sozo yangilanishi emas, shuning uchun o‘rnatilmadi.",
+    "install_download_failed": "Yangilanishni yuklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.",
+    "download_in_browser": "Brauzerda yuklab olish"
   },
   "ext": {
     "cloudstream_title": "CloudStream manbalari",

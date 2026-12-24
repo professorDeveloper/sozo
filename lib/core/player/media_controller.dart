@@ -12,6 +12,7 @@ import 'package:soplay/core/player/drm_controller.dart';
 import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/player/playback_readiness.dart';
 import 'package:soplay/core/player/shader_presets.dart';
+import 'package:soplay/core/player/source_ladder.dart' show PlayableContainer;
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:video_player/video_player.dart' as vp;
 
@@ -80,6 +81,21 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
       );
     }
 
+    // A container no player on this device can demux is settled before any
+    // backend is, for the same reason as DRM above: this is not a choice
+    // between two players that can both open the stream. On iPhone AVPlayer is
+    // the only one there is, so a Matroska url opened there was a black
+    // rectangle with a CoreMedia code behind it. Reporting it instead lets the
+    // player page walk to the next mirror, and say "not supported on your
+    // device" with the browser offered once there is none.
+    final unopenable = PlayableContainer.unopenable(
+      type: formatHint?.name,
+      url: url.toString(),
+    );
+    if (unopenable != null) {
+      return _UnopenableContainerController(unopenable);
+    }
+
     // DASH goes to the platform player, whatever engine is selected.
     //
     // ExoPlayer has a first-class DASH extractor — media3-exoplayer-dash, which
@@ -130,6 +146,16 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
     bool preferPlatform = false,
     bool preferMediaKit = false,
   }) {
+    // The download already on disk, which is the half nothing used to ask
+    // about. A progressive mirror served as Matroska is saved as `video.mkv`
+    // (see DownloadLayout.videoExtensionFor), so on iPhone the file finished
+    // downloading, the row said "Downloaded", and opening it was a black
+    // screen. The name is all there is to go on here — there is no declared
+    // type for a file.
+    final unopenable = PlayableContainer.unopenable(url: file.path);
+    if (unopenable != null) {
+      return _UnopenableContainerController(unopenable);
+    }
     if (!preferPlatform &&
         (preferMediaKit || _useMediaKit()) &&
         _mediaKitUsable()) {
@@ -538,6 +564,75 @@ const Duration _networkGrace = Duration(seconds: 25);
 /// platform backend, and a human-readable string would be one careless edit
 /// away from silently breaking that.
 const String kVideoOutputUnavailable = 'sozo:no-video-output';
+
+/// What a controller reports when this device's only player cannot open the
+/// container — see [PlayableContainer].
+///
+/// Prose, unlike [kVideoOutputUnavailable], and the wording carries weight:
+/// `RetryPolicy.isDecoderError` and `PlaybackFault.classify` both key on
+/// "cannot decode", which is what sends the player page to the next mirror and
+/// then, with none left, to `player.fault.unsupported_format` — "not supported
+/// on your device", with the browser offered. A phrase neither of them knows
+/// would reach the viewer as a raw English sentence on the error screen, which
+/// is the thing this whole path exists to avoid.
+String unopenableContainerError(String container) =>
+    'This device cannot decode the $container container.';
+
+/// Reports a container this device cannot open, without opening anything.
+///
+/// A controller rather than a throw from the factory, because every caller is
+/// written around one: the player page builds it, bounds `initialize()` and
+/// reads `value.hasError` afterwards, and a throw at construction would land
+/// outside all of that.
+class _UnopenableContainerController extends PlayerController {
+  _UnopenableContainerController(this.container);
+
+  /// The container's human name, for the message under Details.
+  final String container;
+
+  @override
+  Future<void> initialize() async {
+    if (_disposed) return;
+    value = vp.VideoPlayerValue.erroneous(unopenableContainerError(container));
+  }
+
+  @override
+  Future<void> play() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> seekTo(Duration position) async {}
+
+  @override
+  Future<void> setPlaybackSpeed(double speed) async {}
+
+  @override
+  Future<void> setVolume(double volume) async {}
+
+  @override
+  Future<void> setLooping(bool looping) async {}
+
+  @override
+  bool get letterboxesInternally => false;
+
+  /// Never drawn: the page shows its error view instead of the video surface
+  /// as soon as [initialize] has reported the fault.
+  @override
+  Widget buildView({BoxFit fit = BoxFit.contain}) => const SizedBox.expand();
+
+  /// Idempotent, like the other backends': the page disposes a controller it
+  /// gave up on, and a second `ValueNotifier.dispose` throws.
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    super.dispose();
+  }
+
+  bool _disposed = false;
+}
 
 /// Loads libmpv ahead of the first playback, but only when media_kit is the
 /// selected engine.

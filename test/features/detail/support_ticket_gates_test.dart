@@ -146,4 +146,68 @@ void main() {
       );
     });
   });
+
+  group('an open panel owns the gestures on the picture', () {
+    final gestures = read(
+      'lib/features/detail/presentation/pages/player_page.gestures.dart',
+    );
+
+    test('every gesture path asks the one question', () {
+      // Two reports, one cause: the player's gesture detector is an ancestor of
+      // the whole Stack, so it keeps receiving touches under the quality and
+      // episode panel. Pulling the sheet's grab handle slid the screen
+      // brightness, and a tap beside the panel hid the controls behind it.
+      expect(gestures, contains('bool get _panelOwnsGesture'));
+      expect(
+        '_panelOwnsGesture'.allMatches(gestures).length,
+        greaterThanOrEqualTo(4),
+        reason:
+            'the tap, the drag and the pinch each have to consult the '
+            'gate — a path that skips it acts on the video behind the panel',
+      );
+    });
+
+    test('a tap closes the panel instead of toggling the controls', () {
+      final tap = between(gestures, 'void _onVideoTap(', 'void _runTapAction(');
+      expect(
+        tap,
+        contains('_closePanel()'),
+        reason:
+            'the tap a viewer means as "put the panel away" is back to '
+            'toggling the controls underneath it',
+      );
+      // The gate returns before the tracker is consulted, so the panel must no
+      // longer be a condition on seeking as well: that split is what let the
+      // two paths disagree.
+      expect(tap, isNot(contains('canSeek: ready && !_isLive && _panel')));
+    });
+
+    test('a pull downwards closes it and nothing else moves', () {
+      final pan = between(
+        gestures,
+        'void _onPanUpdate(',
+        'Future<void> _rebaseSwipeLevel(',
+      );
+      final gate = between(
+        pan,
+        'if (_panelOwnsGesture) {',
+        'if (_dragIsHorizontal',
+      );
+      expect(
+        gate,
+        contains('_closePanel()'),
+        reason:
+            'the grab handle has no recogniser of its own, so this is the '
+            'only thing that moves the sheet',
+      );
+      expect(gate, contains('_kPanelDismissDragPx'));
+      expect(
+        gate.indexOf('return;'),
+        greaterThan(gate.indexOf('_closePanel()')),
+        reason:
+            'the gate has to return, or the drag falls through into the '
+            'brightness and volume slides it was meant to replace',
+      );
+    });
+  });
 }

@@ -12,6 +12,46 @@ import 'package:soplay/features/home/domain/entities/view_all.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
 
+/// The cover inside a Home rail card: 110dp wide — the 118dp card less the 4dp
+/// padding down each side — at the height the rail has always left it once the
+/// caption underneath is taken out.
+///
+/// Declared rather than re-derived from the poster's 2:3, because the rails
+/// were drawn around this height and deriving it would shift every cover on
+/// Home by three points to fix a problem nobody has.
+const double homeRailPosterHeight = 161.625;
+
+/// The caption strip under a Home rail card: the 6dp gap, one 11.5pt title line
+/// at 1.25, and, on the cards that have one, a 10pt second line at 1.3 — the
+/// caption exactly as the cards build it.
+///
+/// Measured against the reader's text size rather than declared flat, because
+/// every rail on Home used to pin its height at a constant (195 here, 170 for
+/// the thumbnail rails) while the caption inside it grew with the system text
+/// slider. The cover above the caption is the Column's [Expanded] child, so
+/// every point the caption gained came out of the POSTER instead of the rail:
+/// at 2x the 110x162 cover was squeezed to 110x134 and the artwork cropped, at
+/// 3x it was close to square. Search answers the same question the same way, in
+/// searchGridDelegate.
+double homeRailCaptionHeight(BuildContext context, {bool subtitle = true}) {
+  final scaler = MediaQuery.textScalerOf(context);
+  return 6 +
+      scaler.scale(11.5) * 1.25 +
+      (subtitle ? scaler.scale(10) * 1.3 : 0);
+}
+
+/// How tall a Home rail has to be for a [posterHeight] cover to be shown whole
+/// with its caption underneath.
+///
+/// The rails differ in their cover — a 2:3 poster here, a wide thumbnail in
+/// Continue Watching and in the downloads — but the caption is the same strip
+/// under all of them, so only the cover is passed in.
+double homeRailHeight(
+  BuildContext context, {
+  required double posterHeight,
+  bool subtitle = true,
+}) => posterHeight + homeRailCaptionHeight(context, subtitle: subtitle);
+
 class MovieSection extends StatelessWidget {
   const MovieSection({
     super.key,
@@ -119,7 +159,9 @@ class MovieSection extends StatelessWidget {
               child: header,
             ),
           SizedBox(
-            height: isDesktopPlatform ? 300 : 195,
+            height: isDesktopPlatform
+                ? 300
+                : homeRailHeight(context, posterHeight: homeRailPosterHeight),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               // Don't clip the hover scale/ring on desktop.
@@ -385,9 +427,9 @@ class _MovieCardState extends State<_MovieCard> {
 /// section that landed on top of it, so "Picked for you" arriving shoved
 /// everything below it down the page while the reader was looking at it.
 ///
-/// The card geometry is HomeSkeleton._SkeletonCard's, copied rather than
-/// shared: that class is private to home_state_views.dart, and the two have to
-/// agree because both stand in for the same [_MovieCard].
+/// The card is [HomeRailSkeletonCard], the same one HomeSkeleton puts in its
+/// rails: the two stand in for the same [_MovieCard], and while each kept its
+/// own copy of the geometry the copies could drift apart one edit at a time.
 class CollectionLoadingRow extends StatelessWidget {
   const CollectionLoadingRow({super.key});
 
@@ -416,14 +458,17 @@ class CollectionLoadingRow extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                height: 195,
+                height: homeRailHeight(
+                  context,
+                  posterHeight: homeRailPosterHeight,
+                ),
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   itemCount: 6,
                   itemBuilder: (_, _) => const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: _CollectionSkeletonCard(),
+                    child: HomeRailSkeletonCard(),
                   ),
                 ),
               ),
@@ -462,9 +507,15 @@ class CollectionLoadingRow extends StatelessWidget {
   }
 }
 
-/// One card of [CollectionLoadingRow], shaped like HomeSkeleton._SkeletonCard.
-class _CollectionSkeletonCard extends StatelessWidget {
-  const _CollectionSkeletonCard();
+/// What one card of a Home poster rail looks like while it is still loading.
+///
+/// The single definition for both rails that wait on the same [_MovieCard] —
+/// [CollectionLoadingRow] and HomeSkeleton's. The caption is built out of the
+/// same [FixedTextLines] boxes and the same numbers as the real card's, so it
+/// reserves what the card reserves at any text size and the poster is the same
+/// shape before and after the data lands.
+class HomeRailSkeletonCard extends StatelessWidget {
+  const HomeRailSkeletonCard({super.key});
 
   @override
   Widget build(BuildContext context) {

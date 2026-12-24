@@ -1312,10 +1312,13 @@ extension _PlayerPanels on _PlayerPageState {
       );
     }
 
-    return Positioned(
+    // Directional: in Arabic or Sorani the drawer belongs on the side the rest
+    // of the interface puts it, and the pull that dismisses it follows (see
+    // _panelOwnsGesture in player_page.gestures.dart).
+    return PositionedDirectional(
       top: 0,
       bottom: 0,
-      right: 0,
+      end: 0,
       // Wider on TV: 320dp is a phone drawer, and at 10 feet the episode
       // labels in it truncate to uselessness.
       width: isTvPlatform ? 420 : 320,

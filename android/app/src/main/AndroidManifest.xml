@@ -33,6 +33,16 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
+    <!-- "Save to Downloads" on Android 9 and older. There is no MediaStore
+         Downloads collection before Android 10, so DownloadExporter writes the
+         copy into /sdcard/Download itself, and that write fails with EACCES
+         without this permission. maxSdkVersion keeps it off Android 10+, where
+         MediaStore needs no permission at all and asking for storage would put
+         a pointless — and, on a sideloaded APK, alarming — item on the
+         permission list. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
 

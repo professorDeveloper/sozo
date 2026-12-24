@@ -2301,7 +2301,13 @@
     "required_title": "Actualización necesaria",
     "required_body": "Instala la nueva versión (v{}) para seguir usando la aplicación.",
     "exit_app": "Salir de la app",
-    "downloading": "Descargando la actualización…"
+    "downloading": "Descargando la actualización…",
+    "install_failed": "No se pudo instalar la actualización",
+    "install_not_opened": "Android no abrió el archivo descargado. Permite que Sozo instale aplicaciones desconocidas en los ajustes del sistema, o descarga la actualización en el navegador.",
+    "install_insecure": "El enlace de la actualización no es una dirección segura (https), así que no se descargó nada.",
+    "install_not_sozo": "El archivo descargado no es una actualización de Sozo, así que no se instaló.",
+    "install_download_failed": "No se pudo descargar la actualización. Comprueba tu conexión e inténtalo de nuevo.",
+    "download_in_browser": "Descargar en el navegador"
   },
   "ext": {
     "cloudstream_title": "Fuentes de CloudStream",

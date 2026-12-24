@@ -267,6 +267,13 @@ class _ShortsViewState extends State<_ShortsView>
                                   active:
                                       _playbackActive &&
                                       state.activeIndex == index,
+                                  // Only the tab's own visibility, not
+                                  // [_playbackActive]: a reel keeps its player
+                                  // across a backgrounded app or an open detail
+                                  // route, which both come back to the same
+                                  // frame, and gives it up when the user leaves
+                                  // the tab.
+                                  tabVisible: widget.active,
                                   likeLoading: state.loadingLikeIds.contains(
                                     item.id,
                                   ),

@@ -8,10 +8,16 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
+
+/// The thumbnail inside a Continue Watching card: 142dp wide — the 150dp card
+/// less the 4dp padding down each side — at the height the rail has always
+/// given it once its two caption lines are taken out.
+const double _thumbnailHeight = 136.625;
 
 class HistorySection extends StatelessWidget {
   const HistorySection({super.key, required this.items});
@@ -96,7 +102,12 @@ class HistorySection extends StatelessWidget {
             ),
           ),
           SizedBox(
-            height: 170,
+            // The thumbnail's height plus whatever the caption under it needs
+            // at the reader's text size. A flat 170 here took the caption's
+            // growth out of the thumbnail, which is the Column's [Expanded]
+            // child, so at large text sizes the artwork was cropped instead of
+            // the rail getting taller.
+            height: homeRailHeight(context, posterHeight: _thumbnailHeight),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),

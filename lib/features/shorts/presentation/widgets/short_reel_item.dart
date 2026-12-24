@@ -16,6 +16,7 @@ class ShortReelItem extends StatefulWidget {
     super.key,
     required this.short,
     required this.active,
+    required this.tabVisible,
     required this.likeLoading,
     required this.onLike,
     required this.onOpenDetail,
@@ -23,6 +24,11 @@ class ShortReelItem extends StatefulWidget {
 
   final ShortEntity short;
   final bool active;
+
+  /// Whether the Shorts tab itself is the one on screen. This reel owns a
+  /// player only while that is true: [active] decides whether it plays, this
+  /// decides whether it exists at all.
+  final bool tabVisible;
   final bool likeLoading;
   final VoidCallback onLike;
   final VoidCallback onOpenDetail;
@@ -71,7 +77,11 @@ class _ShortReelItemState extends State<ShortReelItem>
   @override
   void initState() {
     super.initState();
-    _initPlayer();
+    // The player is built when the Shorts tab is first shown, not when this
+    // reel mounts: the shell can mount the tab behind the one on screen, and
+    // opening the stream here claimed a hardware decoder for the whole session
+    // for a reel nobody had looked at.
+    if (widget.tabVisible) _initPlayer();
   }
 
   @override
@@ -96,7 +106,25 @@ class _ShortReelItemState extends State<ShortReelItem>
     if (oldWidget.short.id != widget.short.id ||
         oldWidget.short.videoUrl != widget.short.videoUrl) {
       _resetPlayerState();
-      _initPlayer();
+      if (widget.tabVisible) {
+        _initPlayer();
+      } else {
+        _releasePlayer();
+      }
+      return;
+    }
+
+    if (oldWidget.tabVisible != widget.tabVisible) {
+      // Leaving and re-entering the tab decides whether the player exists at
+      // all, and both paths settle playback themselves — [_initPlayer] starts
+      // this reel when it is the active one, [_releasePlayer] stops
+      // everything — so the `active` branch below has nothing left to do for
+      // this rebuild.
+      if (widget.tabVisible) {
+        _initPlayer();
+      } else {
+        _releasePlayer();
+      }
       return;
     }
 
@@ -161,6 +189,30 @@ class _ShortReelItemState extends State<ShortReelItem>
         setState(() => _hasError = true);
       }
     }
+  }
+
+  /// Gives the hardware decoder and the open stream back when the Shorts tab
+  /// leaves the screen. The shell keeps the tab mounted once it has been
+  /// opened, so merely pausing left one reel holding a decoder behind whatever
+  /// tab the user moved on to, for the rest of the session.
+  void _releasePlayer() {
+    // An initialize() still in flight loses its claim here, so it disposes its
+    // controller instead of attaching it behind a tab that is now hidden.
+    _playerToken++;
+    final released = _vpc;
+    _vpc = null;
+    released?.removeListener(_onTick);
+    released?.dispose();
+    _discAnim.stop();
+    _overlayAnim.reset();
+    if (!mounted) return;
+    setState(() {
+      _showControls = false;
+      _showPlayPause = false;
+      _speedBoosting = false;
+      _seeking = false;
+      _seekValue = 0;
+    });
   }
 
   void _resetPlayerState() {

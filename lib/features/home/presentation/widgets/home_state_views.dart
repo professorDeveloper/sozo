@@ -9,6 +9,7 @@ import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_event.dart';
 import 'package:soplay/features/home/presentation/widgets/home_banner.dart';
+import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/support/presentation/widgets/support_suggestion.dart';
 import 'package:soplay/features/support/data/support_models.dart';
@@ -82,14 +83,21 @@ class HomeSkeleton extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: SizedBox(
-                  height: 195,
+                  // The loaded rail's own height, asked of it rather than
+                  // copied: both grow with the caption at large text sizes, and
+                  // a skeleton that stayed at the old flat 195 would drop the
+                  // page by the difference the moment the sections landed.
+                  height: homeRailHeight(
+                    context,
+                    posterHeight: homeRailPosterHeight,
+                  ),
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     itemCount: 6,
                     itemBuilder: (_, _) => const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: _SkeletonCard(),
+                      child: HomeRailSkeletonCard(),
                     ),
                   ),
                 ),
@@ -102,45 +110,6 @@ class HomeSkeleton extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SkeletonCard extends StatelessWidget {
-  const _SkeletonCard();
-
-  @override
-  Widget build(BuildContext context) {
-    // Two caption lines, matching _MovieCard — a third line here made the
-    // skeleton poster ~13px shorter than the real one.
-    return const SizedBox(
-      width: 118,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: HomeSkeletonBox(
-                width: double.infinity,
-                height: double.infinity,
-                radius: 10,
-              ),
-            ),
-            SizedBox(height: 6),
-            FixedTextLines(
-              fontSize: 11.5,
-              lineHeight: 1.25,
-              child: HomeSkeletonBox(width: 90, height: 11, radius: 3),
-            ),
-            FixedTextLines(
-              fontSize: 10,
-              lineHeight: 1.3,
-              child: HomeSkeletonBox(width: 40, height: 10, radius: 3),
-            ),
-          ],
-        ),
       ),
     );
   }

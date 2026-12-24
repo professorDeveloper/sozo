@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- The permission prompts in this file are the fallback text, in Uzbek:
+	     iOS shows them whenever the device's language has no matching
+	     <lang>.lproj/InfoPlist.strings in the bundle. Keep every one of them in
+	     Uzbek — a prompt that is Uzbek in one sentence and English in the next
+	     reads as a broken app rather than as a translation that is missing. -->
 	<!-- Casting. iOS gates both halves: the prompt text below is what the user
 	     is shown when the app first looks for a television, and Bonjour service
 	     types have to be declared up front or mDNS returns nothing at all — with
@@ -10,7 +15,7 @@
 	     to the ATS dict below: iOS ignores NSAllowsArbitraryLoads once it is
 	     present, which would break every plain-http source. -->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Sozo looks for Chromecast devices on your Wi-Fi so you can play videos on your TV, and connects to media servers such as Jellyfin on your network.</string>
+	<string>Sozo televizorda ko'rish uchun Wi-Fi tarmog'ingizdagi Chromecast qurilmalarini qidiradi va tarmoqdagi Jellyfin kabi media serverlarga ulanadi.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_googlecast._tcp</string>
@@ -172,8 +177,8 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Used to search by voice.</string>
+	<string>Nutqni aniqlash ovoz bilan qidirish uchun ishlatiladi.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Used to search by voice.</string>
+	<string>Mikrofon ovoz bilan qidirish uchun ishlatiladi.</string>
 </dict>
 </plist>
