@@ -100,8 +100,15 @@ extension _PlayerMedia on _PlayerPageState {
       if (mounted) setState(() => _stage = _LoadingStage.loading);
       unawaited(_loadThumbnails(widget.args.thumbnails));
       _resolveHeaders = widget.args.headers;
+      final url = source?.videoUrl ?? widget.args.movieUrl ?? '';
+      // A downloaded film opens straight from disk, without the resolve that
+      // hands a serial its tracks, so this is the only place its saved
+      // subtitles can be picked up.
+      final sidecar = await _sidecarSubtitles(url);
+      if (!mounted) return;
+      if (sidecar.isNotEmpty) setState(() => _subtitles = sidecar);
       await _initializeWith(
-        url: source?.videoUrl ?? widget.args.movieUrl ?? '',
+        url: url,
         // The picked source's own headers, as a serial's first play already
         // does: the top level is source 0's, and the ladder may pick another.
         headers: source != null && source.headers.isNotEmpty
@@ -113,6 +120,8 @@ extension _PlayerMedia on _PlayerPageState {
           resume,
         ),
       );
+      if (!mounted) return;
+      _autoPickSubtitle(_subtitles);
     }
   }
 
@@ -409,11 +418,12 @@ extension _PlayerMedia on _PlayerPageState {
       for (final t in value.subtitles)
         if (t.file.trim().isNotEmpty) t,
     ];
-    // A downloaded episode brings the subtitles kept with it.
-    if (_playsDownload) {
-      subs.addAll(await getIt<SubtitleSidecar>().load(_downloadId));
-      if (!mounted || generation != _mediaGeneration) return;
-    }
+    // A downloaded episode brings the subtitles kept with it — keyed on the
+    // episode actually playing, not on the args, because an episode found on
+    // disk never touches the args at all.
+    final sidecar = await _sidecarSubtitles(url, episode: ep.episode);
+    if (!mounted || generation != _mediaGeneration) return;
+    subs.addAll(sidecar);
 
     setState(() {
       _stage = _LoadingStage.loading;
@@ -446,20 +456,42 @@ extension _PlayerMedia on _PlayerPageState {
     _autoPickSubtitle(subs);
   }
 
-  /// Playing a file this app downloaded rather than a stream.
-  bool get _playsDownload {
-    final u = widget.args.movieUrl ?? '';
-    return u.startsWith('/') ||
-        u.startsWith('file:') ||
-        RegExp(r'^[A-Za-z]:[\\/]').hasMatch(u);
-  }
+  /// A file this app downloaded rather than a stream.
+  ///
+  /// Asked about the url ABOUT TO PLAY, not about the args. Only the downloads
+  /// page puts a path in `movieUrl`; every other way into a downloaded episode
+  /// — the detail page's Play, the episode list, and the downloads page's own
+  /// "play the series" — leaves the args pointing at the source and discovers
+  /// the local copy later, in [_localEpisode].
+  static bool _isDownloadedFile(String url) =>
+      url.startsWith('/') ||
+      url.startsWith('file:') ||
+      RegExp(r'^[A-Za-z]:[\\/]').hasMatch(url);
 
-  /// The id the download was stored under — the same the player, the
-  /// episode list and the detail page build when they start one.
-  String get _downloadId => DownloadRequest.videoId(
-    contentUrl: widget.args.contentUrl ?? widget.args.movieUrl ?? '',
-    episodeNumber: widget.args.offlineEpisodeNumber,
-  );
+  /// The subtitles saved beside a download, when [url] is one; empty
+  /// otherwise.
+  ///
+  /// The id is the one the downloader stored under, which is the title's url
+  /// plus the episode number — so it has to be built from the episode being
+  /// played. It used to be built from [PlayerArgs.offlineEpisodeNumber], which
+  /// only the downloads page's single-file route ever sets, and that route
+  /// does not reach this. The effect offline was a subtitle picker showing Off
+  /// and an invitation to search the internet, over an episode whose own
+  /// subtitles were already on disk.
+  Future<List<SubtitleEntity>> _sidecarSubtitles(
+    String url, {
+    int? episode,
+  }) async {
+    if (!_isDownloadedFile(url)) return const [];
+    final contentUrl = widget.args.contentUrl ?? widget.args.movieUrl ?? '';
+    if (contentUrl.isEmpty) return const [];
+    return getIt<SubtitleSidecar>().load(
+      DownloadRequest.videoId(
+        contentUrl: contentUrl,
+        episodeNumber: episode ?? widget.args.offlineEpisodeNumber,
+      ),
+    );
+  }
 
   /// The subtitle this episode starts with.
   ///
@@ -484,8 +516,23 @@ extension _PlayerMedia on _PlayerPageState {
       _pendingEmbeddedChoice = remembered.substring(
         TitlePrefsStore.embeddedSubtitle.length,
       );
+      // Asked once here, with the stream already open, rather than left to
+      // the next controller notification: the answer may be that this stream
+      // has no such track, and that answer has to reach the external list
+      // below while there is still something to pick.
+      _applyEmbeddedSubtitleChoice();
       return;
     }
+    _pickExternalSubtitle(subs, remembered);
+  }
+
+  /// Picks one of the source's own subtitle files, [remembered] first.
+  ///
+  /// Separate from [_autoPickSubtitle] because the embedded path ends here
+  /// too: a track remembered from inside the stream is a choice about ONE
+  /// variant of the title, and the dub of the same episode carries different
+  /// tracks or none at all.
+  void _pickExternalSubtitle(List<SubtitleEntity> subs, String? remembered) {
     if (subs.isEmpty) return;
     var pick = -1;
     if (remembered != null) {
@@ -510,19 +557,40 @@ extension _PlayerMedia on _PlayerPageState {
   }
 
   /// Applies [_pendingEmbeddedChoice] once the stream's tracks are listed.
+  ///
+  /// A remembered embedded track that this stream does not carry GIVES UP and
+  /// lets the external list decide, instead of waiting for a track that is
+  /// never coming. That wait is the whole of "changing an anime from subtitled
+  /// to dubbed stops showing subtitles": the sub is an MKV whose English text
+  /// track gets remembered as `embedded:English`, the English dub is a plain
+  /// stream with no text track at all, and the memory sat in front of the
+  /// source's own English subtitle file for every episode afterwards.
+  ///
+  /// Only a choice that is still what the title remembers may give up. One
+  /// carried across a quality or server switch by [_carryChoicesAcrossReload]
+  /// is about the stream now playing, and trading its track for a different
+  /// subtitle mid-episode is not what the viewer asked for.
   void _applyEmbeddedSubtitleChoice() {
     final choice = _pendingEmbeddedChoice;
     final c = _controller;
-    if (choice == null || c == null || !c.supportsSubtitleTracks) return;
-    final tracks = c.subtitleTracks;
-    if (tracks.isEmpty) return;
-    _pendingEmbeddedChoice = null;
+    if (choice == null || c == null) return;
+    final tracks = c.supportsSubtitleTracks
+        ? c.subtitleTracks
+        : const <PlayerSubtitleTrack>[];
     if (choice == TitlePrefsStore.subtitleOff) {
+      if (tracks.isEmpty) return;
+      _pendingEmbeddedChoice = null;
       if (c.activeSubtitleTrackId != null) {
         unawaited(c.setSubtitleTrack(PlayerSubtitleTrack.off));
       }
       return;
     }
+    final fromMemory = _remembersEmbedded(choice);
+    // Empty while the engine is still opening the stream — and for good once
+    // it is initialised, because readiness itself waits on the track list, so
+    // a playing stream with no text track has none still to come.
+    if (tracks.isEmpty && !(fromMemory && c.value.isInitialized)) return;
+    _pendingEmbeddedChoice = null;
     // An external track the viewer picked since wins over the memory.
     if (_activeSubtitleIndex != -1) return;
     final lang = SubtitleAutoTranslate.languageOf(choice);
@@ -531,9 +599,22 @@ extension _PlayerMedia on _PlayerPageState {
         tracks
             .where((t) => SubtitleAutoTranslate.languageOf(t.label) == lang)
             .firstOrNull;
-    if (match != null && match.id != c.activeSubtitleTrackId) {
-      unawaited(c.setSubtitleTrack(match.id));
+    if (match != null) {
+      if (match.id != c.activeSubtitleTrackId) {
+        unawaited(c.setSubtitleTrack(match.id));
+      }
+      return;
     }
+    if (fromMemory) _pickExternalSubtitle(_subtitles, choice);
+  }
+
+  /// Whether [label] is the embedded track this title remembers, rather than
+  /// one carried across a reload of the stream now playing.
+  bool _remembersEmbedded(String label) {
+    final contentUrl = widget.args.contentUrl ?? '';
+    if (contentUrl.isEmpty) return false;
+    return _titlePrefs.subtitleFor(widget.args.provider, contentUrl) ==
+        '${TitlePrefsStore.embeddedSubtitle}$label';
   }
 
   /// The signer of the source playing [url], if it has one.

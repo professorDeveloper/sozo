@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
+import '../widgets/glass_tab_bar.dart';
 import '../widgets/scroll_compact_navigation.dart';
-import 'dart:ui' as ui show TextDirection;
+import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
@@ -11,10 +13,10 @@ import 'package:adaptive_platform_ui/adaptive_platform_ui.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/deeplink/deeplink_opt_in.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/glass/reducible_blur.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/nav_prefs.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -27,12 +29,10 @@ import 'package:soplay/features/home/presentation/bloc/home/home_state.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/search/presentation/blocs/search_bloc.dart';
-import 'package:soplay/features/watch_party/presentation/party_entry.dart';
 import 'package:showcaseview/showcaseview.dart';
 
 import '../../../../core/navigation/app_tab.dart';
 import '../../../../core/navigation/nav_controller.dart';
-import 'package:soplay/core/glass/reducible_blur.dart';
 
 /// Addressed by name, never through `ShowcaseView.get()`: that returns the most recently
 /// registered instance, so opening a detail page — which registers its own private scope —
@@ -57,6 +57,20 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   late final HiveService _hiveService;
   String? _lastProviderId;
   bool _shortsShowcaseStarted = false;
+
+  /// Tabs the user has actually been shown at least once. [IndexedStack] builds
+  /// every child, so on the phone shell the hidden Shorts tab used to open a
+  /// video stream and hold a hardware decoder from launch for a reel nobody had
+  /// looked at, while its feed request raced Home's posters for the first
+  /// screen. A tab outside this set is a [SizedBox.shrink] until it is
+  /// selected; once mounted it stays mounted, so switching tabs still keeps
+  /// scroll offsets and page state.
+  ///
+  /// Phone only. The TV rail arrows focus from one tab body into another and
+  /// the desktop shells swap between a rail and a pill at a width breakpoint —
+  /// both read as "every tab is already built", and neither is what overheats a
+  /// phone on battery.
+  final Set<TabId> _shownTabs = <TabId>{};
 
   // ---- Android TV shell state (unused on phone/desktop) ----
   /// Scope owning the rail's buttons. `requestFocus()` on it restores the rail
@@ -120,7 +134,6 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(openPendingParty(GoRouter.of(context)));
       if (!isDesktopPlatform) {
         // An update is never held back — only queued, so nothing stacks on it.
         StartupPrompts.run(
@@ -164,6 +177,10 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     final next = sanitizeTabOrder(NavPrefs.tabOrder.value);
     setState(() {
       _visibleTabs = next;
+      // A tab taken off the bar has been torn down, so it is no longer shown.
+      // Adding it back must not re-mount it behind the current tab — that is
+      // how Shorts would get a player again without being looked at.
+      _shownTabs.removeWhere((id) => !next.contains(id));
       final keep = next.indexOf(currentId);
       _index = keep >= 0 ? keep : _homeIndex;
     });
@@ -438,6 +455,12 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final defs = [for (final id in _visibleTabs) kTabRegistry[id]!];
+    // The selected tab is on screen in the frame this build produces, so it
+    // joins [_shownTabs] before its child is decided.
+    if (_index >= 0 && _index < _visibleTabs.length) {
+      _shownTabs.add(_visibleTabs[_index]);
+    }
+    final lazyTabs = !isTvPlatform && !isDesktopPlatform;
     final tabs = <Widget>[
       for (var i = 0; i < defs.length; i++)
         KeyedSubtree(
@@ -460,17 +483,21 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
           // the Router around it puts that key in two live trees at once —
           // which asserts, immediately, on the first switch.
           key: ValueKey('${defs[i].id}:${context.locale.languageCode}'),
-          // No-op off TV: returns the page widget unchanged.
-          child: _tvWrapTab(
-            defs[i].builder(
-              TabBuildContext(
-                isActive: _index == i,
-                shortsRefreshTick: _shortsRefreshTick,
-              ),
-            ),
-            defs[i].id,
-            _index == i,
-          ),
+          // Nothing at all until this tab has been selected once (see
+          // [_shownTabs]); from then on the page itself, kept alive.
+          child: lazyTabs && !_shownTabs.contains(defs[i].id)
+              ? const SizedBox.shrink()
+              // No-op off TV: returns the page widget unchanged.
+              : _tvWrapTab(
+                  defs[i].builder(
+                    TabBuildContext(
+                      isActive: _index == i,
+                      shortsRefreshTick: _shortsRefreshTick,
+                    ),
+                  ),
+                  defs[i].id,
+                  _index == i,
+                ),
         ),
     ];
 
@@ -505,8 +532,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
           },
           child: isTvPlatform
               ? _buildTvShell(tabs, defs)
-              // A tablet or unfolded foldable in landscape gets the rail.
-              : isDesktopPlatform || SozoWidth.of(context).isExpanded
+              : isDesktopPlatform
               ? _buildDesktopShell(tabs, defs)
               : Scaffold(
                   backgroundColor: AppColors.background,
@@ -584,11 +610,19 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                                 final nativeIosBar =
                                     PlatformInfo.isIOS &&
                                     PlatformInfo.isIOS26OrHigher();
+                                // The capsule's box carries room round it for
+                                // the lens and the bar growing under a finger
+                                // ([GlassTabBar.sideRoom], [GlassTabBar.headRoom]);
+                                // the padding gives that room back, so the
+                                // capsule itself stays 16 in and 12 up.
+                                final side = nativeIosBar
+                                    ? 16.0
+                                    : 16 - GlassTabBar.sideRoom;
                                 return Padding(
                                   padding: EdgeInsets.fromLTRB(
-                                    16,
+                                    side,
                                     0,
-                                    16,
+                                    side,
                                     // The native bar reserves the home-indicator
                                     // inset itself: the package sizes it from
                                     // `UITabBar.sizeThatFits`, and a UITabBar folds
@@ -600,7 +634,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                                     nativeIosBar
                                         ? 12
                                         : MediaQuery.paddingOf(context).bottom +
-                                              12,
+                                              12 -
+                                              GlassTabBar.headRoom,
                                   ),
                                   // A fixed 16dp inset is a capsule on a phone and a
                                   // full-width band on a foldable or a tablet, where
@@ -608,11 +643,11 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                                   // Nothing changes below 480dp.
                                   child: Center(
                                     child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 480,
+                                      constraints: BoxConstraints(
+                                        maxWidth: 480 + 2 * (16 - side),
                                       ),
                                       // iOS 26+ gets the system's own tab bar;
-                                      // everywhere else keeps the shader capsule.
+                                      // everywhere else keeps the glass capsule.
                                       // `classic` is handled above and is an
                                       // explicit user choice on every platform.
                                       child: nativeIosBar
@@ -645,29 +680,40 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   }
 }
 
-/// iOS-26 "Liquid Glass" FLOATING capsule — the MOBILE bottom nav.
+/// The floating capsule — the MOBILE bottom nav everywhere but iOS 26+, which
+/// gets the system's own bar ([_SozoNativeGlassBar]).
 ///
-/// Built on liquid_glass_widgets' [GlassTabBar.bottom]. Mounted only from the
-/// mobile Scaffold branch as a bottom-center overlay with `extendBody: true`, so
-/// the content scrolling behind it is refracted/blurred (native iOS-26 look).
-/// Desktop keeps [_SozoFloatingNav]; this is never mounted on desktop, and the
-/// glass shaders are pre-warmed / wrapped mobile-only in main.dart.
+/// Drawn by [GlassTabBar]: a capsule of Liquid Glass with the chosen tab on a
+/// pill that becomes a clear lens under the finger, follows a drag on
+/// springs and lands on the tab it is let go over. Mounted only from the
+/// mobile Scaffold branch as a bottom overlay with `extendBody: true`, so the
+/// content scrolling behind it is bent and frosted by the glass. Desktop
+/// keeps [_SozoFloatingNav].
 ///
-/// The packaged bar exposes no per-tab GlobalKey or double-tap, so: the Shorts
-/// refresh Showcase highlights the whole capsule (Shorts is the central tab),
-/// and double-tap-to-refresh becomes re-tapping the already-active Shorts tab
+/// The bar owns its taps, its drag and its semantics: one activatable node
+/// per tab, over the tab it names, so a screen reader selects the tab it
+/// asked for. The Shorts slot carries the refresh coach-mark's anchor, and
+/// re-tapping the active Shorts tab refreshes the reel
 /// (see [_MainPageState._handleTabTap]).
-/// The capsule bar on its own, solid so a test needs no shaders.
+///
+/// The bar's box is wider and taller than the capsule by
+/// [GlassTabBar.sideRoom] and [GlassTabBar.headRoom], for what grows out of
+/// it under a finger; the shell's padding takes that room back, so the
+/// capsule itself sits exactly where it always has — 16 in from the sides
+/// and 12 over the safe area — and the pages' bottom padding still clears
+/// it.
 @visibleForTesting
 Widget glassCapsuleForTest({
   required int index,
   required List<AppTabDef> items,
   required ValueChanged<int> onTabSelected,
+  bool glass = false,
+  GlobalKey? shortsShowcaseKey,
 }) => _SozoGlassCapsule(
   index: index,
   items: items,
-  glass: false,
-  shortsShowcaseKey: GlobalKey(),
+  glass: glass,
+  shortsShowcaseKey: shortsShowcaseKey ?? GlobalKey(),
   onTabSelected: onTabSelected,
 );
 
@@ -683,268 +729,43 @@ class _SozoGlassCapsule extends StatelessWidget {
   final int index;
   final List<AppTabDef> items;
 
-  /// When false, render a shader-free solid dark capsule (lighter for weak
-  /// devices / users who turned liquid glass off in Profile → Appearance).
+  /// When false, a shader-free solid dark capsule (lighter for weak devices
+  /// and for users who turned liquid glass off in Profile → Appearance).
   final bool glass;
 
   final GlobalKey shortsShowcaseKey;
   final ValueChanged<int> onTabSelected;
 
-  static const double _barHeight = 62;
-
-  // Refractive dark glass — matches the app's dark surfaces (dark backer pad).
-  // The rim is deliberately quiet: a bright specular edge on a dark capsule
-  // reads as a drawn outline rather than as glass, so the highlight, the
-  // fresnel glow and the refraction band are all kept thin.
-  // Not const: `backerColor` is the page background, and that is a runtime
-  // value now — on AMOLED the pad has to go to true black with the rest of the
-  // app instead of staying a #1A1A1A slab floating on nothing.
-  /// Values are PRE-NORMALISED for [GlassQuality.standard].
-  ///
-  /// The package normalises these itself on the premium path, but sets
-  /// `skipNormalization = true` at standard and passes them through raw. The
-  /// same numbers therefore read very differently between tiers, so the
-  /// normalisation factors are applied here by hand — thickness x0.4,
-  /// lightIntensity x0.6, ambientStrength x0.4. Without this the capsule looks
-  /// heavy-handed: a fat outline and a hot top edge instead of a quiet rim.
-  static LiquidGlassSettings get _glassSettings => LiquidGlassSettings(
-    thickness: 1.6, // barely a rim — the edge should be felt, not drawn
-    blur: 14, // real frosting: what makes it read as glass and not a tint
-    chromaticAberration: 0.08, // barely-there edge tint
-    refractiveIndex: 1.5,
-    saturation: 1.08,
-    lightIntensity: 0.1, // a sheen where light catches, not a stroke
-    ambientStrength: 0.4, // 1.0 pre-normalised
-    // `glowIntensity` deliberately absent: the bar's glass never reads it. It
-    // is an indicator-shader parameter, reachable only through an
-    // `indicatorSettings:` argument this call site does not pass, so setting it
-    // here was tuning nothing.
-    glassColor: const Color(0x0AFFFFFF), // faint white sheen
-    // 42%, not 90%.
-    //
-    // The old 90% was written when the pad was never actually drawn — the
-    // package silently discards `backerColor` on the premium path the bar used
-    // to run. Once the tier moved to `standard` the value started applying, and
-    // a 90%-opaque pad is not glass: nothing shows through it, so the capsule
-    // read as a dark slab with a ring around it.
-    //
-    // Glass has to let the page move behind it. That is the whole effect.
-    backerColor: AppColors.background.withValues(alpha: 0.42),
-    whitenStrength: 0.0,
-  );
-
-  // Solid (glass off): a near-opaque dark pad, no blur/refraction — the cheap,
-  // always-smooth path.
-  static LiquidGlassSettings get _solidSettings => LiquidGlassSettings(
-    thickness: 0,
-    blur: 0,
-    chromaticAberration: 0,
-    refractiveIndex: 1,
-    saturation: 1,
-    lightIntensity: 0,
-    ambientStrength: 0,
-    glassColor: const Color(0x00000000),
-    // On AMOLED the page IS #000000, so a 94%-black pad on a black page has no
-    // body contrast at all and the capsule dissolves into the screen. The faint
-    // halo behind it cannot carry the shape on its own — it is a couple of
-    // percent of luminance. Lifting the pad off pure black is what gives the
-    // capsule an edge there; every other theme keeps today's value.
-    backerColor: AppColors.isBlack
-        ? const Color(0xF00E0E0E)
-        : AppColors.background.withValues(alpha: 0.941), // ~94% solid
-    whitenStrength: 0.0,
-  );
+  static const double _barHeight = GlassTabBar.unit;
 
   @override
   Widget build(BuildContext context) {
     final density = NavigationDensity.of(context);
+    // Folded while a list is read downward: shorter, and narrowed toward a
+    // 56dp slot per destination, so labels and touch space survive.
     final barHeight = _barHeight - 8 * density;
-    // In Arabic the package's tab Row follows the ambient direction and lays
-    // the tabs out right to left, but its tap, drag and indicator maths always
-    // count from the left edge. So each tap landed on the mirror-image tab:
-    // Home opened Profile, Search opened Downloads. The bar is therefore built
-    // left to right in every locale, and in RTL it is handed the tabs reversed
-    // with the index and the callback mirrored, which puts Home on the right
-    // where Arabic readers expect it. liquid_glass_widgets fixed this the same
-    // way upstream after 0.18.
-    final rtl = Directionality.of(context) == ui.TextDirection.rtl;
-    final last = items.length - 1;
-    final bar = Directionality(
-      textDirection: ui.TextDirection.ltr,
-      child: GlassTabBar.bottom(
-        tabs: [
-          for (final it in rtl ? items.reversed : items)
-            GlassTab(
-              label: it.labelKey.tr(),
-              icon: Icon(it.icon, size: 24 - 2 * density),
-              activeIcon: Icon(it.activeIcon, size: 24 - 2 * density),
-            ),
-        ],
-        selectedIndex: rtl ? last - index : index,
-        onTabSelected: rtl ? (i) => onTabSelected(last - i) : onTabSelected,
-        // Outer Positioned(left:16,right:16) owns the float inset; the bar expands
-        // to fill it (tabWidth null) and its own padding is zeroed.
-        tabWidth: null,
-        horizontalPadding: 0,
-        verticalPadding: 0,
-        barHeight: barHeight,
-        iconSize: 24 - 2 * density,
-        barBorderRadius: barHeight / 2, // full capsule
-        iconLabelSpacing: 4 - density,
-        magnification: glass
-            ? 1.12 - .10 * density
-            : 1.0, // subtle iOS-26 lens on the selected tab
-        indicatorPinchStrength: glass ? .3 * (1 - density) : 0.0,
-        // The selected pill used to expand 4dp past the top and bottom of the
-        // 62dp capsule on every tap, clipping against the rim.
-        indicatorExpansion: EdgeInsets.symmetric(
-          horizontal: 12 - 6 * density,
-          vertical: 2 * (1 - density),
-        ),
-        // Selected-tab pill: a soft, restrained light pill on the dark body —
-        // unless Appearance → "Colour the tab bar" is on, in which case the whole
-        // selected state moves onto the accent. Off by default: the white pill is
-        // a deliberate part of the shipped design, so it changes only when asked.
-        indicatorColor: AppColors.isNavTinted
-            ? AppColors.primary.withValues(alpha: glass ? 0.26 : 0.20)
-            : Color(glass ? 0x22FFFFFF : 0x18FFFFFF),
-        // `standard`, not `null`. Passing null does NOT mean "let the adaptive
-        // scope decide" — the package resolves it against a `premium` fallback,
-        // and the adaptive scope also *starts* at premium and only re-decides
-        // after 270 rastered frames. So every cold start ran the heaviest shader
-        // path, on every device, through the first tab switch and the first
-        // Shorts video — and premium is the tier the package's own source flags
-        // as the Mali/Impeller crash path.
-        //
-        // Standard fixes a second thing for free: `backerColor` (the near-opaque
-        // capsule pad below) is silently dropped on the premium grouped path and
-        // honoured on the lightweight one, so the capsule only now renders the
-        // design that was already written here. It is also the shader
-        // `LiquidGlassWidgets.initialize()` actually pre-warms.
-        quality: glass ? GlassQuality.standard : GlassQuality.minimal,
-        settings: glass ? _glassSettings : _solidSettings,
-        // primaryLight, not primary: a selected icon is a small glyph on a dark
-        // bar, and the lighter variant is the one that reads at that size.
-        selectedIconColor: AppColors.isNavTinted
-            ? AppColors.primaryLight
-            : Colors.white,
-        // #7A7A7A on the capsule body measured 4.14:1 — under the 4.5:1 WCAG AA
-        // floor that a 10.5px label has to clear. #949494 is 5.7:1.
-        unselectedIconColor: const Color(0xFF949494),
-        selectedLabelColor: AppColors.isNavTinted
-            ? AppColors.primaryLight
-            : Colors.white,
-        unselectedLabelColor: const Color(0xFF949494),
-        // Clamped, not raw. The packaged bar shrinks the WHOLE tab — icon
-        // included — to fit its label, and each tab scales independently, so at a
-        // large system text scale the icons ended up different sizes across the
-        // bar. Capping the scale at 1.2 keeps the row even; the label stays
-        // readable because it is a one-word tab name, not body copy.
-        labelFontSize: MediaQuery.textScalerOf(context).scale(12),
-      ),
-    );
-
-    // The package drop shadow is light-mode only, so paint our own soft capsule
-    // shadow behind the glass for the "floating" look on the dark UI.
-    //
-    // A black shadow only separates the bar from a background that is lighter
-    // than black. Under AMOLED both are #000000 and the capsule dissolves into
-    // the page, so there it swaps to a faint light halo — the only direction a
-    // true-black page leaves to work in.
-    final shadowed = Stack(
-      children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(barHeight / 2),
-                boxShadow: [
-                  AppColors.isBlack
-                      ? BoxShadow(
-                          color: Colors.white.withValues(alpha: 0.10),
-                          blurRadius: 18,
-                          spreadRadius: -6,
-                        )
-                      : const BoxShadow(
-                          color: Color(0x66000000),
-                          blurRadius: 24,
-                          spreadRadius: -4,
-                          offset: Offset(0, 10),
-                        ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        bar,
-      ],
-    );
-
-    // ── Taps and semantics are owned here, not by the package ──────────────
-    //
-    // The packaged bar is drawn, then made inert (`IgnorePointer` +
-    // `ExcludeSemantics`) and a row of real hit targets is laid over it. That
-    // single change fixes five separate defects, all of them in the package:
-    //
-    //  * **Taps landed on the wrong tab.** A discrete tap was routed through
-    //    the horizontal-*drag* remap, which places the slot boundaries at
-    //    26/42/58/74% of the bar instead of 20/40/60/80%. The outer ~27% of the
-    //    2nd and 4th tabs opened their neighbour's page.
-    //  * **Screen readers could not select a tab at all.** Every packaged tab
-    //    is built with `onTap: null`, so its semantics node advertises
-    //    button+selected but carries no tap action. TalkBack fell through to
-    //    the bar-level node, whose synthesized tap lands at the render object's
-    //    centre — always the middle tab, whichever one the user asked for.
-    //  * **Duplicate and false semantics.** The masking path mounts both tab
-    //    layers at once and marks a *range* selected, so a 5-tab bar emitted
-    //    6-9 nodes with up to three of them announced as "selected".
-    //  * **Selection committed on press, not release.** It fired from
-    //    `onTapDown`; sliding a finger off never cancelled it, and one
-    //    press-then-drag fired the callback twice with two different index
-    //    formulas — on Shorts that double-refreshed the reel.
-    //  * **The coach-mark spotlit the whole capsule** while its copy talks
-    //    about one tab. It now sits on the Shorts slot, like the classic bar's.
-    //
-    // The price is the package's own press glow and drag-to-switch gesture.
-    // Drag-to-switch is undiscoverable and currently fires selection twice, so
-    // that is a trade worth making. The selected-tab lens still animates: it is
-    // driven by `selectedIndex`, not by touch.
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Compact width follows the number of destinations, not a tiny
-        // percentage of the screen. 56dp slots retain labels and touch space.
-        final compactWidth = (items.length * 56.0).clamp(
+        final room = math.max(
           0.0,
-          constraints.maxWidth,
+          constraints.maxWidth - 2 * GlassTabBar.sideRoom,
         );
-        final availableInset = (constraints.maxWidth - compactWidth) / 2;
+        final compactWidth = math.min(items.length * 56.0, room);
+        final inset = (room - compactWidth) / 2 * density;
         return Padding(
-          padding: EdgeInsets.symmetric(horizontal: availableInset * density),
-          child: Stack(
-            children: [
-              // Pointers stay with the package; only its semantics are suppressed.
-              //
-              // Owning the taps here fixed the hit-region arithmetic, but it cost the
-              // thing that makes the bar feel like the bar: while you drag, the
-              // package moves its indicator *continuously* with your finger. That
-              // motion cannot be reproduced from outside — `selectedIndex` is an int,
-              // so an app-owned gesture can only snap between whole tabs, and a slow
-              // swipe then gives no sign that anything is happening at all.
-              //
-              // So the gesture goes back. `ExcludeSemantics` stays: the accessibility
-              // defects are in the package's *semantics* tree, not its gestures, and
-              // the layer above supplies one correct, activatable node per tab —
-              // which is what TalkBack was missing entirely.
-              ExcludeSemantics(child: shadowed),
-              Positioned.fill(
-                child: _CapsuleTabLayer(
-                  items: items,
-                  index: index,
-                  onTabSelected: onTabSelected,
-                  shortsShowcaseKey: shortsShowcaseKey,
-                ),
-              ),
+          padding: EdgeInsets.symmetric(horizontal: inset),
+          child: GlassTabBar(
+            tabs: [
+              for (final it in items)
+                GlassTabItem(label: it.labelKey.tr(), icon: it.activeIcon),
             ],
+            index: index,
+            onTap: onTabSelected,
+            glass: glass,
+            height: barHeight,
+            wrapTab: (i, slot) => items[i].id == TabId.shorts
+                ? _shortsShowcase(shortsShowcaseKey, slot)
+                : slot,
           ),
         );
       },
@@ -1078,111 +899,21 @@ class _SozoNativeGlassBar extends StatelessWidget {
   }
 }
 
-/// Per-tab semantics for a capsule bar, laid over the drawn material.
-///
-/// ## Why the app supplies these instead of the package
-///
-/// Every tab in the packaged bar is built with `onTap: null`, so its semantics
-/// node advertises button+selected while carrying no tap action. TalkBack fell
-/// through to the bar-level node, whose synthesized tap lands at the render
-/// object's centre — so it always selected the middle tab, whichever one the
-/// user asked for. The masking path also mounts both tab layers at once and
-/// marks a *range* selected, which produced 6-9 nodes for a 5-tab bar with up
-/// to three wrongly announced as selected.
-///
-/// So the packaged bar goes inside `ExcludeSemantics` and this supplies one
-/// correct, activatable node per tab.
-///
-/// Pointers are deliberately *not* taken. Owning them would fix the package's
-/// hit-region arithmetic too, but it costs the drag: while you slide a finger
-/// along the bar the package moves its indicator continuously, and that cannot
-/// be driven from outside — the only input the widget takes is `selectedIndex`,
-/// an int, so an app-owned gesture can do nothing but snap between whole tabs.
-/// A slow swipe then looks like nothing is happening. This layer therefore
-/// takes no pointers at all: `Semantics` over an empty `SizedBox` is not a hit
-/// target, so touches pass straight through to the bar beneath.
-class _CapsuleTabLayer extends StatelessWidget {
-  const _CapsuleTabLayer({
-    required this.items,
-    required this.index,
-    required this.onTabSelected,
-    required this.shortsShowcaseKey,
-  });
-
-  final List<AppTabDef> items;
-  final int index;
-  final ValueChanged<int> onTabSelected;
-  final GlobalKey shortsShowcaseKey;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < items.length; i++)
-          Expanded(
-            child: _CapsuleTabSlot(
-              label: items[i].labelKey.tr(),
-              selected: i == index,
-              onTap: () => onTabSelected(i),
-              showcaseKey: items[i].id == TabId.shorts
-                  ? shortsShowcaseKey
-                  : null,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// One tab's semantics node, and the Shorts coach-mark anchor.
-///
-/// Paints nothing and handles no pointers: the bar underneath is the visual and
-/// [_CapsuleTabLayer]'s gesture layer is the input. This exists so a screen
-/// reader has a per-tab node it can actually activate, positioned over the tab
-/// it names.
-class _CapsuleTabSlot extends StatelessWidget {
-  const _CapsuleTabSlot({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.showcaseKey,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// Set on the Shorts tab only, to anchor the refresh coach-mark.
-  final GlobalKey? showcaseKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final slot = Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      onTap: onTap,
-      child: const SizedBox.expand(),
-    );
-
-    final key = showcaseKey;
-    if (key == null) return slot;
-
-    return Showcase.withWidget(
-      key: key,
-      scope: _showcaseScope,
-      tooltipPosition: TooltipPosition.top,
-      targetBorderRadius: BorderRadius.circular(18),
-      targetPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      targetTooltipGap: 18,
-      overlayColor: Colors.black,
-      overlayOpacity: 0.76,
-      blurValue: 1.5,
-      container: const _ShortsRefreshShowcaseCard(),
-      child: slot,
-    );
-  }
-}
+/// The Shorts refresh coach-mark, anchored on the Shorts tab's slot in the
+/// capsule bar, as the classic bar anchors it on its Shorts button.
+Widget _shortsShowcase(GlobalKey key, Widget slot) => Showcase.withWidget(
+  key: key,
+  scope: _showcaseScope,
+  tooltipPosition: TooltipPosition.top,
+  targetBorderRadius: BorderRadius.circular(18),
+  targetPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+  targetTooltipGap: 18,
+  overlayColor: Colors.black,
+  overlayOpacity: 0.76,
+  blurValue: 1.5,
+  container: const _ShortsRefreshShowcaseCard(),
+  child: slot,
+);
 
 /// Classic full-width frosted bottom bar — the ORIGINAL mobile nav, offered as a
 /// style option (Profile → Appearance). Unlike the glass capsule it keeps the
@@ -1209,9 +940,12 @@ class _SozoClassicBar extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      // Through the glass gate like every other frosted surface: the bar is on
+      // screen on every tab, so blurring it each frame is what a phone in power
+      // saving or on a weak GPU pays for all the time.
       child: ReducibleBlur(
         sigma: 22,
-        reducedFill: AppColors.surface.withValues(alpha: 0.6),
+        reducedFill: AppColors.surface,
         child: Container(
           height: 68 + bottomPad,
           decoration: BoxDecoration(
@@ -1349,7 +1083,7 @@ class _ClassicNavButtonState extends State<_ClassicNavButton> {
                     fontWeight: widget.selected
                         ? FontWeight.w700
                         : FontWeight.w500,
-                    height: 1,
+                    height: lineHeightFor(context, 1),
                   ),
                   child: Text(
                     widget.item.labelKey.tr(),
@@ -1417,9 +1151,8 @@ class _SozoFloatingNav extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: ReducibleBlur(
-          sigma: 22,
-          reducedFill: AppColors.surface.withValues(alpha: 0.6),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
           child: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(

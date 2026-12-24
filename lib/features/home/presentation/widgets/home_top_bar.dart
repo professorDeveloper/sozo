@@ -8,8 +8,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/storage/hive_service.dart';
-import 'package:soplay/core/system/foreground_poller.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
@@ -20,7 +20,6 @@ import 'package:soplay/features/notifications/domain/repositories/notifications_
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/profile/presentation/widgets/provider_quick_switch.dart';
-import 'package:soplay/core/glass/reducible_blur.dart';
 
 class HomeTopBar extends StatelessWidget {
   const HomeTopBar({super.key, required this.blurProgress});
@@ -96,38 +95,37 @@ class _TopBarBackground extends StatelessWidget {
 
   final double progress;
 
+  /// Over the artwork at the top of the page there is no bar, only this:
+  /// the status bar's glyphs and the row of actions have to stay legible
+  /// over whatever poster is up there.
+  static const Gradient _scrim = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xCC000000), Color(0x00000000)],
+  );
+
   @override
   Widget build(BuildContext context) {
-    if (progress < 0.01) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.black.withValues(alpha: 0.80), Colors.transparent],
+    // The scrim gives way to the bar's glass as the page comes up. It used
+    // to be a swap at a threshold — a black 0.8 gradient below progress
+    // 0.01, a tint at alpha 0.007 above it — so the first pixel of every
+    // scroll from the top flashed the whole bar area. A cross-fade instead,
+    // and both slots are always in the tree so that neither the glass nor
+    // the scrim is built again on the way.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Opacity(
+          opacity: 1 - progress,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(gradient: _scrim),
           ),
         ),
-      );
-    }
-
-    return ClipRect(
-      child: ReducibleBlur(
-        sigma: 14 * progress,
-        reducedFill: AppColors.navBackground.withValues(alpha: 0.2 * progress),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.navBackground.withValues(alpha: 0.72 * progress),
-            border: progress > 0.05
-                ? Border(
-                    bottom: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.07 * progress),
-                      width: 0.5,
-                    ),
-                  )
-                : null,
-          ),
-        ),
-      ),
+        // The app's one bar glass: the same recipe, the same read of the
+        // screen, the same answer to Reduce Transparency and to a phone
+        // that cannot spend the refraction, as the tab bar at the foot.
+        GlassEdge(visibility: progress),
+      ],
     );
   }
 }
@@ -231,12 +229,7 @@ class _NotificationsIndicatorState extends State<_NotificationsIndicator>
 
   final NotificationsRepository _repo = getIt<NotificationsRepository>();
   final HiveService _hive = getIt<HiveService>();
-
-  /// Off while the app is in the background.
-  late final ForegroundPoller _poller = ForegroundPoller(
-    period: const Duration(seconds: 60),
-    onTick: _refresh,
-  );
+  Timer? _timer;
   int _count = 0;
 
   @override
@@ -245,19 +238,19 @@ class _NotificationsIndicatorState extends State<_NotificationsIndicator>
     WidgetsBinding.instance.addObserver(this);
     _count = _cachedCount;
     _refresh();
-    _poller.start();
+    _timer = Timer.periodic(const Duration(seconds: 60), (_) => _refresh());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _poller.dispose();
+    _timer?.cancel();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _poller.handleLifecycle(state);
+    if (state == AppLifecycleState.resumed) _refresh();
   }
 
   /// [force] skips the cool-down (but never the in-flight coalescing) — used
@@ -293,64 +286,72 @@ class _NotificationsIndicatorState extends State<_NotificationsIndicator>
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () async {
-          if (!_hive.isLoggedIn) {
-            await context.push('/login');
+    // Named, because the only thing in here is an icon and a count badge and a
+    // screen reader read the whole control as "button" — two unlabelled
+    // buttons sit side by side in this bar, so there was no way to tell which
+    // of them opened what.
+    return Semantics(
+      button: true,
+      label: 'notifications.title'.tr(),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: () async {
+            if (!_hive.isLoggedIn) {
+              await context.push('/login');
+              _refresh(force: true);
+              return;
+            }
+            await context.push('/notifications');
             _refresh(force: true);
-            return;
-          }
-          await context.push('/notifications');
-          _refresh(force: true);
-        },
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: widget.pad, vertical: 12),
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(
-                  Icons.notifications_none_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-                if (_count > 0)
-                  Positioned(
-                    right: -3,
-                    top: -3,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      constraints: const BoxConstraints(
-                        minWidth: 14,
-                        minHeight: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(
-                          color: AppColors.navBackground,
-                          width: 1.2,
+          },
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: widget.pad, vertical: 12),
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(
+                    Icons.notifications_none_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                  if (_count > 0)
+                    Positioned(
+                      right: -3,
+                      top: -3,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        constraints: const BoxConstraints(
+                          minWidth: 14,
+                          minHeight: 14,
                         ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          _count > 99 ? '99+' : '$_count',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w900,
-                            height: 1,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(
+                            color: AppColors.navBackground,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _count > 99 ? '99+' : '$_count',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -428,60 +429,65 @@ class _DownloadIndicatorState extends State<_DownloadIndicator>
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => context.push('/downloads'),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: widget.pad, vertical: 12),
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: Stack(
-              children: [
-                AnimatedBuilder(
-                  animation: _pulse,
-                  builder: (_, _) => Icon(
-                    Icons.download_rounded,
-                    color: Color.lerp(
-                      AppColors.primary,
-                      Colors.white,
-                      MediaQuery.disableAnimationsOf(context)
-                          ? 1
-                          : (_pulse.value * 2 - 1).abs(),
+    // Same as the bell beside it: an icon-only button needs its own name.
+    return Semantics(
+      button: true,
+      label: 'navigation.downloads'.tr(),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: () => context.push('/downloads'),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: widget.pad, vertical: 12),
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: Stack(
+                children: [
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (_, _) => Icon(
+                      Icons.download_rounded,
+                      color: Color.lerp(
+                        AppColors.primary,
+                        Colors.white,
+                        MediaQuery.disableAnimationsOf(context)
+                            ? 1
+                            : (_pulse.value * 2 - 1).abs(),
+                      ),
+                      size: 24,
                     ),
-                    size: 24,
                   ),
-                ),
-                if (_hasActive)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      constraints: const BoxConstraints(
-                        minWidth: 12,
-                        minHeight: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Center(
-                        child: Text(
-                          _activeCount > 9 ? '9+' : '$_activeCount',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 7,
-                            fontWeight: FontWeight.w900,
-                            height: 1,
+                  if (_hasActive)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        constraints: const BoxConstraints(
+                          minWidth: 12,
+                          minHeight: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _activeCount > 9 ? '9+' : '$_activeCount',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 7,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

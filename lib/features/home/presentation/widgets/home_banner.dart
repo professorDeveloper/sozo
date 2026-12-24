@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -258,14 +258,16 @@ class _BannerSlide extends StatelessWidget {
     final content = Stack(
       fit: StackFit.expand,
       children: [
-        CachedNetworkImage(
-          imageUrl: banner.imageUrl,
-          fit: BoxFit.cover,
-          placeholder: (_, _) =>
-              const HomeImagePlaceholder(icon: Icons.image_outlined),
-          errorWidget: (_, _, _) => const HomeImagePlaceholder(
-            icon: Icons.image_not_supported_outlined,
-          ),
+        // The same widget the movie slide beside it uses, rather than a raw
+        // CachedNetworkImage. The raw one decoded the promo art at whatever
+        // size it was published at: a full-bleed hero image is the largest
+        // decode on Home, and paying for it uncropped evicted the poster rails
+        // from the shared image cache, which then re-decoded on the next
+        // scroll.
+        HomeNetworkImage(
+          url: banner.imageUrl,
+          borderRadius: BorderRadius.zero,
+          placeholderIcon: Icons.image_not_supported_outlined,
         ),
         const _SlideOverlays(),
         Positioned(
@@ -1055,8 +1057,16 @@ class _BannerButtonState extends State<_BannerButton> {
 /// Height of the mobile hero. The skeleton MUST use the same number: it used
 /// to clamp to 460–580 against the real 440–480, so the whole feed jumped by up
 /// to 100px the moment the banners arrived.
-double mobileHeroHeight(BuildContext context) =>
-    (MediaQuery.sizeOf(context).height * 0.63).clamp(440.0, 480.0);
+///
+/// The floor follows the screen instead of being a flat 440. On a 667dp phone
+/// that floor was taller than the 0.63 share it was meant to protect, so the
+/// hero took two thirds of the first screen and the rail under it was entirely
+/// below the fold — nothing on Home said there was anything to scroll to.
+/// Phones tall enough for 440 to be under their 0.63 share are unaffected.
+double mobileHeroHeight(BuildContext context) {
+  final height = MediaQuery.sizeOf(context).height;
+  return (height * 0.63).clamp(math.min(440.0, height * 0.56), 480.0);
+}
 
 class HomeBannerSkeleton extends StatelessWidget {
   const HomeBannerSkeleton({super.key, required this.topPadding});

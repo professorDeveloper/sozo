@@ -310,4 +310,29 @@ void main() {
       expect([for (final d in done) d.episodeNumber], [1, 3]);
     });
   });
+
+  group('the free-space probe', () {
+    final storage = DownloadStorage();
+
+    test('a host that answers nothing is unknown, not a full disk', () async {
+      // The number the UI shows may collapse both to zero, but the guard that
+      // decides whether a download may start must not: iOS answers nothing at
+      // all, and reading that as "no room" would refuse every download there.
+      expect(await storage.freeBytesOrUnknown(() async => null), isNull);
+      expect(await storage.freeBytes(() async => null), 0);
+    });
+
+    test('a probe that throws is unknown too', () async {
+      expect(
+        await storage.freeBytesOrUnknown(() async => throw 'no channel'),
+        isNull,
+      );
+    });
+
+    test('a real zero is a real zero', () async {
+      // `getUsableSpace` answering zero means the app may write nothing at
+      // all. The old guard read it as permission to start a 4 GB film.
+      expect(await storage.freeBytesOrUnknown(() async => 0), 0);
+    });
+  });
 }

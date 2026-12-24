@@ -242,7 +242,13 @@ void main() {
     () async {
       remote.hold = Completer<void>();
       await follows.follow(_title('a'));
-      await pumpEventQueue();
+      // The same reason the drain below waits for its outcome rather than
+      // counting pumps: the follow reaches the remote through real storage
+      // I/O, so one event-queue pump is enough on this machine and was not
+      // enough on a loaded CI runner, where this read as an empty call list.
+      for (var i = 0; i < 200 && remote.calls.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
       expect(remote.calls, ['add a']);
       await follows.unfollow('a');
       await pumpEventQueue();

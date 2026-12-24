@@ -29,7 +29,7 @@ class MovieModel extends MovieEntity {
       thumbnail: json['thumbnail'] as String?,
       banner: json['banner'] as String?,
       year: jsonInt(json['year']),
-      rating: jsonInt(json['rating']),
+      rating: jsonDouble(json['rating']),
       qualities: switch (json['qualities']) {
         final List q => [for (final e in q) ?jsonText(e)],
         _ => null,

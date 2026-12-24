@@ -12,6 +12,46 @@ import 'package:soplay/features/home/domain/entities/view_all.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
 
+/// The cover inside a Home rail card: 110dp wide — the 118dp card less the 4dp
+/// padding down each side — at the height the rail has always left it once the
+/// caption underneath is taken out.
+///
+/// Declared rather than re-derived from the poster's 2:3, because the rails
+/// were drawn around this height and deriving it would shift every cover on
+/// Home by three points to fix a problem nobody has.
+const double homeRailPosterHeight = 161.625;
+
+/// The caption strip under a Home rail card: the 6dp gap, one 11.5pt title line
+/// at 1.25, and, on the cards that have one, a 10pt second line at 1.3 — the
+/// caption exactly as the cards build it.
+///
+/// Measured against the reader's text size rather than declared flat, because
+/// every rail on Home used to pin its height at a constant (195 here, 170 for
+/// the thumbnail rails) while the caption inside it grew with the system text
+/// slider. The cover above the caption is the Column's [Expanded] child, so
+/// every point the caption gained came out of the POSTER instead of the rail:
+/// at 2x the 110x162 cover was squeezed to 110x134 and the artwork cropped, at
+/// 3x it was close to square. Search answers the same question the same way, in
+/// searchGridDelegate.
+double homeRailCaptionHeight(BuildContext context, {bool subtitle = true}) {
+  final scaler = MediaQuery.textScalerOf(context);
+  return 6 +
+      scaler.scale(11.5) * 1.25 +
+      (subtitle ? scaler.scale(10) * 1.3 : 0);
+}
+
+/// How tall a Home rail has to be for a [posterHeight] cover to be shown whole
+/// with its caption underneath.
+///
+/// The rails differ in their cover — a 2:3 poster here, a wide thumbnail in
+/// Continue Watching and in the downloads — but the caption is the same strip
+/// under all of them, so only the cover is passed in.
+double homeRailHeight(
+  BuildContext context, {
+  required double posterHeight,
+  bool subtitle = true,
+}) => posterHeight + homeRailCaptionHeight(context, subtitle: subtitle);
+
 class MovieSection extends StatelessWidget {
   const MovieSection({
     super.key,
@@ -99,32 +139,33 @@ class MovieSection extends StatelessWidget {
           if (!_hasMore)
             header
           else
-          // The padding is INSIDE the InkWell: outside it, the tappable strip
-          // was only as tall as the title text (~19dp).
-          HomeSectionTapTarget(
-            onTap: () {
-              // The strip is a button that leaves the screen, and until now the
-              // only thing that said so was the dip. On a phone a tap that
-              // navigates is expected to be felt.
-              HapticFeedback.selectionClick();
-              if (onSeeAll != null) {
-                onSeeAll!();
-                return;
-              }
-              context.push(
-                '/view-all',
-                extra: ViewAllEntity(type: type, slug: slug, name: title),
-              );
-            },
-            child: header,
-          ),
+            // The padding is INSIDE the InkWell: outside it, the tappable strip
+            // was only as tall as the title text (~19dp).
+            HomeSectionTapTarget(
+              onTap: () {
+                // The strip is a button that leaves the screen, and until now the
+                // only thing that said so was the dip. On a phone a tap that
+                // navigates is expected to be felt.
+                HapticFeedback.selectionClick();
+                if (onSeeAll != null) {
+                  onSeeAll!();
+                  return;
+                }
+                context.push(
+                  '/view-all',
+                  extra: ViewAllEntity(type: type, slug: slug, name: title),
+                );
+              },
+              child: header,
+            ),
           SizedBox(
-            height: isDesktopPlatform ? 300 : 195,
+            height: isDesktopPlatform
+                ? 300
+                : homeRailHeight(context, posterHeight: homeRailPosterHeight),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               // Don't clip the hover scale/ring on desktop.
-              clipBehavior:
-                  isDesktopPlatform ? Clip.none : Clip.hardEdge,
+              clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
               padding: EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: isDesktopPlatform ? 4 : 0,
@@ -378,42 +419,134 @@ class _MovieCardState extends State<_MovieCard> {
   }
 }
 
+/// What stands in for a [MovieSection] while its titles are being fetched.
+///
+/// On a phone this is laid out as the section itself is — a header strip and a
+/// 195dp rail of cards — because it is replaced in place by one. It used to be
+/// a bare 160dp strip of posters with no header, about 62dp short of the
+/// section that landed on top of it, so "Picked for you" arriving shoved
+/// everything below it down the page while the reader was looking at it.
+///
+/// The card is [HomeRailSkeletonCard], the same one HomeSkeleton puts in its
+/// rails: the two stand in for the same [_MovieCard], and while each kept its
+/// own copy of the geometry the copies could drift apart one edit at a time.
 class CollectionLoadingRow extends StatelessWidget {
   const CollectionLoadingRow({super.key});
 
   @override
   Widget build(BuildContext context) {
     final desktop = isDesktopPlatform;
-    final cardW = desktop ? 152.0 : 110.0;
-    final posterH = desktop ? 225.0 : 155.0;
-    final radius = desktop ? 12.0 : 10.0;
+    if (!desktop) {
+      return ShimmerWrapper(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // The header's own padding and the exact box the title text
+              // reserves, so the rail below starts at the same y as the real
+              // one's.
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 20, 14),
+                child: FixedTextLines(
+                  fontSize: 17,
+                  lineHeight: lineHeightFor(context, 1.1),
+                  child: const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: HomeSkeletonBox(width: 132, height: 13, radius: 4),
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: homeRailHeight(
+                  context,
+                  posterHeight: homeRailPosterHeight,
+                ),
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount: 6,
+                  itemBuilder: (_, _) => const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: HomeRailSkeletonCard(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    const cardW = 152.0;
+    const posterH = 225.0;
     return ShimmerWrapper(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 18, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
         child: SizedBox(
-          height: posterH + (desktop ? 40 : 5),
+          height: posterH + 40,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.zero,
             itemCount: 6,
-            itemBuilder: (_, i) => Padding(
-              padding: EdgeInsetsDirectional.only(end: desktop ? 12 : 8),
+            itemBuilder: (_, i) => const Padding(
+              padding: EdgeInsetsDirectional.only(end: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  HomeSkeletonBox(
-                    width: cardW,
-                    height: posterH,
-                    radius: radius,
-                  ),
-                  if (desktop) ...[
-                    const SizedBox(height: 10),
-                    HomeSkeletonBox(width: cardW * 0.8, height: 13, radius: 4),
-                  ],
+                  HomeSkeletonBox(width: cardW, height: posterH, radius: 12),
+                  SizedBox(height: 10),
+                  HomeSkeletonBox(width: cardW * 0.8, height: 13, radius: 4),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What one card of a Home poster rail looks like while it is still loading.
+///
+/// The single definition for both rails that wait on the same [_MovieCard] —
+/// [CollectionLoadingRow] and HomeSkeleton's. The caption is built out of the
+/// same [FixedTextLines] boxes and the same numbers as the real card's, so it
+/// reserves what the card reserves at any text size and the poster is the same
+/// shape before and after the data lands.
+class HomeRailSkeletonCard extends StatelessWidget {
+  const HomeRailSkeletonCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // Two caption lines, matching _MovieCard — a third line here would make the
+    // skeleton poster shorter than the real one.
+    return const SizedBox(
+      width: 118,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: HomeSkeletonBox(
+                width: double.infinity,
+                height: double.infinity,
+                radius: 10,
+              ),
+            ),
+            SizedBox(height: 6),
+            FixedTextLines(
+              fontSize: 11.5,
+              lineHeight: 1.25,
+              child: HomeSkeletonBox(width: 90, height: 11, radius: 3),
+            ),
+            FixedTextLines(
+              fontSize: 10,
+              lineHeight: 1.3,
+              child: HomeSkeletonBox(width: 40, height: 10, radius: 3),
+            ),
+          ],
         ),
       ),
     );

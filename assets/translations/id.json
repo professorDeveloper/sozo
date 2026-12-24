@@ -46,6 +46,8 @@
     "username": "Nama pengguna",
     "email_hint": "Masukkan emailmu",
     "password_hint": "Masukkan kata sandimu",
+    "show_password": "Tampilkan kata sandi",
+    "hide_password": "Sembunyikan kata sandi",
     "username_hint": "Masukkan nama penggunamu",
     "forgot_password": "Lupa kata sandi?",
     "dont_have_account": "Belum punya akun?",
@@ -995,7 +997,8 @@
       "r7": "Bagus",
       "r8": "Hebat",
       "r9": "Hanya mahakarya"
-    }
+    },
+    "voice_done": "Berhenti mendengarkan"
   },
   "movie": {
     "rating": "Rating",
@@ -1260,6 +1263,8 @@
     "invite_no_friends": "Tambahkan teman untuk mengundang mereka ke sini",
     "make_host": "Jadikan host",
     "remove_member": "Keluarkan dari party",
+    "member_online": "Online",
+    "member_offline": "Offline",
     "remove_confirm": "Keluarkan {} dari party ini? Mereka tidak bisa bergabung lagi.",
     "buffering": "Buffering…",
     "sys_joined": "{} bergabung",
@@ -1683,6 +1688,7 @@
     "wifi_only": "Unduh hanya lewat Wi‑Fi",
     "wifi_only_desc": "Unduhan dalam antrean menunggu sampai kamu tersambung ke Wi‑Fi",
     "waiting_for_wifi": "Menunggu Wi‑Fi — unduhan lanjut sendiri",
+    "keep_app_open": "Biarkan Sozo tetap terbuka selama unduhan berjalan.",
     "export": "Simpan ke Unduhan",
     "export_hint": "Membuat berkas terlihat oleh aplikasi lain",
     "export_running": "Menyimpan…",
@@ -2295,7 +2301,13 @@
     "required_title": "Perlu pembaruan",
     "required_body": "Pasang versi baru (v{}) untuk terus menggunakan aplikasi.",
     "exit_app": "Keluar dari aplikasi",
-    "downloading": "Mengunduh pembaruan…"
+    "downloading": "Mengunduh pembaruan…",
+    "install_failed": "Pembaruan tidak terpasang",
+    "install_not_opened": "Android tidak membuka berkas yang diunduh. Izinkan Sozo memasang aplikasi tidak dikenal di pengaturan sistem, atau unduh pembaruan lewat peramban.",
+    "install_insecure": "Tautan pembaruan bukan alamat aman (https), jadi tidak ada yang diunduh.",
+    "install_not_sozo": "Berkas yang diunduh bukan pembaruan Sozo, jadi tidak dipasang.",
+    "install_download_failed": "Pembaruan tidak bisa diunduh. Periksa koneksimu lalu coba lagi.",
+    "download_in_browser": "Unduh lewat peramban"
   },
   "ext": {
     "cloudstream_title": "Sumber CloudStream",

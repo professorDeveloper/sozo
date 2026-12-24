@@ -6,7 +6,32 @@ extension _PlayerGestures on _PlayerPageState {
   /// recogniser, which held every single tap back by 300 ms.
   bool get _tapTap => !isDesktopPlatform && !_compact;
 
+  /// Whether a touch on the picture belongs to the open panel rather than to
+  /// playback.
+  ///
+  /// The detector these gestures hang off is an ancestor of the whole Stack
+  /// (see player_page.dart), so it stays in the hit-test path under the quality
+  /// and episode panel, whose surface takes no pointers of its own. Every
+  /// gesture path therefore has to ask this one question, and ask it the same
+  /// way: a tap closes the panel, a pull downwards closes it, and nothing else
+  /// reaches the picture. Checked per gesture rather than by unregistering the
+  /// recognisers, because the panel opens and closes without the detector being
+  /// rebuilt.
+  bool get _panelOwnsGesture => _panel != _SidePanel.none;
+
   void _onVideoTap(Offset at, BoxConstraints constraints) {
+    // While a panel is up it owns the picture's gestures — see
+    // [_panelOwnsGesture]. A tap means "put the panel away"; it used to toggle
+    // the controls behind it, so the panel stayed open and the tap read as
+    // ignored. The pending tap goes with it, or half a double tap made before
+    // the panel opened would resolve into a seek under it.
+    if (_panelOwnsGesture) {
+      _tapTimer?.cancel();
+      _tapSeek.reset();
+      _closePanel();
+      if (isMobilePlatform) HapticFeedback.selectionClick();
+      return;
+    }
     final c = _controller;
     final ready =
         c != null &&
@@ -16,8 +41,11 @@ extension _PlayerGestures on _PlayerPageState {
     final action = _tapSeek.onTap(
       TapSeekTracker.zoneOf(at.dx, constraints.maxWidth),
       _now,
-      canSeek: ready && !_isLive && _panel == _SidePanel.none,
-      centreTogglesPlay: ready && _panel == _SidePanel.none,
+      // No panel is checked here: the gate above returned already, and two
+      // places deciding what an open panel does to a tap is how they came
+      // apart in the first place.
+      canSeek: ready && !_isLive,
+      centreTogglesPlay: ready,
     );
     _tapTimer?.cancel();
     if (action == TapAction.pending) {
@@ -39,16 +67,18 @@ extension _PlayerGestures on _PlayerPageState {
         _toggleControls();
       case TapAction.togglePlay:
         _togglePlay();
-        if (isMobilePlatform) HapticFeedback.selectionClick();
       case TapAction.seekBack:
       case TapAction.seekForward:
         final dir = action == TapAction.seekBack ? -1 : 1;
         _seekRelative(_seekStep * dir);
         _showSeekRipple(dir);
-        // The ripple is on the far side of the thumb; the tick is what says
-        // the tap landed while the eyes stay on the picture.
-        if (isMobilePlatform) HapticFeedback.selectionClick();
     }
+    // One tick per action, here and nowhere else: the cases used to fire their
+    // own as well, so a seek and a play toggle buzzed twice.
+    //
+    // The ripple is on the far side of the thumb; the tick is what says the
+    // tap landed while the eyes stay on the picture.
+    if (isMobilePlatform) HapticFeedback.selectionClick();
   }
 
   /// [initialDeltaPx]: how far the finger has already travelled from where
@@ -135,7 +165,19 @@ extension _PlayerGestures on _PlayerPageState {
     _partyEmit('rate', rate: _longPressBoost);
   }
 
-  void _onLongPressEnd(LongPressEndDetails _) {
+  void _onLongPressEnd(LongPressEndDetails _) => _releaseSpeedBoost();
+
+  /// Puts the rate back where the hold found it.
+  ///
+  /// Kept apart from [_onLongPressEnd] because the hold also ends without one:
+  /// the notification shade comes down over the held finger and Flutter sends
+  /// only a PointerCancel (LongPressGestureRecognizer stops calling
+  /// onLongPressCancel once it has won the arena), and backgrounding the app
+  /// ends the touch with no gesture callback at all. Left unreleased the audio
+  /// stayed at 2x with the badge on screen while `_playbackSpeed` still read
+  /// 1x — so the speed sheet showed 1x as the current one and picking it
+  /// changed nothing.
+  void _releaseSpeedBoost() {
     if (!_speedBoost.value) return;
     _speedBoost.value = false;
     final c = _controller;
@@ -191,6 +233,9 @@ extension _PlayerGestures on _PlayerPageState {
   void _onScaleUpdate(ScaleUpdateDetails d, BoxConstraints constraints) {
     if (d.pointerCount < 2 && _pinchLatched) return;
     if (d.pointerCount >= 2) {
+      // Cropping the picture behind an open panel is the same mistake as
+      // sliding the brightness behind it: the panel owns the touch.
+      if (_panelOwnsGesture) return;
       // A pinch cancels whatever the single-finger path had begun, so a
       // brightness slide does not keep running under the zoom.
       if (_dragStart != null) _onPanCancel();
@@ -280,6 +325,31 @@ extension _PlayerGestures on _PlayerPageState {
     final start = _dragStart;
     if (start == null) return;
 
+    if (_panelOwnsGesture) {
+      // Neither the sheet's grab handle nor the drawer's edge has a recogniser
+      // of its own, so a pull on either fell through to this detector and slid
+      // the screen brightness while the panel stayed exactly where it was.
+      //
+      // A pull dismisses, in the direction the panel came from: downwards for
+      // the portrait sheet, and towards the edge the landscape drawer is
+      // anchored to — which in Arabic or Sorani is the other one, because the
+      // drawer is placed directionally (see player_page.panels.dart).
+      // Every other direction does nothing rather than moving brightness,
+      // volume or the position behind an open panel.
+      final dy = d.localPosition.dy - start.dy;
+      final toEnd = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+      final dx = (d.localPosition.dx - start.dx) * toEnd;
+      final away = _isPortrait ? dy : dx;
+      final across = _isPortrait ? dx.abs() : dy.abs();
+      if (away > _kPanelDismissDragPx && away > across) {
+        // Cleared first: _closePanel rebuilds, and this drag must not be read
+        // again as a second dismissal once the panel is gone.
+        _dragStart = null;
+        _closePanel();
+      }
+      return;
+    }
+
     if (_dragIsHorizontal == null) {
       final dx = (d.localPosition.dx - start.dx).abs();
       final dy = (d.localPosition.dy - start.dy).abs();
@@ -287,10 +357,10 @@ extension _PlayerGestures on _PlayerPageState {
       _dragIsHorizontal = dx > dy;
 
       if (_dragIsHorizontal!) {
-        // Nothing to scrub on a broadcast, a guest without control may not
-        // seek, and a swipe over an open panel belongs to the panel. Refused
-        // here, at the start, not after a whole drag with a preview drawn.
-        if (_isLive || _panel != _SidePanel.none || _partyBlockLocal()) {
+        // Nothing to scrub on a broadcast, and a guest without control may not
+        // seek. Refused here, at the start, not after a whole drag with a
+        // preview drawn. An open panel is already handled above.
+        if (_isLive || _partyBlockLocal()) {
           return;
         }
         final from = _pointerDownAt ?? start;
@@ -396,6 +466,11 @@ extension _PlayerGestures on _PlayerPageState {
     _dragSwipeType = null;
   }
 }
+
+/// How far down a panel has to be pulled before it closes. Well past the 8dp
+/// the brightness and volume slides start at, so a finger that merely trembles
+/// on the grab handle does not dismiss what the viewer is reading.
+const double _kPanelDismissDragPx = 64;
 
 /// Whether [at] lies in the strips the system keeps for its own gestures.
 bool startsInSystemGestureArea(Offset at, Size size, EdgeInsets insets) =>

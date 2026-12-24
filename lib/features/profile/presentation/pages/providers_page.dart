@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/glass/glass_panel.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -1100,11 +1100,15 @@ class _ProviderListTile extends StatelessWidget {
                     color: isFavorite ? Colors.amber : AppColors.textHint,
                     size: 20,
                   ),
-                  visualDensity: VisualDensity.compact,
+                  // The box has to be the whole 48dp tap target. With the
+                  // compact density the padded target reached past the 34dp
+                  // button and over the row's own InkWell, so a miss on the
+                  // star switched the active provider and reloaded Home.
+                  visualDensity: VisualDensity.standard,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
-                    minWidth: 34,
-                    minHeight: 34,
+                    minWidth: 48,
+                    minHeight: 48,
                   ),
                   tooltip: isFavorite
                       ? 'profile.remove_favorite'.tr()
@@ -1450,82 +1454,69 @@ class _ProvidersError extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
       child: Center(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+        child: GlassPanel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
+                child: const Icon(
+                  Icons.cloud_off_rounded,
+                  color: AppColors.textSecondary,
+                  size: 28,
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.06),
-                    ),
-                    child: const Icon(
-                      Icons.cloud_off_rounded,
-                      color: AppColors.textSecondary,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'profile.offline_title'.tr(),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'profile.offline_no_local'.tr(),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    height: 46,
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: onRetry,
-                      child: Text('general.retry'.tr()),
-                    ),
-                  ),
-                  if (CloudStreamChannel.isSupported) ...[
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      height: 46,
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const CloudStreamSourcesPage(),
-                          ),
-                        ),
-                        child: Text('profile.offline_install_plugins'.tr()),
+              const SizedBox(height: 18),
+              Text(
+                'profile.offline_title'.tr(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'profile.offline_no_local'.tr(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                height: 46,
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: onRetry,
+                  child: Text('general.retry'.tr()),
+                ),
+              ),
+              if (CloudStreamChannel.isSupported) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 46,
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const CloudStreamSourcesPage(),
                       ),
                     ),
-                  ],
-                ],
-              ),
-            ),
+                    child: Text('profile.offline_install_plugins'.tr()),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

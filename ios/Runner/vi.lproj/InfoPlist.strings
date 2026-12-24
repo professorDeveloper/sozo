@@ -1,0 +1,15 @@
+/* Permission prompts for vi. iOS reads these instead of the values in
+   Info.plist when the device is set to this language; Info.plist keeps the
+   Uzbek fallback for every other one. */
+
+"NSLocalNetworkUsageDescription" = "Sozo tìm thiết bị Chromecast trong Wi-Fi của bạn để xem trên TV, và kết nối tới máy chủ media trong mạng như Jellyfin.";
+
+"NSCameraUsageDescription" = "Máy ảnh dùng để quét mã QR trên TV và chụp ảnh đại diện.";
+
+"NSPhotoLibraryUsageDescription" = "Cần quyền truy cập ảnh để chọn ảnh đại diện.";
+
+"NSFaceIDUsageDescription" = "Face ID dùng để mở khoá ứng dụng mà không cần nhập mã PIN.";
+
+"NSSpeechRecognitionUsageDescription" = "Nhận dạng giọng nói dùng để tìm kiếm bằng giọng nói.";
+
+"NSMicrophoneUsageDescription" = "Micrô dùng để tìm kiếm bằng giọng nói.";

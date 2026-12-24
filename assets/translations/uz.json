@@ -46,6 +46,8 @@
     "username": "Foydalanuvchi nomi",
     "email_hint": "Emailingizni kiriting",
     "password_hint": "Parolingizni kiriting",
+    "show_password": "Parolni ko'rsatish",
+    "hide_password": "Parolni yashirish",
     "username_hint": "Foydalanuvchi nomini kiriting",
     "forgot_password": "Parolni unutdingizmi?",
     "dont_have_account": "Akkauntingiz yo'qmi?",
@@ -995,7 +997,8 @@
       "r7": "Yaxshi",
       "r8": "Zo‘r",
       "r9": "Faqat durdonalar"
-    }
+    },
+    "voice_done": "Tinglash to‘xtadi"
   },
   "movie": {
     "rating": "Reyting",
@@ -1260,6 +1263,8 @@
     "invite_no_friends": "Bu yerda taklif qilish uchun do'st qo'shing",
     "make_host": "Host qilish",
     "remove_member": "Xonadan chiqarish",
+    "member_online": "Onlayn",
+    "member_offline": "Oflayn",
     "remove_confirm": "{} xonadan chiqarilsinmi? U qayta qo'shila olmaydi.",
     "buffering": "Yuklanmoqda…",
     "sys_joined": "{} qo'shildi",
@@ -1683,6 +1688,7 @@
     "wifi_only": "Faqat Wi‑Fi’da yuklash",
     "wifi_only_desc": "Navbatdagi yuklamalar Wi‑Fi’ni kutadi",
     "waiting_for_wifi": "Wi‑Fi kutilmoqda — yuklash o‘zi davom etadi",
+    "keep_app_open": "Yuklab olish davom etayotganda Sozo ochiq tursin.",
     "export": "Downloads papkasiga saqlash",
     "export_hint": "Fayl boshqa ilovalarga ham ko'rinadi",
     "export_running": "Saqlanyapti…",
@@ -2295,7 +2301,13 @@
     "required_title": "Yangilash shart",
     "required_body": "Ilovadan foydalanishni davom ettirish uchun yangi versiyani (v{}) o‘rnating.",
     "exit_app": "Ilovadan chiqish",
-    "downloading": "Yangilanish yuklanmoqda…"
+    "downloading": "Yangilanish yuklanmoqda…",
+    "install_failed": "Yangilanish o‘rnatilmadi",
+    "install_not_opened": "Android yuklab olingan faylni ocholmadi. Tizim sozlamalarida Sozo’ga noma’lum ilovalarni o‘rnatishga ruxsat bering yoki yangilanishni brauzerda yuklab oling.",
+    "install_insecure": "Yangilanish havolasi xavfsiz (https) manzil emas, shuning uchun hech narsa yuklab olinmadi.",
+    "install_not_sozo": "Yuklab olingan fayl Sozo yangilanishi emas, shuning uchun o‘rnatilmadi.",
+    "install_download_failed": "Yangilanishni yuklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.",
+    "download_in_browser": "Brauzerda yuklab olish"
   },
   "ext": {
     "cloudstream_title": "CloudStream manbalari",

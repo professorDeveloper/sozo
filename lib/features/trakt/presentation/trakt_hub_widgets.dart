@@ -39,7 +39,9 @@ void openTraktTitle(BuildContext context, TraktMedia media) {
         thumbnail: media.poster,
         banner: media.fanart,
         year: media.year,
-        rating: media.rating == null ? null : (media.rating! * 10).round(),
+        // Trakt's own scale is already 0..10. Multiplying by ten and
+        // rounding turned 8.4 into 84, which the card then wrote as "84/10".
+        rating: media.rating,
         qualities: null,
         category: media.isMovie ? 'movie' : 'tv',
       ),

@@ -1,7 +1,49 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dart_cast/dart_cast.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:soplay/core/system/platform_utils.dart';
+
+/// Holds Android's Wi-Fi multicast lock for as long as a scan is running.
+///
+/// The Wi-Fi driver drops packets that are not addressed to this phone so the
+/// radio can sleep between beacons, and a Chromecast answers discovery with
+/// multicast mDNS. Without a lock those replies never reach the socket: the
+/// scan sits out its whole timeout and reports no devices for a television
+/// that another app on the same phone finds instantly.
+///
+/// Holding it costs real battery, because it is exactly that sleep the radio
+/// gives up. That is why this is a lock with two ends rather than something
+/// taken once at startup — releasing it when the scan finishes matters as much
+/// as taking it when the scan begins.
+class MulticastLock {
+  const MulticastLock();
+
+  static const MethodChannel _channel = MethodChannel('soplay/system_controls');
+
+  Future<void> acquire() => _hold(true);
+
+  Future<void> release() => _hold(false);
+
+  Future<void> _hold(bool held) async {
+    // Android phones only. There is no such lock on iOS or desktop, and a
+    // television is mains-powered and often wired, so the battery trade this
+    // makes has nothing to buy there.
+    if (kIsWeb || !Platform.isAndroid || isTvPlatform) return;
+    try {
+      await _channel.invokeMethod<void>(
+        held ? 'acquireMulticastLock' : 'releaseMulticastLock',
+      );
+    } catch (e) {
+      // A host that does not implement the call throws here. Discovery still
+      // runs, just as slowly as it did before the lock existed, and failing
+      // the scan over a power optimisation would be the worse outcome.
+      debugPrint('[cast] multicast lock ${held ? 'acquire' : 'release'}: $e');
+    }
+  }
+}
 
 /// Sending what is playing to a television.
 ///
@@ -31,8 +73,9 @@ import 'package:flutter/foundation.dart';
 /// blames the app, not the protocol. Adding either later is one more discovery
 /// provider plus its session type.
 class CastController extends ChangeNotifier {
-  CastController({CastService? service})
-    : _service =
+  CastController({CastService? service, MulticastLock? multicastLock})
+    : _lock = multicastLock ?? const MulticastLock(),
+      _service =
           service ??
           CastService(
             discoveryProviders: [ChromecastDiscoveryProvider()],
@@ -46,6 +89,7 @@ class CastController extends ChangeNotifier {
   static const Duration discoveryTimeout = Duration(seconds: 8);
 
   final CastService _service;
+  final MulticastLock _lock;
 
   StreamSubscription<List<CastDevice>>? _discovery;
   StreamSubscription<SessionState>? _states;
@@ -56,6 +100,8 @@ class CastController extends ChangeNotifier {
   SessionState _state = SessionState.disconnected;
   bool _scanning = false;
   String? _error;
+  bool _multicastHeld = false;
+  Future<void> _multicastWork = Future<void>.value();
 
   List<CastDevice> get devices => _devices;
   CastDevice? get device => _device;
@@ -80,40 +126,77 @@ class CastController extends ChangeNotifier {
     _scanning = true;
     _error = null;
     _devices = const [];
+    _holdMulticast(true);
     notifyListeners();
 
     _discovery?.cancel();
-    _discovery = _service
-        .startDiscovery(
-          protocols: {CastProtocol.chromecast},
-          timeout: discoveryTimeout,
-        )
-        .listen(
-          (found) {
-            _devices = found;
-            notifyListeners();
-          },
-          onError: (Object e) {
-            debugPrint('$_tag discovery failed: $e');
-            _error = e.toString();
-            _scanning = false;
-            notifyListeners();
-          },
-          onDone: () {
-            _scanning = false;
-            notifyListeners();
-          },
-        );
+    try {
+      _discovery = _service
+          .startDiscovery(
+            protocols: {CastProtocol.chromecast},
+            timeout: discoveryTimeout,
+          )
+          .listen(
+            (found) {
+              _devices = found;
+              notifyListeners();
+            },
+            onError: (Object e) {
+              debugPrint('$_tag discovery failed: $e');
+              _error = e.toString();
+              _scanning = false;
+              _holdMulticast(false);
+              notifyListeners();
+            },
+            onDone: () {
+              _scanning = false;
+              _holdMulticast(false);
+              notifyListeners();
+            },
+          );
+    } catch (e) {
+      // A scan can also refuse to begin at all, rather than failing on its
+      // stream. Neither onError nor onDone runs then, so without this the
+      // sheet would spin forever and the multicast lock would stay held for
+      // the rest of the session.
+      debugPrint('$_tag discovery could not start: $e');
+      _error = e.toString();
+      _scanning = false;
+      _holdMulticast(false);
+      notifyListeners();
+    }
   }
 
   void stopDiscovery() {
     _discovery?.cancel();
     _discovery = null;
+    _holdMulticast(false);
     if (_scanning) {
       _scanning = false;
       notifyListeners();
     }
     _service.stopDiscovery();
+  }
+
+  /// Takes or drops the multicast lock, so that it is held exactly while a
+  /// scan is running.
+  ///
+  /// Serialised against itself: a scan that is stopped in the same frame it
+  /// started would otherwise let the release overtake the acquire still in
+  /// flight, and the lock would stay held for the rest of the session — the
+  /// radio kept awake with nothing listening to it. The flag makes a repeated
+  /// call free, which matters because several of the paths that end a scan can
+  /// run one after another.
+  void _holdMulticast(bool held) {
+    if (_multicastHeld == held) return;
+    _multicastHeld = held;
+    _multicastWork = _multicastWork
+        .then((_) => held ? _lock.acquire() : _lock.release())
+        .catchError((Object e) {
+          // Never leave the chain in an error state: every later acquire and
+          // release would be skipped, and the next scan would run unlocked.
+          debugPrint('$_tag multicast lock failed: $e');
+        });
   }
 
   // --- session -----------------------------------------------------------
@@ -207,6 +290,9 @@ class CastController extends ChangeNotifier {
   void dispose() {
     _discovery?.cancel();
     _states?.cancel();
+    // Cancelling the subscription means onDone never arrives, so this is the
+    // only place a scan torn down with the screen gives the lock back.
+    _holdMulticast(false);
     unawaited(_service.dispose());
     super.dispose();
   }

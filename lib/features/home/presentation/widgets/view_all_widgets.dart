@@ -1,23 +1,18 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:soplay/features/home/presentation/bloc/view_all/view_all_bloc.dart';
-import 'package:soplay/features/home/presentation/bloc/view_all/view_all_event.dart';
 import 'package:soplay/features/home/presentation/bloc/view_all/view_all_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
-import 'package:soplay/core/glass/reducible_blur.dart';
-import 'package:soplay/core/widgets/load_more_failed_footer.dart';
 
 class ViewAllAppBar extends StatelessWidget {
   const ViewAllAppBar({
@@ -34,57 +29,46 @@ class ViewAllAppBar extends StatelessWidget {
     final topPad = MediaQuery.of(context).padding.top;
     final progress = blurProgress.clamp(0.0, 1.0);
 
-    final content = Container(
+    // The app's one bar glass: the grid scrolls under this bar, so the
+    // glass itself thickens as the page comes up — the same recipe, read
+    // of the screen and Reduce Transparency answer as every other bar.
+    final content = SizedBox(
       height: topPad + 56,
-      decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.9 * progress),
-        border: progress > 0.05
-            ? Border(
-                bottom: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.07 * progress),
-                  width: 0.5,
+      child: GlassEdge(
+        visibility: progress,
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(4, topPad + 4, 16, 0),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => context.pop(),
+                icon: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  color: Colors.white,
                 ),
-              )
-            : null,
-      ),
-      padding: EdgeInsetsDirectional.fromSTEB(4, topPad + 4, 16, 0),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => context.pop(),
-            icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 20,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: 2),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                height: lineHeightFor(context, 1.1),
               ),
-            ),
+              const SizedBox(width: 2),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    height: lineHeightFor(context, 1.1),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
 
-    if (progress < 0.01) return content;
-
-    return ClipRect(
-      child: ReducibleBlur(
-        sigma: 20 * progress,
-        reducedFill: AppColors.background.withValues(alpha: 0.08 * progress),
-        child: content,
-      ),
-    );
+    return content;
   }
 }
 
@@ -152,7 +136,6 @@ class ViewAllGrid extends StatelessWidget {
               childCount: state.items.length,
             ),
             gridDelegate: responsiveGridDelegate(
-              context: context,
               mobileCrossAxisCount: 3,
               // 14 read as a gap between unrelated blocks rather than the
               // seam between two rows of one grid.
@@ -175,14 +158,6 @@ class ViewAllGrid extends StatelessWidget {
                     color: AppColors.primary,
                   ),
                 ),
-              ),
-            ),
-          ),
-        if (state.loadMoreFailed)
-          SliverToBoxAdapter(
-            child: LoadMoreFailedFooter(
-              onRetry: () => context.read<ViewAllBloc>().add(
-                ViewAllLoadMore(retry: true),
               ),
             ),
           ),
@@ -368,7 +343,6 @@ class ViewAllSkeleton extends StatelessWidget {
                 childCount: 15,
               ),
               gridDelegate: responsiveGridDelegate(
-                context: context,
                 mobileCrossAxisCount: 3,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 8,

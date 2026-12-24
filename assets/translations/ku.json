@@ -46,6 +46,8 @@
     "username": "Navê bikarhêner",
     "email_hint": "E-nameya xwe binivîse",
     "password_hint": "Şîfreya xwe binivîse",
+    "show_password": "Şîfreyê nîşan bide",
+    "hide_password": "Şîfreyê veşêre",
     "username_hint": "Navê bikarhênerê xwe binivîse",
     "forgot_password": "Te şîfre ji bîr kir?",
     "dont_have_account": "Hesabê te tune?",
@@ -995,7 +997,8 @@
       "r7": "Baş",
       "r8": "Pir baş",
       "r9": "Tenê şaheser"
-    }
+    },
+    "voice_done": "Guhdarî rawestiya"
   },
   "movie": {
     "rating": "Puan",
@@ -1260,6 +1263,8 @@
     "invite_no_friends": "Hevalan lê zêde bike da ku li vir wan vexwînî",
     "make_host": "Bike mazûvan",
     "remove_member": "Ji şahiyê derxe",
+    "member_online": "Serhêl",
+    "member_offline": "Derhêl",
     "remove_confirm": "{} ji vê şahiyê were derxistin? Ew nikare dîsa tevlî bibe.",
     "buffering": "Tê barkirin…",
     "sys_joined": "{} tevlî bû",
@@ -1683,6 +1688,7 @@
     "wifi_only": "Tenê bi Wi‑Fi daxîne",
     "wifi_only_desc": "Daxistinên di rêzê de li bendê dimînin heta ku tu li ser Wi‑Fi bî",
     "waiting_for_wifi": "Li benda Wi‑Fi — daxistin bixweber didomin",
+    "keep_app_open": "Heta ku daxistin didome Sozo vekirî bihêle.",
     "export": "Li Daxistinan tomar bike",
     "export_hint": "Pelê ji sepanên din re xuya dike",
     "export_running": "Tê tomarkirin…",
@@ -2295,7 +2301,13 @@
     "required_title": "Nûkirin pêwîst e",
     "required_body": "Ji kerema xwe guhertoya nû (v{}) saz bike da ku bikaranîna sepanê bidomînî.",
     "exit_app": "Ji sepanê derkeve",
-    "downloading": "Nûkirin tê daxistin…"
+    "downloading": "Nûkirin tê daxistin…",
+    "install_failed": "Nûkirin nehat sazkirin",
+    "install_not_opened": "Android pelê daxistî venekir. Di mîhengên pergalê de destûrê bide Sozo ku sepanên nenas saz bike, an jî nûkirinê bi gerokê daxîne.",
+    "install_insecure": "Girêdana nûkirinê navnîşaneke ewle (https) nîne, ji ber vê yekê tiştek nehat daxistin.",
+    "install_not_sozo": "Pelê daxistî nûkirineke Sozo nîne, ji ber vê yekê nehat sazkirin.",
+    "install_download_failed": "Nûkirin nehat daxistin. Girêdana xwe kontrol bike û dîsa biceribîne.",
+    "download_in_browser": "Bi gerokê daxîne"
   },
   "ext": {
     "cloudstream_title": "Çavkaniyên CloudStream",

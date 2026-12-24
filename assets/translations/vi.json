@@ -46,6 +46,8 @@
     "username": "Tên người dùng",
     "email_hint": "Nhập email của bạn",
     "password_hint": "Nhập mật khẩu của bạn",
+    "show_password": "Hiện mật khẩu",
+    "hide_password": "Ẩn mật khẩu",
     "username_hint": "Nhập tên người dùng",
     "forgot_password": "Quên mật khẩu?",
     "dont_have_account": "Chưa có tài khoản?",
@@ -995,7 +997,8 @@
       "r7": "Hay",
       "r8": "Rất hay",
       "r9": "Chỉ kiệt tác"
-    }
+    },
+    "voice_done": "Đã dừng nghe"
   },
   "movie": {
     "rating": "Đánh giá",
@@ -1260,6 +1263,8 @@
     "invite_no_friends": "Thêm bạn bè để mời họ vào đây",
     "make_host": "Đặt làm chủ phòng",
     "remove_member": "Xóa khỏi phòng",
+    "member_online": "Trực tuyến",
+    "member_offline": "Ngoại tuyến",
     "remove_confirm": "Xóa {} khỏi phòng này? Họ sẽ không thể vào lại.",
     "buffering": "Đang tải…",
     "sys_joined": "{} đã tham gia",
@@ -1683,6 +1688,7 @@
     "wifi_only": "Chỉ tải xuống qua Wi-Fi",
     "wifi_only_desc": "Các mục trong hàng chờ sẽ đợi đến khi có Wi-Fi",
     "waiting_for_wifi": "Đang chờ Wi-Fi — sẽ tự động tải tiếp",
+    "keep_app_open": "Hãy giữ Sozo mở trong khi đang tải.",
     "export": "Lưu vào Tải xuống",
     "export_hint": "Cho phép ứng dụng khác thấy tệp này",
     "export_running": "Đang lưu…",
@@ -2295,7 +2301,13 @@
     "required_title": "Cần cập nhật",
     "required_body": "Vui lòng cài phiên bản mới (v{}) để tiếp tục dùng ứng dụng.",
     "exit_app": "Thoát ứng dụng",
-    "downloading": "Đang tải bản cập nhật…"
+    "downloading": "Đang tải bản cập nhật…",
+    "install_failed": "Không cài được bản cập nhật",
+    "install_not_opened": "Android đã không mở tệp vừa tải. Hãy cho phép Sozo cài ứng dụng không rõ nguồn trong cài đặt hệ thống, hoặc tải bản cập nhật bằng trình duyệt.",
+    "install_insecure": "Liên kết cập nhật không phải địa chỉ an toàn (https) nên không tải gì cả.",
+    "install_not_sozo": "Tệp vừa tải không phải bản cập nhật của Sozo nên không được cài.",
+    "install_download_failed": "Không tải được bản cập nhật. Hãy kiểm tra kết nối rồi thử lại.",
+    "download_in_browser": "Tải bằng trình duyệt"
   },
   "ext": {
     "cloudstream_title": "Nguồn CloudStream",

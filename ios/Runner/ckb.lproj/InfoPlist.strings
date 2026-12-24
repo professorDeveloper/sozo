@@ -1,0 +1,15 @@
+/* Permission prompts for ckb. iOS reads these instead of the values in
+   Info.plist when the device is set to this language; Info.plist keeps the
+   Uzbek fallback for every other one. */
+
+"NSLocalNetworkUsageDescription" = "Sozo لەسەر Wi-Fi ـیەکەت بەدوای ئامێرەکانی Chromecast دەگەڕێت تا لە تەلەڤیزیۆن سەیر بکەیت، و بە ڕاژەکانی میدیای تۆڕەکەت وەک Jellyfin دەبەسترێتەوە.";
+
+"NSCameraUsageDescription" = "کامێرا بۆ خوێندنەوەی کۆدی QR ی سەر تەلەڤیزیۆنەکەت و گرتنی وێنەی پرۆفایل بەکاردێت.";
+
+"NSPhotoLibraryUsageDescription" = "بۆ هەڵبژاردنی وێنەی پرۆفایل ڕێگەپێدانی وێنەکان پێویستە.";
+
+"NSFaceIDUsageDescription" = "Face ID بۆ کردنەوەی قوفڵی ئەپەکە بەبێ نووسینی PIN بەکاردێت.";
+
+"NSSpeechRecognitionUsageDescription" = "ناسینەوەی قسە بۆ گەڕان بە دەنگ بەکاردێت.";
+
+"NSMicrophoneUsageDescription" = "مایکرۆفۆن بۆ گەڕان بە دەنگ بەکاردێت.";

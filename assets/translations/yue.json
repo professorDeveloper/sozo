@@ -46,6 +46,8 @@
     "username": "用戶名",
     "email_hint": "輸入你嘅電郵",
     "password_hint": "輸入你嘅密碼",
+    "show_password": "顯示密碼",
+    "hide_password": "隱藏密碼",
     "username_hint": "輸入你嘅用戶名",
     "forgot_password": "唔記得密碼？",
     "dont_have_account": "仲未有帳戶？",
@@ -995,7 +997,8 @@
       "r7": "好睇",
       "r8": "好正",
       "r9": "淨係神作"
-    }
+    },
+    "voice_done": "已停止聆聽"
   },
   "movie": {
     "rating": "評分",
@@ -1260,6 +1263,8 @@
     "invite_no_friends": "加咗朋友就可以喺度邀請佢哋",
     "make_host": "設為房主",
     "remove_member": "移出房間",
+    "member_online": "在線",
+    "member_offline": "離線",
     "remove_confirm": "將 {} 移出呢個房間？佢之後唔可以再加入。",
     "buffering": "緩衝緊…",
     "sys_joined": "{} 加入咗",
@@ -1683,6 +1688,7 @@
     "wifi_only": "只喺 Wi‑Fi 下載",
     "wifi_only_desc": "排咗隊嘅下載會等到你連上 Wi‑Fi 先開始",
     "waiting_for_wifi": "等緊 Wi‑Fi — 連上之後會自動繼續下載",
+    "keep_app_open": "下載期間請保持 Sozo 開住。",
     "export": "儲存到下載資料夾",
     "export_hint": "令其他 app 都睇到呢個檔案",
     "export_running": "儲存緊…",
@@ -2295,7 +2301,13 @@
     "required_title": "必須更新",
     "required_body": "請安裝新版本 (v{}) 先可以繼續用呢個 app。",
     "exit_app": "結束 app",
-    "downloading": "下載緊更新…"
+    "downloading": "下載緊更新…",
+    "install_failed": "裝唔到更新",
+    "install_not_opened": "Android 冇打開下載咗嘅檔案。去系統設定俾 Sozo 安裝不明應用程式，或者用瀏覽器下載更新。",
+    "install_insecure": "更新連結唔係安全（https）網址，所以乜都冇下載。",
+    "install_not_sozo": "下載咗嘅檔案唔係 Sozo 更新，所以冇安裝。",
+    "install_download_failed": "下載唔到更新。檢查下網絡再試過。",
+    "download_in_browser": "用瀏覽器下載"
   },
   "ext": {
     "cloudstream_title": "CloudStream 來源",

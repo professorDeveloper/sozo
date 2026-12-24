@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/theme/app_accent.dart';
 import 'package:soplay/core/theme/app_palette.dart';
 import 'package:soplay/core/theme/app_theme.dart';
+import 'package:soplay/features/profile/presentation/pages/appearance_page.dart';
 import 'package:soplay/features/profile/presentation/widgets/theme_preview.dart';
 
 /// Layout guards for the Appearance page's two colour samples.
@@ -89,6 +90,82 @@ void main() {
       );
       await pumpAt(tester, const ThemePreview(), 328);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  // The custom accent sheet's sliders are hand-rolled rather than [Slider]s,
+  // so nothing gives them a role, a spoken value or an adjust action for free.
+  // No translations are loaded here, so every `.tr()` renders as its own key.
+  group('custom accent sliders', () {
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () => showCustomAccentSheet(
+                  ctx,
+                  initial: const Color(0xFF2E7D32),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('each one announces itself as a slider with a value', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await openSheet(tester);
+
+      for (final label in const [
+        'appearance.custom_hue',
+        'appearance.custom_saturation',
+        'appearance.custom_lightness',
+      ]) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          isSemantics(isSlider: true, label: label, hasIncreaseAction: true),
+          reason: '$label is not reachable with a screen reader',
+        );
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('a swipe moves the value a screen reader can hear', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await openSheet(tester);
+
+      final hueFinder = find.semantics.byLabel('appearance.custom_hue');
+      final before = hueFinder.evaluate().single.value;
+      tester.semantics.increase(hueFinder);
+      await tester.pumpAndSettle();
+      final after = tester
+          .getSemantics(find.bySemanticsLabel('appearance.custom_hue'))
+          .value;
+      expect(after, isNot(before));
+      expect(after, endsWith('°'));
+
+      // Hue is read in degrees and the other two in per cent: a percentage of
+      // a colour wheel would tell a listener nothing about which colour they
+      // are on.
+      final lightness = tester.getSemantics(
+        find.bySemanticsLabel('appearance.custom_lightness'),
+      );
+      expect(
+        lightness.value,
+        endsWith('%'),
+        reason: 'lightness reads as a percentage',
+      );
+      semantics.dispose();
     });
   });
 

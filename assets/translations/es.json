@@ -46,6 +46,8 @@
     "username": "Nombre de usuario",
     "email_hint": "Introduce tu correo",
     "password_hint": "Introduce tu contraseña",
+    "show_password": "Mostrar contraseña",
+    "hide_password": "Ocultar contraseña",
     "username_hint": "Introduce tu nombre de usuario",
     "forgot_password": "¿Olvidaste tu contraseña?",
     "dont_have_account": "¿No tienes cuenta?",
@@ -995,7 +997,8 @@
       "r7": "Buena",
       "r8": "Excelente",
       "r9": "Solo obras maestras"
-    }
+    },
+    "voice_done": "Dejé de escuchar"
   },
   "movie": {
     "rating": "Valoración",
@@ -1260,6 +1263,8 @@
     "invite_no_friends": "Añade amigos para invitarlos aquí",
     "make_host": "Hacer anfitrión",
     "remove_member": "Quitar de la fiesta",
+    "member_online": "En línea",
+    "member_offline": "Desconectado",
     "remove_confirm": "¿Quitar a {} de esta fiesta? No podrá volver a unirse.",
     "buffering": "Cargando…",
     "sys_joined": "{} se unió",
@@ -1683,6 +1688,7 @@
     "wifi_only": "Descargar solo con wifi",
     "wifi_only_desc": "Las descargas en cola esperan a que estés en wifi",
     "waiting_for_wifi": "Esperando wifi: las descargas siguen solas",
+    "keep_app_open": "Mantén Sozo abierto mientras se descarga.",
     "export": "Guardar en Descargas",
     "export_hint": "Hace visible el archivo para otras apps",
     "export_running": "Guardando…",
@@ -2295,7 +2301,13 @@
     "required_title": "Actualización necesaria",
     "required_body": "Instala la nueva versión (v{}) para seguir usando la aplicación.",
     "exit_app": "Salir de la app",
-    "downloading": "Descargando la actualización…"
+    "downloading": "Descargando la actualización…",
+    "install_failed": "No se pudo instalar la actualización",
+    "install_not_opened": "Android no abrió el archivo descargado. Permite que Sozo instale aplicaciones desconocidas en los ajustes del sistema, o descarga la actualización en el navegador.",
+    "install_insecure": "El enlace de la actualización no es una dirección segura (https), así que no se descargó nada.",
+    "install_not_sozo": "El archivo descargado no es una actualización de Sozo, así que no se instaló.",
+    "install_download_failed": "No se pudo descargar la actualización. Comprueba tu conexión e inténtalo de nuevo.",
+    "download_in_browser": "Descargar en el navegador"
   },
   "ext": {
     "cloudstream_title": "Fuentes de CloudStream",

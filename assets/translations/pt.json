@@ -46,6 +46,8 @@
     "username": "Nome de usuário",
     "email_hint": "Digite seu e-mail",
     "password_hint": "Digite sua senha",
+    "show_password": "Mostrar senha",
+    "hide_password": "Ocultar senha",
     "username_hint": "Digite seu nome de usuário",
     "forgot_password": "Esqueceu a senha?",
     "dont_have_account": "Ainda não tem conta?",
@@ -995,7 +997,8 @@
       "r7": "Bom",
       "r8": "Ótimo",
       "r9": "Só obras-primas"
-    }
+    },
+    "voice_done": "Parei de ouvir"
   },
   "movie": {
     "rating": "Nota",
@@ -1260,6 +1263,8 @@
     "invite_no_friends": "Adicione amigos para convidá-los aqui",
     "make_host": "Tornar anfitrião",
     "remove_member": "Remover da festa",
+    "member_online": "Online",
+    "member_offline": "Offline",
     "remove_confirm": "Remover {} desta festa? A pessoa não poderá voltar.",
     "buffering": "Carregando…",
     "sys_joined": "{} entrou",
@@ -1683,6 +1688,7 @@
     "wifi_only": "Baixar só no Wi-Fi",
     "wifi_only_desc": "Downloads na fila esperam até você estar no Wi-Fi",
     "waiting_for_wifi": "Esperando o Wi-Fi — os downloads seguem sozinhos",
+    "keep_app_open": "Mantenha o Sozo aberto enquanto os downloads estão em andamento.",
     "export": "Salvar em Downloads",
     "export_hint": "Deixa o arquivo visível para outros apps",
     "export_running": "Salvando…",
@@ -2295,7 +2301,13 @@
     "required_title": "Atualização necessária",
     "required_body": "Instala a nova versão (v{}) para continuares a usar a aplicação.",
     "exit_app": "Sair da aplicação",
-    "downloading": "A transferir a atualização…"
+    "downloading": "A transferir a atualização…",
+    "install_failed": "Não foi possível instalar a atualização",
+    "install_not_opened": "O Android não abriu o ficheiro transferido. Permita que o Sozo instale aplicações desconhecidas nas definições do sistema, ou transfira a atualização no navegador.",
+    "install_insecure": "A ligação da atualização não é um endereço seguro (https), por isso nada foi transferido.",
+    "install_not_sozo": "O ficheiro transferido não é uma atualização do Sozo, por isso não foi instalado.",
+    "install_download_failed": "Não foi possível transferir a atualização. Verifique a ligação e tente de novo.",
+    "download_in_browser": "Transferir no navegador"
   },
   "ext": {
     "cloudstream_title": "Fontes CloudStream",

@@ -62,6 +62,14 @@ int? jsonInt(Object? value) {
   return n is num && n.isFinite ? n.toInt() : null;
 }
 
+/// A fractional number from a number or from numeric text. Ratings arrive as
+/// 8.4 and as "8.4"; jsonInt would answer 8 for both, which is the difference
+/// a "Top rated" row is sorted on.
+double? jsonDouble(Object? value) {
+  final n = value is String ? num.tryParse(value.trim()) : value;
+  return n is num && n.isFinite ? n.toDouble() : null;
+}
+
 /// Trimmed text from a string or a number, or null when there is none.
 String? jsonText(Object? value) {
   if (value is! String && value is! num) return null;

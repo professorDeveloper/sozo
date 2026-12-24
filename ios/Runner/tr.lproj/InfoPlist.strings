@@ -1,0 +1,15 @@
+/* Permission prompts for tr. iOS reads these instead of the values in
+   Info.plist when the device is set to this language; Info.plist keeps the
+   Uzbek fallback for every other one. */
+
+"NSLocalNetworkUsageDescription" = "Sozo, televizyonda izleyebilmen için Wi-Fi ağındaki Chromecast cihazlarını arar ve ağındaki Jellyfin gibi medya sunucularına bağlanır.";
+
+"NSCameraUsageDescription" = "Kamera, televizyonundaki QR kodu okumak ve profil fotoğrafı çekmek için kullanılır.";
+
+"NSPhotoLibraryUsageDescription" = "Profil fotoğrafı seçmek için fotoğraflarına erişim gerekir.";
+
+"NSFaceIDUsageDescription" = "Face ID, uygulama kilidini PIN girmeden açmak için kullanılır.";
+
+"NSSpeechRecognitionUsageDescription" = "Konuşma tanıma, sesle arama için kullanılır.";
+
+"NSMicrophoneUsageDescription" = "Mikrofon, sesle arama için kullanılır.";

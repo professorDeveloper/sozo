@@ -51,6 +51,14 @@ class PlaybackModel extends PlaybackEntity {
       page: (json['page'] as num?)?.toInt() ?? 1,
       size: (json['size'] as num?)?.toInt() ?? 100,
       total: (json['total'] as num?)?.toInt() ?? episodes.length,
+      // One page unless the source says otherwise, and it must stay that way:
+      // this counts the pages the source will SERVE, and every on-device
+      // source (CloudStream, Aniyomi, Mangayomi, the manga bridge) answers a
+      // whole run in one call and ignores the page argument. Deriving a page
+      // count from `total` here would have the episode list fetch page two,
+      // receive the same two thousand episodes and append them to itself.
+      // The list's range chips are derived from `total` and `size` instead —
+      // see `_computeBlocks` in episodes_page.dart.
       totalPages: (json['totalPages'] as num?)?.toInt() ?? 1,
       sort: (json['sort'] as String?)?.toLowerCase() ?? 'asc',
       // A source that says nothing about playability is taken at its word that

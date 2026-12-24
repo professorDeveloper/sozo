@@ -46,6 +46,8 @@
     "username": "Kullanıcı adı",
     "email_hint": "E-postanı gir",
     "password_hint": "Parolanı gir",
+    "show_password": "Şifreyi göster",
+    "hide_password": "Şifreyi gizle",
     "username_hint": "Kullanıcı adını gir",
     "forgot_password": "Parolanı mı unuttun?",
     "dont_have_account": "Hesabın yok mu?",
@@ -995,7 +997,8 @@
       "r7": "İyi",
       "r8": "Harika",
       "r9": "Yalnızca başyapıtlar"
-    }
+    },
+    "voice_done": "Dinleme durduruldu"
   },
   "movie": {
     "rating": "Puan",
@@ -1260,6 +1263,8 @@
     "invite_no_friends": "Buradan davet etmek için arkadaş ekle",
     "make_host": "Host yap",
     "remove_member": "Partiden çıkar",
+    "member_online": "Çevrim içi",
+    "member_offline": "Çevrim dışı",
     "remove_confirm": "{} bu partiden çıkarılsın mı? Tekrar katılamaz.",
     "buffering": "Arabelleğe alınıyor…",
     "sys_joined": "{} katıldı",
@@ -1683,6 +1688,7 @@
     "wifi_only": "Yalnızca Wi‑Fi’da indir",
     "wifi_only_desc": "Sıradaki indirmeler sen Wi‑Fi’ya bağlanana kadar bekler",
     "waiting_for_wifi": "Wi‑Fi bekleniyor — indirmeler kendiliğinden devam eder",
+    "keep_app_open": "İndirmeler sürerken Sozo'yu açık tut.",
     "export": "İndirilenler’e kaydet",
     "export_hint": "Dosyayı diğer uygulamalara görünür yapar",
     "export_running": "Kaydediliyor…",
@@ -2295,7 +2301,13 @@
     "required_title": "Güncelleme gerekli",
     "required_body": "Uygulamayı kullanmaya devam etmek için yeni sürümü (v{}) yükle.",
     "exit_app": "Uygulamadan çık",
-    "downloading": "Güncelleme indiriliyor…"
+    "downloading": "Güncelleme indiriliyor…",
+    "install_failed": "Güncelleme yüklenemedi",
+    "install_not_opened": "Android indirilen dosyayı açmadı. Sistem ayarlarından Sozo’nun bilinmeyen uygulamaları yüklemesine izin ver ya da güncellemeyi tarayıcıda indir.",
+    "install_insecure": "Güncelleme bağlantısı güvenli (https) bir adres değil, bu yüzden hiçbir şey indirilmedi.",
+    "install_not_sozo": "İndirilen dosya bir Sozo güncellemesi değil, bu yüzden yüklenmedi.",
+    "install_download_failed": "Güncelleme indirilemedi. Bağlantını kontrol edip tekrar dene.",
+    "download_in_browser": "Tarayıcıda indir"
   },
   "ext": {
     "cloudstream_title": "CloudStream kaynakları",

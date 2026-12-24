@@ -1,9 +1,7 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
-import 'package:soplay/core/glass/reducible_blur.dart';
 
 class SearchStickyHeader extends StatelessWidget {
   const SearchStickyHeader({
@@ -49,10 +47,6 @@ class SearchStickyHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blurred = progress > 0.01;
-    final backgroundColor = blurred
-        ? AppColors.background.withValues(alpha: 0.95)
-        : AppColors.background;
     final inner = Padding(
       padding: EdgeInsets.fromLTRB(16, topPad + 12, 16, 12),
       child: Column(
@@ -107,9 +101,18 @@ class SearchStickyHeader extends StatelessWidget {
       ),
     );
 
-    final surface = Container(
+    // Not glass, and no blur: this header is a sibling ABOVE the results in
+    // a Column, not a bar they scroll under, so there has never been
+    // anything behind it but the scaffold's own background. The
+    // `BackdropFilter` it used to carry read that flat colour, blurred it
+    // to the same flat colour, and cost a save layer on every frame of
+    // every keystroke and every poster decode on the page.
+    //
+    // What the scroll really moves is the line along the foot: the page's
+    // own surface parting from the content below it.
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: AppColors.background,
         border: Border(
           bottom: BorderSide(
             color: Colors.white.withValues(alpha: 0.06 * progress),
@@ -117,17 +120,6 @@ class SearchStickyHeader extends StatelessWidget {
         ),
       ),
       child: inner,
-    );
-
-    // An unscrolled page needs no save layer: a BackdropFilter at sigma 0 still
-    // allocates one, on the same frames as the debounce and the poster decode.
-    if (!blurred) return surface;
-
-    return ClipRect(
-      child: ReducibleBlur(
-        sigma: 20 * progress,
-        child: surface,
-      ),
     );
   }
 }
@@ -176,11 +168,11 @@ class _SearchField extends StatelessWidget {
         suffixIcon: ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
-            // The microphone stays reachable with text in the field, so a
-            // misheard query can be spoken again without clearing it first.
-            final voice = voiceButton;
+            // Microphone while there is nothing to clear, clear button once
+            // there is. They never both apply, so the two share one slot rather
+            // than crowding the field with a second icon.
             if (value.text.isEmpty) {
-              return voice ?? const SizedBox.shrink();
+              return voiceButton ?? const SizedBox.shrink();
             }
             const icon = Icon(
               Icons.close_rounded,
@@ -189,21 +181,17 @@ class _SearchField extends StatelessWidget {
             );
             // Android TV: the clear (X) is the only way to drop a query
             // without a hardware keyboard, so it needs to be a focus stop.
-            final Widget clear = isTvPlatform
-                ? TvFocusable(
-                    onPressed: onClear,
-                    borderRadius: 9,
-                    child: icon,
-                  )
-                : IconButton(
-                    tooltip: 'general.clear'.tr(),
-                    onPressed: onClear,
-                    icon: icon,
-                  );
-            if (voice == null) return clear;
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [clear, voice],
+            if (isTvPlatform) {
+              return TvFocusable(
+                onPressed: onClear,
+                borderRadius: 9,
+                child: icon,
+              );
+            }
+            return IconButton(
+              tooltip: 'general.clear'.tr(),
+              onPressed: onClear,
+              icon: icon,
             );
           },
         ),
