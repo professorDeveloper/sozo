@@ -32,7 +32,7 @@ class _HomeAiringCardState extends State<HomeAiringCard>
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
-  )..repeat(reverse: true);
+  );
 
   @override
   void initState() {
@@ -48,6 +48,34 @@ class _HomeAiringCardState extends State<HomeAiringCard>
         setState(() {});
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse();
+  }
+
+  /// The dot pulses only when there is somebody who can see it pulse.
+  ///
+  /// It used to start in the field initialiser and repeat for the life of the
+  /// card, which got it wrong twice: it is decoration with no information in
+  /// it, so Reduce Motion asks for it to stop, and it went on asking for a
+  /// vsync tick every frame while Home sat behind another tab — animating for
+  /// nobody, on the screen the app spends most of its battery on.
+  void _syncPulse() {
+    final run =
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
+    if (run == _pulse.isAnimating) return;
+    if (run) {
+      _pulse.repeat(reverse: true);
+    } else {
+      _pulse.stop();
+      // Full opacity, not wherever the fade happened to be: a dot frozen at
+      // 0.35 reads as a disabled control rather than as something on air.
+      _pulse.value = 1;
+    }
   }
 
   @override

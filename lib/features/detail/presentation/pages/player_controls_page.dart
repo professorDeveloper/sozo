@@ -197,7 +197,12 @@ class _PlayerControlsPageState extends State<PlayerControlsPage> {
                   ),
                   child: Text(
                     'player.layout_empty'.tr(),
-                    style: const TextStyle(color: Colors.white30, fontSize: 13),
+                    // white30 over this panel reads at 2.6:1, under the 4.5:1
+                    // the text has to clear to be legible at all.
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.46),
+                      fontSize: 13,
+                    ),
                   ),
                 )
               : ReorderableListView.builder(

@@ -39,18 +39,17 @@ extension _PlayerGestures on _PlayerPageState {
         _toggleControls();
       case TapAction.togglePlay:
         _togglePlay();
-        if (isMobilePlatform) HapticFeedback.selectionClick();
       case TapAction.seekBack:
       case TapAction.seekForward:
         final dir = action == TapAction.seekBack ? -1 : 1;
         _seekRelative(_seekStep * dir);
         _showSeekRipple(dir);
-        // The ripple is on the far side of the thumb; the tick is what says
-        // the tap landed while the eyes stay on the picture.
-        if (isMobilePlatform) HapticFeedback.selectionClick();
     }
+    // One tick per action, here and nowhere else: the cases used to fire their
+    // own as well, so a seek and a play toggle buzzed twice.
+    //
     // The ripple is on the far side of the thumb; the tick is what says the
-    // double tap landed while the eyes stay on the picture.
+    // tap landed while the eyes stay on the picture.
     if (isMobilePlatform) HapticFeedback.selectionClick();
   }
 
@@ -138,7 +137,19 @@ extension _PlayerGestures on _PlayerPageState {
     _partyEmit('rate', rate: _longPressBoost);
   }
 
-  void _onLongPressEnd(LongPressEndDetails _) {
+  void _onLongPressEnd(LongPressEndDetails _) => _releaseSpeedBoost();
+
+  /// Puts the rate back where the hold found it.
+  ///
+  /// Kept apart from [_onLongPressEnd] because the hold also ends without one:
+  /// the notification shade comes down over the held finger and Flutter sends
+  /// only a PointerCancel (LongPressGestureRecognizer stops calling
+  /// onLongPressCancel once it has won the arena), and backgrounding the app
+  /// ends the touch with no gesture callback at all. Left unreleased the audio
+  /// stayed at 2x with the badge on screen while `_playbackSpeed` still read
+  /// 1x — so the speed sheet showed 1x as the current one and picking it
+  /// changed nothing.
+  void _releaseSpeedBoost() {
     if (!_speedBoost.value) return;
     _speedBoost.value = false;
     final c = _controller;

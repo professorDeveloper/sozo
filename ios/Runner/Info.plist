@@ -31,6 +31,11 @@
 	<string>Kamera televizoringizdagi QR kodni o'qish va profil rasmini olish uchun ishlatiladi.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Profil rasmini tanlash uchun galereyaga ruxsat kerak.</string>
+	<!-- The app lock authenticates with `biometricOnly`, and iOS terminates the
+	     app at the first Face ID request when this key is absent — with the app
+	     lock on, that is every cold start on a Face ID iPhone. -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID ilova qulfini PIN-kod kiritmasdan ochish uchun ishlatiladi.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

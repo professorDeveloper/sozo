@@ -68,15 +68,32 @@ class GenreTile extends StatelessWidget {
             ),
           ),
           if (image.isNotEmpty)
-            CachedNetworkImage(
-              imageUrl: image,
-              httpHeaders: posterImageHeaders(image),
-              fit: BoxFit.cover,
-              // A cover is portrait and the tile is not: the top of a poster
-              // is the face, the bottom is the credits.
-              alignment: const Alignment(0, -0.6),
-              fadeInDuration: const Duration(milliseconds: 220),
-              errorWidget: (_, _, _) => const SizedBox.shrink(),
+            // Decoded at the size the tile draws it at, which is what
+            // HomeNetworkImage does for every poster on Home. This grid asked
+            // for full-size decodes of a dozen 500px covers to fill tiles a
+            // fraction of that wide, and the image cache is one budget for the
+            // whole app: the posters already in it were evicted to make room,
+            // then decoded again on the way back to Home.
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width =
+                    (!isDesktopPlatform && constraints.maxWidth.isFinite)
+                    ? (constraints.maxWidth *
+                              MediaQuery.devicePixelRatioOf(context))
+                          .round()
+                    : null;
+                return CachedNetworkImage(
+                  imageUrl: image,
+                  httpHeaders: posterImageHeaders(image),
+                  fit: BoxFit.cover,
+                  memCacheWidth: (width != null && width > 0) ? width : null,
+                  // A cover is portrait and the tile is not: the top of a
+                  // poster is the face, the bottom is the credits.
+                  alignment: const Alignment(0, -0.6),
+                  fadeInDuration: const Duration(milliseconds: 220),
+                  errorWidget: (_, _, _) => const SizedBox.shrink(),
+                );
+              },
             ),
           // One wash, black, so the name is readable on any cover.
           //

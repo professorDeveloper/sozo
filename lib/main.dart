@@ -86,15 +86,7 @@ void main(List<String> args) async {
   try {
     await dotenv.load(fileName: '.env');
   } catch (_) {}
-  await Future.wait([
-    EasyLocalization.ensureInitialized(),
-    _initHive(),
-    // Adopt the device's own WebView User-Agent before anything makes a
-    // request. A Cloudflare managed challenge compares the header against the
-    // engine behind it, so a hard-coded version that does not match this
-    // device's WebView is a mismatch the challenge never clears.
-    initSozoUserAgent(),
-  ]);
+  await Future.wait([EasyLocalization.ensureInitialized(), _initHive()]);
   // After Hive, before the first frame: it reads and may stamp a settings key,
   // and a first run must be stamped before anything can be called new.
   await WhatsNew.init();
@@ -258,8 +250,8 @@ void main(List<String> args) async {
 
   // Deferred to after the first frame on purpose.
   //
-  // Both of these load a large native library on the platform thread the first
-  // time they run — WebView pulls in libwebviewchromium.so (plus a sandboxed
+  // All three load a large native library on the platform thread the first time
+  // they run — WebView pulls in libwebviewchromium.so (plus a sandboxed
   // renderer process), media_kit pulls in libmpv. Kicked off before runApp they
   // land squarely inside startup and show up as a ~1s dropped-frame stall
   // before the first screen is even painted. After the first frame the user is
@@ -269,6 +261,13 @@ void main(List<String> args) async {
   // out of the player, where the same stall reads as "the video took a second
   // to open".
   WidgetsBinding.instance.addPostFrameCallback((_) {
+    // First in the block, because reading the agent is the cheapest of the
+    // three once the library is in and everything that needs a Cloudflare
+    // clearance reads the resolved value synchronously: until it lands they
+    // get the fallback, which is only correct for requests no challenge
+    // guards. It was awaited before the first frame, where it was the one
+    // thing dragging the WebView onto the cold-start path.
+    _fireAndForget(initSozoUserAgent(), 'user-agent');
     _fireAndForget(getIt<JsRuntimeService>().ensureReady(), 'js');
     _fireAndForget(warmUpPlayerEngine(), 'player-engine');
     // `push`, not `go`: the shell stays underneath, so closing the file the app

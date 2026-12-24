@@ -124,6 +124,12 @@ class _LoginPageState extends State<LoginPage> {
                           onPressed: () => setState(
                             () => _obscurePassword = !_obscurePassword,
                           ),
+                          // The icon alone is unlabelled, so a screen reader
+                          // announced nothing here and never said whether the
+                          // password was already on screen.
+                          tooltip: _obscurePassword
+                              ? 'auth.show_password'.tr()
+                              : 'auth.hide_password'.tr(),
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_outlined

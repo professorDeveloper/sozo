@@ -220,8 +220,14 @@ extension _PlayerEpisodeSocial on _PlayerPageState {
       );
     }
 
+    // In landscape the cutout and the rounded corner take the end edge this
+    // rail lives on, which hid it completely.
+    final insets = MediaQuery.paddingOf(context);
+    final endInset = Directionality.of(context) == TextDirection.rtl
+        ? insets.left
+        : insets.right;
     return PositionedDirectional(
-      end: 8,
+      end: 8 + endInset,
       top: 0,
       bottom: 0,
       child: Center(

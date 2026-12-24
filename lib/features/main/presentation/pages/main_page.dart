@@ -16,6 +16,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/deeplink/deeplink_opt_in.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/glass/reducible_blur.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/nav_prefs.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -911,8 +912,12 @@ class _SozoClassicBar extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+      // Through the glass gate like every other frosted surface: the bar is on
+      // screen on every tab, so blurring it each frame is what a phone in power
+      // saving or on a weak GPU pays for all the time.
+      child: ReducibleBlur(
+        sigma: 22,
+        reducedFill: AppColors.surface,
         child: Container(
           height: 68 + bottomPad,
           decoration: BoxDecoration(

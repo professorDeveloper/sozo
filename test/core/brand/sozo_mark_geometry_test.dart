@@ -123,9 +123,11 @@ void main() {
       await tester.runAsync(SozoMarkGeometry.precache);
       final art = SozoMarkGeometry.art;
       expect(art, isNotNull, reason: 'the logo artwork did not decode');
-      // Twice the 512 box the paths live in, so one scale registers it.
-      expect(art!.width, 1024);
-      expect(art.height, 1024);
+      // Square, so the one uniform scale onto the 512 box still registers it.
+      // Bounded on decode: the asset is 1024 and the mark is drawn at a few
+      // hundred logical pixels, and these two images are held for the session.
+      expect(art!.width, SozoMarkGeometry.artDecodeSide);
+      expect(art.height, SozoMarkGeometry.artDecodeSide);
     });
   });
 }

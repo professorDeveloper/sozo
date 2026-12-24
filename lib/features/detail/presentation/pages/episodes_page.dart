@@ -239,6 +239,9 @@ class _EpisodesPageState extends State<EpisodesPage> {
   void _setGroup(String? group) {
     setState(() {
       _group = group;
+      // A selection means the rows the viewer ticked, and narrowing the list
+      // takes those rows off screen while the batch bar keeps counting them.
+      _selected.clear();
       _invalidateDerived();
     });
     if (widget.args.contentUrl.isNotEmpty) {
@@ -278,9 +281,14 @@ class _EpisodesPageState extends State<EpisodesPage> {
     if (season == _activeSeason) return;
     setState(() {
       _season = season;
+      // See _setGroup: the ticked rows are about to leave the screen.
+      _selected.clear();
       _invalidateDerived();
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    // One season of a long run is often shorter than the screen, and then
+    // there is nothing to scroll and nothing loads the next page.
+    _maybeAutoFill();
   }
 
   /// Puts the season holding [index] on screen, so a row being flashed or
@@ -421,8 +429,12 @@ class _EpisodesPageState extends State<EpisodesPage> {
     return -1;
   }
 
+  /// Loads the next page while the list is too short to scroll.
+  ///
+  /// Phones as well as desktops: scroll-loading needs something to scroll, and
+  /// a season filter that leaves twelve rows on a tall screen leaves none, so
+  /// the run simply ended at page one with no way to ask for page two.
   void _maybeAutoFill() {
-    if (!isDesktopPlatform) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       if (!_loadingMore &&
@@ -679,6 +691,19 @@ class _EpisodesPageState extends State<EpisodesPage> {
       ];
     }
     final q = _query.toLowerCase();
+    // A query that is nothing but digits is an episode number, and it is
+    // matched as one. As a substring "12" also listed 112, 120-129 and
+    // 1200-1299 — including through labels like "Episode 112" — which buries
+    // the one row that was asked for under dozens that were not. Anything
+    // else is still a substring search, because that is what makes a title
+    // findable.
+    final number = int.tryParse(_query);
+    if (number != null) {
+      return [
+        for (var i = 0; i < _episodes.length; i++)
+          if (inGroup(i) && _episodes[i].episode == number) i,
+      ];
+    }
     return [
       for (var i = 0; i < _episodes.length; i++)
         if (inGroup(i) &&
@@ -788,8 +813,18 @@ class _EpisodesPageState extends State<EpisodesPage> {
     setState(() {
       _query = value.trim();
       _jumpMiss = null;
+      // See _setGroup: the ticked rows are about to leave the screen.
+      _selected.clear();
       _invalidateDerived();
     });
+  }
+
+  /// The episode history stopped on, when the run is long enough that finding
+  /// it again is work. Null while a filter is typed: the rows on screen are
+  /// then the ones that were asked for, not the one that was left.
+  int? get _resumeNumber {
+    if (_query.isNotEmpty || _episodes.length <= 12) return null;
+    return _historyItem?.episodeNumber;
   }
 
   /// The typed filter read as an episode number, when it is one.
@@ -1135,19 +1170,23 @@ class _EpisodesPageState extends State<EpisodesPage> {
 
   void _clearSelection() => setState(_selected.clear);
 
-  /// Selects every episode currently loaded — not every episode that exists.
+  /// Selects every row on screen — not every episode that is loaded, and not
+  /// every episode that exists.
   ///
   /// The list pages in as you scroll, and a long-running show can have a
   /// thousand entries. "All" meaning "all 1000, including the 950 not fetched
-  /// yet" would be a trap, so it means what is on screen.
+  /// yet" would be a trap. Counting the loaded window was a trap of its own:
+  /// with season 3 open it queued all 104 episodes of the run behind twelve
+  /// visible checkboxes, so it is generated from the visible indices instead.
   void _selectAllLoaded() {
+    final visible = _visibleIndices;
     setState(() {
-      if (_selected.length == _episodes.length) {
+      if (_selected.length == visible.length) {
         _selected.clear();
       } else {
         _selected
           ..clear()
-          ..addAll(List.generate(_episodes.length, (i) => i));
+          ..addAll(visible);
       }
     });
   }
@@ -1309,6 +1348,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
     final bottomPad = MediaQuery.paddingOf(context).bottom;
     final jumpBlock = _jumpBlock;
     final jumpNumber = _queryNumber;
+    final resumeNumber = _resumeNumber;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -1326,214 +1366,240 @@ class _EpisodesPageState extends State<EpisodesPage> {
             children: [
               _episodes.isEmpty
                   ? const _EmptyState()
-                  : CustomScrollView(
+                  : _ListScrollbar(
                       controller: _scroll,
-                      slivers: [
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(16, appBarH + 8, 16, 8),
-                          sliver: SliverToBoxAdapter(
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _CountHeader(
-                                    loaded: _episodes.length,
-                                    total: _total,
-                                    // Only once the window has been moved off the
-                                    // start of the run: while paging down from
-                                    // the top "100 of 1176" is the truth, but
-                                    // after a jump it reads as still-loading when
-                                    // what it means is "these hundred, up there".
-                                    rangeFrom: _indexOffset > 0
-                                        ? _episodes.first.episode
-                                        : null,
-                                    rangeTo: _indexOffset > 0
-                                        ? _episodes.last.episode
-                                        : null,
+                      child: CustomScrollView(
+                        controller: _scroll,
+                        slivers: [
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              appBarH + 8,
+                              16,
+                              8,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: _CountHeader(
+                                      loaded: _episodes.length,
+                                      total: _total,
+                                      // Only once the window has been moved off the
+                                      // start of the run: while paging down from
+                                      // the top "100 of 1176" is the truth, but
+                                      // after a jump it reads as still-loading when
+                                      // what it means is "these hundred, up there".
+                                      rangeFrom: _indexOffset > 0
+                                          ? _episodes.first.episode
+                                          : null,
+                                      rangeTo: _indexOffset > 0
+                                          ? _episodes.last.episode
+                                          : null,
+                                    ),
                                   ),
-                                ),
-                                _SortToggle(
-                                  sort: _sort,
-                                  busy: _resorting,
-                                  onTap: _toggleSort,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (widget.args.offline)
-                          SliverToBoxAdapter(
-                            child: OfflineCopyBanner(
-                              message: 'episodes.offline_desc'.tr(),
-                              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                            ),
-                          ),
-                        // Jump blocks, then the number filter. Both only appear
-                        // once the run is long enough to need them — on a
-                        // twelve-episode season they would be chrome over a list
-                        // that already fits on two screens.
-                        if (_blocks.length > 1)
-                          SliverToBoxAdapter(
-                            child: _BlockStrip(
-                              blocks: _blocks,
-                              activePage: _activePage,
-                              busy: _jumping,
-                              onPick: _jumpToBlock,
-                            ),
-                          ),
-                        // Seasons, when the source lists them all in one run.
-                        if (_seasons.length > 1)
-                          SliverToBoxAdapter(
-                            child: _SeasonStrip(
-                              seasons: _seasons,
-                              selected: _activeSeason,
-                              onPick: _setSeason,
-                            ),
-                          ),
-                        // Translation groups, when the source lists more than
-                        // one — the same chapter three times over otherwise.
-                        if (_isManga && _groups.length > 1)
-                          SliverToBoxAdapter(
-                            child: _GroupStrip(
-                              groups: _groups,
-                              selected: _group,
-                              onPick: _setGroup,
-                            ),
-                          ),
-                        if (_episodes.length > 12)
-                          SliverToBoxAdapter(
-                            child: _EpisodeFilterField(
-                              controller: _filter,
-                              onChanged: _setQuery,
-                            ),
-                          ),
-                        // The way out of a filter that searched only the loaded
-                        // window: the strip above already knows which page holds
-                        // the number that was typed.
-                        if (jumpBlock != null && jumpNumber != null)
-                          SliverToBoxAdapter(
-                            child: _JumpToEpisodeRow(
-                              number: jumpNumber,
-                              block: jumpBlock,
-                              busy: _jumping,
-                              onTap: () =>
-                                  _jumpToEpisode(jumpNumber, jumpBlock),
-                            ),
-                          )
-                        else if (_query.isNotEmpty && visible.isEmpty)
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                16,
-                                24,
-                                16,
-                                24,
-                              ),
-                              child: Text(
-                                _jumpMiss != null && _jumpMiss == jumpNumber
-                                    ? 'episodes.jump_missing'.tr(
-                                        namedArgs: {'n': '$_jumpMiss'},
-                                      )
-                                    : 'episodes.filter_none'.tr(
-                                        namedArgs: {'query': _query},
-                                      ),
-                                style: const TextStyle(
-                                  color: AppColors.textHint,
-                                  fontSize: 13,
-                                  height: 1.4,
-                                ),
+                                  _SortToggle(
+                                    sort: _sort,
+                                    busy: _resorting,
+                                    onTap: _toggleSort,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                        SliverList.separated(
-                          key: _listKey,
-                          itemCount: visible.length,
-                          // Indents line up with where the row's label starts:
-                          // 16 + 88 thumb + 12, or 16 + 44 number + 12.
-                          separatorBuilder: (_, _) => Divider(
-                            color: AppColors.divider,
-                            height: 1,
-                            indent: _showImages ? 116 : 72,
-                          ),
-                          itemBuilder: (_, position) {
-                            final i = visible[position];
-                            final isCurrent = _isHistoryEpisode(i);
-                            final row = _EpisodeRow(
-                              key: i == _flashIndex ? _flashRowKey : null,
-                              episode: _episodes[i],
-                              showImage: _showImages,
-                              // The headers that unlock the stills are the ones
-                              // the player was handed; a referer-locked source
-                              // serves nothing without them.
-                              headers: widget.args.headers,
-                              isManga: _isManga,
-                              flash: i == _flashIndex,
-                              progress: isCurrent
-                                  ? _historyItem!.progress
-                                  : null,
-                              // In selection mode a tap picks rather than plays;
-                              // opening the player from under a half-made
-                              // selection is the classic multi-select mistake.
-                              onTap: _selecting
-                                  ? () => _toggleSelection(i)
-                                  : () => _playFrom(i),
-                              onLongPress: () => _toggleSelection(i),
-                              selected: _selected.contains(i),
-                              selecting: _selecting,
-                              onDownload: _isManga
-                                  ? () => _downloadChapter(i)
-                                  : () => _downloadEpisode(i),
-                              downloadId: _downloadIdFor(i),
-                              downloads: _downloads,
-                              read:
-                                  _isManga &&
-                                  _read.contains(_episodes[i].episode),
-                              commentCount: _commentCountFor(i),
-                              onComments: _isManga || widget.args.offline
-                                  ? null
-                                  : () => _openEpisodeComments(i),
-                            );
-                            if (!widget.args.offline || _isDownloaded(i)) {
-                              return row;
-                            }
-                            return Opacity(opacity: 0.45, child: row);
-                          },
-                        ),
-                        if (_loadingMore)
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: 22),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    color: AppColors.primary,
-                                    strokeWidth: 2.4,
+                          if (widget.args.offline)
+                            SliverToBoxAdapter(
+                              child: OfflineCopyBanner(
+                                message: 'episodes.offline_desc'.tr(),
+                                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              ),
+                            ),
+                          // Jump blocks, then the number filter. Both only appear
+                          // once the run is long enough to need them — on a
+                          // twelve-episode season they would be chrome over a list
+                          // that already fits on two screens.
+                          if (_blocks.length > 1)
+                            SliverToBoxAdapter(
+                              child: _BlockStrip(
+                                blocks: _blocks,
+                                activePage: _activePage,
+                                busy: _jumping,
+                                onPick: _jumpToBlock,
+                              ),
+                            ),
+                          // Seasons, when the source lists them all in one run.
+                          if (_seasons.length > 1)
+                            SliverToBoxAdapter(
+                              child: _SeasonStrip(
+                                seasons: _seasons,
+                                selected: _activeSeason,
+                                onPick: _setSeason,
+                              ),
+                            ),
+                          // Translation groups, when the source lists more than
+                          // one — the same chapter three times over otherwise.
+                          if (_isManga && _groups.length > 1)
+                            SliverToBoxAdapter(
+                              child: _GroupStrip(
+                                groups: _groups,
+                                selected: _group,
+                                onPick: _setGroup,
+                              ),
+                            ),
+                          if (_episodes.length > 12)
+                            SliverToBoxAdapter(
+                              child: _EpisodeFilterField(
+                                controller: _filter,
+                                onChanged: _setQuery,
+                              ),
+                            ),
+                          // Four hundred episodes in, the list opens at the top
+                          // of whichever window loaded and the viewer has to
+                          // flick to find their place. _focusOn already lands on
+                          // an episode from whichever block holds it; until now
+                          // only a deep link could ask it to.
+                          if (resumeNumber != null)
+                            SliverToBoxAdapter(
+                              child: _ResumeJumpRow(
+                                number: resumeNumber,
+                                busy: _jumping,
+                                onTap: () => unawaited(_focusOn(resumeNumber)),
+                              ),
+                            ),
+                          // The way out of a filter that searched only the loaded
+                          // window: the strip above already knows which page holds
+                          // the number that was typed.
+                          if (jumpBlock != null && jumpNumber != null)
+                            SliverToBoxAdapter(
+                              child: _JumpToEpisodeRow(
+                                number: jumpNumber,
+                                block: jumpBlock,
+                                busy: _jumping,
+                                onTap: () =>
+                                    _jumpToEpisode(jumpNumber, jumpBlock),
+                              ),
+                            )
+                          else if (_query.isNotEmpty && visible.isEmpty)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  24,
+                                  16,
+                                  24,
+                                ),
+                                child: Text(
+                                  _jumpMiss != null && _jumpMiss == jumpNumber
+                                      ? 'episodes.jump_missing'.tr(
+                                          namedArgs: {'n': '$_jumpMiss'},
+                                        )
+                                      : 'episodes.filter_none'.tr(
+                                          namedArgs: {'query': _query},
+                                        ),
+                                  style: const TextStyle(
+                                    color: AppColors.textHint,
+                                    fontSize: 13,
+                                    height: 1.4,
                                   ),
                                 ),
                               ),
                             ),
+                          SliverList.separated(
+                            key: _listKey,
+                            itemCount: visible.length,
+                            // Indents line up with where the row's label starts:
+                            // 16 + 88 thumb + 12, or 16 + 44 number + 12.
+                            separatorBuilder: (_, _) => Divider(
+                              color: AppColors.divider,
+                              height: 1,
+                              indent: _showImages ? 116 : 72,
+                            ),
+                            itemBuilder: (_, position) {
+                              final i = visible[position];
+                              final isCurrent = _isHistoryEpisode(i);
+                              final row = _EpisodeRow(
+                                key: i == _flashIndex ? _flashRowKey : null,
+                                episode: _episodes[i],
+                                showImage: _showImages,
+                                // The headers that unlock the stills are the ones
+                                // the player was handed; a referer-locked source
+                                // serves nothing without them.
+                                headers: widget.args.headers,
+                                isManga: _isManga,
+                                flash: i == _flashIndex,
+                                progress: isCurrent
+                                    ? _historyItem!.progress
+                                    : null,
+                                // In selection mode a tap picks rather than plays;
+                                // opening the player from under a half-made
+                                // selection is the classic multi-select mistake.
+                                onTap: _selecting
+                                    ? () => _toggleSelection(i)
+                                    : () => _playFrom(i),
+                                onLongPress: () => _toggleSelection(i),
+                                selected: _selected.contains(i),
+                                selecting: _selecting,
+                                onDownload: _isManga
+                                    ? () => _downloadChapter(i)
+                                    : () => _downloadEpisode(i),
+                                downloadId: _downloadIdFor(i),
+                                downloads: _downloads,
+                                read:
+                                    _isManga &&
+                                    _read.contains(_episodes[i].episode),
+                                commentCount: _commentCountFor(i),
+                                onComments: _isManga || widget.args.offline
+                                    ? null
+                                    : () => _openEpisodeComments(i),
+                              );
+                              if (!widget.args.offline || _isDownloaded(i)) {
+                                return row;
+                              }
+                              return Opacity(opacity: 0.45, child: row);
+                            },
                           ),
-                        if (_error != null)
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                              child: _LoadMoreError(
-                                message: _error!,
-                                onRetry: _loadMore,
+                          if (_loadingMore)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(vertical: 22),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.primary,
+                                      strokeWidth: 2.4,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
+                          if (_error != null)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  12,
+                                  20,
+                                  0,
+                                ),
+                                child: _LoadMoreError(
+                                  message: _error!,
+                                  onRetry: _loadMore,
+                                ),
+                              ),
+                            ),
+                          // The batch bar covers about 76px of the list while a
+                          // selection is on, and it covered the last episodes'
+                          // checkboxes: the run you most often want to queue is the
+                          // one at the end.
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: bottomPad + (_selecting ? 100 : 24),
+                            ),
                           ),
-                        // The batch bar covers about 76px of the list while a
-                        // selection is on, and it covered the last episodes'
-                        // checkboxes: the run you most often want to queue is the
-                        // one at the end.
-                        SliverToBoxAdapter(
-                          child: SizedBox(
-                            height: bottomPad + (_selecting ? 100 : 24),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
               Positioned(
                 top: 0,
@@ -1546,7 +1612,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
                     blurProgress: progress,
                     onBack: _goBack,
                     selectedCount: _selected.length,
-                    allSelected: _selected.length == _episodes.length,
+                    allSelected: _selected.length == visible.length,
                     onCancelSelection: _clearSelection,
                     onSelectAll: _selectAllLoaded,
                   ),
@@ -1814,6 +1880,103 @@ class _EpisodeFilterField extends StatelessWidget {
 /// at "no episode matching 437 in this block" with nothing to do next — while
 /// the chip strip directly above it knew the answer. This is that chip, spelled
 /// out and put where the answer was expected.
+/// The scrollbar over the episode list.
+///
+/// A two-thousand row list could only be travelled by flicking, with nothing
+/// saying how far into it the viewer was. The thumb is drawn even while the
+/// list is still, because one that appears only mid-scroll cannot be grabbed
+/// to start a scroll.
+///
+/// Phones only: the desktop scroll behaviour draws its own scrollbar, and a
+/// second one would be painted over it.
+class _ListScrollbar extends StatelessWidget {
+  const _ListScrollbar({required this.controller, required this.child});
+
+  final ScrollController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isDesktopPlatform || isTvPlatform) return child;
+    return Scrollbar(
+      controller: controller,
+      interactive: true,
+      thumbVisibility: true,
+      child: child,
+    );
+  }
+}
+
+/// The way back to the episode the viewer stopped on, from anywhere in the
+/// run — including a block that episode is not even in.
+class _ResumeJumpRow extends StatelessWidget {
+  const _ResumeJumpRow({
+    required this.number,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final int number;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: busy ? null : onTap,
+          focusColor: _kTvRowFocusFill,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                if (busy)
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primary,
+                    ),
+                  )
+                else
+                  Icon(
+                    Icons.history_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'detail.continue_ep'.tr(args: ['$number']),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textHint,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _JumpToEpisodeRow extends StatelessWidget {
   const _JumpToEpisodeRow({
     required this.number,
@@ -2972,7 +3135,7 @@ class _GroupStrip extends StatelessWidget {
 }
 
 /// One chip per season, for a source that lists every season in one run.
-class _SeasonStrip extends StatelessWidget {
+class _SeasonStrip extends StatefulWidget {
   const _SeasonStrip({
     required this.seasons,
     required this.selected,
@@ -2984,24 +3147,78 @@ class _SeasonStrip extends StatelessWidget {
   final ValueChanged<int> onPick;
 
   @override
+  State<_SeasonStrip> createState() => _SeasonStripState();
+}
+
+class _SeasonStripState extends State<_SeasonStrip> {
+  final ScrollController _strip = ScrollController();
+
+  /// Rides on whichever chip is selected, so revealing it is a measurement
+  /// rather than a guess at chip widths.
+  final GlobalKey _activeKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revealActive());
+  }
+
+  @override
+  void didUpdateWidget(covariant _SeasonStrip old) {
+    super.didUpdateWidget(old);
+    // The strip never followed the selection: picking season 12 left it
+    // showing season 1, so the list below belonged to a season the viewer
+    // could not see was chosen.
+    //
+    // After the frame, because didUpdateWidget runs before the subtree
+    // rebuilds and `_activeKey` is still on the chip that was selected a
+    // moment ago — see _BlockStripState, which hit exactly this.
+    if (old.selected != widget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealActive());
+    }
+  }
+
+  void _revealActive() {
+    if (!mounted || !_strip.hasClients) return;
+    final chip = _activeKey.currentContext;
+    if (chip != null) {
+      Scrollable.ensureVisible(
+        chip,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _strip.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final selected = widget.selected;
     return SizedBox(
       height: 46,
       child: ListView(
+        controller: _strip,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
         children: [
-          for (final (season, count) in seasons)
+          for (final (season, count) in widget.seasons)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: ChoiceChip(
+                key: season == selected ? _activeKey : null,
                 label: Text(
                   '${season == 0 ? 'episodes.specials'.tr() : 'episodes.season_n'.tr(args: ['$season'])} · $count',
                   maxLines: 1,
                 ),
                 selected: season == selected,
                 showCheckmark: false,
-                onSelected: (_) => onPick(season),
+                onSelected: (_) => widget.onPick(season),
                 selectedColor: AppColors.primary.withValues(alpha: 0.22),
                 backgroundColor: AppColors.surface,
                 side: BorderSide(

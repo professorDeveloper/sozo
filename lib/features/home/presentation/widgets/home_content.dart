@@ -11,6 +11,7 @@ import 'home_medium_discovery.dart';
 import 'package:soplay/features/profile/presentation/widgets/home_rail_customizer_sheet.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -102,18 +103,72 @@ class _HomeContentState extends State<HomeContent> {
     _homeSub = bloc.stream.listen(_onHomeState);
   }
 
+  /// Set while a restore is waiting for, or performing, its jump.
+  ///
+  /// [_handleScroll] does not write to [_offsets] while this is true: the jump
+  /// itself notifies the controller, and the value it reported was the clamped
+  /// one, which overwrote the saved offset with it.
+  bool _restoring = false;
+
+  /// Bumped to abandon a restore that is no longer wanted.
+  int _restoreGeneration = 0;
+
   void _onHomeState(HomeState state) {
     if (state is! HomeLoaded) return;
     final provider = state.homeData.provider;
     if (provider == _shownProvider) return;
     _shownProvider = provider;
     final target = _offsets[provider] ?? 0;
+    if (target <= 0) return;
+    _restoring = true;
+    _restoreOffset(provider, target, ++_restoreGeneration, 0);
+  }
+
+  /// Waits for a layout that can actually reach [target] before jumping to it.
+  ///
+  /// One post-frame callback was too early. Home's rails are built from a
+  /// state that has just arrived and their posters size themselves over the
+  /// frames after it, so the first frame's `maxScrollExtent` was a fraction of
+  /// where the viewer had been. Jumping to the clamped value put them near the
+  /// top, and the jump's own notification then saved that value as their
+  /// position — so the offset was not merely missed, it was destroyed, and
+  /// every later return to this source went to the top as well.
+  void _restoreOffset(
+    String provider,
+    double target,
+    int generation,
+    int attempt,
+  ) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      final max = _scrollController.position.maxScrollExtent;
-      _scrollController.jumpTo(target.clamp(0.0, max));
+      if (!mounted ||
+          generation != _restoreGeneration ||
+          _shownProvider != provider) {
+        return;
+      }
+      final reachable = _scrollController.hasClients
+          ? _scrollController.position.maxScrollExtent
+          : 0.0;
+      // One more frame, up to about a second's worth. Past that the rails are
+      // as tall as they are going to get and this source's Home is genuinely
+      // shorter than it was.
+      if (reachable + _restoreEpsilon < target && attempt < _maxRestoreFrames) {
+        _restoreOffset(provider, target, generation, attempt + 1);
+        return;
+      }
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(target.clamp(0.0, reachable));
+      }
+      _restoring = false;
     });
   }
+
+  /// Sub-pixel slack, so a viewport that is a rounding error short of [target]
+  /// is not waited on for a second and then jumped to anyway.
+  static const double _restoreEpsilon = 0.5;
+
+  /// About a second at 60fps — long enough for the rails to settle, short
+  /// enough that a scroll the viewer starts in the meantime is theirs.
+  static const int _maxRestoreFrames = 60;
 
   /// The resume rail holds the current mode's titles only: a manga being read
   /// sat at the front of Watch's Home, and a film at the front of Manga's.
@@ -131,8 +186,18 @@ class _HomeContentState extends State<HomeContent> {
 
   void _handleScroll() {
     if (!_scrollController.hasClients) return;
+    if (_restoring &&
+        _scrollController.position.userScrollDirection !=
+            ScrollDirection.idle) {
+      // The viewer scrolled while we were still waiting for a tall enough
+      // layout. Where they put the page beats where they left it.
+      _restoring = false;
+      _restoreGeneration++;
+    }
     final shown = _shownProvider;
-    if (shown != null) _offsets[shown] = _scrollController.offset;
+    if (shown != null && !_restoring) {
+      _offsets[shown] = _scrollController.offset;
+    }
     final next = ((_scrollController.offset - 250) / 150).clamp(0.0, 1.0);
     if ((next - widget.blurProgress.value).abs() < 0.02) return;
     widget.blurProgress.value = next;

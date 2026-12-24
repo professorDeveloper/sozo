@@ -124,6 +124,18 @@ class SozoMarkGeometry {
 
   static const String artAsset = 'assets/brand/sozo_logo_art.png';
 
+  /// How wide [art] and [footGround] are decoded, in pixels.
+  ///
+  /// The assets are 1024 square, and a decoded image is held for the life of
+  /// the process — two of them at full size is 8.4MB of RAM that the app never
+  /// gives back, on a device where the splash is the moment it can least
+  /// afford it. Nothing draws them that big: the splash's mark is at most 220
+  /// logical pixels, so 768 covers a device pixel ratio of 3.5 and still has
+  /// room over the largest phone screen. Both are bounded to the same number
+  /// because they are registered through the same 512 box and have to agree
+  /// when the ground stands in for the artwork.
+  static const int artDecodeSide = 768;
+
   static ui.Image? _foot;
   static ui.Image? _footGround;
 
@@ -173,7 +185,7 @@ class SozoMarkGeometry {
     // texture, not its geometry. It falls back to a flat letter, which is a
     // worse splash and still a splash.
     try {
-      _art = await _image(artAsset);
+      _art = await _image(artAsset, side: artDecodeSide);
     } catch (_) {
       _art = null;
     }
@@ -181,8 +193,10 @@ class SozoMarkGeometry {
     // itself behind when it lifts, and the ground with no foot is the logo
     // with a hole in it. Without them the logo is simply still.
     try {
+      // The foot is cut to its own small patch of the box already, so only the
+      // ground is bounded here.
       final foot = await _image(footAsset);
-      final ground = await _image(footGroundAsset);
+      final ground = await _image(footGroundAsset, side: artDecodeSide);
       _foot = foot;
       _footGround = ground;
     } catch (_) {
@@ -282,9 +296,17 @@ class SozoMarkGeometry {
     }
   }
 
-  static Future<ui.Image> _image(String asset) async {
+  /// Decodes [asset], bounded to [side] square when one is given.
+  ///
+  /// The bound goes to the decoder rather than to the canvas: a canvas that
+  /// scales the image down still pays for every pixel of it in memory.
+  static Future<ui.Image> _image(String asset, {int? side}) async {
     final bytes = await rootBundle.load(asset);
-    final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
+    final codec = await ui.instantiateImageCodec(
+      bytes.buffer.asUint8List(),
+      targetWidth: side,
+      targetHeight: side,
+    );
     return (await codec.getNextFrame()).image;
   }
 

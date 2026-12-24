@@ -1100,11 +1100,15 @@ class _ProviderListTile extends StatelessWidget {
                     color: isFavorite ? Colors.amber : AppColors.textHint,
                     size: 20,
                   ),
-                  visualDensity: VisualDensity.compact,
+                  // The box has to be the whole 48dp tap target. With the
+                  // compact density the padded target reached past the 34dp
+                  // button and over the row's own InkWell, so a miss on the
+                  // star switched the active provider and reloaded Home.
+                  visualDensity: VisualDensity.standard,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
-                    minWidth: 34,
-                    minHeight: 34,
+                    minWidth: 48,
+                    minHeight: 48,
                   ),
                   tooltip: isFavorite
                       ? 'profile.remove_favorite'.tr()

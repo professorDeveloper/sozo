@@ -286,64 +286,72 @@ class _NotificationsIndicatorState extends State<_NotificationsIndicator>
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () async {
-          if (!_hive.isLoggedIn) {
-            await context.push('/login');
+    // Named, because the only thing in here is an icon and a count badge and a
+    // screen reader read the whole control as "button" — two unlabelled
+    // buttons sit side by side in this bar, so there was no way to tell which
+    // of them opened what.
+    return Semantics(
+      button: true,
+      label: 'notifications.title'.tr(),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: () async {
+            if (!_hive.isLoggedIn) {
+              await context.push('/login');
+              _refresh(force: true);
+              return;
+            }
+            await context.push('/notifications');
             _refresh(force: true);
-            return;
-          }
-          await context.push('/notifications');
-          _refresh(force: true);
-        },
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: widget.pad, vertical: 12),
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(
-                  Icons.notifications_none_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-                if (_count > 0)
-                  Positioned(
-                    right: -3,
-                    top: -3,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      constraints: const BoxConstraints(
-                        minWidth: 14,
-                        minHeight: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(
-                          color: AppColors.navBackground,
-                          width: 1.2,
+          },
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: widget.pad, vertical: 12),
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(
+                    Icons.notifications_none_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                  if (_count > 0)
+                    Positioned(
+                      right: -3,
+                      top: -3,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        constraints: const BoxConstraints(
+                          minWidth: 14,
+                          minHeight: 14,
                         ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          _count > 99 ? '99+' : '$_count',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w900,
-                            height: 1,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(
+                            color: AppColors.navBackground,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _count > 99 ? '99+' : '$_count',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -421,60 +429,65 @@ class _DownloadIndicatorState extends State<_DownloadIndicator>
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => context.push('/downloads'),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: widget.pad, vertical: 12),
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: Stack(
-              children: [
-                AnimatedBuilder(
-                  animation: _pulse,
-                  builder: (_, _) => Icon(
-                    Icons.download_rounded,
-                    color: Color.lerp(
-                      AppColors.primary,
-                      Colors.white,
-                      MediaQuery.disableAnimationsOf(context)
-                          ? 1
-                          : (_pulse.value * 2 - 1).abs(),
+    // Same as the bell beside it: an icon-only button needs its own name.
+    return Semantics(
+      button: true,
+      label: 'navigation.downloads'.tr(),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: () => context.push('/downloads'),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: widget.pad, vertical: 12),
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: Stack(
+                children: [
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (_, _) => Icon(
+                      Icons.download_rounded,
+                      color: Color.lerp(
+                        AppColors.primary,
+                        Colors.white,
+                        MediaQuery.disableAnimationsOf(context)
+                            ? 1
+                            : (_pulse.value * 2 - 1).abs(),
+                      ),
+                      size: 24,
                     ),
-                    size: 24,
                   ),
-                ),
-                if (_hasActive)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      constraints: const BoxConstraints(
-                        minWidth: 12,
-                        minHeight: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Center(
-                        child: Text(
-                          _activeCount > 9 ? '9+' : '$_activeCount',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 7,
-                            fontWeight: FontWeight.w900,
-                            height: 1,
+                  if (_hasActive)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        constraints: const BoxConstraints(
+                          minWidth: 12,
+                          minHeight: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _activeCount > 9 ? '9+' : '$_activeCount',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 7,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

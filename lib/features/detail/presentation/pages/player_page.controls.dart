@@ -97,6 +97,14 @@ extension _PlayerControls on _PlayerPageState {
           _scheduleHide();
           return;
         }
+        // A sheet or dialog over the player is not idleness: the timer used to
+        // run out behind it, so choosing a speed or a subtitle track dropped
+        // the viewer back onto a bare picture with no controls. Wait out the
+        // sheet and start the grace period again once the player is on top.
+        if (ModalRoute.of(context)?.isCurrent == false) {
+          _scheduleHide();
+          return;
+        }
         setState(() => _controlsVisible = false);
         _controlsAnimation.reverse();
         // ExcludeFocus is about to drop whatever was focused; take focus back
@@ -672,7 +680,9 @@ extension _PlayerControls on _PlayerPageState {
               detail,
               textAlign: TextAlign.center,
               maxLines: 6,
-              style: const TextStyle(color: Colors.white38, fontSize: 11),
+              // white38 on the black error card is 3.4:1, under AA for text
+              // this small; white70 reads it at 10:1.
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
             ),
         ],
       ),
@@ -965,6 +975,9 @@ extension _PlayerControls on _PlayerPageState {
 
   Widget _buildSeekRipple() {
     if (_seekRippleDirection == 0) return const SizedBox.shrink();
+    // In landscape the display cutout sits on one of the two edges this pill
+    // lands on, and the pill was half hidden under it.
+    final insets = MediaQuery.paddingOf(context);
     return IgnorePointer(
       child: Align(
         alignment: _seekRippleDirection < 0
@@ -977,7 +990,10 @@ extension _PlayerControls on _PlayerPageState {
             return Opacity(
               opacity: 1 - (t * 0.3),
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 24),
+                margin: EdgeInsets.only(
+                  left: 24 + insets.left,
+                  right: 24 + insets.right,
+                ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 10,
@@ -2029,6 +2045,19 @@ extension _PlayerControls on _PlayerPageState {
     child: child,
   );
 
+  /// The steps the seek bar is cut into, or null while the duration is unknown.
+  ///
+  /// A continuous Slider moves by a tenth of its range for every screen-reader
+  /// swipe — twelve minutes on a two-hour film, which is not a seek anyone can
+  /// aim with. Ten-second steps answer that, and the count is held between 120
+  /// and 360: the floor keeps a short clip from snapping in visible jumps,
+  /// since Slider draws the thumb at the nearest step, and the ceiling keeps a
+  /// long film from taking hundreds of swipes to cross.
+  int? _seekDivisions(double maxMs) {
+    if (maxMs <= 0) return null;
+    return (maxMs / 10000).round().clamp(120, 360);
+  }
+
   Widget _buildSeekBar({
     required VideoPlayerValue value,
     required double sliderVal,
@@ -2059,6 +2088,11 @@ extension _PlayerControls on _PlayerPageState {
                 value: sliderVal,
                 min: 0,
                 max: maxMs,
+                divisions: _seekDivisions(maxMs),
+                // Without this a screen reader reads the bar as "32 percent",
+                // which says nothing about where in the episode it is.
+                semanticFormatterCallback: (v) =>
+                    _formatDuration(Duration(milliseconds: v.round())),
                 secondaryTrackValue: _bufferedMs(value, maxMs),
                 onChangeStart: (v) {
                   FramePreviewService.scrubbing = true;
@@ -2093,7 +2127,15 @@ extension _PlayerControls on _PlayerPageState {
         final inset = isTvPlatform ? 24.0 : 16.0;
         final track = (box.maxWidth - inset * 2).clamp(0.0, double.infinity);
         final fraction = maxMs > 0 ? (sliderVal / maxMs).clamp(0.0, 1.0) : 0.0;
-        final thumbX = inset + fraction * track;
+        // Right to left the bar fills from the right, so the thumb is at the
+        // mirrored x. Measured from the left either way, because Positioned
+        // below places the card from the left edge: in Arabic the card used to
+        // sit on the far side of the bar from the thumb, its caret over empty
+        // track.
+        final travelled = Directionality.of(context) == TextDirection.rtl
+            ? 1 - fraction
+            : fraction;
+        final thumbX = inset + travelled * track;
         // Kept 8pt off either edge; the caret still points at the thumb when
         // the card cannot centre over it.
         final left = (thumbX - previewWidth / 2).clamp(

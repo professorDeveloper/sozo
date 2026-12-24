@@ -298,6 +298,12 @@ class _ResetStep extends StatelessWidget {
             textInputAction: TextInputAction.next,
             suffix: IconButton(
               onPressed: onToggleObscure,
+              // The icon alone is unlabelled, so a screen reader announced
+              // nothing here and never said whether the password was already
+              // on screen.
+              tooltip: obscure
+                  ? 'auth.show_password'.tr()
+                  : 'auth.hide_password'.tr(),
               icon: Icon(
                 obscure
                     ? Icons.visibility_outlined

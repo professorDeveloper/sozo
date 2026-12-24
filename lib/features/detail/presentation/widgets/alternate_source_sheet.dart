@@ -803,8 +803,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
   );
 
   Widget _matchTile(_Row row) {
-    final busy =
-        (_preparing ?? _walk?.current?.provider.id) == row.provider.id;
+    final busy = (_preparing ?? _walk?.current?.provider.id) == row.provider.id;
     final enabled = _preparing == null && _walk == null;
     final failure = _failed?.provider == row.provider.id
         ? _failed!.message
@@ -1085,7 +1084,12 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(
             'player.alt_unmatched_hint'.tr(),
-            style: const TextStyle(color: Colors.white38, fontSize: 11),
+            // white38 over the sheet reads at 3.6:1, under the 4.5:1 this hint
+            // has to clear to be legible at all.
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.46),
+              fontSize: 11,
+            ),
           ),
         ),
     ];
@@ -1108,7 +1112,12 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
     ),
     subtitle: Text(
       'player.alt_search_by_hand'.tr(),
-      style: const TextStyle(color: Colors.white38, fontSize: 11),
+      // white38 over the sheet reads at 3.6:1, under the 4.5:1 this line has
+      // to clear to be legible at all.
+      style: TextStyle(
+        color: Colors.white.withValues(alpha: 0.46),
+        fontSize: 11,
+      ),
     ),
   );
 

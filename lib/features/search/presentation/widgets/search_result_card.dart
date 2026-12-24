@@ -34,7 +34,10 @@ double _captionHeight(BuildContext? context) {
   final scaler = context == null
       ? TextScaler.noScaling
       : MediaQuery.textScalerOf(context);
-  return 6 + scaler.scale(12) * 1.15 * 2 + scaler.scale(10.5) * 1.2;
+  // The same question the title itself asks: Vietnamese gets a taller line for
+  // its stacked marks, and a flat 1.15 here reserved less than that title draws.
+  final titleLine = context == null ? 1.15 : lineHeightFor(context, 1.15);
+  return 6 + scaler.scale(12) * titleLine * 2 + scaler.scale(10.5) * 1.2;
 }
 
 /// Poster grid shared by single-source and cross-source search.
@@ -240,28 +243,46 @@ class SearchResultCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          movie.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 12,
-            height: lineHeightFor(context, 1.15),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        if (subtitle.isNotEmpty)
-          Text(
-            subtitle,
-            maxLines: 1,
+        // Boxed to the two lines [_captionHeight] reserves, and the subtitle's
+        // line is reserved whether or not there is a subtitle to put in it.
+        //
+        // The grid hands every tile the full caption height, and the poster
+        // above is the Column's [Expanded]: a one-line title, or a hit with no
+        // year and no source name, left that space over and the poster grew
+        // into it. So the covers in a row came out at three different heights
+        // depending on how long each title happened to be.
+        FixedTextLines(
+          fontSize: 12,
+          lineHeight: lineHeightFor(context, 1.15),
+          lines: 2,
+          child: Text(
+            movie.title,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textHint,
-              fontSize: 10.5,
-              height: 1.2,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 12,
+              height: lineHeightFor(context, 1.15),
+              fontWeight: FontWeight.w600,
             ),
           ),
+        ),
+        FixedTextLines(
+          fontSize: 10.5,
+          lineHeight: 1.2,
+          child: subtitle.isEmpty
+              ? null
+              : Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textHint,
+                    fontSize: 10.5,
+                    height: 1.2,
+                  ),
+                ),
+        ),
       ],
     );
 
