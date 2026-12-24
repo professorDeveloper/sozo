@@ -149,6 +149,8 @@ class _LoadingOverlay extends StatelessWidget {
     required this.stage,
     required this.title,
     this.serverSwitch,
+    this.onStopSwitch,
+    this.stopFocus,
   });
 
   final _LoadingStage stage;
@@ -156,6 +158,10 @@ class _LoadingOverlay extends StatelessWidget {
 
   /// Non-null only while moving between mirrors, which gets its own screen.
   final ServerSwitch? serverSwitch;
+
+  /// Stops an automatic switch; see [_ServerSwitchOverlay.onStop].
+  final VoidCallback? onStopSwitch;
+  final FocusNode? stopFocus;
 
   String get _label {
     switch (stage) {
@@ -187,7 +193,13 @@ class _LoadingOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final switching = serverSwitch;
-    if (switching != null) return _ServerSwitchOverlay(switch_: switching);
+    if (switching != null) {
+      return _ServerSwitchOverlay(
+        switch_: switching,
+        onStop: switching.automatic ? onStopSwitch : null,
+        stopFocus: stopFocus,
+      );
+    }
 
     return SafeArea(
       child: Padding(
@@ -251,6 +263,144 @@ class _LoadingOverlay extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The player's own button: glass, radius 14, the primary colour for the one
+/// thing to do next. Used on the error screen.
+class _PlayerGlassButton extends StatelessWidget {
+  const _PlayerGlassButton({
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+    this.primary = false,
+    this.autofocus = false,
+  });
+
+  final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
+  final bool primary;
+  final bool autofocus;
+
+  static const double radius = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 18,
+            color: primary ? Colors.white : AppColors.primaryLight,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return _tvRing(
+      radius: radius,
+      Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          autofocus: autofocus,
+          borderRadius: BorderRadius.circular(radius),
+          child: primary
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(radius),
+                  ),
+                  child: content,
+                )
+              : MediaGlass(
+                  radius: radius,
+                  dim: Colors.white.withValues(alpha: 0.10),
+                  child: content,
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The player's notices: a glass toast at the top centre, clear of the seek
+/// bar and the bottom controls. One at a time.
+class _PlayerToastView extends StatelessWidget {
+  const _PlayerToastView({required this.toast, this.onAction});
+
+  final _PlayerToast toast;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final action = toast.action;
+    return Semantics(
+      liveRegion: true,
+      child: MediaGlass(
+        radius: 14,
+        dim: Colors.black.withValues(alpha: 0.62),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(14, 10, action == null ? 16 : 6, 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(toast.icon, size: 18, color: AppColors.primaryLight),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  toast.message,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (action != null) ...[
+                const SizedBox(width: 6),
+                _tvRing(
+                  radius: 10,
+                  TextButton(
+                    onPressed: onAction,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primaryLight,
+                      visualDensity: VisualDensity.compact,
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    child: Text(action),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -445,9 +595,13 @@ class _DesktopVolumeControl extends StatelessWidget {
     required this.volume,
     required this.onChanged,
     required this.onToggleMute,
+    this.max = 1.0,
   });
 
   final double volume;
+
+  /// 1.5 where the engine amplifies past 100%.
+  final double max;
   final ValueChanged<double> onChanged;
   final VoidCallback onToggleMute;
 
@@ -463,7 +617,7 @@ class _DesktopVolumeControl extends StatelessWidget {
       onPointerSignal: (e) {
         if (e is PointerScrollEvent) {
           final step = e.scrollDelta.dy < 0 ? 0.05 : -0.05;
-          onChanged((volume + step).clamp(0.0, 1.0));
+          onChanged((volume + step).clamp(0.0, max));
         }
       },
       child: Row(
@@ -482,7 +636,8 @@ class _DesktopVolumeControl extends StatelessWidget {
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
               ),
               child: Slider(
-                value: volume.clamp(0.0, 1.0),
+                value: volume.clamp(0.0, max),
+                max: max,
                 onChanged: onChanged,
               ),
             ),
@@ -1165,6 +1320,15 @@ class _SettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disabled = onTap == null;
+    if (PlayerSheetLook.of(context)) {
+      return IosSheetRow(
+        leading: Icon(cupertinoIconFor(icon)),
+        title: label,
+        value: value,
+        accessory: IosRowAccessory.chevron,
+        onTap: onTap,
+      );
+    }
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
@@ -1248,6 +1412,17 @@ class _OptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PlayerSheetLook.of(context)) {
+      return IosSheetRow(
+        title: label,
+        subtitle: subtitle,
+        accessory: IosRowAccessory.check,
+        selected: selected,
+        choice: true,
+        onTap: onTap,
+        onLongPress: onLongPress,
+      );
+    }
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
@@ -1369,6 +1544,12 @@ class _SheetSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PlayerSheetLook.of(context)) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(32, 14, 32, 2),
+        child: Text(label.toUpperCase(), style: IosSheet.footnote),
+      );
+    }
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 16, 6),
       child: Text(
@@ -2005,13 +2186,23 @@ class _CaretPainter extends CustomPainter {
 }
 
 class _ServerSwitchOverlay extends StatelessWidget {
-  const _ServerSwitchOverlay({required this.switch_});
+  const _ServerSwitchOverlay({
+    required this.switch_,
+    this.onStop,
+    this.stopFocus,
+  });
 
   final ServerSwitch switch_;
+
+  /// Ends the automatic walk and leaves the player on its error screen.
+  final VoidCallback? onStop;
+  final FocusNode? stopFocus;
 
   @override
   Widget build(BuildContext context) {
     final from = switch_.from;
+    final attempt = switch_.attempt;
+    final stop = onStop;
 
     return SafeArea(
       child: Center(
@@ -2026,7 +2217,7 @@ class _ServerSwitchOverlay extends StatelessWidget {
                   // The one being left is dimmed rather than hidden: the
                   // journey is the information, and "from nothing to X" is
                   // what a first load looks like.
-                  if (from != null) ...[
+                  if (from != null && !switch_.sameServer) ...[
                     Opacity(
                       opacity: 0.35,
                       child: ServerBadge(name: from, size: 44),
@@ -2049,13 +2240,28 @@ class _ServerSwitchOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'player.switching_server'.tr(),
+                switch_.sameServer
+                    ? 'player.trying_again'.tr(args: ['${attempt ?? 1}'])
+                    : 'player.switching_server'.tr(),
                 style: const TextStyle(
                   color: Colors.white60,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
               ),
+              if (attempt != null && !switch_.sameServer) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'player.auto_switch_attempt'.tr(
+                    args: ['$attempt', '${switch_.maxAttempts ?? attempt}'],
+                  ),
+                  style: const TextStyle(
+                    color: Colors.white38,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
               const SizedBox(height: 22),
               SizedBox(
                 width: 148,
@@ -2072,6 +2278,25 @@ class _ServerSwitchOverlay extends StatelessWidget {
                   ),
                 ),
               ),
+              if (stop != null) ...[
+                const SizedBox(height: 18),
+                _tvRing(
+                  OutlinedButton.icon(
+                    onPressed: stop,
+                    focusNode: stopFocus,
+                    // The only control on this screen; a remote needs it
+                    // focused to reach it at all.
+                    autofocus: isTvPlatform,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white38),
+                    ),
+                    icon: const Icon(Icons.stop_rounded, size: 18),
+                    label: Text('player.auto_switch_stop'.tr()),
+                  ),
+                  radius: 20,
+                ),
+              ],
             ],
           ),
         ),
@@ -2136,4 +2361,56 @@ class _SwitchArrowState extends State<_SwitchArrow>
       ),
     );
   }
+}
+
+/// Rebuilds [builder] only when [select] reads something new off
+/// [listenable]: the native play button wants playing and buffering, not
+/// every position tick the controller sends.
+class _Selected<T> extends StatefulWidget {
+  const _Selected({
+    required this.listenable,
+    required this.select,
+    required this.builder,
+  });
+
+  final Listenable listenable;
+  final T Function() select;
+  final Widget Function(BuildContext context, T value) builder;
+
+  @override
+  State<_Selected<T>> createState() => _SelectedState<T>();
+}
+
+class _SelectedState<T> extends State<_Selected<T>> {
+  late T _value = widget.select();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.listenable.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(_Selected<T> old) {
+    super.didUpdateWidget(old);
+    if (old.listenable != widget.listenable) {
+      old.listenable.removeListener(_changed);
+      widget.listenable.addListener(_changed);
+    }
+    _value = widget.select();
+  }
+
+  @override
+  void dispose() {
+    widget.listenable.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    final value = widget.select();
+    if (value != _value) setState(() => _value = value);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _value);
 }

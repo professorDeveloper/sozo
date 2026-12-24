@@ -255,7 +255,7 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
-    testWidgets('a renderer with no shader keeps the black disc', (tester) async {
+    testWidgets('elsewhere it is the black disc it always was', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       await tester.pumpWidget(row());
       expect(find.byType(GlassShape), findsNothing);
@@ -268,89 +268,5 @@ void main() {
       expect(decoration.shape, isA<StadiumBorder>());
       debugDefaultTargetPlatformOverride = null;
     });
-
-    testWidgets('an Android phone that can spend the refraction gets it too', (
-      tester,
-    ) async {
-      // The flat no this replaced was written when there was nothing to
-      // ask. GlassPick.liquid stands in for the shader the test renderer
-      // has not got; the phone's own say is still GlassPower's.
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      await tester.pumpWidget(
-        const GlassPickScope(pick: GlassPick.liquid, child: _Row()),
-      );
-      expect(find.byType(GlassGroup), findsOneWidget);
-      expect(find.byType(GlassShape), findsNWidgets(3));
-      debugDefaultTargetPlatformOverride = null;
-    });
-
-    testWidgets('an Android Go phone keeps the plate, and gets it back', (
-      tester,
-    ) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            GlassPower.channel,
-            (call) async => {'lowRam': true},
-          );
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(GlassPower.channel, null),
-      );
-      await tester.pumpWidget(
-        const GlassPower(
-          child: GlassPickScope(pick: GlassPick.liquid, child: _Row()),
-        ),
-      );
-      // Before the phone has answered the glass is there, as everywhere
-      // else in the gate: a half answer never takes the glass away.
-      expect(find.byType(GlassGroup), findsOneWidget);
-      await tester.pump();
-      expect(
-        find.byType(GlassGroup),
-        findsNothing,
-        reason: 'the phone said low RAM: the plate comes back',
-      );
-      expect(find.byType(GlassShape), findsNothing);
-      debugDefaultTargetPlatformOverride = null;
-    });
-
-    testWidgets('a TV and a desktop never draw it', (tester) async {
-      for (final platform in [
-        TargetPlatform.macOS,
-        TargetPlatform.windows,
-        TargetPlatform.linux,
-      ]) {
-        debugDefaultTargetPlatformOverride = platform;
-        await tester.pumpWidget(
-          const GlassPickScope(pick: GlassPick.liquid, child: _Row()),
-        );
-        expect(find.byType(GlassGroup), findsNothing, reason: '$platform');
-      }
-      debugDefaultTargetPlatformOverride = null;
-    });
   });
-}
-
-/// The player's row of controls, as the pieces of one layer.
-class _Row extends StatelessWidget {
-  const _Row();
-
-  @override
-  Widget build(BuildContext context) => const MaterialApp(
-    home: Center(
-      child: MediaGlassLayer(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            MediaGlass(child: SizedBox(width: 38, height: 38)),
-            MediaGlass(child: SizedBox(width: 38, height: 38)),
-            MediaGlass(radius: 10, child: SizedBox(width: 80, height: 44)),
-          ],
-        ),
-      ),
-    ),
-  );
 }

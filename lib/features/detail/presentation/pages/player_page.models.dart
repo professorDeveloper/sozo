@@ -26,12 +26,74 @@ enum _LoadingStage { resolving, loading }
 /// server, and that it is on its way — not a generic spinner that looks
 /// identical to the failure they were trying to escape.
 class ServerSwitch {
-  const ServerSwitch({required this.from, required this.to});
+  const ServerSwitch({
+    required this.from,
+    required this.to,
+    this.attempt,
+    this.maxAttempts,
+    this.sameServer = false,
+  });
+
+  /// One step of the automatic ladder after a failure, counted against
+  /// [RetryPolicy.maxLifetimeRetries] so the viewer can see the end coming.
+  factory ServerSwitch.automatic({
+    required String? from,
+    required String to,
+    required int attempt,
+  }) {
+    final shown = attempt < 1 ? 1 : attempt;
+    return ServerSwitch(
+      from: from,
+      to: to,
+      attempt: shown,
+      maxAttempts: shown > RetryPolicy.maxLifetimeRetries
+          ? shown
+          : RetryPolicy.maxLifetimeRetries,
+    );
+  }
+
+  /// The same source again (re-resolved or reopened) after the ladder ran out
+  /// of other servers. Still automatic, so the viewer can stop it.
+  factory ServerSwitch.retrySame({required String to, required int attempt}) {
+    final step = ServerSwitch.automatic(from: to, to: to, attempt: attempt);
+    return ServerSwitch(
+      from: null,
+      to: to,
+      attempt: step.attempt,
+      maxAttempts: step.maxAttempts,
+      sameServer: true,
+    );
+  }
 
   /// Null when nothing was playing yet, so the overlay shows a destination
   /// rather than a journey.
   final String? from;
   final String to;
+
+  /// Set only for an automatic switch, which the viewer can stop.
+  final int? attempt;
+  final int? maxAttempts;
+
+  /// Set by [ServerSwitch.retrySame]: "Trying again", not "Switching".
+  final bool sameServer;
+
+  bool get automatic => attempt != null;
+}
+
+/// The player's one notice at a time: a glass toast at the top centre, with an
+/// optional action (Undo).
+class _PlayerToast {
+  const _PlayerToast(
+    this.message, {
+    required this.icon,
+    this.action,
+    this.onAction,
+  });
+
+  final String message;
+  final IconData icon;
+  final String? action;
+  final VoidCallback? onAction;
 }
 
 /// `zoom` carries a scale factor (1.0-3.0), not a 0-1 level like the other

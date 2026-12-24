@@ -37,6 +37,10 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
   /// quality preference; [hlsBitrateFor] maps one to the other.
   static String mpvHlsBitrate = 'max';
 
+  /// mpv's `hwdec` for the next stream, or null for the default. Set to 'no'
+  /// for a single retry after mpv failed mid-playback.
+  static String? mpvHwdec;
+
   /// The `hls-bitrate` for a preferred height (see QualityPreference): the
   /// top rendition for Auto, the bottom for Data saver, and otherwise a
   /// ceiling a little above what that height usually streams at, so mpv opens
@@ -62,6 +66,7 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
     vp.VideoPlayerOptions? videoPlayerOptions,
     DrmConfig? drm,
     bool preferPlatform = false,
+    bool preferMediaKit = false,
   }) {
     // Encryption decides the backend before anything else does. libmpv cannot
     // decrypt CENC at all and `video_player` exposes no way to configure it, so
@@ -102,7 +107,9 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
     // reaches here — the player page hands off before building a controller —
     // but if it somehow does, falling through to the native backend is the
     // safe answer, not a crash.
-    if (!preferPlatform && _useMediaKit() && _mediaKitUsable()) {
+    if (!preferPlatform &&
+        (preferMediaKit || _useMediaKit()) &&
+        _mediaKitUsable()) {
       return _MediaKitController(
         _MediaKitSource.uri(url, httpHeaders, formatHint: formatHint),
       );
@@ -121,8 +128,11 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
     File file, {
     vp.VideoPlayerOptions? videoPlayerOptions,
     bool preferPlatform = false,
+    bool preferMediaKit = false,
   }) {
-    if (!preferPlatform && _useMediaKit() && _mediaKitUsable()) {
+    if (!preferPlatform &&
+        (preferMediaKit || _useMediaKit()) &&
+        _mediaKitUsable()) {
       return _MediaKitController(_MediaKitSource.path(file.path));
     }
     return _NativeController(
@@ -141,7 +151,17 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
   Future<void> setVolume(double volume);
   Future<void> setLooping(bool looping);
 
+  /// The loudest [setVolume] accepts: 1.0, or 1.5 where libmpv amplifies.
+  double get maxVolume => 1.0;
+
+  /// Whether libmpv is the engine actually playing (not its platform fallback).
+  bool get isMpv => false;
+
   bool get letterboxesInternally;
+
+  /// Whether the engine takes and gives up Android audio focus itself.
+  /// Requesting it on top of one that does steals focus from it.
+  bool get handlesAudioFocus => false;
 
   /// Whether this backend can enumerate and switch audio tracks at all.
   ///
@@ -202,6 +222,10 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
   /// The backend does not draw it: the player page does, in the viewer's
   /// subtitle style, the same way it draws a downloaded subtitle file.
   ValueListenable<String> get embeddedSubtitleText => _noEmbeddedText;
+
+  /// Turns true when the server refused a jump: the stream plays, but only
+  /// from where it is. mpv only; it never fires on the platform player.
+  ValueListenable<bool> get seekRefused => _neverRefused;
 
   /// Whether this backend can adjust the picture while playing.
   ///
@@ -418,6 +442,7 @@ class PlayerAudioTrack {
 }
 
 final ValueNotifier<String> _noEmbeddedText = ValueNotifier<String>('');
+final ValueNotifier<bool> _neverRefused = ValueNotifier<bool>(false);
 
 /// One subtitle track inside the stream.
 class PlayerSubtitleTrack extends PlayerAudioTrack {
@@ -438,6 +463,19 @@ class PlayerSubtitleTrack extends PlayerAudioTrack {
 /// Whether a controller built right now should use the libmpv backend.
 bool _useMediaKit() =>
     !isAndroidEmulator && resolvePlayerEngine() == PlayerEngine.mediaKit;
+
+/// Linux decodes through `auto-copy`, not media_kit's default `auto`.
+///
+/// `auto` hands decoded frames straight to the GPU through an OpenGL interop.
+/// On an NVIDIA laptop that showed a solid blue picture with working audio
+/// (issue #53). `auto-copy` still decodes on the GPU, then copies each frame to
+/// system memory, so no interop is involved. The cost is some extra CPU.
+@visibleForTesting
+mkv.VideoControllerConfiguration mediaKitVideoConfiguration({
+  required bool isLinux,
+}) => isLinux
+    ? const mkv.VideoControllerConfiguration(hwdec: 'auto-copy')
+    : const mkv.VideoControllerConfiguration();
 
 /// media_kit needs its native side initialised exactly once before the first
 /// [mk.Player]. `main()` does this eagerly on desktop; on Android the engine is
@@ -564,6 +602,10 @@ class _NativeController extends PlayerController {
   @override
   bool get letterboxesInternally => false;
 
+  /// video_player's ExoPlayer is built with handleAudioFocus on.
+  @override
+  bool get handlesAudioFocus => true;
+
   @override
   Widget buildView({BoxFit fit = BoxFit.contain}) => vp.VideoPlayer(_inner);
 
@@ -635,7 +677,10 @@ class _MediaKitController extends PlayerController {
     // A black first frame is an annoyance. A crash is not, so this stays on the
     // library's default until the black frame has a fix that does not touch
     // native lifetimes.
-    _videoController = mkv.VideoController(_player);
+    _videoController = mkv.VideoController(
+      _player,
+      configuration: mediaKitVideoConfiguration(isLinux: Platform.isLinux),
+    );
   }
 
   final _MediaKitSource _src;
@@ -656,6 +701,7 @@ class _MediaKitController extends PlayerController {
   List<PlayerSubtitleTrack> _subtitleTracks = const <PlayerSubtitleTrack>[];
   String? _activeSubtitleTrackId;
   final ValueNotifier<String> _embeddedText = ValueNotifier<String>('');
+  final ValueNotifier<bool> _seekRefused = ValueNotifier<bool>(false);
   String? _activeVideoTrackId;
   final List<StreamSubscription<dynamic>> _subs =
       <StreamSubscription<dynamic>>[];
@@ -762,6 +808,24 @@ class _MediaKitController extends PlayerController {
       // here because nothing sets a --vf filter (colour profiles and shaders
       // act in the VO), the one case mpv's manual says framedrop can skip
       // the target frame.
+      // Up to 150%, for quiet sources. Only claimed once mpv accepted it.
+      try {
+        await platform.setProperty(
+          'volume-max',
+          '${(_boostMax * 100).round()}',
+        );
+        _boostReady = true;
+      } catch (e) {
+        debugPrint('[player] volume-max not applied: $e');
+      }
+      final hwdec = PlayerController.mpvHwdec;
+      if (hwdec != null) {
+        try {
+          await platform.setProperty('hwdec', hwdec);
+        } catch (e) {
+          debugPrint('[player] hwdec not applied: $e');
+        }
+      }
       try {
         await platform.setProperty('hr-seek-framedrop', 'yes');
       } catch (e) {
@@ -1069,6 +1133,13 @@ class _MediaKitController extends PlayerController {
       )
       ..add(
         _player.stream.error.listen((e) {
+          // Reported as an error, it reopened the url at 0:00 — "skip 30 s
+          // starts it from the start" on UHD Movies' Google links, which
+          // ignore byte ranges. The film itself plays on.
+          if (isSeekRefusal(e)) {
+            _seekRefused.value = true;
+            return;
+          }
           // A live stream has no length and no cache to ride out a stall
           // on: once it plays, a dropped connection is reported at once so
           // the page reconnects instead of showing a frozen picture.
@@ -1260,6 +1331,9 @@ class _MediaKitController extends PlayerController {
   Future<void> play() => _fallback?.play() ?? _player.play();
 
   @override
+  bool get handlesAudioFocus => _fallback?.handlesAudioFocus ?? false;
+
+  @override
   Future<void> pause() => _fallback?.pause() ?? _player.pause();
 
   @override
@@ -1287,10 +1361,21 @@ class _MediaKitController extends PlayerController {
   Future<void> setPlaybackSpeed(double speed) =>
       _fallback?.setPlaybackSpeed(speed) ?? _player.setRate(speed);
 
+  static const double _boostMax = 1.5;
+  bool _boostReady = false;
+
+  @override
+  double get maxVolume => _fallback != null
+      ? _fallback!.maxVolume
+      : (_boostReady ? _boostMax : 1.0);
+
+  @override
+  bool get isMpv => _fallback == null;
+
   @override
   Future<void> setVolume(double volume) => _fallback != null
       ? _fallback!.setVolume(volume)
-      : _player.setVolume((volume * 100).clamp(0.0, 100.0));
+      : _player.setVolume((volume * 100).clamp(0.0, maxVolume * 100));
 
   @override
   Future<void> setLooping(bool looping) => _fallback != null
@@ -1423,6 +1508,10 @@ class _MediaKitController extends PlayerController {
       _fallback != null ? _noEmbeddedText : _embeddedText;
 
   @override
+  ValueListenable<bool> get seekRefused =>
+      _fallback != null ? _neverRefused : _seekRefused;
+
+  @override
   Future<void> setSubtitleTrack(String id) async {
     if (_fallback != null) return;
     if (id == PlayerSubtitleTrack.off) {
@@ -1484,6 +1573,7 @@ class _MediaKitController extends PlayerController {
 
   Future<void> _disposeOnce() async {
     if (!_closed.isCompleted) _closed.complete();
+    _seekRefused.dispose();
     await _teardownMpv();
     await _backendSwitches.close();
     await _fallback?.dispose();

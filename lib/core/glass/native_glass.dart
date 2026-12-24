@@ -179,47 +179,252 @@ class NativeGlass extends StatefulWidget {
 }
 
 class _NativeGlassState extends State<NativeGlass> {
+  /// Null until the phone has answered, which is why the first frame of a
+  /// native surface is the [NativeGlass.fallback]: a hosted view cannot be
+  /// mounted speculatively and taken away again without a visible flash.
+  NativeGlassCapability? _said;
+
+  NativeGlassDraw? _told;
+
   @override
-  Widget build(BuildContext context) => NativeGlassDecision(
-    style: widget.style,
-    onDraw: widget.onDraw,
-    builder: (context, draw) {
-      if (draw == NativeGlassDraw.none) return widget.fallback(context);
+  void initState() {
+    super.initState();
+    unawaited(_probe());
+  }
 
-      final corners = widget.borderRadius;
-      final radius = [
-        corners.topLeft.x,
-        corners.topRight.x,
-        corners.bottomLeft.x,
-        corners.bottomRight.x,
-      ].reduce((a, b) => a > b ? a : b);
+  Future<void> _probe() async {
+    final said = await NativeGlass.capability();
+    if (!mounted) return;
+    setState(() => _said = said);
+  }
 
-      return UiKitView(
-        viewType: NativeGlass.viewType,
-        creationParams: <String, Object?>{
-          // Which material to build. The decision is made here and sent,
-          // not made twice: the Swift side used to re-derive it from
-          // `#available(iOS 26)`, so a phone that had the glass effect but
-          // not the style asked for got the glass anyway and
-          // [NativeGlassDraw.systemMaterial] was a value no device could
-          // reach.
-          'draw': draw.name,
-          'style': widget.style.name,
-          'material': widget.material.name,
-          'cornerRadius': radius,
-          'interactive': widget.interactive,
-          'tint': widget.tint?.toARGB32(),
-        },
-        creationParamsCodec: const StandardMessageCodec(),
-        // Glass takes no touches of its own: the Flutter button over it does
-        // (see the class comment), and `opaque: false` with no gesture
-        // recognizers keeps the hosted view out of the gesture arena.
-        hitTestBehavior: PlatformViewHitTestBehavior.transparent,
-      );
-    },
-  );
+  /// Reports a changed decision after the frame: [NativeGlass.onDraw] is a
+  /// listener, and calling it from `build` would let it set state during a
+  /// build.
+  void _report(NativeGlassDraw draw) {
+    if (draw == _told) return;
+    _told = draw;
+    final onDraw = widget.onDraw;
+    if (onDraw == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) onDraw(draw);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final said = _said ?? NativeGlassCapability.absent;
+    final draw = nativeGlassDraw(
+      platform: defaultTargetPlatform,
+      capability: NativeGlassScope.of(context) ?? said,
+      style: widget.style,
+      reduceTransparency: GlassSense.reduceTransparencyOf(context),
+    );
+    _report(draw);
+    if (draw == NativeGlassDraw.none) return widget.fallback(context);
+
+    final corners = widget.borderRadius;
+    final radius = [
+      corners.topLeft.x,
+      corners.topRight.x,
+      corners.bottomLeft.x,
+      corners.bottomRight.x,
+    ].reduce((a, b) => a > b ? a : b);
+
+    return UiKitView(
+      viewType: NativeGlass.viewType,
+      creationParams: <String, Object?>{
+        'style': widget.style.name,
+        'material': widget.material.name,
+        'cornerRadius': radius,
+        'interactive': widget.interactive,
+        'tint': widget.tint?.toARGB32(),
+      },
+      creationParamsCodec: const StandardMessageCodec(),
+      // Glass takes no touches of its own: the Flutter button over it does
+      // (see the class comment), and `opaque: false` with no gesture
+      // recognizers keeps the hosted view out of the gesture arena.
+      hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+    );
+  }
 }
 
+/// Which of the system's two glass materials.
+enum NativeGlassStyle {
+  /// The standard material: what a bar or a button is made of.
+  regular,
+
+  /// The clear material: glass over video, which keeps the frame's colour
+  /// rather than frosting it — the native counterpart of
+  /// `GlassKind.clear`.
+  clear,
+}
+
+/// The system blur material to stand in with where the OS has no glass
+/// effect. These name UIKit's dark materials, thinnest first; the app's
+/// glass is dark everywhere, so the appearance-following variants are not
+/// offered — on a light phone over our dark page they turn white.
+enum NativeGlassMaterial { ultraThin, thin, regular, thick, chrome }
+
+/// What a [NativeGlass] draws.
+enum NativeGlassDraw {
+  /// The system's own glass material (`UIGlassEffect`, iOS 26+).
+  systemGlass,
+
+  /// The system's blur material, on an iPhone whose OS has no glass effect.
+  systemMaterial,
+
+  /// Nothing hosted: the caller's fallback draws instead.
+  none,
+}
+
+/// What this phone's glass can do, as the Swift side reported it.
+///
+/// Read once per process ([NativeGlass.capability]) because it is a property
+/// of the OS build. Reduce Transparency is in here too — the probe answers
+/// it for a caller that wants one round trip — but it is *not* what the
+/// widget branches on: that switch can be thrown while the app runs, so the
+/// live value comes from [GlassSense] on every build.
+@immutable
+final class NativeGlassCapability {
+  const NativeGlassCapability({
+    required this.systemVersion,
+    required this.majorVersion,
+    required this.systemGlass,
+    required this.styles,
+    required this.materials,
+    required this.reduceTransparency,
+    this.glassControls = false,
+  });
+
+  /// No hosted glass of any kind: not an iPhone, or a phone that did not
+  /// answer. Chosen over a nullable capability so the decision below never
+  /// has two ways to say "nothing".
+  static const NativeGlassCapability absent = NativeGlassCapability(
+    systemVersion: '',
+    majorVersion: 0,
+    systemGlass: false,
+    styles: <String>{},
+    materials: <String>{},
+    reduceTransparency: false,
+  );
+
+  /// Reads the map `glassCapability` answers with. Every field is defaulted:
+  /// an older Swift side that has not learned a key yet should degrade, not
+  /// throw, because the Dart and the native halves of this app are not
+  /// always the same age on a phone mid-update.
+  factory NativeGlassCapability.fromChannel(Map<String, Object?>? said) {
+    if (said == null) return absent;
+    Set<String> names(Object? raw) => switch (raw) {
+      final List<Object?> list => list.whereType<String>().toSet(),
+      _ => const <String>{},
+    };
+    return NativeGlassCapability(
+      systemVersion: said['systemVersion'] as String? ?? '',
+      majorVersion: (said['majorVersion'] as num?)?.toInt() ?? 0,
+      systemGlass: said['systemGlass'] as bool? ?? false,
+      styles: names(said['glassStyles']),
+      materials: names(said['materials']),
+      reduceTransparency: said['reduceTransparency'] as bool? ?? false,
+      glassControls: said['glassControls'] as bool? ?? false,
+    );
+  }
+
+  /// `UIDevice.systemVersion`, for a log line. Nothing branches on it.
+  final String systemVersion;
+
+  /// The OS's major version, for a log line and for the one case a
+  /// capability cannot express: telling a phone that *should* have the
+  /// glass effect but did not report it apart from one that should not.
+  final int majorVersion;
+
+  /// Whether `UIGlassEffect` exists on the phone running this — the one
+  /// fact Dart cannot work out for itself.
+  final bool systemGlass;
+
+  /// The glass styles it offers, as [NativeGlassStyle] names.
+  final Set<String> styles;
+
+  /// The blur materials it offers, as [NativeGlassMaterial] names.
+  final Set<String> materials;
+
+  /// Whether the phone asked for less transparency when it was probed. Use
+  /// [GlassSense] for the live answer, not this.
+  final bool reduceTransparency;
+
+  /// Whether the player's controls can be the phone's own glass buttons
+  /// (ios/Runner/NativePlayerBar.swift): iOS 26+, with the factory
+  /// registered.
+  final bool glassControls;
+
+  /// Compared by what it says and not by which object said it, because
+  /// [NativeGlassScope.updateShouldNotify] asks this question and two
+  /// probes of the same phone are the same answer — without this, a scope
+  /// rebuilt with an equal capability would rebuild every surface under it.
+  @override
+  bool operator ==(Object other) =>
+      other is NativeGlassCapability &&
+      other.systemVersion == systemVersion &&
+      other.majorVersion == majorVersion &&
+      other.systemGlass == systemGlass &&
+      other.reduceTransparency == reduceTransparency &&
+      other.glassControls == glassControls &&
+      setEquals(other.styles, styles) &&
+      setEquals(other.materials, materials);
+
+  @override
+  int get hashCode => Object.hash(
+    systemVersion,
+    majorVersion,
+    systemGlass,
+    reduceTransparency,
+    glassControls,
+    Object.hashAllUnordered(styles),
+    Object.hashAllUnordered(materials),
+  );
+
+  @override
+  String toString() =>
+      'NativeGlassCapability(iOS $systemVersion, glass: $systemGlass, '
+      'styles: $styles, materials: $materials)';
+}
+
+/// What a [NativeGlass] should draw, given the phone and what it said.
+///
+/// Pulled out of the widget as a function of its inputs so the decision can
+/// be tested without a device — which matters more here than usual, because
+/// the thing it decides between renders nothing at all in a test.
+///
+/// Reduce Transparency hosts nothing: the opaque fill the app uses then
+/// (`GlassMode.opaque`) is a plain painted colour, and painting it in
+/// Flutter keeps it inside the Flutter picture where it can be clipped and
+/// animated with everything else — a hosted view that is merely opaque buys
+/// nothing and still costs a composition seam.
+NativeGlassDraw nativeGlassDraw({
+  required TargetPlatform platform,
+  required NativeGlassCapability capability,
+  NativeGlassStyle style = NativeGlassStyle.regular,
+  bool reduceTransparency = false,
+}) {
+  if (platform != TargetPlatform.iOS) return NativeGlassDraw.none;
+  if (reduceTransparency) return NativeGlassDraw.none;
+  if (capability.systemGlass && capability.styles.contains(style.name)) {
+    return NativeGlassDraw.systemGlass;
+  }
+  if (capability.materials.isNotEmpty) return NativeGlassDraw.systemMaterial;
+  return NativeGlassDraw.none;
+}
+
+/// Hands the glass under it a capability in place of the phone's.
+///
+/// A scope rather than a static a test sets and resets, for the reason
+/// `GlassPickScope` gives: one left set by a test that failed half way
+/// would go on into every test after it.
+/// Asks the same question [NativeGlass] asks itself, and hands the answer
+/// to a builder instead of mounting the view.
+///
+/// A bar whose hosted and shader forms are not the same widget tree needs
+/// to know which it is building before it builds it. See [GlassEdge].
 /// Asks the phone what glass it will give and hands the answer to [builder],
 /// so that a surface can build a *different subtree* per answer rather than
 /// only swap one widget for another.
@@ -305,178 +510,12 @@ class _NativeGlassDecisionState extends State<NativeGlassDecision> {
   }
 }
 
-/// Which of the system's two glass materials.
-enum NativeGlassStyle {
-  /// The standard material: what a bar or a button is made of.
-  regular,
-
-  /// The clear material: glass over video, which keeps the frame's colour
-  /// rather than frosting it — the native counterpart of
-  /// `GlassKind.clear`.
-  clear,
-}
-
-/// The system blur material to stand in with where the OS has no glass
-/// effect. These name UIKit's dark materials, thinnest first; the app's
-/// glass is dark everywhere, so the appearance-following variants are not
-/// offered — on a light phone over our dark page they turn white.
-enum NativeGlassMaterial { ultraThin, thin, regular, thick, chrome }
-
-/// What a [NativeGlass] draws.
-enum NativeGlassDraw {
-  /// The system's own glass material (`UIGlassEffect`, iOS 26+).
-  systemGlass,
-
-  /// The system's blur material, on an iPhone whose OS has no glass effect.
-  systemMaterial,
-
-  /// Nothing hosted: the caller's fallback draws instead.
-  none,
-}
-
-/// What this phone's glass can do, as the Swift side reported it.
+/// Asks the phone once, at launch, and hands the answer down.
 ///
-/// Read once per process ([NativeGlass.capability]) because it is a property
-/// of the OS build. Reduce Transparency is in here too — the probe answers
-/// it for a caller that wants one round trip — but it is *not* what the
-/// widget branches on: that switch can be thrown while the app runs, so the
-/// live value comes from [GlassSense] on every build.
-@immutable
-final class NativeGlassCapability {
-  const NativeGlassCapability({
-    required this.systemVersion,
-    required this.majorVersion,
-    required this.systemGlass,
-    required this.styles,
-    required this.materials,
-    required this.reduceTransparency,
-  });
-
-  /// No hosted glass of any kind: not an iPhone, or a phone that did not
-  /// answer. Chosen over a nullable capability so the decision below never
-  /// has two ways to say "nothing".
-  static const NativeGlassCapability absent = NativeGlassCapability(
-    systemVersion: '',
-    majorVersion: 0,
-    systemGlass: false,
-    styles: <String>{},
-    materials: <String>{},
-    reduceTransparency: false,
-  );
-
-  /// Reads the map `glassCapability` answers with. Every field is defaulted:
-  /// an older Swift side that has not learned a key yet should degrade, not
-  /// throw, because the Dart and the native halves of this app are not
-  /// always the same age on a phone mid-update.
-  factory NativeGlassCapability.fromChannel(Map<String, Object?>? said) {
-    if (said == null) return absent;
-    Set<String> names(Object? raw) => switch (raw) {
-      final List<Object?> list => list.whereType<String>().toSet(),
-      _ => const <String>{},
-    };
-    return NativeGlassCapability(
-      systemVersion: said['systemVersion'] as String? ?? '',
-      majorVersion: (said['majorVersion'] as num?)?.toInt() ?? 0,
-      systemGlass: said['systemGlass'] as bool? ?? false,
-      styles: names(said['glassStyles']),
-      materials: names(said['materials']),
-      reduceTransparency: said['reduceTransparency'] as bool? ?? false,
-    );
-  }
-
-  /// `UIDevice.systemVersion`, for a log line. Nothing branches on it.
-  final String systemVersion;
-
-  /// The OS's major version, for a log line and for the one case a
-  /// capability cannot express: telling a phone that *should* have the
-  /// glass effect but did not report it apart from one that should not.
-  final int majorVersion;
-
-  /// Whether `UIGlassEffect` exists on the phone running this — the one
-  /// fact Dart cannot work out for itself.
-  final bool systemGlass;
-
-  /// The glass styles it offers, as [NativeGlassStyle] names.
-  final Set<String> styles;
-
-  /// The blur materials it offers, as [NativeGlassMaterial] names.
-  final Set<String> materials;
-
-  /// Whether the phone asked for less transparency when it was probed. Use
-  /// [GlassSense] for the live answer, not this.
-  final bool reduceTransparency;
-
-  /// Compared by what it says and not by which object said it, because
-  /// [NativeGlassScope.updateShouldNotify] asks this question and two
-  /// probes of the same phone are the same answer — without this, a scope
-  /// rebuilt with an equal capability would rebuild every surface under it.
-  @override
-  bool operator ==(Object other) =>
-      other is NativeGlassCapability &&
-      other.systemVersion == systemVersion &&
-      other.majorVersion == majorVersion &&
-      other.systemGlass == systemGlass &&
-      other.reduceTransparency == reduceTransparency &&
-      setEquals(other.styles, styles) &&
-      setEquals(other.materials, materials);
-
-  @override
-  int get hashCode => Object.hash(
-    systemVersion,
-    majorVersion,
-    systemGlass,
-    reduceTransparency,
-    Object.hashAllUnordered(styles),
-    Object.hashAllUnordered(materials),
-  );
-
-  @override
-  String toString() =>
-      'NativeGlassCapability(iOS $systemVersion, glass: $systemGlass, '
-      'styles: $styles, materials: $materials)';
-}
-
-/// What a [NativeGlass] should draw, given the phone and what it said.
-///
-/// Pulled out of the widget as a function of its inputs so the decision can
-/// be tested without a device — which matters more here than usual, because
-/// the thing it decides between renders nothing at all in a test.
-///
-/// Reduce Transparency hosts nothing: the opaque fill the app uses then
-/// (`GlassMode.opaque`) is a plain painted colour, and painting it in
-/// Flutter keeps it inside the Flutter picture where it can be clipped and
-/// animated with everything else — a hosted view that is merely opaque buys
-/// nothing and still costs a composition seam.
-NativeGlassDraw nativeGlassDraw({
-  required TargetPlatform platform,
-  required NativeGlassCapability capability,
-  NativeGlassStyle style = NativeGlassStyle.regular,
-  bool reduceTransparency = false,
-}) {
-  if (platform != TargetPlatform.iOS) return NativeGlassDraw.none;
-  if (reduceTransparency) return NativeGlassDraw.none;
-  if (capability.systemGlass && capability.styles.contains(style.name)) {
-    return NativeGlassDraw.systemGlass;
-  }
-  if (capability.materials.isNotEmpty) return NativeGlassDraw.systemMaterial;
-  return NativeGlassDraw.none;
-}
-
-/// Asks the phone what its glass can do once, at launch, and puts the
-/// answer over the app as a [NativeGlassScope].
-///
-/// Every native surface would otherwise ask for itself. The round trip is
-/// shared ([NativeGlass.capability] keeps the promise, not the answer), so
-/// the cost is not the question — it is *when* it is answered. A surface
-/// built before the first reply has to draw its fallback and then swap,
-/// and a swap from the shader to the system's material on a page the user
-/// is looking at is a visible change of surface. Asked here, the answer is
-/// in long before any page that wants it is opened, and the swap happens
-/// on a frame nobody is watching.
-///
-/// Until the phone answers the scope says [NativeGlassCapability.absent],
-/// which is the same thing a phone with no glass says: the shader draws,
-/// and nothing waits on a platform channel to put up a first frame.
+/// Each [NativeGlass] otherwise probes on its own and shows its fallback
+/// until the answer lands, so a bar built while the page is being looked at
+/// swaps its material one frame in. [NativeGlassScope] is read first, so
+/// this only has to happen above the first one.
 class NativeGlassProbe extends StatefulWidget {
   const NativeGlassProbe({super.key, required this.child});
 
@@ -506,11 +545,6 @@ class _NativeGlassProbeState extends State<NativeGlassProbe> {
       NativeGlassScope(capability: _said, child: widget.child);
 }
 
-/// Hands the glass under it a capability in place of the phone's.
-///
-/// A scope rather than a static a test sets and resets, for the reason
-/// `GlassPickScope` gives: one left set by a test that failed half way
-/// would go on into every test after it.
 class NativeGlassScope extends InheritedWidget {
   const NativeGlassScope({
     super.key,
@@ -522,10 +556,12 @@ class NativeGlassScope extends InheritedWidget {
 
   /// The capability over [context]; null with no scope, so the widget falls
   /// back to what it probed.
-  static NativeGlassCapability? of(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<NativeGlassScope>()
-      ?.capability;
+  static NativeGlassCapability? of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<NativeGlassScope>()
+          ?.capability;
 
   @override
-  bool updateShouldNotify(NativeGlassScope old) => old.capability != capability;
+  bool updateShouldNotify(NativeGlassScope old) =>
+      old.capability != capability;
 }
