@@ -239,6 +239,8 @@ extension _PlayerEpisodeSocial on _PlayerPageState {
                 look: NativeBarLook.capsule,
                 axis: Axis.vertical,
                 shown: _controlsVisible,
+                // Beside the picture's middle, where there is no scrim.
+                dim: Colors.black.withValues(alpha: 0.24),
                 items: [
                   NativeBarItem(
                     id: 'react',

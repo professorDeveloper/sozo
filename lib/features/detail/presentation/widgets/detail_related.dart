@@ -31,6 +31,8 @@ class DetailRelatedSection extends StatelessWidget {
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
+        // Null is the status bar's height, laid in above the first row.
+        padding: EdgeInsets.zero,
         gridDelegate: responsiveGridDelegate(
           context: context,
           mobileCrossAxisCount: 3,

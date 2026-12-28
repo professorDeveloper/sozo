@@ -224,6 +224,7 @@
     "widgets_later": "Để sau"
   },
   "home": {
+    "ad": "Quảng cáo",
     "explore_anime": "Khám phá anime",
     "explore_manga": "Khám phá manga",
     "explore_novel": "Khám phá tiểu thuyết",
@@ -589,6 +590,8 @@
     "minimise": "Thu nhỏ trình phát",
     "mini_open": "Mở trình phát đầy đủ",
     "pip_unavailable": "Không thể bật hình trong hình cho video này.",
+    "pip_active": "Đang phát trong cửa sổ nhỏ",
+    "pip_return": "Đưa về đây",
     "scrub_release_cancel": "Thả ra để hủy",
     "auto_quality_desc_mpv": "Bắt đầu ở chất lượng tốt nhất mà luồng có",
     "reconnecting": "Mất kết nối — đang kết nối lại…",

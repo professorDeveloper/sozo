@@ -224,6 +224,7 @@
     "widgets_later": "Nicht jetzt"
   },
   "home": {
+    "ad": "Anzeige",
     "title": "Start",
     "continue_watching": "Weiterschauen",
     "continue_reading": "Weiterlesen",
@@ -589,6 +590,8 @@
     "minimise": "Player minimieren",
     "mini_open": "Großen Player öffnen",
     "pip_unavailable": "Bild-in-Bild konnte für dieses Video nicht gestartet werden.",
+    "pip_active": "Läuft im kleinen Fenster",
+    "pip_return": "Hierher zurückholen",
     "scrub_release_cancel": "Loslassen zum Abbrechen",
     "auto_quality_desc_mpv": "Startet mit der besten Qualität des Streams",
     "reconnecting": "Verbindung verloren — neu verbinden…",

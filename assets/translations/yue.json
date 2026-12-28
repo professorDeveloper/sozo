@@ -224,6 +224,7 @@
     "widgets_later": "遲啲先"
   },
   "home": {
+    "ad": "廣告",
     "title": "主頁",
     "continue_watching": "繼續睇",
     "continue_reading": "繼續閱讀",
@@ -589,6 +590,8 @@
     "minimise": "縮細播放器",
     "mini_open": "打開完整播放器",
     "pip_unavailable": "呢條片開唔到子母畫面。",
+    "pip_active": "喺小視窗播緊",
+    "pip_return": "帶返嚟呢度",
     "scrub_release_cancel": "鬆手就取消",
     "auto_quality_desc_mpv": "由串流最好嘅畫質開始",
     "reconnecting": "連線中斷 — 重新連線緊…",

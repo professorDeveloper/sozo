@@ -771,9 +771,10 @@ class _NativeController extends PlayerController {
   @override
   bool get letterboxesInternally => false;
 
-  /// video_player's ExoPlayer is built with handleAudioFocus on.
+  /// video_player's ExoPlayer is built with handleAudioFocus on; its AVPlayer
+  /// is stopped by a call and left stopped.
   @override
-  bool get handlesAudioFocus => true;
+  bool get handlesAudioFocus => !isIosPlatform;
 
   @override
   Widget buildView({BoxFit fit = BoxFit.contain}) => vp.VideoPlayer(_inner);

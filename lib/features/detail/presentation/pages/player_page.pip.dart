@@ -138,28 +138,138 @@ extension _PlayerPip on _PlayerPageState {
           false;
     } catch (_) {}
     if (ok || !mounted) return;
-    setState(() => _isPip = false);
+    _endIosPip();
     if (wasPlaying) unawaited(c.play());
     _toast('player.pip_unavailable'.tr());
   }
 
-  /// The floating window closed — by the viewer returning to the app or
-  /// dismissing it: playback carries on here from where it got to.
+  /// iOS's floating window is up, whether over this page or over another app.
+  bool get _iosPipUp => isIosPlatform && _isPip && !_compact;
+
   Future<void> _onIosPipCall(MethodCall call) async {
-    if (call.method != 'stopped' && call.method != 'failed') return;
     final c = _controller;
     if (!mounted || c == null) return;
-    setState(() => _isPip = false);
-    if (call.method == 'failed') return;
     final args = (call.arguments as Map?) ?? const {};
-    final ms = (args['positionMs'] as num?)?.toInt() ?? 0;
-    if (ms > 0) await c.seekTo(Duration(milliseconds: ms));
-    // Back in the app it plays on if it was playing; closed from the window
-    // it stays paused, as the system player left it.
-    if (args['playing'] == true && args['restored'] == true) {
-      unawaited(c.play());
+    final at = Duration(milliseconds: (args['positionMs'] as num?)?.toInt() ?? 0);
+    switch (call.method) {
+      case 'progress':
+        // The player here stands still meanwhile, and the app may well be
+        // closed from under the window.
+        if (at <= Duration.zero) return;
+        _iosPipAt = at;
+        _saveHistory(notify: false);
+      case 'failed':
+        _endIosPip();
+      case 'stopped':
+        _endIosPip();
+        if (at > Duration.zero) {
+          _iosPipAt = at;
+          await c.seekTo(at);
+          _iosPipAt = null;
+        }
+        // Back in the app it plays on if it was playing; closed from the
+        // window it stays paused, as the system player left it.
+        if (mounted && args['playing'] == true && args['restored'] == true) {
+          _resumeAfterPause = true;
+          _resumeOnceUnlocked();
+        }
     }
   }
+
+  void _endIosPip() {
+    _leftUnderIosPip = false;
+    _mediaGate.reset();
+    setState(() {
+      _isPip = false;
+      _controlsVisible = true;
+    });
+    _controlsAnimation.forward();
+    _scheduleHide();
+  }
+
+  /// Brings the picture back from the floating window; `stopped` does the
+  /// rest.
+  Future<void> _takeBackIosPip() async {
+    var up = false;
+    try {
+      up = await _iosPipChannel.invokeMethod<bool>('stop') ?? false;
+    } catch (_) {}
+    if (!up && mounted && _iosPipUp) _endIosPip();
+  }
+
+  /// What the page shows while its picture floats: without it the viewer
+  /// was left with a still frame and no way out but the window's own button.
+  Widget _buildIosPipCard() => Material(
+    color: Colors.black,
+    child: InkWell(
+      onTap: _takeBackIosPip,
+      child: Stack(
+        children: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.picture_in_picture_alt_rounded,
+                    size: 44,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'player.pip_active'.tr(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    decoration: const ShapeDecoration(
+                      color: Colors.white,
+                      shape: StadiumBorder(),
+                    ),
+                    child: Text(
+                      'player.pip_return'.tr(),
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: _IconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: _exit,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   /// The PiP button and the I key: the corner player when this page can go
   /// there, the always-on-top window otherwise.

@@ -37,10 +37,14 @@ class _Trailers implements TrailerService {
 
 class _Video extends VideoPlayerPlatform {
   final volumes = <double>[];
+  bool? mixes;
   int released = 0;
 
   @override
   Future<void> init() async {}
+  @override
+  Future<void> setMixWithOthers(bool mixWithOthers) async =>
+      mixes = mixWithOthers;
   @override
   Future<int?> createWithOptions(VideoCreationOptions options) async => 1;
   @override
@@ -152,6 +156,8 @@ void main() {
     expect(shown(tester), lessThan(0.2));
     await tester.pump(const Duration(milliseconds: 500));
     expect(shown(tester), 1);
+    // Muted, it leaves the viewer's own music playing.
+    expect(video.mixes, isTrue);
 
     final mute = find.byIcon(Icons.volume_off_rounded);
     expect(mute.hitTestable(), findsOneWidget);

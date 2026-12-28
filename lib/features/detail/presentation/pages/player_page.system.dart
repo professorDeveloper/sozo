@@ -1,20 +1,29 @@
 // ignore_for_file: invalid_use_of_protected_member
 part of 'player_page.dart';
 
-/// Android audio focus, the media session and auto-enter PiP.
+/// Audio focus and the media session on both phones, and Android's auto-enter
+/// PiP.
 const MethodChannel _playerSystemChannel = MethodChannel(
   'soplay/player_system',
 );
 
+/// The page the system talks to. A page opened over another is attached before
+/// the old one is gone, whose leaving must not detach it.
+Object? _playerSystemOwner;
+
 extension _PlayerSystem on _PlayerPageState {
+  bool get _hasPlayerSystem => isAndroidPlatform || isIosPlatform;
+
   void _attachPlayerSystem() {
-    if (!isAndroidPlatform) return;
+    if (!_hasPlayerSystem) return;
+    _playerSystemOwner = this;
     _playerSystemChannel.setMethodCallHandler(_onPlayerSystemCall);
     unawaited(_systemInvoke('attach'));
   }
 
   void _detachPlayerSystem() {
-    if (!isAndroidPlatform) return;
+    if (!_hasPlayerSystem || !identical(_playerSystemOwner, this)) return;
+    _playerSystemOwner = null;
     _playerSystemChannel.setMethodCallHandler(null);
     unawaited(_systemInvoke('detach'));
     if (_autoPipArmed) {
@@ -39,7 +48,7 @@ extension _PlayerSystem on _PlayerPageState {
 
   /// From the controller listener, on every tick.
   void _syncPlayerSystem() {
-    if (!isAndroidPlatform) return;
+    if (!_hasPlayerSystem) return;
     final c = _controller;
     if (c == null) return;
     final v = c.value;
@@ -98,6 +107,7 @@ extension _PlayerSystem on _PlayerPageState {
         'hasPrev': serial && _hasPrevEpisode,
         'hasNext': serial && _hasNextEpisode,
         'seekable': !_isLive,
+        'seekSeconds': _seekSeconds,
       }),
     );
   }
@@ -107,6 +117,12 @@ extension _PlayerSystem on _PlayerPageState {
     switch (call.method) {
       case 'audioFocus':
         _onAudioFocusEvent(audioFocusEventFromWire(call.arguments as String?));
+      case 'interruption':
+        final args = (call.arguments as Map?) ?? const {};
+        _onAudioFocusEvent(
+          audioFocusEventFromWire(args['event'] as String?),
+          wasPlaying: args['wasPlaying'] == true,
+        );
       case 'mediaCommand':
         final args = (call.arguments as Map?) ?? const {};
         _onMediaCommand(
@@ -116,21 +132,33 @@ extension _PlayerSystem on _PlayerPageState {
     }
   }
 
-  void _onAudioFocusEvent(AudioFocusEvent? event) {
+  /// [wasPlaying]: on iOS the phone has stopped the player itself by the time
+  /// it says why.
+  void _onAudioFocusEvent(AudioFocusEvent? event, {bool wasPlaying = false}) {
     final c = _controller;
     if (event == null || c == null || !c.value.isInitialized) return;
     // An engine that takes focus itself reacts on its own; ours, if still
     // held from an earlier stream, losing it to that engine is not a reason
     // to pause.
     if (c.handlesAudioFocus && event != AudioFocusEvent.noisy) return;
-    final response = _audioFocusPolicy.on(event, playing: c.value.isPlaying);
+    final response = _audioFocusPolicy.on(
+      event,
+      playing: c.value.isPlaying || wasPlaying,
+    );
     _plog('audio focus: ${event.name}');
     if (response.volume != null) unawaited(c.setVolume(response.volume!));
     if (response.pause) {
       _resumeAfterPause = false;
       unawaited(c.pause());
     }
-    if (response.resume) unawaited(c.play());
+    if (!response.resume) return;
+    // A call can end with the app still behind it; the return plays on.
+    if (isIosPlatform &&
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      _resumeAfterPause = true;
+    } else {
+      unawaited(c.play());
+    }
   }
 
   void _onMediaCommand(String? action, int? positionMs) {
@@ -138,6 +166,7 @@ extension _PlayerSystem on _PlayerPageState {
     if (action == null || c == null || !c.value.isInitialized) return;
     switch (action) {
       case 'play':
+        if (_lockGate.isLocked) return;
         if (!c.value.isPlaying) _togglePlay();
       case 'pause':
         if (c.value.isPlaying) _togglePlay();

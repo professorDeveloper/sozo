@@ -224,6 +224,7 @@
     "widgets_later": "Not now"
   },
   "home": {
+    "ad": "Ad",
     "explore_anime": "Explore anime",
     "explore_manga": "Explore manga",
     "explore_novel": "Explore novels",
@@ -589,6 +590,8 @@
     "minimise": "Minimise player",
     "mini_open": "Open the full player",
     "pip_unavailable": "Picture-in-picture could not start for this video.",
+    "pip_active": "Playing in the small window",
+    "pip_return": "Bring it back here",
     "scrub_release_cancel": "Release to cancel",
     "auto_quality_desc_mpv": "Starts at the best quality the stream offers",
     "reconnecting": "Connection lost — reconnecting…",

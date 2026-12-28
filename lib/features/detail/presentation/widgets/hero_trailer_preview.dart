@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/player/media_controller.dart';
 import 'package:soplay/core/player/player_dock.dart';
+import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/trailer/trailer_query.dart';
@@ -199,7 +200,11 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     try {
       final trailer = await getIt<TrailerService>().resolveFor(widget.query);
       if (trailer == null || !_canPlay || token != _token) return;
-      controller = PlayerController.networkUrl(Uri.parse(trailer.streamUrl));
+      controller = PlayerController.networkUrl(
+        Uri.parse(trailer.streamUrl),
+        // Silent until asked: opening a title must not stop the viewer's music.
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
       await controller.initialize();
       if (!_canPlay || token != _token) return;
       await controller.setVolume(0);
@@ -241,6 +246,7 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     _fade.value = 0;
     if (mounted && c != null) setState(() {});
     unawaited(c?.dispose());
+    SoloSound.release(this);
   }
 
   void _toggleMute() {
@@ -248,6 +254,11 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     if (c == null) return;
     setState(() => _muted = !_muted);
     unawaited(c.setVolume(_muted ? 0 : 1));
+    if (!_muted) SoloSound.take(this, _hush);
+  }
+
+  void _hush() {
+    if (mounted && !_muted) _toggleMute();
   }
 
   @override
@@ -258,6 +269,7 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     _startTimer?.cancel();
     _fade.dispose();
     unawaited(_controller?.dispose());
+    SoloSound.release(this);
     super.dispose();
   }
 

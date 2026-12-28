@@ -1690,15 +1690,7 @@ class _DetailViewState extends State<_DetailView>
               const SliverToBoxAdapter(
                 child: BannersCarousel(
                   placement: BannerPlacement.detailTop,
-                  height: 130,
-                  padding: EdgeInsets.fromLTRB(0, 2, 0, 10),
-                  // Nothing is held open while the request is in flight. The
-                  // usual answer is "no banner here", and reserving 130px for
-                  // it meant every detail page opened with a void between the
-                  // action row and the tabs, then closed it a few hundred
-                  // milliseconds later — moving the page under the poster at
-                  // the exact moment it was settling into the header.
-                  reserveWhileLoading: false,
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
                 ),
               ),
               SliverPersistentHeader(

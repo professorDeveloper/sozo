@@ -219,6 +219,14 @@ class _NativeGlassBarState extends State<NativeGlassBar>
   Animation<double>? _route;
   bool _routeMoving = false;
 
+  /// A sheet or a page lies over this one. Flutter blurs a hosted view apart
+  /// from what is around it, so under a frosted sheet each bar showed as a
+  /// rectangle of another shade.
+  bool _covered = false;
+
+  bool get _shown => widget.shown && !_covered;
+  late bool _wasShown = widget.shown;
+
   /// The rows each menu was last sent, by item: a row is chosen by its index
   /// in those.
   final Map<String, List<NativeMenuRow>> _toldRows = {};
@@ -226,12 +234,16 @@ class _NativeGlassBarState extends State<NativeGlassBar>
   /// The rows of a menu as it was when it opened: UIKit keeps showing those
   /// while it is up, whatever was sent since.
   final Map<String, List<NativeMenuRow>> _openRows = {};
+  bool _menuUp = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final route = ModalRoute.of(context)?.animation;
+    final modal = ModalRoute.of(context);
+    _covered = !(modal?.isCurrent ?? true);
+    _shownMayHaveChanged();
+    final route = modal?.animation;
     if (route != _route) {
       _route?.removeStatusListener(_routeStatus);
       _route = route;
@@ -250,13 +262,18 @@ class _NativeGlassBarState extends State<NativeGlassBar>
   @override
   void didUpdateWidget(NativeGlassBar old) {
     super.didUpdateWidget(old);
-    if (old.shown == widget.shown) return;
+    _shownMayHaveChanged();
+  }
+
+  void _shownMayHaveChanged() {
+    if (_wasShown == _shown) return;
+    _wasShown = _shown;
     _fading?.cancel();
-    if (widget.shown) {
+    if (_shown) {
       _gone = false;
     } else {
       _fading = Timer(_reduceMotion ? Duration.zero : NativeGlassBar.fade, () {
-        if (mounted && !widget.shown) setState(() => _gone = true);
+        if (mounted && !_shown) setState(() => _gone = true);
       });
     }
   }
@@ -265,11 +282,13 @@ class _NativeGlassBarState extends State<NativeGlassBar>
   void dispose() {
     _fading?.cancel();
     _route?.removeStatusListener(_routeStatus);
+    // Its menu goes with it, and UIKit has nobody left to say so to.
+    if (_menuUp) widget.onMenuClose?.call();
     super.dispose();
   }
 
   Map<String, Object?> _shownWire() => {
-    'shown': widget.shown,
+    'shown': _shown,
     'ms': _reduceMotion ? 0 : NativeGlassBar.fade.inMilliseconds,
   };
 
@@ -382,9 +401,11 @@ class _NativeGlassBarState extends State<NativeGlassBar>
       case 'menuOpen':
         final rows = _toldRows[arguments];
         if (arguments is String && rows != null) _openRows[arguments] = rows;
+        _menuUp = true;
         widget.onMenuOpen?.call();
       case 'menuClose':
         _openRows.remove(arguments);
+        _menuUp = false;
         widget.onMenuClose?.call();
     }
   }
@@ -432,7 +453,7 @@ class _NativeGlassBarState extends State<NativeGlassBar>
           ];
     final payload = _payload(layout);
     final shown = _shownWire();
-    final interactive = widget.shown && !_gone && !_routeMoving;
+    final interactive = _shown && !_gone && !_routeMoving;
     return Offstage(
       offstage: _gone || _routeMoving,
       child: SizedBox.fromSize(
@@ -446,7 +467,7 @@ class _NativeGlassBarState extends State<NativeGlassBar>
                 child: ExcludeSemantics(
                   child: hosted(
                     type: NativeGlassBar.viewType,
-                    params: {...payload, 'shown': widget.shown},
+                    params: {...payload, 'shown': _shown},
                     gestures: _gestures,
                     made: {'setItems': payload, 'setShown': shown},
                   ),

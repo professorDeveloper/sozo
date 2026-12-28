@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/native/native_glass_bar.dart';
 
@@ -77,6 +77,81 @@ void main() {
       ..hear('menuOpen', 'fit')
       ..hear('menuClose', 'fit');
     expect(said, ['open', 'close']);
+  });
+
+  testOnIPhone('a bar taken away with its menu open says it closed', (
+    tester,
+  ) async {
+    final host = FakeNativeHost();
+    final said = <String>[];
+    Widget bar(bool there) => barHarness(
+      Center(
+        child: there
+            ? NativeGlassBar(
+                look: NativeBarLook.capsule,
+                fallback: (_) => const SizedBox(),
+                onMenuOpen: () => said.add('open'),
+                onMenuClose: () => said.add('close'),
+                items: const [
+                  NativeBarItem(
+                    id: 'fit',
+                    symbol: 'aspectratio',
+                    semanticLabel: 'Fit',
+                  ),
+                ],
+              )
+            : const SizedBox(),
+      ),
+      host: host,
+    );
+    await tester.pumpWidget(bar(true));
+    await tester.pump();
+    host.views.single.hear('menuOpen', 'fit');
+    await tester.pumpWidget(bar(false));
+    expect(said, ['open', 'close']);
+  });
+
+  testOnIPhone('a sheet over the bar sends it away, and it comes back', (
+    tester,
+  ) async {
+    final host = FakeNativeHost();
+    await tester.pumpWidget(
+      barHarness(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: NativeGlassBar(
+                look: NativeBarLook.capsule,
+                fallback: (_) => const SizedBox(),
+                items: const [
+                  NativeBarItem(
+                    id: 'fit',
+                    symbol: 'aspectratio',
+                    semanticLabel: 'Fit',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        host: host,
+      ),
+    );
+    await tester.pumpAndSettle();
+    Object? lastShown() =>
+        (host.views.single.link.of('setShown').lastOrNull?.arguments
+            as Map?)?['shown'];
+    showModalBottomSheet<void>(
+      context: tester.element(find.byType(NativeGlassBar, skipOffstage: false)),
+      builder: (_) => const SizedBox(height: 100),
+    );
+    await tester.pumpAndSettle();
+    expect(lastShown(), false);
+    Navigator.of(
+      tester.element(find.byType(NativeGlassBar, skipOffstage: false)),
+    ).pop();
+    await tester.pumpAndSettle();
+    expect(lastShown(), true);
   });
 
   testOnIPhone('a pull-down menu says so, with its rows in full', (

@@ -224,6 +224,7 @@
     "widgets_later": "ليس الآن"
   },
   "home": {
+    "ad": "إعلان",
     "title": "الرئيسية",
     "continue_watching": "متابعة المشاهدة",
     "continue_reading": "متابعة القراءة",
@@ -589,6 +590,8 @@
     "minimise": "تصغير المشغّل",
     "mini_open": "فتح المشغّل كاملًا",
     "pip_unavailable": "تعذّر تشغيل صورة داخل صورة لهذا الفيديو.",
+    "pip_active": "يُعرض في النافذة الصغيرة",
+    "pip_return": "إعادته إلى هنا",
     "scrub_release_cancel": "اترك للإلغاء",
     "auto_quality_desc_mpv": "يبدأ بأفضل جودة يوفرها البث",
     "reconnecting": "انقطع الاتصال — جارٍ إعادة الاتصال…",

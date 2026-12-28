@@ -53,7 +53,7 @@ class FramePreviewService {
   /// HLS frames: a playlist and a segment before the first one, so longer
   /// allowances, and kept open between drags on the native side.
   static final _hls = FramePreviewSession(
-    supported: Platform.isAndroid,
+    supported: isSupported,
     invoke: _invokeHls,
     openTimeout: openAllowance,
     frameTimeout: frameAllowance,
@@ -67,14 +67,13 @@ class FramePreviewService {
     int positionMs, {
     bool hls = false,
   }) {
-    if (hls && Platform.isAndroid) {
+    if (hls) {
       return _hls.previewFrame(url, headers, positionMs);
     }
     return _native.previewFrame(url, headers, positionMs);
   }
 
-  static FramePreviewSession _sessionFor(bool hls) =>
-      hls && Platform.isAndroid ? _hls : _native;
+  static FramePreviewSession _sessionFor(bool hls) => hls ? _hls : _native;
 
   /// The cached frame nearest [positionMs] for [url], if any is close enough —
   /// shown at once while the exact one is decoded.
