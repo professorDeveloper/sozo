@@ -278,7 +278,11 @@
     "airing_now": "nu te zien",
     "airing_today_count": "{} in de komende 24 uur",
     "airing_hint": "Bekijk wat er deze week uitkomt",
-    "airing_loading": "Schema ophalen…"
+    "airing_loading": "Schema ophalen…",
+    "next_episode": "Volgende aflevering",
+    "minutes_left": "nog {} min",
+    "new_year_films": "Nieuwjaarsfilms",
+    "happy_new_year": "Gelukkig Nieuwjaar!"
   },
   "player": {
     "needs_media_kit": "Vereist de media_kit-engine",
@@ -810,7 +814,12 @@
     "reactions_overlay": "Reacties van kijkers",
     "reactions_overlay_desc": "Reacties van andere kijkers tonen op het moment dat ze zijn verstuurd, en waar ze zich op de tijdbalk ophopen",
     "hide_spoilers": "Spoilers verbergen voor afleveringen die ik niet heb gezien",
-    "hide_spoilers_desc": "Reacties over een aflevering die je nog niet hebt uitgekeken blijven wazig tot je erop tikt"
+    "hide_spoilers_desc": "Reacties over een aflevering die je nog niet hebt uitgekeken blijven wazig tot je erop tikt",
+    "delete_account": "Account verwijderen",
+    "delete_account_confirm": "Je account, lijsten, kijkgeschiedenis en reacties worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
+    "delete_account_done": "Je account is verwijderd",
+    "delete_account_wrong": "Het wachtwoord klopt niet",
+    "delete_account_failed": "Het account kon niet worden verwijderd. Controleer je verbinding en probeer het opnieuw."
   },
   "appearance": {
     "title": "Weergave",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "Je opgeslagen titels verschijnen hier zodra je bent ingelogd.",
     "error_title": "Lijst kon niet worden geladen",
     "search_hint": "Zoeken in Mijn lijst",
-    "search_none": "Niets in je lijst komt overeen met ‘{}’"
+    "search_none": "Niets in je lijst komt overeen met ‘{}’",
+    "status_all": "Alles",
+    "set_status": "Status kiezen"
   },
   "deeplink": {
     "opt_in_title": "Sozo-links in deze app openen?",
@@ -1592,7 +1603,9 @@
     "score_good": "Goed",
     "score_great": "Geweldig",
     "score_excellent": "Uitstekend",
-    "score_masterpiece": "Meesterwerk"
+    "score_masterpiece": "Meesterwerk",
+    "watching": "Aan het kijken",
+    "dropped": "Gestopt"
   },
   "episodes": {
     "offline_desc": "Bewaarde lijst. Offline openen alleen gedownloade afleveringen.",

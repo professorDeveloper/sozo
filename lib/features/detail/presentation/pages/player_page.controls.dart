@@ -319,6 +319,16 @@ extension _PlayerControls on _PlayerPageState {
   Future<void> _setSpeed(double speed) async {
     if (_partyBlockLocal()) return;
     setState(() => _playbackSpeed = speed);
+    // Not in a party, where the speed is the room's.
+    if (!_inParty) {
+      unawaited(
+        _titlePrefs.rememberSpeed(
+          widget.args.provider,
+          widget.args.contentUrl ?? '',
+          speed,
+        ),
+      );
+    }
     await _controller?.setPlaybackSpeed(speed);
     _partyEmit('rate', rate: speed);
   }

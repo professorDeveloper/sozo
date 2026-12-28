@@ -278,7 +278,11 @@
     "airing_now": "đang chiếu",
     "airing_today_count": "{} trong 24 giờ tới",
     "airing_hint": "Xem lịch chiếu tuần này",
-    "airing_loading": "Đang kiểm tra lịch chiếu…"
+    "airing_loading": "Đang kiểm tra lịch chiếu…",
+    "next_episode": "Tập tiếp theo",
+    "minutes_left": "còn {} phút",
+    "new_year_films": "Phim Năm Mới",
+    "happy_new_year": "Chúc mừng năm mới!"
   },
   "player": {
     "needs_media_kit": "Cần công cụ media_kit",
@@ -810,7 +814,12 @@
     "reactions_overlay": "Cảm xúc người xem",
     "reactions_overlay_desc": "Hiện cảm xúc của người xem khác đúng lúc họ gửi, và chỗ tập trung nhiều trên thanh tua",
     "hide_spoilers": "Ẩn tiết lộ của các tập tôi chưa xem",
-    "hide_spoilers_desc": "Bình luận về tập bạn chưa xem hết sẽ bị làm mờ cho đến khi bạn chạm vào"
+    "hide_spoilers_desc": "Bình luận về tập bạn chưa xem hết sẽ bị làm mờ cho đến khi bạn chạm vào",
+    "delete_account": "Xóa tài khoản",
+    "delete_account_confirm": "Tài khoản, danh sách, lịch sử xem và bình luận của bạn sẽ bị xóa vĩnh viễn. Không thể hoàn tác.",
+    "delete_account_done": "Tài khoản của bạn đã bị xóa",
+    "delete_account_wrong": "Mật khẩu không đúng",
+    "delete_account_failed": "Không thể xóa tài khoản. Hãy kiểm tra kết nối và thử lại."
   },
   "appearance": {
     "title": "Giao diện",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "Các phim đã lưu sẽ hiện ở đây sau khi bạn đăng nhập.",
     "error_title": "Không tải được danh sách",
     "search_hint": "Tìm trong Danh sách của tôi",
-    "search_none": "Không có gì trong danh sách khớp với “{}”"
+    "search_none": "Không có gì trong danh sách khớp với “{}”",
+    "status_all": "Tất cả",
+    "set_status": "Đặt trạng thái"
   },
   "deeplink": {
     "opt_in_title": "Mở liên kết Sozo trong ứng dụng này?",
@@ -1592,7 +1603,9 @@
     "score_good": "Hay",
     "score_great": "Rất hay",
     "score_excellent": "Xuất sắc",
-    "score_masterpiece": "Kiệt tác"
+    "score_masterpiece": "Kiệt tác",
+    "watching": "Đang xem",
+    "dropped": "Bỏ dở"
   },
   "episodes": {
     "offline_desc": "Đang hiện danh sách đã lưu. Chỉ các tập đã tải xuống mới mở được khi ngoại tuyến.",

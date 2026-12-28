@@ -70,6 +70,7 @@ import 'package:soplay/features/detail/presentation/widgets/detail_preview_skele
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/features/detail/domain/entities/external_links.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
@@ -596,15 +597,20 @@ class _DetailViewState extends State<_DetailView>
     final item = getIt<HistoryService>().get(widget.detail.contentUrl);
     _resumeOnOpen = item?.episodeNumber != null || item?.episodeIndex != null;
     _startOnOpen = !_resumeOnOpen && !widget.detail.provider.opensReader;
+    _nextOnOpen = item == null ? null : continueEntry(item)?.nextEpisode;
     _onPrimaryAction();
   }
 
   /// The episode list about to open plays its first episode.
   bool _startOnOpen = false;
 
+  /// The one after an episode that is over, for the same list.
+  int? _nextOnOpen;
+
   void _onBrowseEpisodes() {
     _resumeOnOpen = false;
     _startOnOpen = false;
+    _nextOnOpen = null;
     _onPrimaryAction();
   }
 
@@ -688,6 +694,7 @@ class _DetailViewState extends State<_DetailView>
     _pendingDownload = true;
     _resumeOnOpen = false;
     _startOnOpen = false;
+    _nextOnOpen = null;
     context.read<EpisodesBloc>().add(
       EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
     );
@@ -1260,6 +1267,8 @@ class _DetailViewState extends State<_DetailView>
         ? firstEpisodeToPlay(playback.episodes, total: playback.total)
         : null;
     _startOnOpen = false;
+    final next = _nextOnOpen;
+    _nextOnOpen = null;
     context.push(
       '/episodes',
       extra: EpisodesArgs(
@@ -1278,7 +1287,7 @@ class _DetailViewState extends State<_DetailView>
         resumeFromHistory: resume && linkEpisode == null,
         offline: _episodesOffline,
         focusEpisode: _takeFocus(),
-        playEpisode: linkEpisode ?? first,
+        playEpisode: linkEpisode ?? next ?? first,
         startPositionMs: linkPositionMs,
       ),
     );

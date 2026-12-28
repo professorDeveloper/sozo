@@ -98,6 +98,11 @@ class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
 
+/// The account is gone from the server; what is left is this device.
+class AuthAccountDeleted extends AuthEvent {
+  const AuthAccountDeleted();
+}
+
 class AuthSessionExpired extends AuthEvent {
   const AuthSessionExpired();
 }

@@ -278,7 +278,11 @@
     "airing_now": "şimdi yayında",
     "airing_today_count": "24 saat içinde {}",
     "airing_hint": "Bu hafta neler yayında, gör",
-    "airing_loading": "Takvim kontrol ediliyor…"
+    "airing_loading": "Takvim kontrol ediliyor…",
+    "next_episode": "Sonraki bölüm",
+    "minutes_left": "{} dk kaldı",
+    "new_year_films": "Yılbaşı filmleri",
+    "happy_new_year": "Mutlu yıllar!"
   },
   "player": {
     "needs_media_kit": "media_kit motorunu gerektirir",
@@ -810,7 +814,12 @@
     "reactions_overlay": "İzleyici tepkileri",
     "reactions_overlay_desc": "Diğer izleyicilerin tepkilerini gönderildikleri anda ve ilerleme çubuğunda yoğunlaştıkları yerleri göster",
     "hide_spoilers": "İzlemediğim bölümlerin spoilerlarını gizle",
-    "hide_spoilers_desc": "Bitirmediğin bir bölümle ilgili yorumlar sen dokunana kadar bulanık kalır"
+    "hide_spoilers_desc": "Bitirmediğin bir bölümle ilgili yorumlar sen dokunana kadar bulanık kalır",
+    "delete_account": "Hesabı sil",
+    "delete_account_confirm": "Hesabın, listelerin, izleme geçmişin ve yorumların kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "delete_account_done": "Hesabın silindi",
+    "delete_account_wrong": "Parola yanlış",
+    "delete_account_failed": "Hesap silinemedi. Bağlantını kontrol edip tekrar dene."
   },
   "appearance": {
     "title": "Görünüm",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "Kaydettiğin yapımlar giriş yaptığında burada görünecek.",
     "error_title": "Liste yüklenemedi",
     "search_hint": "Listemde ara",
-    "search_none": "Listende “{}” ile eşleşen bir şey yok"
+    "search_none": "Listende “{}” ile eşleşen bir şey yok",
+    "status_all": "Tümü",
+    "set_status": "Durum belirle"
   },
   "deeplink": {
     "opt_in_title": "Sozo bağlantıları bu uygulamada açılsın mı?",
@@ -1592,7 +1603,9 @@
     "score_good": "İyi",
     "score_great": "Harika",
     "score_excellent": "Mükemmel",
-    "score_masterpiece": "Başyapıt"
+    "score_masterpiece": "Başyapıt",
+    "watching": "İzliyorum",
+    "dropped": "Bıraktım"
   },
   "episodes": {
     "offline_desc": "Kayıtlı liste gösteriliyor. Çevrimdışıyken yalnızca indirilen bölümler açılır.",

@@ -361,4 +361,62 @@ void main() {
     expect((played, listed), (1, 1));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('an episode that is over offers the next one', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    getIt.registerSingleton<HistoryService>(
+      _History(
+        const HistoryItem(
+          contentUrl: 'x',
+          provider: 'p',
+          title: 't',
+          isSerial: true,
+          episodeNumber: 12,
+          positionMs: 1380000,
+          durationMs: 1400000,
+          watchedAt: 1,
+        ),
+      ),
+    );
+    getIt.registerSingleton<AnilistService>(_Anilist());
+    getIt.registerSingleton<MalService>(_Mal());
+    getIt.registerSingleton<TrailerService>(_Trailer());
+    addTearDown(getIt.reset);
+
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: const [Locale('en')],
+        startLocale: const Locale('en'),
+        path: 'assets/translations',
+        assetLoader: const _Translations(),
+        saveLocale: false,
+        child: Builder(
+          builder: (context) => MaterialApp(
+            locale: context.locale,
+            supportedLocales: context.supportedLocales,
+            localizationsDelegates: context.localizationDelegates,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: DetailContentHeader(
+                  detail: _detail,
+                  onPrimaryAction: () {},
+                  onBrowseEpisodes: () {},
+                  onDownload: () {},
+                  playButtonKey: const Key('play'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('Continue · EP 13'), findsOneWidget);
+    expect(find.text('Next episode'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
 }

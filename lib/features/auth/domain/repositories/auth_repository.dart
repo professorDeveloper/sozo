@@ -5,6 +5,14 @@ import 'package:soplay/core/error/result.dart';
 import '../entities/auth_token.dart';
 import '../entities/user_entity.dart';
 
+/// The server wants the account's password before deleting it.
+class PasswordNeeded implements Exception {
+  const PasswordNeeded({required this.wrong});
+
+  /// One was given and it was not the right one.
+  final bool wrong;
+}
+
 abstract class AuthRepository {
   Future<Result<AuthToken>> login(String identifier, String password);
 
@@ -41,6 +49,10 @@ abstract class AuthRepository {
 
   /// Puts [file] in R2 and answers with the url the picture now lives at.
   Future<Result<String>> uploadAvatar(File file);
+
+  /// Deletes the account and everything the server holds of it. Leaves the
+  /// device as it is; [clearLocalSession] is the other half.
+  Future<Result<void>> deleteAccount({String? password});
 
   Future<void> logout();
 

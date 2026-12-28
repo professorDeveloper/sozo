@@ -278,7 +278,11 @@
     "airing_now": "而家播緊",
     "airing_today_count": "未來 24 小時有 {} 集",
     "airing_hint": "睇下今個星期出咩",
-    "airing_loading": "緊查緊時間表…"
+    "airing_loading": "緊查緊時間表…",
+    "next_episode": "下一集",
+    "minutes_left": "仲有 {} 分鐘",
+    "new_year_films": "新年電影",
+    "happy_new_year": "新年快樂！"
   },
   "player": {
     "needs_media_kit": "需要 media_kit 引擎",
@@ -810,7 +814,12 @@
     "reactions_overlay": "觀眾反應",
     "reactions_overlay_desc": "喺觀眾送出反應嗰刻顯示，同埋喺進度條標出反應集中嘅位置",
     "hide_spoilers": "隱藏未睇集數嘅劇透",
-    "hide_spoilers_desc": "未睇完嗰集嘅留言會保持模糊，撳一下先顯示"
+    "hide_spoilers_desc": "未睇完嗰集嘅留言會保持模糊，撳一下先顯示",
+    "delete_account": "刪除帳戶",
+    "delete_account_confirm": "你嘅帳戶、清單、睇片紀錄同留言會永久刪除，之後冇得還原。",
+    "delete_account_done": "你嘅帳戶已經刪除咗",
+    "delete_account_wrong": "密碼唔啱",
+    "delete_account_failed": "刪除唔到帳戶。檢查下網絡再試過。"
   },
   "appearance": {
     "title": "外觀",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "登入之後，你收藏咗嘅作品就會喺呢度出現。",
     "error_title": "載入唔到清單",
     "search_hint": "喺我嘅清單搜尋",
-    "search_none": "你個清單入面冇嘢同「{}」相符"
+    "search_none": "你個清單入面冇嘢同「{}」相符",
+    "status_all": "全部",
+    "set_status": "設定狀態"
   },
   "deeplink": {
     "opt_in_title": "用呢個 app 開 Sozo 連結？",
@@ -1592,7 +1603,9 @@
     "score_good": "好",
     "score_great": "好正",
     "score_excellent": "極好",
-    "score_masterpiece": "神作"
+    "score_masterpiece": "神作",
+    "watching": "睇緊",
+    "dropped": "棄咗"
   },
   "episodes": {
     "offline_desc": "顯示緊儲低咗嘅清單。離線時淨係開到已下載嘅集數。",

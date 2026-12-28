@@ -883,7 +883,12 @@ class _PlayerPageState extends State<PlayerPage>
       unawaited(getIt<DiscordPresenceService>().start());
     }
     _subtitleStyle = _hive.getSubtitleStyle();
-    _playbackSpeed = _hive.getDefaultPlaybackSpeed();
+    _playbackSpeed =
+        _titlePrefs.speedFor(
+          widget.args.provider,
+          widget.args.contentUrl ?? '',
+        ) ??
+        _hive.getDefaultPlaybackSpeed();
     _colorProfile = ColorProfile.fromId(_hive.getColorProfile());
     _shaderPreset = ShaderPreset.fromId(_hive.getShaderPreset());
     _shaderTier = ShaderTier.fromId(_hive.getShaderTier());

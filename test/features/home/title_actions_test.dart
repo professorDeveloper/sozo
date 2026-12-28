@@ -26,6 +26,8 @@ import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dar
 import 'package:soplay/features/my_list/domain/usecases/remove_favorite_usecase.dart';
 import 'package:soplay/features/my_list/presentation/widgets/favorite_card.dart';
 import 'package:soplay/features/search/presentation/widgets/search_result_card.dart';
+import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
+import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
 
 class _Hive implements HiveService {
   @override
@@ -40,6 +42,28 @@ class _Resolver implements CatalogueResolver {
   CatalogueLink? link;
   @override
   CatalogueLink? remembered(String catalogueId, String contentUrl) => link;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Lists implements UserListsRepository {
+  final kinds = <String, UserListKind>{};
+
+  @override
+  bool contains(UserListKind kind, String contentUrl) =>
+      kinds[contentUrl] == kind;
+  @override
+  Future<Result<void>> add(UserListKind kind, FavoriteEntity entity) async {
+    kinds[entity.contentUrl] = kind;
+    return const Success<void>(null);
+  }
+
+  @override
+  Future<Result<void>> remove(UserListKind kind, String contentUrl) async {
+    kinds.remove(contentUrl);
+    return const Success<void>(null);
+  }
+
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -87,6 +111,7 @@ void main() {
   late HistoryService history;
   late _Resolver resolver;
   late List<DetailArgs> opened;
+  late _Lists lists;
 
   setUp(() async {
     await getIt.reset();
@@ -101,11 +126,13 @@ void main() {
     history = HistoryService();
     resolver = _Resolver();
     opened = [];
+    lists = _Lists();
     final repository = _LocalOnly(list);
     getIt
       ..registerSingleton<HiveService>(_Hive())
       ..registerSingleton<CatalogueResolver>(resolver)
       ..registerSingleton<HistoryService>(history)
+      ..registerSingleton<UserListsRepository>(lists)
       ..registerSingleton<MyListLocalDataSource>(list)
       ..registerSingleton<PrivateListService>(PrivateListService())
       ..registerSingleton<AddFavoriteUseCase>(AddFavoriteUseCase(repository))
@@ -223,6 +250,22 @@ void main() {
 
     expect(opened.single.contentUrl, 'https://a/show');
     expect(opened.single.provider, 'src');
+  });
+
+  testWidgets('a status is set from the sheet, shown, and cleared', (
+    tester,
+  ) async {
+    await show(tester, ViewAllMovieCard(movie: _movie()));
+    await hold(tester);
+    await pick(tester, 'my_list.set_status');
+    await pick(tester, 'detail.dropped');
+    expect(lists.kinds, {'https://a/show': UserListKind.dropped});
+
+    await hold(tester);
+    expect(find.text('my_list.set_status'), findsNothing);
+    await pick(tester, 'detail.dropped');
+    await pick(tester, 'detail.dropped');
+    expect(lists.kinds, isEmpty);
   });
 
   testWidgets('My List goes on and off from the sheet', (tester) async {

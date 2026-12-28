@@ -5,12 +5,13 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/router/app_router.dart';
+import 'package:soplay/core/season/fireworks.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
 
 import 'snowfall.dart';
 
-/// Winter mode's snow over the app's pages, but never over what someone is
-/// watching or reading.
+/// Winter mode's snow over the app's pages, and the New Year fireworks, but
+/// never over what someone is watching or reading.
 class WinterLayer extends StatefulWidget {
   const WinterLayer({
     super.key,
@@ -73,8 +74,8 @@ class _WinterLayerState extends State<WinterLayer> {
       ..ensureVisualUpdate();
   }
 
-  bool get _snows {
-    if (!widget.theme.isWinter || !widget.theme.hasSnow) return false;
+  /// Nothing being watched or read is on screen.
+  bool get _clear {
     final matches = _router.currentConfiguration;
     // The page on top, pushed ones included; `uri` can stay on the page below
     // a pushed one.
@@ -84,6 +85,11 @@ class _WinterLayerState extends State<WinterLayer> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Snowfall(enabled: _snows, child: widget.child);
+  Widget build(BuildContext context) => Fireworks(
+    enabled: _clear,
+    child: Snowfall(
+      enabled: widget.theme.isWinter && widget.theme.hasSnow && _clear,
+      child: widget.child,
+    ),
+  );
 }

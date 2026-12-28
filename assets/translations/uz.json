@@ -278,7 +278,11 @@
     "airing_now": "hozir chiqmoqda",
     "airing_today_count": "24 soat ichida {} ta",
     "airing_hint": "Bu hafta nimalar chiqishini ko‘ring",
-    "airing_loading": "Jadval tekshirilmoqda…"
+    "airing_loading": "Jadval tekshirilmoqda…",
+    "next_episode": "Keyingi qism",
+    "minutes_left": "{} daqiqa qoldi",
+    "new_year_films": "Yangi yil kinolari",
+    "happy_new_year": "Yangi yilingiz bilan!"
   },
   "player": {
     "needs_media_kit": "media_kit dvigateli kerak",
@@ -810,7 +814,12 @@
     "reactions_overlay": "Tomoshabinlar reaksiyalari",
     "reactions_overlay_desc": "Boshqa tomoshabinlar reaksiyalarini yuborilgan lahzada va ular to'plangan joylarni vaqt chizig'ida ko'rsatish",
     "hide_spoilers": "Ko'rmagan qismlarim uchun spoylerlarni yashirish",
-    "hide_spoilers_desc": "Tugatmagan qismingiz haqidagi izohlar siz bosmaguningizcha xira turadi"
+    "hide_spoilers_desc": "Tugatmagan qismingiz haqidagi izohlar siz bosmaguningizcha xira turadi",
+    "delete_account": "Hisobni o'chirish",
+    "delete_account_confirm": "Hisobingiz, ro'yxatlaringiz, ko'rish tarixingiz va izohlaringiz butunlay o'chiriladi. Buni ortga qaytarib bo'lmaydi.",
+    "delete_account_done": "Hisobingiz o'chirildi",
+    "delete_account_wrong": "Parol noto'g'ri",
+    "delete_account_failed": "Hisobni o'chirib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring."
   },
   "appearance": {
     "title": "Ko'rinish",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "Tizimga kirganingizdan so'ng saqlangan sarlavhalar shu yerda ko'rinadi.",
     "error_title": "Ro'yxatni yuklab bo'lmadi",
     "search_hint": "Ro'yxatimdan qidirish",
-    "search_none": "Ro'yxatingizda “{}” ga mos hech narsa yo'q"
+    "search_none": "Ro'yxatingizda “{}” ga mos hech narsa yo'q",
+    "status_all": "Hammasi",
+    "set_status": "Holatini belgilash"
   },
   "deeplink": {
     "opt_in_title": "Sozo havolalarini ushbu ilovada ochasizmi?",
@@ -1592,7 +1603,9 @@
     "score_good": "Yaxshi",
     "score_great": "Zo‘r",
     "score_excellent": "A’lo",
-    "score_masterpiece": "Durdona"
+    "score_masterpiece": "Durdona",
+    "watching": "Ko'ryapman",
+    "dropped": "Tashladim"
   },
   "episodes": {
     "offline_desc": "Saqlangan ro'yxat ko'rsatilmoqda. Oflayn faqat yuklab olingan qismlar ochiladi.",

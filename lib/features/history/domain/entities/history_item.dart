@@ -19,6 +19,15 @@ class HistoryItem {
   /// which is what the "series finished" and "manga finished" badges count.
   final bool isFinale;
 
+  /// "S2 E5", for an episode of a run with more than one season.
+  final String? place;
+
+  /// The episode after this one and its own [place], as the player's list had
+  /// them. This device only: a key the sync does not know marks a row as the
+  /// TV's to every app already installed.
+  final int? nextEpisode;
+  final String? nextPlace;
+
   const HistoryItem({
     required this.contentUrl,
     required this.provider,
@@ -33,6 +42,9 @@ class HistoryItem {
     required this.watchedAt,
     this.mediaType,
     this.isFinale = false,
+    this.place,
+    this.nextEpisode,
+    this.nextPlace,
   });
 
   double get progress =>
@@ -78,6 +90,9 @@ class HistoryItem {
     watchedAt: watchedAt ?? this.watchedAt,
     mediaType: mediaType,
     isFinale: isFinale,
+    place: place,
+    nextEpisode: nextEpisode,
+    nextPlace: nextPlace,
   );
 
   Map<String, dynamic> toJson() => {
@@ -94,6 +109,9 @@ class HistoryItem {
     'watchedAt': watchedAt,
     if (mediaType != null) 'mediaType': mediaType,
     if (isFinale) 'finale': true,
+    'place': ?place,
+    'next': ?nextEpisode,
+    'nextPlace': ?nextPlace,
   };
 
   factory HistoryItem.fromJson(Map<String, dynamic> json) => HistoryItem(
@@ -110,5 +128,8 @@ class HistoryItem {
     watchedAt: (json['watchedAt'] as num?)?.toInt() ?? 0,
     mediaType: json['mediaType'] as String?,
     isFinale: json['finale'] == true,
+    place: json['place'] as String?,
+    nextEpisode: (json['next'] as num?)?.toInt(),
+    nextPlace: json['nextPlace'] as String?,
   );
 }

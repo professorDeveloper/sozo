@@ -5,13 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
-import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/trailer/trailer_service.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/detail/domain/entities/video_source_entity.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_action.dart';
 
-/// The trailer button beside Play, shown only once a trailer has been found.
+/// The trailer action under Play, shown only once a trailer has been found.
 ///
 /// ## Why it appears rather than being there
 ///
@@ -100,38 +100,11 @@ class _TrailerActionState extends State<TrailerAction> {
 
   @override
   Widget build(BuildContext context) {
-    // Reserve nothing while unresolved: the row lays out without this child,
-    // and AnimatedSize on the parent would be the only way to avoid a jump.
-    // Instead the widget itself animates from zero width, which keeps the
-    // arrival to one place.
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      child: _trailer == null
-          ? const SizedBox.shrink()
-          : Padding(
-              padding: const EdgeInsetsDirectional.only(start: 10),
-              child: Tooltip(
-                message: 'detail.trailer_action'.tr(),
-                child: SizedBox(
-                  width: 46,
-                  height: 46,
-                  child: Material(
-                    color: AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: _open,
-                      child: Icon(
-                        Icons.movie_outlined,
-                        size: 21,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+    if (_trailer == null) return const SizedBox.shrink();
+    return DetailAction(
+      icon: Icons.movie_outlined,
+      label: 'detail.trailer_action'.tr(),
+      onTap: _open,
     );
   }
 }

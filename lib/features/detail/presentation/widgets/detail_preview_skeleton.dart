@@ -108,9 +108,8 @@ class DetailPreviewSkeleton extends StatelessWidget {
 }
 
 /// The block DetailContentHeader occupies, in the order it lays it out: meta
-/// line, genres, synopsis, action row. Drawn action-row-first it was the same
-/// bars in the wrong places, so the Play button moved when the real header
-/// arrived — the one shape on this screen the eye is already aiming at.
+/// line, Play, actions, synopsis, genres. Out of that order the Play button
+/// moves when the real header arrives — the one shape on this screen the eye is already aiming at.
 class _HeaderSk extends StatelessWidget {
   const _HeaderSk();
 
@@ -122,7 +121,30 @@ class _HeaderSk extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: const [
           _Block(width: 160, height: 13),
-          SizedBox(height: 10),
+          SizedBox(height: 14),
+          // A real, correctly sized shape rather than a bar: the Play button
+          // appears in this exact rectangle a moment later, radius included.
+          _Block(height: 46, radius: kButtonRadius),
+          SizedBox(height: 14),
+          Row(
+            children: [
+              SizedBox(width: 26),
+              _Block(width: 32, height: 40, radius: 8),
+              SizedBox(width: 52),
+              _Block(width: 32, height: 40, radius: 8),
+              SizedBox(width: 52),
+              _Block(width: 32, height: 40, radius: 8),
+            ],
+          ),
+          SizedBox(height: 20),
+          // Three bars over the synopsis' three collapsed line boxes: 13pt at
+          // height 1.5, so ~19.5pt of line per bar-and-gap.
+          _Block(height: 12),
+          SizedBox(height: 11),
+          _Block(height: 12),
+          SizedBox(height: 11),
+          _Block(width: 220, height: 12),
+          SizedBox(height: 14),
           // Chip height is the genre label (12pt) plus its 5pt vertical
           // padding, and the 6pt radius is the chip's own.
           Row(
@@ -132,24 +154,6 @@ class _HeaderSk extends StatelessWidget {
               _Block(width: 84, height: 24, radius: 6),
               SizedBox(width: 6),
               _Block(width: 70, height: 24, radius: 6),
-            ],
-          ),
-          SizedBox(height: 14),
-          // Three bars over the synopsis' three collapsed line boxes: 13pt at
-          // height 1.5, so ~19.5pt of line per bar-and-gap.
-          _Block(height: 12),
-          SizedBox(height: 11),
-          _Block(height: 12),
-          SizedBox(height: 11),
-          _Block(width: 220, height: 12),
-          SizedBox(height: 18),
-          // A real, correctly sized shape rather than a bar: the Play button
-          // appears in this exact rectangle a moment later, radius included.
-          Row(
-            children: [
-              Expanded(child: _Block(height: 46, radius: kButtonRadius)),
-              SizedBox(width: 10),
-              _Block(width: 46, height: 46, radius: kButtonRadius),
             ],
           ),
         ],

@@ -23,8 +23,10 @@ import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dart';
 import 'package:soplay/features/my_list/domain/usecases/remove_favorite_usecase.dart';
+import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
+import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
 
-enum _TitleAction { play, addToList, removeFromList, details, share }
+enum _TitleAction { play, addToList, removeFromList, status, details, share }
 
 /// What a long press on a poster opens, drawn from what the card already
 /// holds and what is stored on the device: opening it asks no source anything.
@@ -41,8 +43,7 @@ Future<void> showTitleActions(
   final router = GoRouter.of(context);
   final messenger = ScaffoldMessenger.of(context);
 
-  final asked =
-      provider ?? (movie.provider.isNotEmpty ? movie.provider : null);
+  final asked = provider ?? (movie.provider.isNotEmpty ? movie.provider : null);
   final current = getIt<HiveService>().getCurrentProvider();
   final source =
       asked ?? Catalogue.forUrl(movie.url, current: current)?.id ?? current;
@@ -58,6 +59,16 @@ Future<void> showTitleActions(
   final list = getIt<MyListLocalDataSource>();
   final saved = urls.where(list.isFavoriteByUrl).toList();
   final private = urls.any(getIt<PrivateListService>().contains);
+  final lists = getIt<UserListsRepository>();
+  final status = UserListKind.shown
+      .where((kind) => urls.any((url) => lists.contains(kind, url)))
+      .firstOrNull;
+  final entity = FavoriteEntity(
+    provider: link?.providerId ?? source,
+    contentUrl: link?.contentUrl ?? movie.url,
+    title: movieTitle(movie),
+    thumbnail: movie.thumbnail ?? '',
+  );
 
   final action = await showActionSheet<_TitleAction>(
     context,
@@ -88,6 +99,13 @@ Future<void> showTitleActions(
                 icon: Icons.check_rounded,
                 label: 'detail.remove_from_my_list_action'.tr(),
               ),
+      if (!private)
+        SheetAction(
+          value: _TitleAction.status,
+          icon: status?.icon ?? Icons.label_outline_rounded,
+          iconColor: status == null ? null : AppColors.primary,
+          label: status?.labelKey.tr() ?? 'my_list.set_status'.tr(),
+        ),
       SheetAction(
         value: _TitleAction.details,
         icon: Icons.info_outline_rounded,
@@ -114,14 +132,7 @@ Future<void> showTitleActions(
         ),
       );
     case _TitleAction.addToList:
-      final result = await getIt<AddFavoriteUseCase>()(
-        FavoriteEntity(
-          provider: link?.providerId ?? source,
-          contentUrl: link?.contentUrl ?? movie.url,
-          title: movieTitle(movie),
-          thumbnail: movie.thumbnail ?? '',
-        ),
-      );
+      final result = await getIt<AddFavoriteUseCase>()(entity);
       if (result is Success) {
         _say(messenger, 'detail.added_to_my_list'.tr());
       }
@@ -130,6 +141,8 @@ Future<void> showTitleActions(
         await getIt<RemoveFavoriteUseCase>()(url);
       }
       _say(messenger, 'detail.removed_from_my_list'.tr());
+    case _TitleAction.status:
+      if (context.mounted) await _pickStatus(context, entity, urls, status);
     case _TitleAction.details:
       if (onDetails != null) {
         onDetails();
@@ -148,6 +161,37 @@ Future<void> showTitleActions(
       await Share.share('${movieTitle(movie)}\n$url');
     case null:
       break;
+  }
+}
+
+/// The status in force is ticked, and picking it again clears it.
+Future<void> _pickStatus(
+  BuildContext context,
+  FavoriteEntity entity,
+  Set<String> urls,
+  UserListKind? current,
+) async {
+  final picked = await showActionSheet<UserListKind>(
+    context,
+    title: entity.title,
+    actions: [
+      for (final kind in UserListKind.shown)
+        SheetAction(
+          value: kind,
+          icon: kind == current ? Icons.check_circle_rounded : kind.icon,
+          iconColor: kind == current ? AppColors.primary : null,
+          label: kind.labelKey.tr(),
+        ),
+    ],
+  );
+  if (picked == null) return;
+  final lists = getIt<UserListsRepository>();
+  if (picked != current) {
+    await lists.add(picked, entity);
+    return;
+  }
+  for (final url in urls.where((url) => lists.contains(picked, url))) {
+    await lists.remove(picked, url);
   }
 }
 

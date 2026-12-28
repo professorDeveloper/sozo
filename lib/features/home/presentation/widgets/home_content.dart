@@ -36,12 +36,14 @@ import 'package:soplay/features/home/presentation/widgets/home_picked_for_you_se
 import 'package:soplay/features/home/domain/entities/home_section_entity.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_event.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/home_rail.dart';
 import 'package:soplay/features/home/presentation/widgets/home_banner.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_history_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_live_tv_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
+import 'package:soplay/features/home/presentation/widgets/home_new_year_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_state_views.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 
@@ -369,8 +371,14 @@ class _HomeContentBody extends StatelessWidget {
                 ? providerState.currentProviderId
                 : hive.getCurrentProvider(),
           );
+          final storedOrder = hive.getHomeRailOrder();
+          final resuming =
+              historyItems.isNotEmpty &&
+              continueWatching(historyItems).isNotEmpty;
           final rails = visibleRails(
-            sanitizeRailOrder(hive.getHomeRailOrder()),
+            storedOrder.isEmpty && resuming
+                ? HomeRail.returning
+                : sanitizeRailOrder(storedOrder),
             hive.getHomeRailHidden(),
           );
 
@@ -389,7 +397,7 @@ class _HomeContentBody extends StatelessWidget {
                   );
                 }
               case HomeRail.resume:
-                if (historyItems.isNotEmpty) {
+                if (resuming) {
                   yield SliverToBoxAdapter(
                     child: RepaintBoundary(
                       child: HistorySection(items: historyItems),
@@ -461,6 +469,9 @@ class _HomeContentBody extends StatelessWidget {
           // hero first there was no clearance at all and the strip drew behind
           // the logo and the source chip — the one band whose whole job is to
           // be read.
+          final newYearAfter = rails.contains(HomeRail.hero)
+              ? HomeRail.hero
+              : rails.first;
           final needsTopPad =
               catalogue is CatalogueFailed ||
               rails.first != HomeRail.hero ||
@@ -476,7 +487,13 @@ class _HomeContentBody extends StatelessWidget {
               // missing. Everything below it is local and still works.
               if (catalogue case CatalogueFailed(:final message))
                 SliverToBoxAdapter(child: HomeErrorStrip(message: message)),
-              for (final rail in rails) ...sliversFor(rail),
+              for (final rail in rails) ...[
+                ...sliversFor(rail),
+                if (showServices && rail == newYearAfter)
+                  const SliverToBoxAdapter(
+                    child: RepaintBoundary(child: HomeNewYearSection()),
+                  ),
+              ],
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),

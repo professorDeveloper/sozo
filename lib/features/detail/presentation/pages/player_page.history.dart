@@ -118,6 +118,7 @@ extension _PlayerHistory on _PlayerPageState {
         _episodeIndex < _episodes.length) {
       ep = _episodes[_episodeIndex];
     }
+    final next = ep == null ? null : _episodeAfter(ep);
     // A downloaded episode has no list, but it is still an episode — see
     // PlayerArgs.offlineEpisodeNumber.
     final offlineEp = widget.args.offlineEpisodeNumber;
@@ -138,7 +139,11 @@ extension _PlayerHistory on _PlayerPageState {
       isFinale:
           widget.args.isSerial &&
           _episodes.length > 1 &&
-          _episodeIndex == _episodes.length - 1,
+          next == null &&
+          !_hasNextEpisode,
+      place: _placeOf(ep),
+      nextEpisode: next?.episode,
+      nextPlace: _placeOf(next),
     );
     if (notify) {
       _history.save(item);
@@ -146,6 +151,19 @@ extension _PlayerHistory on _PlayerPageState {
       _history.saveQuietly(item);
     }
   }
+
+  /// The loaded episode that follows [ep], whichever way the list is sorted.
+  EpisodeEntity? _episodeAfter(EpisodeEntity ep) {
+    EpisodeEntity? next;
+    for (final e in _episodes) {
+      if (e.episode <= ep.episode) continue;
+      if (next == null || e.episode < next.episode) next = e;
+    }
+    return next;
+  }
+
+  String? _placeOf(EpisodeEntity? ep) =>
+      ep?.season == null ? null : ep!.numberLabel;
 
   /// Adds the stretch since the last tick to the running totals.
   ///
@@ -161,13 +179,13 @@ extension _PlayerHistory on _PlayerPageState {
     if (elapsed <= 0) return;
     if (_hive.isIncognito) return;
     unawaited(
-      _watchStats
-          .record(seconds: elapsed, provider: widget.args.provider)
-          .then((_) {
-            if (getIt.isRegistered<WatchTimeUploader>()) {
-              getIt<WatchTimeUploader>().onWatched();
-            }
-          }),
+      _watchStats.record(seconds: elapsed, provider: widget.args.provider).then(
+        (_) {
+          if (getIt.isRegistered<WatchTimeUploader>()) {
+            getIt<WatchTimeUploader>().onWatched();
+          }
+        },
+      ),
     );
   }
 
@@ -190,6 +208,7 @@ extension _PlayerHistory on _PlayerPageState {
         episodeIndex: nextIdx,
         episodeNumber: nextEp.episode,
         episodeLabel: nextEp.label,
+        place: _placeOf(nextEp),
         positionMs: 0,
         durationMs: 0,
         watchedAt: DateTime.now().millisecondsSinceEpoch,

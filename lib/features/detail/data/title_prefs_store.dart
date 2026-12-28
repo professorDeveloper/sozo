@@ -134,6 +134,19 @@ class TitlePrefsStore {
   Future<void> rememberHeight(String provider, String contentUrl, int height) =>
       _write(provider, contentUrl, 'height', '${height < 0 ? 0 : height}');
 
+  /// The speed last picked for this title, or null.
+  double? speedFor(String provider, String contentUrl) {
+    final value = _entry(provider, contentUrl)?['speed'];
+    final speed = value is String ? double.tryParse(value) : null;
+    return speed != null && speed >= 0.25 && speed <= 4 ? speed : null;
+  }
+
+  Future<void> rememberSpeed(
+    String provider,
+    String contentUrl,
+    double speed,
+  ) => _write(provider, contentUrl, 'speed', '$speed');
+
   Future<void> rememberLang(String provider, String contentUrl, String lang) =>
       _write(provider, contentUrl, 'lang', lang);
 

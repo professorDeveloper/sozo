@@ -127,6 +127,10 @@ class AuthRemoteDataSource {
     };
   }
 
+  Future<void> deleteAccount({String? password}) async {
+    await dio.delete('/auth/account', data: {'password': ?password});
+  }
+
   Future<void> logout({String? refreshToken}) async {
     // A paired TV's session is its own record, ended by its refresh token;
     // /auth/logout would leave it valid and clear the phone's legacy session.

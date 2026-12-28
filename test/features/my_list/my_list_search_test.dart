@@ -9,7 +9,10 @@ import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
+import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
+import 'package:soplay/features/history/data/history_service.dart';
+import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
@@ -18,7 +21,13 @@ import 'package:soplay/features/my_list/domain/my_list_search.dart';
 import 'package:soplay/features/my_list/domain/usecases/get_favorites_usecase.dart';
 import 'package:soplay/features/my_list/presentation/pages/my_list_page.dart';
 import 'package:soplay/features/my_list/presentation/widgets/favorite_card.dart';
+import 'package:soplay/features/tracker/data/release_feed_store.dart';
+import 'package:soplay/features/tracker/domain/release_entry.dart';
 import 'package:soplay/features/trakt/data/trakt_link_store.dart';
+import 'package:soplay/features/user_lists/data/datasources/user_lists_remote_data_source.dart';
+import 'package:soplay/features/user_lists/data/repositories/user_lists_repository_impl.dart';
+import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
+import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
 
 FavoriteEntity _item(String title, {String provider = 'src'}) => FavoriteEntity(
   provider: provider,
@@ -26,6 +35,18 @@ FavoriteEntity _item(String title, {String provider = 'src'}) => FavoriteEntity(
   title: title,
   thumbnail: '',
 );
+
+class _SignedOut implements HiveService {
+  @override
+  bool get isLoggedIn => false;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _NoServer implements UserListsRemoteDataSource {
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 class _Favorites implements GetFavoritesUseCase {
   _Favorites(this.local);
@@ -79,6 +100,8 @@ void main() {
         AppConstants.settingsBox,
         AppConstants.favoritesBox,
         AppConstants.privateFavoritesBox,
+        AppConstants.historyBox,
+        AppConstants.userListsBox,
       ]) {
         await Hive.openBox(box, bytes: Uint8List(0));
       }
@@ -90,7 +113,12 @@ void main() {
         ..registerSingleton<GetFavoritesUseCase>(_Favorites(local))
         ..registerSingleton<AnilistLinkStore>(AnilistLinkStore())
         ..registerSingleton<MalLinkStore>(MalLinkStore())
-        ..registerSingleton<TraktLinkStore>(TraktLinkStore());
+        ..registerSingleton<TraktLinkStore>(TraktLinkStore())
+        ..registerSingleton<HistoryService>(HistoryService())
+        ..registerSingleton<ReleaseFeedStore>(ReleaseFeedStore())
+        ..registerSingleton<UserListsRepository>(
+          UserListsRepositoryImpl(_NoServer(), _SignedOut()),
+        );
     });
 
     tearDown(() async {
@@ -141,6 +169,65 @@ void main() {
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
       expect(find.byType(FavoriteCard), findsWidgets);
+    });
+
+    testWidgets('a status narrows the list, saved or not', (tester) async {
+      final lists = getIt<UserListsRepository>();
+      await lists.add(UserListKind.dropped, _item('Title 1'));
+      await lists.add(UserListKind.dropped, _item('Elsewhere'));
+      await getIt<HistoryService>().save(
+        const HistoryItem(
+          contentUrl: 'https://a/Title 2',
+          provider: 'src',
+          title: 'Title 2',
+          isSerial: true,
+          episodeNumber: 1,
+          positionMs: 60000,
+          durationMs: 1400000,
+          watchedAt: 1,
+        ),
+      );
+      await open(tester, 3);
+      expect(find.byType(FavoriteCard), findsNWidgets(3));
+
+      await tester.tap(find.text('detail.watching'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FavoriteCard), findsOneWidget);
+      expect(find.text('Title 2'), findsOneWidget);
+
+      await tester.dragUntilVisible(
+        find.text('detail.dropped'),
+        find.byType(SingleChildScrollView).first,
+        const Offset(-60, 0),
+      );
+      await tester.tap(find.text('detail.dropped'));
+      await tester.pumpAndSettle();
+      expect(find.text('Title 1'), findsOneWidget);
+      expect(find.text('Elsewhere'), findsOneWidget);
+      expect(find.byType(FavoriteCard), findsNWidgets(2));
+
+      await lists.remove(UserListKind.dropped, 'https://a/Title 1');
+      await lists.remove(UserListKind.dropped, 'https://a/Elsewhere');
+      await tester.pumpAndSettle();
+      expect(find.byType(FavoriteCard), findsNothing);
+      expect(find.text('home.empty_title'), findsOneWidget);
+    });
+
+    testWidgets('a followed title says how much is new', (tester) async {
+      await getIt<ReleaseFeedStore>().add(
+        ReleaseEntry(
+          provider: 'src',
+          contentUrl: 'https://a/Title 0',
+          title: 'Title 0',
+          thumbnail: '',
+          mode: 'video',
+          episode: 6,
+          fromEpisode: 5,
+          at: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+      await open(tester, 2);
+      expect(find.text('release_notify.callout_new_episodes'), findsOneWidget);
     });
 
     testWidgets('the field stays while the list it narrows gets shorter', (

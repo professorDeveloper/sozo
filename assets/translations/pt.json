@@ -278,7 +278,11 @@
     "airing_now": "no ar agora",
     "airing_today_count": "{} nas próximas 24 horas",
     "airing_hint": "Veja o que sai nesta semana",
-    "airing_loading": "Verificando a programação…"
+    "airing_loading": "Verificando a programação…",
+    "next_episode": "Próximo episódio",
+    "minutes_left": "faltam {} min",
+    "new_year_films": "Filmes de Ano Novo",
+    "happy_new_year": "Feliz Ano Novo!"
   },
   "player": {
     "needs_media_kit": "Precisa do motor media_kit",
@@ -810,7 +814,12 @@
     "reactions_overlay": "Reações dos espectadores",
     "reactions_overlay_desc": "Mostrar as reações de outros espectadores no momento em que foram enviadas e onde se concentram na barra de progresso",
     "hide_spoilers": "Ocultar spoilers de episódios que não assisti",
-    "hide_spoilers_desc": "Comentários sobre um episódio que você não terminou ficam desfocados até você tocar neles"
+    "hide_spoilers_desc": "Comentários sobre um episódio que você não terminou ficam desfocados até você tocar neles",
+    "delete_account": "Excluir conta",
+    "delete_account_confirm": "Sua conta, suas listas, seu histórico e seus comentários serão excluídos para sempre. Isso não pode ser desfeito.",
+    "delete_account_done": "Sua conta foi excluída",
+    "delete_account_wrong": "Senha incorreta",
+    "delete_account_failed": "Não foi possível excluir a conta. Verifique sua conexão e tente de novo."
   },
   "appearance": {
     "title": "Aparência",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "Seus títulos salvos aparecerão aqui assim que você entrar.",
     "error_title": "Não foi possível carregar a lista",
     "search_hint": "Buscar na Minha lista",
-    "search_none": "Nada na sua lista corresponde a “{}”"
+    "search_none": "Nada na sua lista corresponde a “{}”",
+    "status_all": "Tudo",
+    "set_status": "Definir status"
   },
   "deeplink": {
     "opt_in_title": "Abrir links do Sozo neste app?",
@@ -1592,7 +1603,9 @@
     "score_good": "Bom",
     "score_great": "Ótimo",
     "score_excellent": "Excelente",
-    "score_masterpiece": "Obra-prima"
+    "score_masterpiece": "Obra-prima",
+    "watching": "Assistindo",
+    "dropped": "Abandonado"
   },
   "episodes": {
     "offline_desc": "Lista salva. Offline, só os episódios baixados abrem.",

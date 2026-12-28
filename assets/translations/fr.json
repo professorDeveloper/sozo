@@ -278,7 +278,11 @@
     "airing_now": "en diffusion",
     "airing_today_count": "{} dans les prochaines 24 h",
     "airing_hint": "Voir ce qui sort cette semaine",
-    "airing_loading": "Vérification du planning…"
+    "airing_loading": "Vérification du planning…",
+    "next_episode": "Épisode suivant",
+    "minutes_left": "{} min restantes",
+    "new_year_films": "Films du Nouvel An",
+    "happy_new_year": "Bonne année !"
   },
   "player": {
     "needs_media_kit": "Nécessite le moteur media_kit",
@@ -810,7 +814,12 @@
     "reactions_overlay": "Réactions des spectateurs",
     "reactions_overlay_desc": "Afficher les réactions des autres spectateurs au moment où elles ont été envoyées, et où elles se concentrent sur la barre de lecture",
     "hide_spoilers": "Masquer les spoilers des épisodes que je n'ai pas vus",
-    "hide_spoilers_desc": "Les commentaires sur un épisode que vous n'avez pas terminé restent floutés jusqu'à ce que vous les touchiez"
+    "hide_spoilers_desc": "Les commentaires sur un épisode que vous n'avez pas terminé restent floutés jusqu'à ce que vous les touchiez",
+    "delete_account": "Supprimer le compte",
+    "delete_account_confirm": "Votre compte, vos listes, votre historique et vos commentaires seront supprimés définitivement. Cette action est irréversible.",
+    "delete_account_done": "Votre compte a été supprimé",
+    "delete_account_wrong": "Mot de passe incorrect",
+    "delete_account_failed": "Impossible de supprimer le compte. Vérifiez votre connexion et réessayez."
   },
   "appearance": {
     "title": "Apparence",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "Tes titres enregistrés apparaîtront ici dès que tu seras connecté.",
     "error_title": "Impossible de charger la liste",
     "search_hint": "Rechercher dans Ma liste",
-    "search_none": "Rien dans ta liste ne correspond à « {} »"
+    "search_none": "Rien dans ta liste ne correspond à « {} »",
+    "status_all": "Tout",
+    "set_status": "Choisir un statut"
   },
   "deeplink": {
     "opt_in_title": "Ouvrir les liens Sozo dans cette appli ?",
@@ -1592,7 +1603,9 @@
     "score_good": "Bon",
     "score_great": "Génial",
     "score_excellent": "Excellent",
-    "score_masterpiece": "Chef-d’œuvre"
+    "score_masterpiece": "Chef-d’œuvre",
+    "watching": "En cours",
+    "dropped": "Abandonné"
   },
   "episodes": {
     "offline_desc": "Liste enregistrée. Hors ligne, seuls les épisodes téléchargés s’ouvrent.",

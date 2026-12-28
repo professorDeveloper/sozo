@@ -19,8 +19,10 @@ import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/entities/view_all.dart';
 import 'package:soplay/features/detail/domain/entities/source_notice.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_action.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_row.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
@@ -128,6 +130,10 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
   Widget build(BuildContext context) {
     final item = _item;
     final recap = _recapRequest(item);
+    final reader = widget.detail.provider.opensReader;
+    final playable =
+        !Catalogue.isId(widget.detail.provider) && widget.unplayable == null;
+    final follows = widget.detail.isSerial || reader;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       // Each block lands a beat after the one above it, top to bottom, so
@@ -136,44 +142,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ItemAppear(index: 0, child: _MetaLine(detail: widget.detail)),
-          if (widget.detail.genres.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            ItemAppear(
-              index: 1,
-              child: _GenresRow(genres: widget.detail.genres),
-            ),
-          ],
-          if (widget.detail.description.trim().isNotEmpty) ...[
-            const SizedBox(height: 14),
-            ItemAppear(
-              index: 2,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: isDesktopPlatform ? 900 : double.infinity,
-                ),
-                child: _ExpandableDescription(
-                  text: widget.detail.description.trim(),
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 18),
-          // Where this title came from and where it was found, ABOVE the
-          // button that will play it. Below, it read as a footnote to a
-          // decision already made; above, it is the decision, and the marks
-          // say who made it: "TMDB › VidAPI".
-          if (widget.via != null) ...[
-            ItemAppear(
-              index: 3,
-              child: _ViaRow(via: widget.via!, onChange: widget.onChangeSource),
-            ),
-            const SizedBox(height: 12),
-          ],
-          // Download and trailer sit BESIDE the primary button, resuming or
-          // not. They used to be their own row underneath, because Continue
-          // came as a block with its progress bar and caption attached — so
-          // starting a title showed three controls on one line and coming back
-          // to it showed one, with the other two stranded below the caption.
+          const SizedBox(height: 14),
           if (Catalogue.isId(widget.detail.provider))
             // A catalogue title nothing installed carries. Not a Play that
             // fails; the honest button is the one that goes and looks.
@@ -184,7 +153,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
             // before the answer is — and "Find a source" is a claim that the
             // looking is finished and came back empty.
             ItemAppear(
-              index: 5,
+              index: 1,
               child: SizedBox(
                 width: isDesktopPlatform ? 360 : double.infinity,
                 height: 46,
@@ -228,7 +197,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
             )
           else if (widget.unplayable != null)
             ItemAppear(
-              index: 5,
+              index: 1,
               child: _UnplayableRow(
                 notice: widget.unplayable!,
                 onFindSource: widget.onFindSource,
@@ -236,59 +205,78 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
             )
           else
             ItemAppear(
-              index: 5,
+              index: 1,
               child: _ContinueWatchingCard(
                 item: item,
                 onTap: widget.onPrimaryAction,
-                reader: widget.detail.provider.opensReader,
+                reader: reader,
                 playButtonKey: widget.playButtonKey,
-                trailing: [
-                  if (recap != null) ...[
-                    const SizedBox(width: 10),
-                    _SquareAction(
-                      icon: Icons.history_edu_rounded,
-                      tooltip: 'recap.action'.tr(),
-                      onTap: () => RecapSheet.show(context, recap),
-                    ),
-                  ],
-                  // Offline used to be reachable only from inside the player:
-                  // open the title, wait for a source to resolve, start playing,
-                  // then find it in a menu. Four steps and a started stream to
-                  // save something for the train.
-                  if (widget.onDownload != null) ...[
-                    const SizedBox(width: 10),
-                    _SquareAction(
-                      icon: Icons.download_rounded,
-                      tooltip: 'detail.download_action'.tr(),
-                      onTap: widget.onDownload!,
-                    ),
-                  ],
-                  // Appears on its own once a trailer has been found, and takes
-                  // no space at all when there is none — so a title without one
-                  // never shows a button that cannot do anything.
-                  TrailerAction(detail: widget.detail),
-                ],
               ),
             ),
-          if (_showsEpisodes(item)) ...[
-            const SizedBox(height: 10),
+          const SizedBox(height: 6),
+          ItemAppear(
+            index: 2,
+            child: Row(
+              children: [
+                if (_showsEpisodes(item))
+                  DetailAction(
+                    icon: Icons.format_list_bulleted_rounded,
+                    label: reader
+                        ? 'detail.about_chapters'.tr()
+                        : 'detail.about_episodes'.tr(),
+                    onTap: widget.onBrowseEpisodes!,
+                  ),
+                if (playable && widget.onDownload != null)
+                  DetailAction(
+                    icon: Icons.download_rounded,
+                    label: 'detail.download_action'.tr(),
+                    onTap: widget.onDownload!,
+                  ),
+                TrailerAction(detail: widget.detail),
+                if (playable && recap != null)
+                  DetailAction(
+                    icon: Icons.history_edu_rounded,
+                    label: 'recap.action'.tr(),
+                    onTap: () => RecapSheet.show(context, recap),
+                  ),
+                // For things that keep coming. A film has nothing to be told
+                // about.
+                if (follows) FollowAction(detail: widget.detail),
+              ],
+            ),
+          ),
+          if (follows) NextAiringLine(detail: widget.detail),
+          if (widget.detail.description.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
             ItemAppear(
-              index: 6,
-              child: _EpisodesButton(
-                reader: widget.detail.provider.opensReader,
-                onTap: widget.onBrowseEpisodes!,
+              index: 3,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: isDesktopPlatform ? 900 : double.infinity,
+                ),
+                child: _ExpandableDescription(
+                  text: widget.detail.description.trim(),
+                ),
               ),
             ),
           ],
-          // Following is for things that keep coming: a series, a manga, a
-          // novel. A film has nothing to be told about.
-          if (widget.detail.isSerial || widget.detail.provider.opensReader) ...[
+          if (widget.detail.genres.isNotEmpty) ...[
             const SizedBox(height: 12),
-            ItemAppear(index: 6, child: FollowBellPill(detail: widget.detail)),
+            ItemAppear(
+              index: 4,
+              child: _GenresRow(genres: widget.detail.genres),
+            ),
+          ],
+          if (widget.via != null) ...[
+            const SizedBox(height: 14),
+            ItemAppear(
+              index: 5,
+              child: _ViaRow(via: widget.via!, onChange: widget.onChangeSource),
+            ),
           ],
           // Brings its own gap, so a page with nothing to track has no
           // blank band under the buttons.
-          ItemAppear(index: 7, child: TrackingRow(detail: widget.detail)),
+          ItemAppear(index: 6, child: TrackingRow(detail: widget.detail)),
         ],
       ),
     );
@@ -305,7 +293,6 @@ class _ContinueWatchingCard extends StatelessWidget {
   const _ContinueWatchingCard({
     required this.item,
     required this.onTap,
-    required this.trailing,
     this.reader = false,
     this.playButtonKey,
   });
@@ -314,9 +301,6 @@ class _ContinueWatchingCard extends StatelessWidget {
   /// play button and its neighbours.
   final HistoryItem? item;
   final VoidCallback onTap;
-
-  /// Download and trailer, on the same line as the button.
-  final List<Widget> trailing;
 
   final Key? playButtonKey;
 
@@ -341,16 +325,19 @@ class _ContinueWatchingCard extends StatelessWidget {
     final item = this.item;
     final resuming =
         item != null && (item.positionMs > 0 || item.episodeNumber != null);
-    final progress = resuming ? item.progress : 0.0;
-    final left = resuming && !reader && item.durationMs > 0
+    final entry = resuming ? continueEntry(item) : null;
+    final next = entry?.nextEpisode != null;
+    final progress = resuming && !next ? item.progress : 0.0;
+    final left = resuming && !next && !reader && item.durationMs > 0
         ? Duration(milliseconds: item.durationMs - item.positionMs)
         : null;
+    final episode = entry?.episode ?? item?.episodeNumber;
+    final place = entry?.place;
 
     final caption = !resuming
         ? ''
         : <String>[
-            if (item.isSerial && item.episodeNumber != null)
-              'detail.episode_n'.tr(args: ['${item.episodeNumber}']),
+            if (next) 'home.next_episode'.tr(),
             if (left != null && left > const Duration(seconds: 30))
               'detail.time_left'.tr(args: [_short(left)])
             else if (!reader && progress > 0)
@@ -362,50 +349,47 @@ class _ContinueWatchingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: !resuming
-                    ? _PlayButton(
-                        key: playButtonKey,
-                        onTap: onTap,
-                        // Manga / manhwa / novel sources open the reader, so
-                        // the primary action is "Read", not "Play" — with a
-                        // book icon to match. The wrong verb on a manga title
-                        // reads as a broken source.
-                        reader: reader,
-                      )
-                    : SizedBox(
-                        height: 46,
-                        child: ElevatedButton.icon(
-                          onPressed: onTap,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Colors.black,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                kButtonRadius,
-                              ),
-                            ),
-                          ),
-                          icon: const Icon(Icons.play_arrow_rounded, size: 26),
-                          label: Text(
-                            item.isSerial && item.episodeNumber != null
-                                ? 'detail.continue_ep'.tr(
-                                    args: ['${item.episodeNumber}'],
-                                  )
-                                : 'detail.continue_watching'.tr(),
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+          SizedBox(
+            key: resuming ? playButtonKey : null,
+            width: double.infinity,
+            child: !resuming
+                ? _PlayButton(
+                    key: playButtonKey,
+                    onTap: onTap,
+                    // Manga / manhwa / novel sources open the reader, so
+                    // the primary action is "Read", not "Play" — with a
+                    // book icon to match. The wrong verb on a manga title
+                    // reads as a broken source.
+                    reader: reader,
+                  )
+                : SizedBox(
+                    height: 46,
+                    child: ElevatedButton.icon(
+                      onPressed: onTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(kButtonRadius),
                         ),
                       ),
-              ),
-              ...trailing,
-            ],
+                      icon: const Icon(Icons.play_arrow_rounded, size: 26),
+                      label: Text(
+                        !item.isSerial || episode == null
+                            ? 'detail.continue_watching'.tr()
+                            : place != null
+                            ? '${'detail.continue_watching'.tr()} · $place'
+                            : 'detail.continue_ep'.tr(args: ['$episode']),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
           ),
           // A bar is only honest when the player reported a duration; a
           // zero-length track would draw an empty rail that never moves.
@@ -436,35 +420,6 @@ class _ContinueWatchingCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _EpisodesButton extends StatelessWidget {
-  const _EpisodesButton({required this.reader, required this.onTap});
-
-  final bool reader;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: isDesktopPlatform ? 460 : double.infinity,
-    height: 46,
-    child: FilledButton.icon(
-      onPressed: onTap,
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.surfaceVariant,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(kButtonRadius),
-        ),
-      ),
-      icon: const Icon(Icons.format_list_bulleted_rounded, size: 20),
-      label: Text(
-        reader ? 'detail.about_chapters'.tr() : 'detail.about_episodes'.tr(),
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-      ),
-    ),
-  );
 }
 
 class _MetaLine extends StatelessWidget {
@@ -737,38 +692,6 @@ class _ExpandableDescriptionState extends State<_ExpandableDescription> {
 }
 
 /// A square icon button sized to match [_PlayButton] beside it.
-class _SquareAction extends StatelessWidget {
-  const _SquareAction({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: SizedBox(
-        width: 46,
-        height: 46,
-        child: Material(
-          color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(kButtonRadius),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(kButtonRadius),
-            onTap: onTap,
-            child: Icon(icon, size: 21, color: AppColors.textPrimary),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _PlayButton extends StatelessWidget {
   const _PlayButton({super.key, required this.onTap, this.reader = false});
   final VoidCallback onTap;

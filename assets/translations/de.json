@@ -278,7 +278,11 @@
     "airing_now": "läuft jetzt",
     "airing_today_count": "{} in den nächsten 24 Stunden",
     "airing_hint": "Sieh, was diese Woche läuft",
-    "airing_loading": "Plan wird geladen…"
+    "airing_loading": "Plan wird geladen…",
+    "next_episode": "Nächste Folge",
+    "minutes_left": "noch {} Min.",
+    "new_year_films": "Silvesterfilme",
+    "happy_new_year": "Frohes neues Jahr!"
   },
   "player": {
     "needs_media_kit": "Benötigt die media_kit-Engine",
@@ -810,7 +814,12 @@
     "reactions_overlay": "Zuschauerreaktionen",
     "reactions_overlay_desc": "Reaktionen anderer Zuschauer im Moment ihres Sendens zeigen, und wo sie sich auf der Zeitleiste häufen",
     "hide_spoilers": "Spoiler zu Folgen ausblenden, die ich nicht gesehen habe",
-    "hide_spoilers_desc": "Kommentare zu einer Folge, die du nicht zu Ende gesehen hast, bleiben verschwommen, bis du sie antippst"
+    "hide_spoilers_desc": "Kommentare zu einer Folge, die du nicht zu Ende gesehen hast, bleiben verschwommen, bis du sie antippst",
+    "delete_account": "Konto löschen",
+    "delete_account_confirm": "Dein Konto, deine Listen, dein Verlauf und deine Kommentare werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+    "delete_account_done": "Dein Konto wurde gelöscht",
+    "delete_account_wrong": "Das Passwort stimmt nicht",
+    "delete_account_failed": "Das Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut."
   },
   "appearance": {
     "title": "Darstellung",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "Deine gespeicherten Titel erscheinen hier, sobald du angemeldet bist.",
     "error_title": "Liste konnte nicht geladen werden",
     "search_hint": "Meine Liste durchsuchen",
-    "search_none": "Nichts in deiner Liste passt zu „{}“"
+    "search_none": "Nichts in deiner Liste passt zu „{}“",
+    "status_all": "Alle",
+    "set_status": "Status festlegen"
   },
   "deeplink": {
     "opt_in_title": "Sozo-Links in dieser App öffnen?",
@@ -1592,7 +1603,9 @@
     "score_good": "Gut",
     "score_great": "Großartig",
     "score_excellent": "Hervorragend",
-    "score_masterpiece": "Meisterwerk"
+    "score_masterpiece": "Meisterwerk",
+    "watching": "Schaue ich",
+    "dropped": "Abgebrochen"
   },
   "episodes": {
     "offline_desc": "Gespeicherte Liste. Offline öffnen sich nur heruntergeladene Folgen.",

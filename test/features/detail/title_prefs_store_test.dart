@@ -134,4 +134,13 @@ void main() {
     await s.rememberScanlator('mn:x', 'a', null);
     expect(s.scanlatorFor('mn:x', 'a'), isNull);
   });
+
+  test('the speed is kept per title, and nonsense reads as unset', () async {
+    final s = TitlePrefsStore();
+    await s.rememberSpeed('p', 'a', 1.5);
+    expect(s.speedFor('p', 'a'), 1.5);
+    expect(s.speedFor('p', 'b'), isNull);
+    await s.rememberSpeed('p', 'a', 90);
+    expect(s.speedFor('p', 'a'), isNull);
+  });
 }

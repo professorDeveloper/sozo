@@ -278,7 +278,11 @@
     "airing_now": "يُعرض الآن",
     "airing_today_count": "{} خلال 24 ساعة",
     "airing_hint": "شاهد ما يُعرض هذا الأسبوع",
-    "airing_loading": "جارٍ التحقق من الجدول…"
+    "airing_loading": "جارٍ التحقق من الجدول…",
+    "next_episode": "الحلقة التالية",
+    "minutes_left": "متبقٍ {} دقيقة",
+    "new_year_films": "أفلام رأس السنة",
+    "happy_new_year": "سنة جديدة سعيدة!"
   },
   "player": {
     "needs_media_kit": "يتطلب محرّك media_kit",
@@ -810,7 +814,12 @@
     "reactions_overlay": "تفاعلات المشاهدين",
     "reactions_overlay_desc": "عرض تفاعلات المشاهدين الآخرين في لحظة إرسالها، وأماكن تجمّعها على شريط التقديم",
     "hide_spoilers": "إخفاء الحرق للحلقات التي لم أشاهدها",
-    "hide_spoilers_desc": "تبقى التعليقات عن حلقة لم تُكملها ضبابية حتى تضغط عليها"
+    "hide_spoilers_desc": "تبقى التعليقات عن حلقة لم تُكملها ضبابية حتى تضغط عليها",
+    "delete_account": "حذف الحساب",
+    "delete_account_confirm": "سيُحذف حسابك وقوائمك وسجل المشاهدة وتعليقاتك نهائيًا. لا يمكن التراجع عن ذلك.",
+    "delete_account_done": "تم حذف حسابك",
+    "delete_account_wrong": "كلمة المرور غير صحيحة",
+    "delete_account_failed": "تعذّر حذف الحساب. تحقق من اتصالك وحاول مرة أخرى."
   },
   "appearance": {
     "title": "المظهر",
@@ -1160,7 +1169,9 @@
     "unauth_subtitle": "ستظهر الأعمال المحفوظة هنا بعد تسجيل الدخول.",
     "error_title": "تعذّر تحميل القائمة",
     "search_hint": "ابحث في قائمتي",
-    "search_none": "لا شيء في قائمتك يطابق «{}»"
+    "search_none": "لا شيء في قائمتك يطابق «{}»",
+    "status_all": "الكل",
+    "set_status": "تحديد الحالة"
   },
   "deeplink": {
     "opt_in_title": "هل تريد فتح روابط Sozo في التطبيق؟",
@@ -1592,7 +1603,9 @@
     "score_good": "جيد",
     "score_great": "رائع",
     "score_excellent": "ممتاز",
-    "score_masterpiece": "تحفة"
+    "score_masterpiece": "تحفة",
+    "watching": "أشاهده",
+    "dropped": "توقفت عنه"
   },
   "episodes": {
     "offline_desc": "تُعرض القائمة المحفوظة. دون اتصال تُفتح الحلقات المنزّلة فقط.",
