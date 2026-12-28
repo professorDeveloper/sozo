@@ -122,6 +122,13 @@ class CloudStreamChannel {
     await _call('uninstallPlugin', {'url': url, 'internalName': internalName}),
   );
 
+  /// Shows an installed plugin's own settings screen, on this device only.
+  /// `opened` is false when it has none, or with an `error` when it failed.
+  static Future<Map<String, dynamic>> openPluginSettings(
+    String internalName,
+  ) async =>
+      _obj(await _call('openPluginSettings', {'internalName': internalName}));
+
   static Future<List<dynamic>> getGenres(String provider) async =>
       _arr(await _call('getGenres', {'provider': provider}));
 
