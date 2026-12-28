@@ -192,10 +192,17 @@ class AppConstants {
   /// the system player keeps it, because a stored id wins over this constant.
   static const String defaultPlayerEngine = 'media_kit';
   static const String telegramPromoSeenKey = 'telegram_promo_seen';
+  static const String telegramPromoShownAtKey = 'telegram_promo_shown_at';
 
   /// Appearance → "Pure black". Absent ⇒ off, i.e. the greys the app has
   /// always shipped.
   static const String amoledModeKey = 'amoled_mode';
+
+  /// Appearance → "Winter mode". Absent ⇒ off.
+  static const String winterModeKey = 'winter_mode';
+
+  /// The snow that comes with it. Absent ⇒ on.
+  static const String winterSnowKey = 'winter_snow';
 
   /// Appearance → accent colour. Holds an [AppAccent] preset id, or
   /// `AppAccent.customId` when the user picked their own colour — in which case

@@ -29,6 +29,8 @@ class ThemeController extends ChangeNotifier {
     _accent = _readAccent();
     _darkness = _hive.isAmoledMode ? AppDarkness.black : AppDarkness.dark;
     _tintNav = _hive.isNavTinted;
+    _winter = _hive.isWinterMode;
+    _snow = _hive.isWinterSnow;
     _apply();
   }
 
@@ -37,12 +39,20 @@ class ThemeController extends ChangeNotifier {
   late AppAccent _accent;
   late AppDarkness _darkness;
   late bool _tintNav;
+  late bool _winter;
+  late bool _snow;
 
   AppAccent get accent => _accent;
   AppDarkness get darkness => _darkness;
 
   /// Whether the bottom bar's selected tab carries the accent.
   bool get isNavTinted => _tintNav;
+
+  /// Winter mode: cold neutrals, and snow over the app while [hasSnow].
+  bool get isWinter => _winter;
+
+  /// Whether winter mode comes with falling snow. Kept while winter is off.
+  bool get hasSnow => _snow;
 
   /// True while the neutrals are true black.
   bool get isAmoled => _darkness == AppDarkness.black;
@@ -57,7 +67,8 @@ class ThemeController extends ChangeNotifier {
   bool get isDefault =>
       _accent.id == AppAccent.fallback.id &&
       _darkness == AppDarkness.dark &&
-      _tintNav;
+      _tintNav &&
+      !_winter;
 
   AppAccent _readAccent() {
     final id = _hive.accentId;
@@ -83,6 +94,7 @@ class ThemeController extends ChangeNotifier {
       accent: _accent,
       darkness: _darkness,
       tintNav: _tintNav,
+      winter: _winter,
     );
   }
 
@@ -204,6 +216,21 @@ class ThemeController extends ChangeNotifier {
     await _hive.setNavTinted(enabled);
   }
 
+  Future<void> setWinter(bool enabled) async {
+    if (enabled == _winter) return;
+    _winter = enabled;
+    _apply();
+    notifyListeners();
+    await _hive.setWinterMode(enabled);
+  }
+
+  Future<void> setSnow(bool enabled) async {
+    if (enabled == _snow) return;
+    _snow = enabled;
+    notifyListeners();
+    await _hive.setWinterSnow(enabled);
+  }
+
   /// Jump to a preset the user is not already on.
   ///
   /// Deterministic rather than random: [step] walks the ring, so tapping it
@@ -223,10 +250,14 @@ class ThemeController extends ChangeNotifier {
     _accent = AppAccent.fallback;
     _darkness = AppDarkness.dark;
     _tintNav = true;
+    _winter = false;
+    _snow = true;
     _apply();
     notifyListeners();
     await _hive.setAccentId(AppAccent.fallback.id);
     await _hive.setAmoledMode(false);
     await _hive.setNavTinted(true);
+    await _hive.setWinterMode(false);
+    await _hive.setWinterSnow(true);
   }
 }

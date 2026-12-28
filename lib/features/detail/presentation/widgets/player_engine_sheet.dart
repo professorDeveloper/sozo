@@ -75,6 +75,7 @@ Future<bool> showPlayerEngineSheet(BuildContext context) async {
     context: context,
     backgroundColor: const Color(0xFF111111),
     isScrollControlled: true,
+    useSafeArea: true,
     // Deliberately dismissible: BACK / tapping outside means "not now", and the
     // caller treats that as a cancelled playback rather than a silent default.
     shape: const RoundedRectangleBorder(

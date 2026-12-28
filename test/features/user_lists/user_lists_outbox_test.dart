@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,9 @@ class _SignedIn implements HiveService {
 /// A server that can be taken offline and records what reached it.
 class _Server implements UserListsRemoteDataSource {
   bool offline = false;
+
+  /// Lists it is too old to know.
+  Set<UserListKind> unknown = const {};
   final calls = <String>[];
   final lists = <UserListKind, List<FavoriteModel>>{
     for (final k in UserListKind.values) k: [],
@@ -51,6 +55,13 @@ class _Server implements UserListsRemoteDataSource {
     required String thumbnail,
   }) async {
     if (offline) throw const SocketException('offline');
+    if (unknown.contains(kind)) {
+      final request = RequestOptions(path: '/auth/lists/${kind.slug}');
+      throw DioException(
+        requestOptions: request,
+        response: Response(requestOptions: request, statusCode: 400),
+      );
+    }
     calls.add('add ${kind.slug} $contentUrl');
     lists[kind]!.removeWhere((e) => e.contentUrl == contentUrl);
     lists[kind]!.insert(
@@ -216,6 +227,48 @@ void main() {
       ]);
     });
 
+    test('a list the server does not know yet holds nothing up', () async {
+      final server = _Server()..unknown = {UserListKind.watching};
+      var t = 0;
+      final repo = UserListsRepositoryImpl(
+        server,
+        _SignedIn(),
+        clock: () => ++t,
+      );
+
+      await repo.add(UserListKind.watching, _item('a'));
+      await repo.add(UserListKind.watched, _item('b'));
+      expect(server.calls, ['add watched b']);
+      expect(repo.pendingOps().single.entity.contentUrl, 'a');
+      expect(repo.contains(UserListKind.watching, 'a'), isTrue);
+
+      server.unknown = const {};
+      await repo.flushOutbox();
+      expect(repo.pendingOps(), isEmpty);
+      expect(server.calls.last, 'add watching a');
+    });
+
+    test('a title has one status', () async {
+      final repo = UserListsRepositoryImpl(
+        _Server()..offline = true,
+        _SignedIn(),
+      );
+      Set<UserListKind> where() => {
+        for (final kind in UserListKind.values)
+          if (repo.contains(kind, 'a')) kind,
+      };
+
+      await repo.add(UserListKind.watchLater, _item('a'));
+      await repo.add(UserListKind.watching, _item('a'));
+      expect(where(), {UserListKind.watching});
+      await repo.add(UserListKind.dropped, _item('a'));
+      expect(where(), {UserListKind.dropped});
+      // Seen, and to be seen again.
+      await repo.add(UserListKind.watched, _item('a'));
+      await repo.add(UserListKind.watchLater, _item('a'));
+      expect(where(), {UserListKind.watched, UserListKind.watchLater});
+    });
+
     test('connectivity regain flushes the outbox', () async {
       final server = _Server()..offline = true;
       final reconnects = StreamController<void>();
@@ -334,7 +387,7 @@ class _ScriptedRepo implements UserListsRepository {
   @override
   Future<Result<List<FavoriteEntity>>> getList(UserListKind kind) async => fail
       ? const Failure(UserListUnavailable())
-      : Success(kind == UserListKind.watchLater ? [_item('a')] : const []);
+      : Success(kind == UserListKind.shown.first ? [_item('a')] : const []);
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);

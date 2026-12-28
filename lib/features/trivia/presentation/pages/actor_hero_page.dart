@@ -1,9 +1,8 @@
-import 'dart:ui';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/glass/glass_circle_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
@@ -152,10 +151,7 @@ class _ActorHeroPageState extends State<ActorHeroPage> {
   }
 
   void _openTopFans() {
-    openTopFans(
-      context,
-      TopFansArgs(actorId: _person.id, kind: _person.kind),
-    );
+    openTopFans(context, TopFansArgs(actorId: _person.id, kind: _person.kind));
   }
 
   @override
@@ -357,7 +353,11 @@ class _HeroHead extends StatelessWidget {
               fontWeight: FontWeight.w800,
               letterSpacing: -0.4,
               shadows: [
-                Shadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 2)),
+                Shadow(
+                  color: Colors.black54,
+                  blurRadius: 12,
+                  offset: Offset(0, 2),
+                ),
               ],
             ),
           ),
@@ -406,8 +406,11 @@ class _TitlesChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(CupertinoIcons.film_fill,
-              color: AppColors.primaryLight, size: 14),
+          Icon(
+            CupertinoIcons.film_fill,
+            color: AppColors.primaryLight,
+            size: 14,
+          ),
           const SizedBox(width: 7),
           Text(
             loading
@@ -437,7 +440,8 @@ class _TopFansSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<TopFansBloc, TopFansState>(
       builder: (context, state) {
-        final loading = state.status == TopFansStatus.loading ||
+        final loading =
+            state.status == TopFansStatus.loading ||
             state.status == TopFansStatus.initial;
         final fans = state.fanStat?.topFans ?? const <TopFanEntity>[];
         final myId = _currentUserId();
@@ -630,20 +634,10 @@ class _FloatingBack extends StatelessWidget {
     return Positioned(
       top: topSafe + 8,
       left: 8,
-      child: GestureDetector(
+      child: GlassCircleButton(
+        icon: Icons.arrow_back_ios_new_rounded,
+        semanticLabel: 'general.back'.tr(),
         onTap: () => Navigator.of(context).maybePop(),
-        child: ClipOval(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-            child: Container(
-              width: 38,
-              height: 38,
-              color: Colors.black.withValues(alpha: 0.38),
-              child: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white, size: 18),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -699,10 +693,7 @@ class _StickyBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Expanded(
-              flex: 3,
-              child: _PrimaryButton(onTap: onStart),
-            ),
+            Expanded(flex: 3, child: _PrimaryButton(onTap: onStart)),
             const SizedBox(width: 12),
             Expanded(
               flex: 2,
@@ -786,8 +777,11 @@ class _SecondaryButton extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(CupertinoIcons.person_2_fill,
-                      color: AppColors.primary, size: 16),
+                  Icon(
+                    CupertinoIcons.person_2_fill,
+                    color: AppColors.primary,
+                    size: 16,
+                  ),
                   const SizedBox(width: 7),
                   Flexible(
                     child: Text(
@@ -840,8 +834,10 @@ class _InlineError extends StatelessWidget {
             GestureDetector(
               onTap: onRetry,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),

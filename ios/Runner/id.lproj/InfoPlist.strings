@@ -1,0 +1,15 @@
+/* Permission prompts for id. iOS reads these instead of the values in
+   Info.plist when the device is set to this language; Info.plist keeps the
+   Uzbek fallback for every other one. */
+
+"NSLocalNetworkUsageDescription" = "Sozo mencari perangkat Chromecast di Wi-Fi-mu agar bisa menonton di TV, dan terhubung ke server media di jaringanmu seperti Jellyfin.";
+
+"NSCameraUsageDescription" = "Kamera dipakai untuk memindai kode QR di TV-mu dan mengambil foto profil.";
+
+"NSPhotoLibraryUsageDescription" = "Akses ke foto diperlukan untuk memilih foto profil.";
+
+"NSFaceIDUsageDescription" = "Face ID dipakai untuk membuka kunci aplikasi tanpa mengetik PIN.";
+
+"NSSpeechRecognitionUsageDescription" = "Pengenalan suara dipakai untuk mencari dengan suara.";
+
+"NSMicrophoneUsageDescription" = "Mikrofon dipakai untuk mencari dengan suara.";

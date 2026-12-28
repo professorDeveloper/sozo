@@ -416,7 +416,13 @@ class IosSheetRow extends StatelessWidget {
             ),
             if (shown != null && shown.isNotEmpty) ...[
               const SizedBox(width: 12),
-              Flexible(
+              // Not flexible: that would keep half the row for "Off" and leave
+              // it, and the chevron, in the middle.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth:
+                      MediaQuery.sizeOf(context).width.clamp(280, 460) * 0.4,
+                ),
                 child: Text(
                   shown,
                   maxLines: 1,

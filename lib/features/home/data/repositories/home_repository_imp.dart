@@ -15,6 +15,7 @@ import 'package:soplay/features/home/domain/entities/view_all_paging_entity.dart
 import 'package:soplay/features/home/domain/repositories/home_repository.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 import 'package:soplay/features/search/data/model/genre_model.dart';
+import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 import '../../domain/entities/home_data_entity.dart';
 
@@ -27,6 +28,7 @@ class HomeRepositoryImp implements HomeRepository {
     this.dataSource, {
     required this.mangayomi,
     this.jellyfin,
+    this.stremio,
     this.jsRuntime,
     this.hive,
     this.onOutcome,
@@ -38,6 +40,7 @@ class HomeRepositoryImp implements HomeRepository {
 
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
+  final StremioBridge? stremio;
 
   String? get _currentProvider {
     final id = hive?.getCurrentProvider();
@@ -139,6 +142,10 @@ class HomeRepositoryImp implements HomeRepository {
         () => jf.getMainPage(JellyfinBridge.bare(provider)),
         'Jellyfin',
       );
+    }
+    final st = stremio;
+    if (st != null && provider != null && provider.startsWith('st:')) {
+      return _fromHost(() => st.getMainPage(provider), 'Stremio');
     }
     if (js != null && provider != null) {
       try {
@@ -316,6 +323,19 @@ class HomeRepositoryImp implements HomeRepository {
         return Failure(Exception(jf.describe(e)));
       }
     }
+    final st = stremio;
+    if (st != null && provider != null && provider.startsWith('st:')) {
+      try {
+        final map = await st.getSection(
+          provider,
+          key == 'genre' ? 'genre:$slug' : slug,
+          page: page,
+        );
+        return Success(ViewAllPagingModel.fromJson(map));
+      } catch (e) {
+        return Failure(Exception(st.describe(e)));
+      }
+    }
     if (js != null && provider != null && key == 'category') {
       try {
         final map = await js.tryGetCategory(provider, slug, page);
@@ -391,6 +411,11 @@ class HomeRepositoryImp implements HomeRepository {
       } catch (_) {
         return const Success(<GenreEntity>[]);
       }
+    }
+    final st = stremio;
+    if (st != null && provider != null && provider.startsWith('st:')) {
+      final list = await st.genres(provider);
+      return Success(list.map(GenreModel.fromJson).toList());
     }
     if (provider != null && provider.startsWith('mn:')) {
       try {

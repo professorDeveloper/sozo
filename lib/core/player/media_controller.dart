@@ -12,6 +12,7 @@ import 'package:soplay/core/player/drm_controller.dart';
 import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/player/playback_readiness.dart';
 import 'package:soplay/core/player/shader_presets.dart';
+import 'package:soplay/core/player/source_ladder.dart' show PlayableContainer;
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:video_player/video_player.dart' as vp;
 
@@ -59,6 +60,11 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
     return '$ceiling';
   }
 
+  /// The platform player over [inner], whatever engine is chosen.
+  @visibleForTesting
+  factory PlayerController.platform(vp.VideoPlayerController inner) =
+      _NativeController;
+
   factory PlayerController.networkUrl(
     Uri url, {
     Map<String, String> httpHeaders = const <String, String>{},
@@ -78,6 +84,21 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
         drm: drm!,
         headers: httpHeaders,
       );
+    }
+
+    // A container no player on this device can demux is settled before any
+    // backend is, for the same reason as DRM above: this is not a choice
+    // between two players that can both open the stream. On iPhone AVPlayer is
+    // the only one there is, so a Matroska url opened there was a black
+    // rectangle with a CoreMedia code behind it. Reporting it instead lets the
+    // player page walk to the next mirror, and say "not supported on your
+    // device" with the browser offered once there is none.
+    final unopenable = PlayableContainer.unopenable(
+      type: formatHint?.name,
+      url: url.toString(),
+    );
+    if (unopenable != null) {
+      return _UnopenableContainerController(unopenable);
     }
 
     // DASH goes to the platform player, whatever engine is selected.
@@ -130,6 +151,16 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
     bool preferPlatform = false,
     bool preferMediaKit = false,
   }) {
+    // The download already on disk, which is the half nothing used to ask
+    // about. A progressive mirror served as Matroska is saved as `video.mkv`
+    // (see DownloadLayout.videoExtensionFor), so on iPhone the file finished
+    // downloading, the row said "Downloaded", and opening it was a black
+    // screen. The name is all there is to go on here — there is no declared
+    // type for a file.
+    final unopenable = PlayableContainer.unopenable(url: file.path);
+    if (unopenable != null) {
+      return _UnopenableContainerController(unopenable);
+    }
     if (!preferPlatform &&
         (preferMediaKit || _useMediaKit()) &&
         _mediaKitUsable()) {
@@ -165,9 +196,8 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
 
   /// Whether this backend can enumerate and switch audio tracks at all.
   ///
-  /// False for `video_player`: ExoPlayer has track selection internally but the
-  /// plugin exposes no API for it, so the UI must hide or disable the control
-  /// rather than offer one that silently does nothing.
+  /// Where it is false the UI must hide or disable the control rather than
+  /// offer one that silently does nothing.
   bool get supportsAudioTracks => false;
 
   /// Selectable audio tracks, empty when unsupported or when the media has a
@@ -379,7 +409,34 @@ const Map<String, String> _languageNames = <String, String>{
   'tam': 'தமிழ்',
   'te': 'తెలుగు',
   'tel': 'తెలుగు',
+  'pob': 'Português (BR)',
+  'sl': 'Slovenščina',
+  'slv': 'Slovenščina',
+  'et': 'Eesti',
+  'est': 'Eesti',
+  'lt': 'Lietuvių',
+  'lit': 'Lietuvių',
+  'lv': 'Latviešu',
+  'lav': 'Latviešu',
+  'mk': 'Македонски',
+  'mkd': 'Македонски',
+  'bs': 'Bosanski',
+  'bos': 'Bosanski',
+  'sq': 'Shqip',
+  'sqi': 'Shqip',
+  'is': 'Íslenska',
+  'isl': 'Íslenska',
 };
+
+/// The native name of a language [code], or the code itself in capitals when
+/// it is not one we know. Null for an empty one.
+String? nativeLanguageName(String? code) {
+  final l = code?.trim().toLowerCase();
+  if (l == null || l.isEmpty) return null;
+  // Strip region/variant suffixes: `pt-BR`, `en_US`, `rus (dub)` → base code.
+  final base = l.split(RegExp(r'[-_ ]')).first;
+  return _languageNames[base] ?? base.toUpperCase();
+}
 
 /// One selectable audio track, flattened out of whatever the backend calls it.
 class PlayerAudioTrack {
@@ -412,13 +469,7 @@ class PlayerAudioTrack {
 
   /// Resolved native language name, e.g. `rus` → `Русский`. Null when the
   /// track carries no language code.
-  String? get languageName {
-    final l = language?.trim().toLowerCase();
-    if (l == null || l.isEmpty) return null;
-    // Strip region/variant suffixes: `pt-BR`, `en_US`, `rus (dub)` → base code.
-    final base = l.split(RegExp(r'[-_ ]')).first;
-    return _languageNames[base] ?? base.toUpperCase();
-  }
+  String? get languageName => nativeLanguageName(language);
 
   /// Human-readable label, best-effort: mpv fills `title` and `language`
   /// inconsistently depending on the container, so fall back through both
@@ -539,6 +590,75 @@ const Duration _networkGrace = Duration(seconds: 25);
 /// away from silently breaking that.
 const String kVideoOutputUnavailable = 'sozo:no-video-output';
 
+/// What a controller reports when this device's only player cannot open the
+/// container — see [PlayableContainer].
+///
+/// Prose, unlike [kVideoOutputUnavailable], and the wording carries weight:
+/// `RetryPolicy.isDecoderError` and `PlaybackFault.classify` both key on
+/// "cannot decode", which is what sends the player page to the next mirror and
+/// then, with none left, to `player.fault.unsupported_format` — "not supported
+/// on your device", with the browser offered. A phrase neither of them knows
+/// would reach the viewer as a raw English sentence on the error screen, which
+/// is the thing this whole path exists to avoid.
+String unopenableContainerError(String container) =>
+    'This device cannot decode the $container container.';
+
+/// Reports a container this device cannot open, without opening anything.
+///
+/// A controller rather than a throw from the factory, because every caller is
+/// written around one: the player page builds it, bounds `initialize()` and
+/// reads `value.hasError` afterwards, and a throw at construction would land
+/// outside all of that.
+class _UnopenableContainerController extends PlayerController {
+  _UnopenableContainerController(this.container);
+
+  /// The container's human name, for the message under Details.
+  final String container;
+
+  @override
+  Future<void> initialize() async {
+    if (_disposed) return;
+    value = vp.VideoPlayerValue.erroneous(unopenableContainerError(container));
+  }
+
+  @override
+  Future<void> play() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> seekTo(Duration position) async {}
+
+  @override
+  Future<void> setPlaybackSpeed(double speed) async {}
+
+  @override
+  Future<void> setVolume(double volume) async {}
+
+  @override
+  Future<void> setLooping(bool looping) async {}
+
+  @override
+  bool get letterboxesInternally => false;
+
+  /// Never drawn: the page shows its error view instead of the video surface
+  /// as soon as [initialize] has reported the fault.
+  @override
+  Widget buildView({BoxFit fit = BoxFit.contain}) => const SizedBox.expand();
+
+  /// Idempotent, like the other backends': the page disposes a controller it
+  /// gave up on, and a second `ValueNotifier.dispose` throws.
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    super.dispose();
+  }
+
+  bool _disposed = false;
+}
+
 /// Loads libmpv ahead of the first playback, but only when media_kit is the
 /// selected engine.
 ///
@@ -578,7 +698,56 @@ class _NativeController extends PlayerController {
   @override
   Future<void> initialize() async {
     await _inner.initialize();
-    if (!_disposed) value = _inner.value;
+    if (_disposed) return;
+    value = _inner.value;
+    unawaited(_loadAudioTracks());
+  }
+
+  List<PlayerAudioTrack> _audioTracks = const <PlayerAudioTrack>[];
+  String? _activeAudioTrackId;
+
+  /// After the picture is ready, and never in its way: a stream whose tracks
+  /// can't be read plays on with the one it started with.
+  Future<void> _loadAudioTracks() async {
+    if (!supportsAudioTracks) return;
+    try {
+      final found = await _inner.getAudioTracks();
+      if (_disposed) return;
+      _audioTracks = [
+        for (final (i, t) in found.indexed)
+          PlayerAudioTrack(
+            id: t.id,
+            title: t.label,
+            language: t.language,
+            ordinal: i + 1,
+          ),
+      ];
+      _activeAudioTrackId = found.where((t) => t.isSelected).firstOrNull?.id;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[PLAYER] audio tracks unavailable: $e');
+    }
+  }
+
+  @override
+  bool get supportsAudioTracks => _inner.isAudioTrackSupportAvailable();
+
+  @override
+  List<PlayerAudioTrack> get audioTracks => _audioTracks;
+
+  @override
+  String? get activeAudioTrackId => _activeAudioTrackId;
+
+  @override
+  Future<void> setAudioTrack(String id) async {
+    try {
+      await _inner.selectAudioTrack(id);
+      if (_disposed) return;
+      _activeAudioTrackId = id;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[PLAYER] audio track $id refused: $e');
+    }
   }
 
   @override
@@ -602,9 +771,10 @@ class _NativeController extends PlayerController {
   @override
   bool get letterboxesInternally => false;
 
-  /// video_player's ExoPlayer is built with handleAudioFocus on.
+  /// video_player's ExoPlayer is built with handleAudioFocus on; its AVPlayer
+  /// is stopped by a call and left stopped.
   @override
-  bool get handlesAudioFocus => true;
+  bool get handlesAudioFocus => !isIosPlatform;
 
   @override
   Widget buildView({BoxFit fit = BoxFit.contain}) => vp.VideoPlayer(_inner);

@@ -161,6 +161,61 @@ final class GlassRecipe {
         GlassKind.menu => _menu,
       };
 
+  /// The tab bar's glass on an Android phone. No system glass there adapts a
+  /// bar to what is under it, so ours is drawn closer to UIKit's own than the
+  /// [GlassKind.regular] veil is: a thicker dome that bends the page harder at
+  /// the rim, less frost so the bend is seen, the colours under it richer, and
+  /// a brighter light along its top.
+  ///
+  /// Kept out of [of]: only the tab bar asks for it, by name.
+  static final GlassRecipe androidBar = GlassRecipe(
+    tint: const Color(0xFF4F4F4F).withValues(alpha: 0.36),
+    // A touch thicker than the regular blur tint: the lighter blur leaves a
+    // white row's edge sharper behind a white label.
+    blurTint: const Color(0xFF4F4F4F).withValues(alpha: 0.5),
+    opaque: _opaque,
+    rimLit: Colors.white.withValues(alpha: 0.42),
+    rimShade: Colors.white.withValues(alpha: 0.16),
+    contrastEdge: Colors.white.withValues(alpha: 0.7),
+    thickness: 14,
+    refraction: 1.36,
+    frost: 1.5,
+    blurFrost: 5,
+    saturation: 1.5,
+    sheenTop: Colors.white.withValues(alpha: 0.07),
+    sheenFoot: Colors.white.withValues(alpha: 0.03),
+  );
+
+  /// The clear lens a finger raises over [androidBar]: the [GlassKind.lens]
+  /// glass, thicker and with its rim's colours split. The one glass that
+  /// disperses — UIKit's lens magnifies harder than ours and shows a thin
+  /// rainbow along its edge, and next to a flat lens that is what reads as
+  /// a drop of glass.
+  static final GlassRecipe androidLens = GlassRecipe(
+    tint: Colors.transparent,
+    blurTint: Colors.white.withValues(alpha: 0.14),
+    opaque: const Color(0xFF3A3A3C),
+    rimLit: Colors.white.withValues(alpha: 0.85),
+    rimShade: Colors.white.withValues(alpha: 0.5),
+    contrastEdge: Colors.white.withValues(alpha: 0.7),
+    thickness: 14,
+    refraction: 1.45,
+    frost: 0,
+    blurFrost: 0,
+    saturation: 1.1,
+    clear: true,
+    dispersion: 0.6,
+  );
+
+  /// The chosen tab's pill on [androidBar]: a lighter shade of the glass,
+  /// filled and with no line round it — a rim drawn on it read as an outlined
+  /// button.
+  static final Color androidBarPill = Colors.white.withValues(alpha: 0.15);
+
+  /// The chosen tab's pill on the [GlassKind.regular] bar, as Apple's own
+  /// dark bar draws it: not glass, a fill a shade darker than the bar.
+  static final Color restLens = Colors.black.withValues(alpha: 0.66);
+
   /// iOS's opaque dark bar, #1C1C1E: what Reduce Transparency puts down.
   static const Color _opaque = Color(0xFF1C1C1E);
 

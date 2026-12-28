@@ -120,6 +120,15 @@ void main() {
       );
     });
 
+    test('a call that stopped the player before saying so still resumes', () {
+      // iOS: the picture is already paused when the interruption arrives, so
+      // the page passes on that it had been playing.
+      final p = AudioFocusPolicy();
+      expect(p.on(AudioFocusEvent.lossTransient, playing: true).pause, isTrue);
+      p.onPlayingChanged(false);
+      expect(p.on(AudioFocusEvent.gain, playing: false).resume, isTrue);
+    });
+
     test('playing by hand during the call cancels the resume', () {
       final p = AudioFocusPolicy()
         ..on(AudioFocusEvent.lossTransient, playing: true)

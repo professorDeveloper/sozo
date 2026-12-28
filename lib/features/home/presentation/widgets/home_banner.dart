@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,12 +15,12 @@ import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/detail/domain/usecases/get_detail_usecase.dart';
 import 'package:soplay/features/banners/domain/entities/banner_item.dart';
 import 'package:soplay/features/banners/presentation/bloc/banners_bloc.dart';
+import 'package:soplay/features/banners/presentation/open_banner.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/domain/entities/hero_slide.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class HomeBanner extends StatefulWidget {
   const HomeBanner({
@@ -83,14 +83,7 @@ class _HomeBannerState extends State<HomeBanner> {
     }
   }
 
-  Future<void> _onBannerTap(BannerItem item) async {
-    context.read<BannersBloc>().add(BannersClick(item.id));
-    final link = item.link;
-    if (link == null || link.isEmpty) return;
-    final uri = Uri.tryParse(link);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
+  Future<void> _onBannerTap(BannerItem item) => openBanner(context, item);
 
   @override
   void dispose() {
@@ -258,14 +251,16 @@ class _BannerSlide extends StatelessWidget {
     final content = Stack(
       fit: StackFit.expand,
       children: [
-        CachedNetworkImage(
-          imageUrl: banner.imageUrl,
-          fit: BoxFit.cover,
-          placeholder: (_, _) =>
-              const HomeImagePlaceholder(icon: Icons.image_outlined),
-          errorWidget: (_, _, _) => const HomeImagePlaceholder(
-            icon: Icons.image_not_supported_outlined,
-          ),
+        // The same widget the movie slide beside it uses, rather than a raw
+        // CachedNetworkImage. The raw one decoded the promo art at whatever
+        // size it was published at: a full-bleed hero image is the largest
+        // decode on Home, and paying for it uncropped evicted the poster rails
+        // from the shared image cache, which then re-decoded on the next
+        // scroll.
+        HomeNetworkImage(
+          url: banner.imageUrl,
+          borderRadius: BorderRadius.zero,
+          placeholderIcon: Icons.image_not_supported_outlined,
         ),
         const _SlideOverlays(),
         Positioned(
@@ -694,12 +689,32 @@ class _DesktopSlideState extends State<_DesktopSlide>
                     borderRadius: BorderRadius.zero,
                     placeholderIcon: Icons.movie_creation_outlined,
                   )
+                // The most expensive thing the home screen draws, and it is
+                // drawn on desktop alone.
+                //
+                // The filter is the child of an AnimatedBuilder whose
+                // Transform matrix changes on every frame of a 14 s zoom that
+                // autoplay restarts before it finishes. The engine's raster
+                // cache keys on that matrix, so it can never reuse the
+                // filtered layer: a sigma-22 Gaussian ran across the full
+                // banner — on a 1920 window that is most of a million pixels —
+                // for every frame the app was open, from the first second.
+                //
+                // Blurring a small picture instead of a large one costs a
+                // fraction and looks the same. The backdrop is stretched about
+                // twelve times from this decode, and an upscale of that size
+                // is itself a blur; the sigma left on top only has to take the
+                // edge off, so the Gaussian's radius — which is where a
+                // separable blur's cost lives — drops from 22 to 6. The 25%
+                // black scrim painted over it hides what little difference
+                // remains.
                 : ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                    imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
                     child: HomeNetworkImage(
                       url: backdrop,
                       borderRadius: BorderRadius.zero,
                       placeholderIcon: Icons.movie_creation_outlined,
+                      memCacheWidth: 160,
                     ),
                   ),
           ),
@@ -1055,8 +1070,16 @@ class _BannerButtonState extends State<_BannerButton> {
 /// Height of the mobile hero. The skeleton MUST use the same number: it used
 /// to clamp to 460–580 against the real 440–480, so the whole feed jumped by up
 /// to 100px the moment the banners arrived.
-double mobileHeroHeight(BuildContext context) =>
-    (MediaQuery.sizeOf(context).height * 0.63).clamp(440.0, 480.0);
+///
+/// The floor follows the screen instead of being a flat 440. On a 667dp phone
+/// that floor was taller than the 0.63 share it was meant to protect, so the
+/// hero took two thirds of the first screen and the rail under it was entirely
+/// below the fold — nothing on Home said there was anything to scroll to.
+/// Phones tall enough for 440 to be under their 0.63 share are unaffected.
+double mobileHeroHeight(BuildContext context) {
+  final height = MediaQuery.sizeOf(context).height;
+  return (height * 0.63).clamp(math.min(440.0, height * 0.56), 480.0);
+}
 
 class HomeBannerSkeleton extends StatelessWidget {
   const HomeBannerSkeleton({super.key, required this.topPadding});

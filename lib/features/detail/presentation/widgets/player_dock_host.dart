@@ -17,14 +17,16 @@ bool playerDockClosesOn(String path) =>
     path == '/onboarding' ||
     path.startsWith('/onboarding/');
 
-/// The desktop corner player's home: a layer above the app's Navigator, so
-/// the player stays while the pages under it change.
+/// The corner player's home: a layer above the app's Navigator, so the player
+/// stays while the pages under it change.
 ///
 /// The docked PlayerPage is the same element, with the same State, that was
 /// playing in /player a frame earlier — see [PlayerDock]. Here it gets a
 /// rounded, shadowed box in one corner of the content area, which it can be
-/// dragged out of (it snaps to the nearest corner on release) and resized
-/// from the edges that face the middle of the window.
+/// dragged out of (it snaps to the nearest corner on release). On the desktop
+/// it is resized from the edges that face the middle of the window; on a
+/// phone it is thrown off a side to close it, and stays out of the way of a
+/// sheet or a dialog.
 class PlayerDockHost extends StatefulWidget {
   const PlayerDockHost({
     super.key,
@@ -79,7 +81,9 @@ class _PlayerDockHostState extends State<PlayerDockHost>
     _dock.addListener(_onDock);
     _dock.geometry.addListener(_onGeometry);
     _move.addStatusListener((s) {
-      if (s == AnimationStatus.completed) _from = null;
+      if (s != AnimationStatus.completed) return;
+      _from = null;
+      if (_dock.leaving != null) unawaited(_dock.close());
     });
     _router.routerDelegate.addListener(_closeOnSessionChange);
     _shown = _dock.dockedKey;
@@ -168,6 +172,10 @@ class _PlayerDockHostState extends State<PlayerDockHost>
   Widget build(BuildContext context) {
     final key = _dock.dockedKey;
     final args = _dock.dockedArgs;
+    if (PlayerDock.onPhone && key != null) {
+      _dock.phonePadding = MediaQuery.viewPaddingOf(context);
+      _dock.phoneKeyboard = MediaQuery.viewInsetsOf(context).bottom;
+    }
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -196,7 +204,8 @@ class _PlayerDockHostState extends State<PlayerDockHost>
   }
 
   Widget _frame(GlobalKey key, PlayerArgs args) {
-    return TapRegion(
+    final phone = PlayerDock.onPhone;
+    final frame = TapRegion(
       onTapOutside: (_) => _releaseKeyboard(),
       child: FocusScope(
         node: _scope,
@@ -215,11 +224,12 @@ class _PlayerDockHostState extends State<PlayerDockHost>
           key: PlayerDockHost.frameKey,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x99000000),
-                blurRadius: 24,
-                offset: Offset(0, 8),
+                color: const Color(0x99000000),
+                // Short of the tab bar on a phone, which has its own glass.
+                blurRadius: phone ? 12 : 24,
+                offset: Offset(0, phone ? 3 : 8),
               ),
             ],
           ),
@@ -241,37 +251,74 @@ class _PlayerDockHostState extends State<PlayerDockHost>
                         // anything in the page that navigates the app does so
                         // rather than throwing.
                         goRouter: _router,
-                        child: Navigator(
-                          key: ValueKey(key),
-                          // The keyboard stays with the page the viewer
-                          // moved on to; a click on the player takes it.
-                          requestFocus: false,
-                          onGenerateRoute: (_) => PageRouteBuilder<void>(
-                            transitionDuration: Duration.zero,
-                            reverseTransitionDuration: Duration.zero,
-                            pageBuilder: (_, _, _) =>
-                                widget.pageBuilder(key, args),
+                        // This Navigator has one page and nothing to pop.
+                        // Left to reach the app, that would tell Android the
+                        // whole app has nothing to pop, and Back would leave
+                        // it instead of the page under the player.
+                        child: NotificationListener<NavigationNotification>(
+                          onNotification: (_) => true,
+                          child: Navigator(
+                            key: ValueKey(key),
+                            // The keyboard stays with the page the viewer
+                            // moved on to; a click on the player takes it.
+                            requestFocus: false,
+                            onGenerateRoute: (_) => PageRouteBuilder<void>(
+                              transitionDuration: Duration.zero,
+                              reverseTransitionDuration: Duration.zero,
+                              pageBuilder: (_, _, _) =>
+                                  widget.pageBuilder(key, args),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-                _ResizeGrips(dock: _dock),
+                if (!phone) _ResizeGrips(dock: _dock),
               ],
             ),
           ),
         ),
       ),
     );
+    return phone ? _UnderPopups(child: frame) : frame;
   }
+}
+
+/// Out of sight and out of reach while a sheet or a dialog is open, as if
+/// under it. It plays on.
+class _UnderPopups extends StatelessWidget {
+  const _UnderPopups({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: PlayerDock.popups,
+    child: child,
+    builder: (context, covered, child) => IgnorePointer(
+      ignoring: covered,
+      child: ExcludeSemantics(
+        excluding: covered,
+        child: AnimatedOpacity(
+          opacity: covered ? 0 : 1,
+          duration: const Duration(milliseconds: 160),
+          child: child,
+        ),
+      ),
+    ),
+  );
 }
 
 class _DockLayout extends SingleChildLayoutDelegate {
   _DockLayout(this.host)
-    : super(relayout: Listenable.merge([host._dock.geometry, host._move]));
+    : padding = host._dock.phonePadding,
+      keyboard = host._dock.phoneKeyboard,
+      super(relayout: Listenable.merge([host._dock.geometry, host._move]));
 
   final _PlayerDockHostState host;
+  final EdgeInsets padding;
+  final double keyboard;
 
   @override
   Size getSize(BoxConstraints constraints) => constraints.biggest;
@@ -285,7 +332,10 @@ class _DockLayout extends SingleChildLayoutDelegate {
       host._rectIn(size).topLeft;
 
   @override
-  bool shouldRelayout(_DockLayout oldDelegate) => oldDelegate.host != host;
+  bool shouldRelayout(_DockLayout oldDelegate) =>
+      oldDelegate.host != host ||
+      oldDelegate.padding != padding ||
+      oldDelegate.keyboard != keyboard;
 }
 
 /// What the page sees of the world while it is in the corner: a screen the
@@ -312,8 +362,11 @@ class _DockMedia extends StatelessWidget {
       child: child,
       builder: (context, child) {
         final area = dock.area.isEmpty ? mq.size : dock.area;
-        final size = DockGeometry.sizeFor(dock.width, dock.aspect, area);
-        final scale = (size.width / _designWidth).clamp(0.45, 1.0);
+        final size = dock.sizeIn(area);
+        final scale = (size.width / _designWidth).clamp(
+          PlayerDock.onPhone ? 0.5 : 0.45,
+          1.0,
+        );
         return MediaQuery(
           data: mq.copyWith(
             size: size,

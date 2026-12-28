@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
+import 'package:soplay/core/widgets/app_tab_bar.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_tab_strip.dart';
+
+void main() {
+  late ScrollController scroll;
+  late ValueNotifier<bool> pinned;
+  var opened = 0;
+
+  Future<void> pump(WidgetTester tester) async {
+    scroll = ScrollController();
+    pinned = ValueNotifier(false);
+    final tabs = TabController(length: 2, vsync: tester);
+    opened = 0;
+    addTearDown(() {
+      scroll.dispose();
+      pinned.dispose();
+      tabs.dispose();
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Stack(
+            children: [
+              CustomScrollView(
+                controller: scroll,
+                slivers: [
+                  const SliverAppBar(
+                    pinned: true,
+                    backgroundColor: Colors.transparent,
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 300)),
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: DetailTabStrip(
+                      stripKey: GlobalKey(),
+                      pinned: pinned,
+                      above: kToolbarHeight,
+                      tabBar: AppTabBar(
+                        labels: const ['About', 'Similar'],
+                        controller: tabs,
+                        showDivider: false,
+                        capsule: true,
+                        background: Colors.transparent,
+                        padding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => opened++,
+                      child: const SizedBox(height: 2000),
+                    ),
+                  ),
+                ],
+              ),
+              DetailBarGlass(
+                height: kToolbarHeight,
+                visibility: 1,
+                stripPinned: pinned,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  double glassIn(WidgetTester tester, Type owner) => tester
+      .widget<GlassEdge>(
+        find.descendant(
+          of: find.byType(owner),
+          matching: find.byType(GlassEdge),
+        ),
+      )
+      .visibility;
+
+  double stripGlass(WidgetTester tester) => tester
+      .widget<GlassEdge>(
+        find.descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(GlassEdge),
+        ),
+      )
+      .visibility;
+
+  testWidgets('one pane of glass: the bar\'s, then the pinned strip\'s', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(glassIn(tester, DetailBarGlass), 1);
+    expect(stripGlass(tester), 0);
+
+    scroll.jumpTo(500);
+    await tester.pumpAndSettle();
+    expect(glassIn(tester, DetailBarGlass), 0);
+    expect(stripGlass(tester), 1);
+
+    scroll.jumpTo(100);
+    await tester.pumpAndSettle();
+    expect(glassIn(tester, DetailBarGlass), 1);
+    expect(stripGlass(tester), 0);
+  });
+
+  testWidgets('a tap beside the tabs does not reach the page under them', (
+    tester,
+  ) async {
+    await pump(tester);
+    scroll.jumpTo(500);
+    await tester.pumpAndSettle();
+    final strip = tester.getRect(find.byType(AppTabBar));
+    await tester.tapAt(Offset(strip.right - 10, strip.center.dy));
+    expect(opened, 0);
+    await tester.tapAt(Offset(strip.right - 10, strip.bottom + 40));
+    expect(opened, 1);
+  });
+}

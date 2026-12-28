@@ -100,8 +100,15 @@ extension _PlayerMedia on _PlayerPageState {
       if (mounted) setState(() => _stage = _LoadingStage.loading);
       unawaited(_loadThumbnails(widget.args.thumbnails));
       _resolveHeaders = widget.args.headers;
+      final url = source?.videoUrl ?? widget.args.movieUrl ?? '';
+      // A downloaded film opens straight from disk, without the resolve that
+      // hands a serial its tracks, so this is the only place its saved
+      // subtitles can be picked up.
+      final sidecar = await _sidecarSubtitles(url);
+      if (!mounted) return;
+      if (sidecar.isNotEmpty) setState(() => _subtitles = sidecar);
       await _initializeWith(
-        url: source?.videoUrl ?? widget.args.movieUrl ?? '',
+        url: url,
         // The picked source's own headers, as a serial's first play already
         // does: the top level is source 0's, and the ladder may pick another.
         headers: source != null && source.headers.isNotEmpty
@@ -113,6 +120,8 @@ extension _PlayerMedia on _PlayerPageState {
           resume,
         ),
       );
+      if (!mounted) return;
+      _autoPickSubtitle(_subtitles);
     }
   }
 
@@ -351,8 +360,11 @@ extension _PlayerMedia on _PlayerPageState {
         setState(() {
           _initializing = false;
           // Translated headline; the provider's own words go under Details.
-          _errorMessage = _resolveFailureMessage(raw);
+          _errorMessage = error is ExternalLinksException
+              ? raw
+              : _resolveFailureMessage(raw);
           _errorRaw = raw;
+          _externalLinks = error is ExternalLinksException ? error : null;
         });
         return null;
     }
@@ -409,11 +421,12 @@ extension _PlayerMedia on _PlayerPageState {
       for (final t in value.subtitles)
         if (t.file.trim().isNotEmpty) t,
     ];
-    // A downloaded episode brings the subtitles kept with it.
-    if (_playsDownload) {
-      subs.addAll(await getIt<SubtitleSidecar>().load(_downloadId));
-      if (!mounted || generation != _mediaGeneration) return;
-    }
+    // A downloaded episode brings the subtitles kept with it — keyed on the
+    // episode actually playing, not on the args, because an episode found on
+    // disk never touches the args at all.
+    final sidecar = await _sidecarSubtitles(url, episode: ep.episode);
+    if (!mounted || generation != _mediaGeneration) return;
+    subs.addAll(sidecar);
 
     setState(() {
       _stage = _LoadingStage.loading;
@@ -446,20 +459,42 @@ extension _PlayerMedia on _PlayerPageState {
     _autoPickSubtitle(subs);
   }
 
-  /// Playing a file this app downloaded rather than a stream.
-  bool get _playsDownload {
-    final u = widget.args.movieUrl ?? '';
-    return u.startsWith('/') ||
-        u.startsWith('file:') ||
-        RegExp(r'^[A-Za-z]:[\\/]').hasMatch(u);
-  }
+  /// A file this app downloaded rather than a stream.
+  ///
+  /// Asked about the url ABOUT TO PLAY, not about the args. Only the downloads
+  /// page puts a path in `movieUrl`; every other way into a downloaded episode
+  /// — the detail page's Play, the episode list, and the downloads page's own
+  /// "play the series" — leaves the args pointing at the source and discovers
+  /// the local copy later, in [_localEpisode].
+  static bool _isDownloadedFile(String url) =>
+      url.startsWith('/') ||
+      url.startsWith('file:') ||
+      RegExp(r'^[A-Za-z]:[\\/]').hasMatch(url);
 
-  /// The id the download was stored under — the same the player, the
-  /// episode list and the detail page build when they start one.
-  String get _downloadId => DownloadRequest.videoId(
-    contentUrl: widget.args.contentUrl ?? widget.args.movieUrl ?? '',
-    episodeNumber: widget.args.offlineEpisodeNumber,
-  );
+  /// The subtitles saved beside a download, when [url] is one; empty
+  /// otherwise.
+  ///
+  /// The id is the one the downloader stored under, which is the title's url
+  /// plus the episode number — so it has to be built from the episode being
+  /// played. It used to be built from [PlayerArgs.offlineEpisodeNumber], which
+  /// only the downloads page's single-file route ever sets, and that route
+  /// does not reach this. The effect offline was a subtitle picker showing Off
+  /// and an invitation to search the internet, over an episode whose own
+  /// subtitles were already on disk.
+  Future<List<SubtitleEntity>> _sidecarSubtitles(
+    String url, {
+    int? episode,
+  }) async {
+    if (!_isDownloadedFile(url)) return const [];
+    final contentUrl = widget.args.contentUrl ?? widget.args.movieUrl ?? '';
+    if (contentUrl.isEmpty) return const [];
+    return getIt<SubtitleSidecar>().load(
+      DownloadRequest.videoId(
+        contentUrl: contentUrl,
+        episodeNumber: episode ?? widget.args.offlineEpisodeNumber,
+      ),
+    );
+  }
 
   /// The subtitle this episode starts with.
   ///
@@ -484,8 +519,23 @@ extension _PlayerMedia on _PlayerPageState {
       _pendingEmbeddedChoice = remembered.substring(
         TitlePrefsStore.embeddedSubtitle.length,
       );
+      // Asked once here, with the stream already open, rather than left to
+      // the next controller notification: the answer may be that this stream
+      // has no such track, and that answer has to reach the external list
+      // below while there is still something to pick.
+      _applyEmbeddedSubtitleChoice();
       return;
     }
+    _pickExternalSubtitle(subs, remembered);
+  }
+
+  /// Picks one of the source's own subtitle files, [remembered] first.
+  ///
+  /// Separate from [_autoPickSubtitle] because the embedded path ends here
+  /// too: a track remembered from inside the stream is a choice about ONE
+  /// variant of the title, and the dub of the same episode carries different
+  /// tracks or none at all.
+  void _pickExternalSubtitle(List<SubtitleEntity> subs, String? remembered) {
     if (subs.isEmpty) return;
     var pick = -1;
     if (remembered != null) {
@@ -510,19 +560,40 @@ extension _PlayerMedia on _PlayerPageState {
   }
 
   /// Applies [_pendingEmbeddedChoice] once the stream's tracks are listed.
+  ///
+  /// A remembered embedded track that this stream does not carry GIVES UP and
+  /// lets the external list decide, instead of waiting for a track that is
+  /// never coming. That wait is the whole of "changing an anime from subtitled
+  /// to dubbed stops showing subtitles": the sub is an MKV whose English text
+  /// track gets remembered as `embedded:English`, the English dub is a plain
+  /// stream with no text track at all, and the memory sat in front of the
+  /// source's own English subtitle file for every episode afterwards.
+  ///
+  /// Only a choice that is still what the title remembers may give up. One
+  /// carried across a quality or server switch by [_carryChoicesAcrossReload]
+  /// is about the stream now playing, and trading its track for a different
+  /// subtitle mid-episode is not what the viewer asked for.
   void _applyEmbeddedSubtitleChoice() {
     final choice = _pendingEmbeddedChoice;
     final c = _controller;
-    if (choice == null || c == null || !c.supportsSubtitleTracks) return;
-    final tracks = c.subtitleTracks;
-    if (tracks.isEmpty) return;
-    _pendingEmbeddedChoice = null;
+    if (choice == null || c == null) return;
+    final tracks = c.supportsSubtitleTracks
+        ? c.subtitleTracks
+        : const <PlayerSubtitleTrack>[];
     if (choice == TitlePrefsStore.subtitleOff) {
+      if (tracks.isEmpty) return;
+      _pendingEmbeddedChoice = null;
       if (c.activeSubtitleTrackId != null) {
         unawaited(c.setSubtitleTrack(PlayerSubtitleTrack.off));
       }
       return;
     }
+    final fromMemory = _remembersEmbedded(choice);
+    // Empty while the engine is still opening the stream — and for good once
+    // it is initialised, because readiness itself waits on the track list, so
+    // a playing stream with no text track has none still to come.
+    if (tracks.isEmpty && !(fromMemory && c.value.isInitialized)) return;
+    _pendingEmbeddedChoice = null;
     // An external track the viewer picked since wins over the memory.
     if (_activeSubtitleIndex != -1) return;
     final lang = SubtitleAutoTranslate.languageOf(choice);
@@ -531,9 +602,22 @@ extension _PlayerMedia on _PlayerPageState {
         tracks
             .where((t) => SubtitleAutoTranslate.languageOf(t.label) == lang)
             .firstOrNull;
-    if (match != null && match.id != c.activeSubtitleTrackId) {
-      unawaited(c.setSubtitleTrack(match.id));
+    if (match != null) {
+      if (match.id != c.activeSubtitleTrackId) {
+        unawaited(c.setSubtitleTrack(match.id));
+      }
+      return;
     }
+    if (fromMemory) _pickExternalSubtitle(_subtitles, choice);
+  }
+
+  /// Whether [label] is the embedded track this title remembers, rather than
+  /// one carried across a reload of the stream now playing.
+  bool _remembersEmbedded(String label) {
+    final contentUrl = widget.args.contentUrl ?? '';
+    if (contentUrl.isEmpty) return false;
+    return _titlePrefs.subtitleFor(widget.args.provider, contentUrl) ==
+        '${TitlePrefsStore.embeddedSubtitle}$label';
   }
 
   /// The signer of the source playing [url], if it has one.
@@ -1688,8 +1772,8 @@ extension _PlayerMedia on _PlayerPageState {
 
       // Preview decoding starts only when the viewer scrubs. Eager warming
       // opens a second video decoder while a high-resolution stream starts.
-      controller.addListener(_onMajorChange);
-      controller.seekRefused.addListener(_onSeekRefused);
+      controller.addListener(_majorChange);
+      controller.seekRefused.addListener(_seekRefusal);
       await controller.setLooping(false);
       if (!mounted || generation != _mediaGeneration) return;
       if (party != null) {
@@ -1708,9 +1792,9 @@ extension _PlayerMedia on _PlayerPageState {
         if (!_isLive) {
           final expected = party.expectedPositionAt(DateTime.now());
           if (expected > 0) {
-            await controller.seekTo(
-              Duration(milliseconds: (expected * 1000).round()),
-            );
+            await controller
+                .seekTo(Duration(milliseconds: (expected * 1000).round()))
+                .timeout(RetryPolicy.openingSeekLimit);
           }
         }
         if (!mounted || generation != _mediaGeneration) return;
@@ -1722,7 +1806,9 @@ extension _PlayerMedia on _PlayerPageState {
         await _reapplyVolume(controller);
         if (!mounted || generation != _mediaGeneration) return;
         if (resumeAt > Duration.zero && !_isLive) {
-          await controller.seekTo(resumeAt);
+          await controller
+              .seekTo(resumeAt)
+              .timeout(RetryPolicy.openingSeekLimit);
         }
         _pendingResume = Duration.zero;
         if (!mounted || generation != _mediaGeneration) return;
@@ -2013,97 +2099,7 @@ extension _PlayerMedia on _PlayerPageState {
     if (v.hasError) {
       final msg = v.errorDescription;
       if (msg != null && msg != _lastError && mounted) {
-        _lastError = msg;
-        _plog('playback error: $msg', level: LogLevel.error);
-        // The connection went away under a stream that was playing: the same
-        // server, where the viewer was, before anything else. Walking to the
-        // next mirror is for a server that failed; this one was fine a moment
-        // ago (log_2e4886: a vidapi episode lost twice to a phone whose
-        // connection dropped, not to vidapi).
-        _networkReconnects = RetryPolicy.networkReconnectsSpent(
-          reconnects: _networkReconnects,
-          playedSinceLast: _playbackWatch.elapsed - _networkReconnectWatch,
-        );
-        if (!_autoRetrying &&
-            RetryPolicy.shouldReconnectInPlace(
-              message: msg,
-              isLive: _isLive,
-              reconnects: _networkReconnects,
-            )) {
-          _networkReconnects++;
-          _networkReconnectWatch = _playbackWatch.elapsed;
-          _autoRetrying = true;
-          unawaited(_reconnectInPlace());
-          return;
-        }
-        // A live channel reconnects rather than giving up: a drop mid-broadcast
-        // is the normal case, not a broken source. It also reconnects on errors
-        // a file would call fatal — a 403 or a 404 on a live edge is usually a
-        // rotated token or a segment that expired while we were away, and the
-        // next playlist fetch has the current one.
-        final liveRetry = _isLive && _lifetimeRetries < _kMaxLiveRetries;
-        if (!_autoRetrying &&
-            (liveRetry ||
-                (_retryAttempts < 2 &&
-                    _lifetimeRetries < _kMaxLifetimeRetries &&
-                    _isRecoverableError(msg)))) {
-          _retryAttempts++;
-          _lifetimeRetries++;
-          _autoRetrying = true;
-          if (_isLive) {
-            _liveReconnect();
-          } else {
-            _autoRetry();
-          }
-          return;
-        }
-        // A decoder failure mid-playback is the same fault as one at init: this
-        // encode does not play on this device, another mirror may. _isRecoverable
-        // deliberately returns false for it, so without this the walk stopped
-        // here with untried mirrors left and the viewer had to open Quality and
-        // pick one by hand.
-        // mpv that played and then failed: once, the same stream at the same
-        // place with software decoding, before this server is given up on.
-        if (!_autoRetrying &&
-            !_isLive &&
-            c.isMpv &&
-            !_mpvSoftwareRetried &&
-            _lastPlayedPosition > Duration.zero &&
-            PlaybackFault.classify(msg).kind != PlaybackFaultKind.network) {
-          _mpvSoftwareRetried = true;
-          PlayerController.mpvHwdec = 'no';
-          _autoRetrying = true;
-          _plog(
-            'mpv failed mid-playback — reopening with hwdec=no',
-            level: LogLevel.warn,
-          );
-          unawaited(_reopenAt(_lastPlayedPosition, autoplay: true));
-          return;
-        }
-        if (!_autoRetrying && _isDecoderError(msg)) {
-          _decoderAvoidCodec =
-              _currentSourceIndex >= 0 &&
-                  _currentSourceIndex < _videoSources.length
-              ? _videoSources[_currentSourceIndex].codec
-              : null;
-          _markCurrentTried();
-          if (_hasUntriedSource && _lifetimeRetries < _kMaxLifetimeRetries) {
-            _retryAttempts++;
-            _lifetimeRetries++;
-            _autoRetrying = true;
-            _autoRetry();
-            return;
-          }
-          setState(() => _isCodecError = true);
-        }
-        // A dropped connection that outlasted the reconnects is said in the
-        // viewer's language (PlaybackFault.classify), not as ffmpeg's
-        // "tcp: ffurl_read returned 0xffffff92". The raw line is kept for
-        // the Cloudflare check and the report.
-        setState(() {
-          _errorMessage = _humanizeError(msg);
-          _errorRaw = msg;
-        });
+        _onPlaybackError(c, msg);
       }
       return;
     }
@@ -2122,6 +2118,7 @@ extension _PlayerMedia on _PlayerPageState {
       changed = true;
       if (_isPip) _refreshPipActions();
       if (v.isPlaying) {
+        SoloSound.take(this, _yieldSound);
         _playbackWatch.start();
         _scheduleHistorySave();
       } else {
@@ -2145,7 +2142,6 @@ extension _PlayerMedia on _PlayerPageState {
       _orientedFor = c;
       _autoOrient(v.size);
     }
-    _maybeOfferNativeControls();
 
     if (v.isInitialized && v.duration.inMilliseconds > 0) {
       if (WatchProgress.isWatched(v.position, v.duration)) {
@@ -2172,6 +2168,126 @@ extension _PlayerMedia on _PlayerPageState {
     }
 
     if (changed && mounted) setState(() {});
+  }
+
+  /// What to do about a stream that failed mid-playback: the same one again,
+  /// another mirror, or the reason on screen.
+  void _onPlaybackError(PlayerController c, String msg) {
+    _lastError = msg;
+    _plog('playback error: $msg', level: LogLevel.error);
+    // The connection went away under a stream that was playing: the same
+    // server, where the viewer was, before anything else. Walking to the
+    // next mirror is for a server that failed; this one was fine a moment
+    // ago (log_2e4886: a vidapi episode lost twice to a phone whose
+    // connection dropped, not to vidapi).
+    _networkReconnects = RetryPolicy.networkReconnectsSpent(
+      reconnects: _networkReconnects,
+      playedSinceLast: _playbackWatch.elapsed - _networkReconnectWatch,
+    );
+    if (!_autoRetrying &&
+        RetryPolicy.shouldReconnectInPlace(
+          message: msg,
+          isLive: _isLive,
+          reconnects: _networkReconnects,
+        )) {
+      _networkReconnects++;
+      _networkReconnectWatch = _playbackWatch.elapsed;
+      _autoRetrying = true;
+      unawaited(_reconnectInPlace());
+      return;
+    }
+    // A live channel reconnects rather than giving up: a drop mid-broadcast
+    // is the normal case, not a broken source. It also reconnects on errors
+    // a file would call fatal — a 403 or a 404 on a live edge is usually a
+    // rotated token or a segment that expired while we were away, and the
+    // next playlist fetch has the current one.
+    final liveRetry = _isLive && _lifetimeRetries < _kMaxLiveRetries;
+    if (!_autoRetrying &&
+        (liveRetry ||
+            (_retryAttempts < 2 &&
+                _lifetimeRetries < _kMaxLifetimeRetries &&
+                _isRecoverableError(msg)))) {
+      _retryAttempts++;
+      _lifetimeRetries++;
+      _autoRetrying = true;
+      if (_isLive) {
+        _liveReconnect();
+      } else {
+        _autoRetry();
+      }
+      return;
+    }
+    // A decoder failure mid-playback is the same fault as one at init: this
+    // encode does not play on this device, another mirror may. _isRecoverable
+    // deliberately returns false for it, so without this the walk stopped
+    // here with untried mirrors left and the viewer had to open Quality and
+    // pick one by hand.
+    // mpv that played and then failed: once, the same stream at the same
+    // place with software decoding, before this server is given up on.
+    if (!_autoRetrying &&
+        !_isLive &&
+        c.isMpv &&
+        !_mpvSoftwareRetried &&
+        _lastPlayedPosition > Duration.zero &&
+        PlaybackFault.classify(msg).kind != PlaybackFaultKind.network) {
+      _mpvSoftwareRetried = true;
+      PlayerController.mpvHwdec = 'no';
+      _autoRetrying = true;
+      _plog(
+        'mpv failed mid-playback — reopening with hwdec=no',
+        level: LogLevel.warn,
+      );
+      unawaited(_reopenAt(_lastPlayedPosition, autoplay: true));
+      return;
+    }
+    if (!_autoRetrying && _isDecoderError(msg)) {
+      _decoderAvoidCodec =
+          _currentSourceIndex >= 0 && _currentSourceIndex < _videoSources.length
+          ? _videoSources[_currentSourceIndex].codec
+          : null;
+      _markCurrentTried();
+      if (_hasUntriedSource && _lifetimeRetries < _kMaxLifetimeRetries) {
+        _retryAttempts++;
+        _lifetimeRetries++;
+        _autoRetrying = true;
+        _autoRetry();
+        return;
+      }
+      setState(() => _isCodecError = true);
+    }
+    // A dropped connection that outlasted the reconnects is said in the
+    // viewer's language (PlaybackFault.classify), not as ffmpeg's
+    // "tcp: ffurl_read returned 0xffffff92". The raw line is kept for
+    // the Cloudflare check and the report.
+    setState(() {
+      _errorMessage = _humanizeError(msg);
+      _errorRaw = msg;
+    });
+  }
+
+  /// Reopens a stream that stopped arriving and never said so. iPhone only:
+  /// the other engines time out by themselves.
+  void _checkFrozen() {
+    final c = _controller;
+    if (c == null || !mounted || !isIosPlatform) return;
+    final v = c.value;
+    final frozen = _frozen.observe(
+      playing:
+          v.isInitialized &&
+          v.isPlaying &&
+          !v.isCompleted &&
+          !v.hasError &&
+          !_initializing &&
+          !_autoRetrying &&
+          !_cast.isCasting &&
+          _sliderDragValue.value == null,
+      position: v.position,
+      bufferedTo: v.buffered.isEmpty ? Duration.zero : v.buffered.last.end,
+      now: _now,
+    );
+    if (!frozen) return;
+    _plog('nothing arriving at ${v.position}', level: LogLevel.warn);
+    _onPlaybackError(c, RetryPolicy.frozenStream);
   }
 
   /// Looks for the end of the episode: the last two seconds, the engine's
@@ -2687,8 +2803,8 @@ extension _PlayerMedia on _PlayerPageState {
     _controller = null;
     unawaited(FramePreviewService.close());
     if (c != null) {
-      c.removeListener(_onMajorChange);
-      c.seekRefused.removeListener(_onSeekRefused);
+      c.removeListener(_majorChange);
+      c.seekRefused.removeListener(_seekRefusal);
       try {
         await c.pause();
       } catch (_) {}

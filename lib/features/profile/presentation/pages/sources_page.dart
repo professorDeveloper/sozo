@@ -23,6 +23,8 @@ import 'package:soplay/features/profile/presentation/widgets/provider_quick_swit
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
+import 'package:soplay/features/stremio/domain/stremio_defaults.dart';
+import 'package:soplay/features/stremio/presentation/pages/stremio_addons_page.dart';
 
 /// Where content comes from: the active cloud provider, and the installable
 /// extension ecosystems this platform can run.
@@ -100,6 +102,16 @@ class SourcesPage extends StatelessWidget {
           MaterialPageRoute(builder: (_) => const ZangetsuSourcesPage()),
         ),
       ),
+    // Plain http from Dart: the one kind of add-on an iPhone runs in full.
+    SettingsNavTile(
+      leading: const SettingsTileLogo(
+        url: StremioDefaults.icon,
+        fallback: Icons.extension_outlined,
+      ),
+      title: 'stremio.row_title'.tr(),
+      subtitle: 'stremio.row_subtitle'.tr(),
+      onTap: () => StremioAddonsPage.open(context),
+    ),
     // Talks to the server directly, so it works on every platform.
     SettingsNavTile(
       leading: const SettingsTileLogo(

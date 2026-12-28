@@ -56,6 +56,10 @@ class BarLayout {
 const double _labelInset = 8;
 const double _labelGap = 4;
 
+/// How much wider than its point size a symbol is drawn, as a rule; the
+/// widest are drawn smaller (NativePlayerBar.swift, `glyph`).
+const double _glyphWidth = 1.2;
+
 /// Where every slot of a bar goes, or null when they do not fit in
 /// [maxExtent] even tightened (slots 44→40, no gap between them).
 ///
@@ -128,7 +132,7 @@ BarLayout? _place({
     final s = slots[i];
     if (s.label != null) {
       final words = s.hasGlyph ? labels[i] : math.max(labels[i], 20.0);
-      final glyph = s.hasGlyph ? s.glyph + _labelGap : 0.0;
+      final glyph = s.hasGlyph ? s.glyph * _glyphWidth + _labelGap : 0.0;
       mains.add(math.max(slot, glyph + words + _labelInset * 2));
     } else {
       mains.add(s.extent ?? slot);

@@ -91,6 +91,7 @@ class RepoFileImport {
         context: ctx,
         backgroundColor: Colors.transparent,
         isScrollControlled: true,
+        useSafeArea: true,
         builder: (_) => _RepoFileSheet(data: data),
       );
     });

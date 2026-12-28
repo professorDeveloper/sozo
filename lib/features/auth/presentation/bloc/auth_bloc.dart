@@ -63,6 +63,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthPasswordResetRequested>(_onPasswordResetRequested);
     on<AuthPasswordResetSubmitted>(_onPasswordResetSubmitted);
     on<AuthLogoutRequested>(_onLogout);
+    on<AuthAccountDeleted>(_onAccountDeleted);
     on<AuthSessionExpired>(_onSessionExpired);
     on<AuthProfileRefreshRequested>(_onProfileRefresh);
     add(const AuthStarted());
@@ -333,6 +334,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await authRepository.logout();
     await _forgetFollowQueue();
     emit(AuthInitial());
+  }
+
+  /// The wipe comes first: the calls after it are courtesies to servers, and
+  /// the session they would use has already ended.
+  Future<void> _onAccountDeleted(
+    AuthAccountDeleted event,
+    Emitter<AuthState> emit,
+  ) async {
+    await authRepository.clearLocalSession();
+    await _forgetFollowQueue();
+    emit(AuthInitial());
+    try {
+      await googleAuthService.signOut();
+      await notificationService.unregister();
+    } catch (_) {}
   }
 
   Future<void> _onProfileRefresh(

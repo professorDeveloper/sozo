@@ -203,14 +203,19 @@ dependencies {
     // variant via .module). See docs/CLOUDSTREAM_INTEGRATION.md +
     // cloudstream/PluginHost.kt.
     //
-    // v4.8.0, not v4.7.0. `MainAPIKt.getJson()` arrived in 4.8 and 60 of the 100
-    // plugins in the two repos this app recommends reference it — and because
-    // `parseJson`/`tryParseJson` are inline, the reference sits in the plugin's
-    // own getMainPage/load/search rather than behind a library call, so those
-    // plugins failed on every request with NoSuchMethodError. 4.8 also adds
-    // StringUtils.encodeUrl and keeps getMapper(), so the older plugins that
-    // use that still link.
+    // Plugins are rebuilt against upstream's latest release, and their inlined
+    // calls fail with NoSuchMethodError on an older library. 4.9.1 needs
+    // compileSdk 37 and a newer Android Gradle plugin; checked against 121
+    // plugins on 2026-12-20, it fixes two over 4.8.0 and breaks none.
     implementation("com.github.recloudstream.cloudstream:library:v4.8.0")
+    // Plugins show their own settings and Cloudflare check on our activity.
+    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
+    // Newer plugins draw those screens in Compose. Runtime only: nothing here uses it.
+    runtimeOnly(platform("androidx.compose:compose-bom:2025.09.01"))
+    runtimeOnly("androidx.compose.material3:material3")
+    runtimeOnly("androidx.activity:activity-compose:1.10.1")
     // CloudStream plugins/extractors use coroutines on the IO dispatcher.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:$extensionCoroutines")
     // compileOnly: lets our clean-room CloudflareKiller implement okhttp3.Interceptor.

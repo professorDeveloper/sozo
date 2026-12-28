@@ -11,10 +11,8 @@ import UIKit
   /// behavior.
   static var orientationLock: UIInterfaceOrientationMask = .portrait
 
-  // Seek-preview frame generator (`soplay/preview` channel). AVAssetImageGenerator
-  // samples frames from progressive AND HLS sources — so iOS gets working scrub
-  // thumbnails even for CloudStream-style m3u8 streams (Android's
-  // MediaMetadataRetriever can't do HLS).
+  // Seek-preview frames (`soplay/preview`): AVAssetImageGenerator for files,
+  // HlsFrames for HLS, which the generator cannot read.
   private var previewGenerator: AVAssetImageGenerator?
   private var previewURL: String?
   // bucketed-position -> JPEG bytes; holds the warm-up frame and any already
@@ -75,6 +73,8 @@ import UIKit
     NativeGlass.register(with: registrar)
     NativePlayerBar.register(with: registrar)
     NativePip.register(messenger: registrar.messenger())
+    NativePlayerSystem.register(messenger: registrar.messenger())
+    DownloadKeepAlive.register(messenger: registrar.messenger())
 
     let previewChannel = FlutterMethodChannel(
       name: "soplay/preview",
@@ -83,6 +83,27 @@ import UIKit
     previewChannel.setMethodCallHandler { [weak self] call, result in
       guard let self = self else { result(nil); return }
       let args = call.arguments as? [String: Any]
+      if args?["hls"] as? Bool == true {
+        let generation = (args?["generation"] as? NSNumber)?.int64Value ?? 0
+        switch call.method {
+        case "open":
+          result(HlsFrames.shared.open(
+            args?["url"] as? String ?? "",
+            headers: args?["headers"] as? [String: String] ?? [:],
+            generation: generation))
+        case "frame":
+          let at = (args?["posMs"] as? NSNumber)?.int64Value ?? 0
+          HlsFrames.shared.frame(at, generation: generation) { bytes in
+            result(bytes.map { FlutterStandardTypedData(bytes: $0) })
+          }
+        case "close":
+          HlsFrames.shared.close(generation: generation)
+          result(true)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+        return
+      }
       switch call.method {
       case "open":
         let urlStr = (args?["url"] as? String) ?? ""

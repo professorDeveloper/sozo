@@ -80,16 +80,27 @@ class AlternateSearchOutcome {
   final bool unavailable;
 }
 
+/// Whether a source that lists a title can also play it. See
+/// [AlternateSourceService.find].
+typedef ConfirmAlternate =
+    FutureOr<bool> Function(AlternateSource source, SeasonEpisode? episode);
+
 class AlternateSourceService {
   AlternateSourceService({
     required SearchFanOut engine,
     required GetProvidersUseCase providers,
     required GetEpisodesUseCase episodes,
+    ConfirmAlternate? confirm,
   }) : _engine = engine,
        _providers = providers,
-       _episodes = episodes;
+       _episodes = episodes,
+       _confirm = confirm;
 
   static const String _tag = '[alt-source]';
+
+  /// Twice the search page's: somebody is waiting to watch, and the legs spend
+  /// their time waiting on the network.
+  static const int _atOnce = 10;
 
   /// The fan-out interface rather than [CrossSearchEngine] itself: everything
   /// here needs is `planLegs`, `search` and `searchProvider`, and the concrete
@@ -99,6 +110,12 @@ class AlternateSourceService {
   final SearchFanOut _engine;
   final GetProvidersUseCase _providers;
   final GetEpisodesUseCase _episodes;
+
+  /// Null when a title found is a title that plays, which is every kind of
+  /// source except one that lists from somebody else's catalogue.
+  final ConfirmAlternate? _confirm;
+
+  static const Duration _confirmWithin = Duration(seconds: 15);
 
   /// Search every *other* provider in the same category for [title].
   ///
@@ -120,7 +137,75 @@ class AlternateSourceService {
     /// away that it deliberately put in.
     String titleProvider = '',
     List<ProviderEntity>? candidates,
+    SeasonEpisode? seasonEpisode,
     void Function(AlternateSearchOutcome outcome)? onOutcome,
+    void Function(int answered, int total)? onProgress,
+  }) {
+    final found = _search(
+      title: title,
+      excludeProvider: excludeProvider,
+      titleProvider: titleProvider,
+      candidates: candidates,
+      onOutcome: onOutcome,
+      onProgress: onProgress,
+    );
+    final confirm = _confirm;
+    return confirm == null
+        ? found
+        : _confirmed(found, (s) => confirm(s, seasonEpisode));
+  }
+
+  /// [found] without the sources that turn out to have nothing to play. Each is
+  /// asked on its own, so one slow answer holds back only its own row.
+  Stream<AlternateSource> _confirmed(
+    Stream<AlternateSource> found,
+    FutureOr<bool> Function(AlternateSource) confirm,
+  ) {
+    final out = StreamController<AlternateSource>();
+    StreamSubscription<AlternateSource>? sub;
+    var waiting = 0;
+    var ended = false;
+    void settle() {
+      if (ended && waiting == 0 && !out.isClosed) unawaited(out.close());
+    }
+
+    Future<void> check(AlternateSource s, Future<bool> answer) async {
+      waiting++;
+      var ok = false;
+      try {
+        ok = await answer.timeout(_confirmWithin);
+      } catch (_) {}
+      waiting--;
+      if (ok && !out.isClosed) out.add(s);
+      settle();
+    }
+
+    out.onListen = () => sub = found.listen(
+      (s) {
+        final answer = confirm(s);
+        if (answer is Future<bool>) {
+          unawaited(check(s, answer));
+        } else if (answer) {
+          out.add(s);
+        }
+      },
+      onError: out.addError,
+      onDone: () {
+        ended = true;
+        settle();
+      },
+    );
+    out.onCancel = () => sub?.cancel();
+    return out.stream;
+  }
+
+  Stream<AlternateSource> _search({
+    required String title,
+    required String excludeProvider,
+    required String titleProvider,
+    List<ProviderEntity>? candidates,
+    void Function(AlternateSearchOutcome outcome)? onOutcome,
+    void Function(int answered, int total)? onProgress,
   }) async* {
     if (title.trim().isEmpty) return;
 
@@ -166,8 +251,14 @@ class AlternateSourceService {
 
     var failed = 0;
     var asked = 0;
-    await for (final result in _engine.search(set: legs, query: title)) {
+    final answers = _engine.search(
+      set: legs,
+      query: title,
+      concurrency: _atOnce,
+    );
+    await for (final result in answers) {
       asked++;
+      onProgress?.call(asked, legs.length);
       if (!result.hasItems) {
         // "Timed out" and "does not have it" were the same `continue`, so the
         // sheet could not tell a dead source from an honest miss and neither

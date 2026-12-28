@@ -25,7 +25,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
 /// Radius, fill and border shared by every detail row.
-const double kDetailRowRadius = 14;
+const double kDetailRowRadius = 20;
 const EdgeInsetsDirectional kDetailRowPadding =
     EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8);
 
@@ -178,7 +178,7 @@ class DetailRowAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(10),
+      shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

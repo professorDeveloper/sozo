@@ -1,0 +1,15 @@
+/* Permission prompts for pt. iOS reads these instead of the values in
+   Info.plist when the device is set to this language; Info.plist keeps the
+   Uzbek fallback for every other one. */
+
+"NSLocalNetworkUsageDescription" = "O Sozo procura dispositivos Chromecast na sua Wi-Fi para ver na TV e liga-se a servidores de média da sua rede, como o Jellyfin.";
+
+"NSCameraUsageDescription" = "A câmara é usada para ler o código QR na sua TV e tirar uma foto de perfil.";
+
+"NSPhotoLibraryUsageDescription" = "O acesso às fotos é necessário para escolher uma foto de perfil.";
+
+"NSFaceIDUsageDescription" = "O Face ID é usado para desbloquear a aplicação sem escrever o PIN.";
+
+"NSSpeechRecognitionUsageDescription" = "O reconhecimento de fala é usado para buscar por voz.";
+
+"NSMicrophoneUsageDescription" = "O microfone é usado para buscar por voz.";

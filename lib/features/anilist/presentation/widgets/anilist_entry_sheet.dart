@@ -32,6 +32,7 @@ class AnilistEntrySheet extends StatefulWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) =>
           AnilistEntrySheet(entryId: entryId, controller: controller),
     );

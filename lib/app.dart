@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/glass_power.dart';
 import 'package:soplay/core/glass/glass_sense.dart';
+import 'package:soplay/core/glass/native_glass.dart';
 import 'package:soplay/features/profiles/presentation/widgets/profile_gate.dart';
 import 'package:soplay/core/localization/borrowed_localizations.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +31,8 @@ import 'core/system/desktop_window.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'core/widgets/connection_pill.dart';
+import 'core/winter/winter_layer.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_celebration_host.dart';
@@ -197,22 +200,34 @@ class _MyAppState extends State<MyApp> {
             // keeps the whole navigation stack — a redirect would have thrown
             // away the pages below, and the `extra` arguments pages like the
             // player are opened with.
-            final routed = child ?? const SizedBox.shrink();
+            final page = child ?? const SizedBox.shrink();
+            // Not on a TV: its box is the weakest thing the app runs on.
+            final routed = ConnectionPill(
+              child: isTvPlatform
+                  ? page
+                  : WinterLayer(theme: _theme, child: page),
+            );
             // What every glass under it reads: whether an Android phone can
             // spend the refraction, and whether an iPhone asks for Reduce
             // Transparency. Both answer nothing elsewhere.
             final app = GlassPower(
               child: GlassSense(
-                child: AppLockOverlay(
-                  child: ProfileGate(
-                    child: AchievementCelebrationHost(
-                      // Desktop: the corner player lives here, above the
-                      // Navigator, so it keeps playing while pages change
-                      // under it. Inside the lock, which covers it too; below
-                      // the title bar, so its corners are the content area's.
-                      child: PlayerDock.supported
-                          ? PlayerDockHost(child: routed)
-                          : routed,
+                // Asked at launch so no page has to swap its bar's glass
+                // from the shader to the system's material while it is
+                // being looked at. Inside GlassSense, which Reduce
+                // Transparency is read from live.
+                child: NativeGlassProbe(
+                  child: AppLockOverlay(
+                    child: ProfileGate(
+                      child: AchievementCelebrationHost(
+                        // Desktop: the corner player lives here, above the
+                        // Navigator, so it keeps playing while pages change
+                        // under it. Inside the lock, which covers it too; below
+                        // the title bar, so its corners are the content area's.
+                        child: PlayerDock.supported
+                            ? PlayerDockHost(child: routed)
+                            : routed,
+                      ),
                     ),
                   ),
                 ),

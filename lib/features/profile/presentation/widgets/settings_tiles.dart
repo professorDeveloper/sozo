@@ -5,6 +5,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
+import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 
 /// The tile vocabulary shared by Profile and every settings screen it opens,
 /// so a sub-page reads as a continuation of the list that opened it.
@@ -23,14 +24,28 @@ class SettingsPageScaffold extends StatelessWidget {
     required this.title,
     required this.children,
     this.actions,
+    this.embedded = false,
   });
 
   final String title;
   final List<Widget> children;
   final List<Widget>? actions;
 
+  /// Drawn inside a panel that already supplies the title, the scrolling and
+  /// the page padding — the desktop Profile shell — rather than as a page of
+  /// its own. A Scaffold inside that panel would put a second title bar under
+  /// the first, and its ListView would ask for a height the surrounding
+  /// SingleChildScrollView cannot give it.
+  final bool embedded;
+
   @override
   Widget build(BuildContext context) {
+    if (embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -44,6 +59,7 @@ class SettingsPageScaffold extends StatelessWidget {
         actions: actions,
       ),
       body: ListView(
+        scrollCacheExtent: SettingsReveal.cacheExtent,
         padding: EdgeInsets.fromLTRB(
           16,
           8,
@@ -90,7 +106,7 @@ class SettingsLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final heading = Padding(
       padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
       child: Row(
         children: [
@@ -125,6 +141,7 @@ class SettingsLabel extends StatelessWidget {
         ],
       ),
     );
+    return SettingsReveal(title: label, child: heading);
   }
 }
 
@@ -585,7 +602,7 @@ class _SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sub = subtitle;
-    return Material(
+    final row = Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
@@ -660,5 +677,6 @@ class _SettingsRow extends StatelessWidget {
         ),
       ),
     );
+    return SettingsReveal(title: title, child: row);
   }
 }

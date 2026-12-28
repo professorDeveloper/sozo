@@ -91,7 +91,62 @@ void main() {
     service.getAll().clear();
     expect(service.getAll(), hasLength(1));
   });
+
+  // The episode list marks a two-thousand-row run from this one set. Asking
+  // `get` per row would answer with the latest row every time — one episode
+  // marked out of four hundred watched — and walk the box once per row.
+  group('the watched episodes of one title', () {
+    test('are every episode history has a row for', () async {
+      final service = HistoryService();
+      await service.save(_episode('a', 4, at: 1));
+      await service.save(_episode('a', 390, at: 2));
+      await service.save(_episode('a', 1200, at: 3));
+
+      expect(service.watchedEpisodeNumbers('a'), {4, 390, 1200});
+    });
+
+    test('exclude other titles and the title\'s own movie row', () async {
+      final service = HistoryService();
+      await service.save(_episode('a', 4, at: 1));
+      await service.save(_episode('b', 9, at: 2));
+      await service.save(_item('a', 3));
+
+      expect(service.watchedEpisodeNumbers('a'), {4});
+    });
+
+    test('exclude a row that only recorded an index', () async {
+      // The storage key falls back to the episode INDEX when no number was
+      // recorded, so reading numbers off the key would tick episode 7 of a run
+      // whose seventh entry is episode 431.
+      final service = HistoryService();
+      await service.save(
+        HistoryItem(
+          contentUrl: 'a',
+          provider: 'p',
+          title: 'a',
+          isSerial: true,
+          episodeIndex: 7,
+          watchedAt: 1,
+        ),
+      );
+
+      expect(service.watchedEpisodeNumbers('a'), isEmpty);
+    });
+
+    test('are nothing for a title with no url to key on', () async {
+      expect(HistoryService().watchedEpisodeNumbers(''), isEmpty);
+    });
+  });
 }
+
+HistoryItem _episode(String url, int number, {required int at}) => HistoryItem(
+  contentUrl: url,
+  provider: 'p',
+  title: url,
+  isSerial: true,
+  episodeNumber: number,
+  watchedAt: at,
+);
 
 extension on HistoryItem {
   HistoryItem copyWithPosition(int ms) => HistoryItem(

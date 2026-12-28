@@ -38,6 +38,7 @@ class LiveGuideSheet extends StatefulWidget {
       // reads as a different app.
       backgroundColor: const Color(0xF00A0A0A),
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),

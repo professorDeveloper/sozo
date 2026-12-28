@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
+import 'package:soplay/core/content/rating_text.dart';
 
 String movieTitle(MovieEntity movie) {
   final title = movie.title.trim();
@@ -12,22 +13,14 @@ String movieTitle(MovieEntity movie) {
   return provider.isNotEmpty ? provider : 'home.untitled'.tr();
 }
 
-String movieDescription(MovieEntity movie) {
-  // rating/year are nullable — interpolating them directly rendered the literal
-  // "null/10null" in the banner subtitle. Guard and separate them.
-  final stats = <String>[
-    if (movie.rating != null && movie.rating! > 0) '${movie.rating}/10',
-    if (movie.year != null) '${movie.year}',
-  ].join(' · ');
-  final desc = movie.description.trim();
-  return [if (stats.isNotEmpty) stats, if (desc.isNotEmpty) desc].join('  ');
-}
+/// Without the year and score: [movieMetaLabels] has them, on the same banner.
+String movieDescription(MovieEntity movie) => movie.description.trim();
 
 List<String> movieMetaLabels(MovieEntity movie) {
   final quality = primaryQuality(movie);
   return _distinctLabels([
     if (movie.year != null) movie.year.toString(),
-    if (movie.rating != null && movie.rating! > 0) '${movie.rating}/10',
+    ?ratingOutOfTen(movie.rating),
     ?quality,
     if (movie.category.trim().isNotEmpty) cleanLabel(movie.category),
   ]);

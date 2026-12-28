@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -227,6 +228,8 @@ class _ShuttleImage extends StatelessWidget {
   }
 }
 
+const double _share = 0.64;
+
 /// The height of the detail header, and the single definition of it.
 ///
 /// This is the VISIBLE height, status bar included. `SliverAppBar` wants that
@@ -236,8 +239,13 @@ class _ShuttleImage extends StatelessWidget {
 /// to do: the header came out ~50dp taller than the rectangle both skeletons
 /// draw, and therefore ~50dp taller than the rectangle the poster had just
 /// been animated into.
-double detailHeroHeight(BuildContext context) {
+///
+/// Without a [poster] there is nothing to give half a screen to, so the header
+/// is only as tall as the title needs. Never more than [_share] of a short
+/// window, which would leave no room for Play.
+double detailHeroHeight(BuildContext context, {bool poster = true}) {
   final screenH = MediaQuery.sizeOf(context).height;
   final topPad = MediaQuery.paddingOf(context).top;
-  return (screenH * 0.55).clamp(320.0, 440.0) + topPad;
+  final full = poster ? (screenH * 0.55).clamp(320.0, 440.0) : 200.0;
+  return math.min(full, math.max(screenH * _share, 160.0)) + topPad;
 }

@@ -5,41 +5,34 @@ import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/action_sheet.dart';
+import 'package:soplay/core/widgets/tinted_card.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
+import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
+import 'package:soplay/features/home/domain/entities/movie.dart';
+
+/// The thumbnail inside a Continue Watching card: 142dp wide — the 150dp card
+/// less the 4dp padding down each side — at the height the rail has always
+/// given it once its two caption lines are taken out.
+const double _thumbnailHeight = 136.625;
 
 class HistorySection extends StatelessWidget {
   const HistorySection({super.key, required this.items});
 
   final List<HistoryItem> items;
 
-  static const double _completedThreshold = 0.95;
-
-  List<HistoryItem> _continueWatching() {
-    final byContent = <String, HistoryItem>{};
-    for (final item in items) {
-      if (item.progress >= _completedThreshold && !item.isSerial) continue;
-      final existing = byContent[item.contentUrl];
-      if (existing == null || item.watchedAt > existing.watchedAt) {
-        byContent[item.contentUrl] = item;
-      }
-    }
-    final sorted = byContent.values.toList()
-      ..sort((a, b) => b.watchedAt.compareTo(a.watchedAt));
-    return sorted;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final filtered = _continueWatching();
-    if (filtered.isEmpty) return const SizedBox.shrink();
-    final visible = filtered.length > 20 ? filtered.sublist(0, 20) : filtered;
-    final showViewAll =
-        filtered.length > visible.length || filtered.length >= 3;
+    final entries = continueWatching(items);
+    if (entries.isEmpty) return const SizedBox.shrink();
+    final rest = entries.skip(1).take(20).toList();
+    final showViewAll = entries.length >= 3;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Column(
@@ -61,9 +54,8 @@ class HistorySection extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      (items.isNotEmpty &&
-                                  items.first.provider.contentMode !=
-                                      ContentMode.video
+                      (entries.first.item.provider.contentMode !=
+                                  ContentMode.video
                               ? 'home.continue_reading'
                               : 'home.continue_watching')
                           .tr(),
@@ -94,25 +86,55 @@ class HistorySection extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(
-            height: 170,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: visible.length,
-              itemBuilder: (_, i) => _HistoryCard(item: visible[i]),
+          _UpNextCard(entry: entries.first),
+          if (rest.isNotEmpty) const SizedBox(height: 14),
+          if (rest.isNotEmpty)
+            SizedBox(
+              // The thumbnail's height plus whatever the caption under it needs
+              // at the reader's text size. A flat 170 here took the caption's
+              // growth out of the thumbnail, which is the Column's [Expanded]
+              // child, so at large text sizes the artwork was cropped instead of
+              // the rail getting taller.
+              height: homeRailHeight(context, posterHeight: _thumbnailHeight),
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: rest.length,
+                itemBuilder: (_, i) => _HistoryCard(entry: rest[i]),
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.item});
+/// What a tap and a long press on a title do, shared by both cards.
+mixin _ContinueActions {
+  ContinueEntry get entry;
 
-  final HistoryItem item;
+  HistoryItem get item => entry.item;
+
+  /// What history already knows, so the detail page can draw the poster and
+  /// the title at once instead of a grey skeleton.
+  ///
+  /// Every other row on Home passes a preview; Continue Watching did not, so
+  /// the one card a returning viewer taps most opened emptiest. History holds
+  /// the title, the artwork and the provider — the rest the page fetches
+  /// anyway, and null here reads as "not known yet", not as "none".
+  MovieEntity get _preview => MovieEntity(
+    externalId: '',
+    title: item.title,
+    description: '',
+    slug: '',
+    url: item.contentUrl,
+    provider: item.provider,
+    thumbnail: item.thumbnail,
+    year: null,
+    rating: null,
+    qualities: null,
+    category: '',
+  );
 
   void _openDetail(BuildContext context) {
     if (item.contentUrl.isEmpty) return;
@@ -120,8 +142,12 @@ class _HistoryCard extends StatelessWidget {
       '/detail',
       extra: DetailArgs(
         contentUrl: item.contentUrl,
+        preview: _preview,
         autoPlay: true,
-        resumeEpisodeIndex: item.episodeIndex,
+        resumeEpisodeIndex: entry.nextEpisode == null
+            ? item.episodeIndex
+            : null,
+        startEpisode: entry.nextEpisode,
         provider: item.provider,
       ),
     );
@@ -129,92 +155,30 @@ class _HistoryCard extends StatelessWidget {
 
   Future<void> _showActions(BuildContext context) async {
     final recap = RecapRequest.fromHistory(item);
-    final action = await showModalBottomSheet<_HistoryAction>(
-      context: context,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: Icon(Icons.play_arrow_rounded, color: AppColors.primary),
-              title: Text(
-                'player.resume'.tr(),
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onTap: () => Navigator.of(sheetCtx).pop(_HistoryAction.resume),
-            ),
-            if (recap != null)
-              ListTile(
-                leading: Icon(
-                  Icons.history_edu_rounded,
-                  color: AppColors.textPrimary,
-                ),
-                title: Text(
-                  'recap.action'.tr(),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Text(
-                  'recap.action_hint'.tr(args: ['${recap.episode}']),
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-                onTap: () => Navigator.of(sheetCtx).pop(_HistoryAction.recap),
-              ),
-            ListTile(
-              leading: const Icon(
-                Icons.delete_outline_rounded,
-                color: AppColors.error,
-              ),
-              title: Text(
-                'home.remove_from_continue'.tr(),
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onTap: () => Navigator.of(sheetCtx).pop(_HistoryAction.remove),
-            ),
-            const SizedBox(height: 8),
-          ],
+    final action = await showActionSheet<_HistoryAction>(
+      context,
+      title: item.title,
+      actions: [
+        SheetAction(
+          value: _HistoryAction.resume,
+          icon: Icons.play_arrow_rounded,
+          iconColor: AppColors.primary,
+          label: entry.isUpNext ? 'detail.play'.tr() : 'player.resume'.tr(),
         ),
-      ),
+        if (recap != null)
+          SheetAction(
+            value: _HistoryAction.recap,
+            icon: Icons.history_edu_rounded,
+            label: 'recap.action'.tr(),
+            hint: 'recap.action_hint'.tr(args: ['${recap.episode}']),
+          ),
+        SheetAction(
+          value: _HistoryAction.remove,
+          icon: Icons.delete_outline_rounded,
+          iconColor: AppColors.error,
+          label: 'home.remove_from_continue'.tr(),
+        ),
+      ],
     );
     if (!context.mounted) return;
     switch (action) {
@@ -229,12 +193,209 @@ class _HistoryCard extends StatelessWidget {
     }
   }
 
+  /// "S2 E5", "EP 5", or nothing for a film.
+  String? get _place {
+    if (!item.isSerial || entry.episode == null) return null;
+    return entry.place ?? 'home.ep_number'.tr(args: ['${entry.episode}']);
+  }
+}
+
+/// The title watched last, large, with where it is and one button.
+class _UpNextCard extends StatelessWidget with _ContinueActions {
+  const _UpNextCard({required this.entry});
+
+  @override
+  final ContinueEntry entry;
+
+  static String _left(Duration left) {
+    final minutes = (left.inSeconds / 60).ceil();
+    if (minutes < 60) return 'home.minutes_left'.tr(args: ['$minutes']);
+    return 'detail.time_left'.tr(args: ['${minutes ~/ 60}h ${minutes % 60}m']);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reader = item.provider.contentMode != ContentMode.video;
+    final left = reader ? null : entry.left;
+    final where = [?_place, if (left != null) _left(left)].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Stack(
+          children: [
+            Semantics(
+              container: true,
+              button: true,
+              onTap: () => _openDetail(context),
+              onLongPress: () => _showActions(context),
+              label: [
+                entry.isUpNext
+                    ? 'home.next_episode'.tr()
+                    : 'player.resume'.tr(),
+                item.title,
+                if (where.isNotEmpty) where,
+              ].join('. '),
+              child: ExcludeSemantics(
+                child: HoverTap(
+                  onTap: () => _openDetail(context),
+                  onLongPress: () => _showActions(context),
+                  onSecondaryTap: () => _showActions(context),
+                  borderRadius: 20,
+                  scale: 1.01,
+                  haptic: true,
+                  child: TintedCard(
+                    imageUrl: item.thumbnail,
+                    child: _body(reader: reader, where: where),
+                  ),
+                ),
+              ),
+            ),
+            // Holding the card opens the same sheet, and nothing said so.
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: IconButton(
+                onPressed: () => _showActions(context),
+                tooltip: 'downloads.title_actions'.tr(),
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 44,
+                ),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                color: Colors.white.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body({required bool reader, required String where}) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 76,
+          height: 108,
+          child: HomeNetworkImage(
+            url: item.thumbnail,
+            borderRadius: BorderRadius.circular(12),
+            placeholderIcon: Icons.movie_outlined,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (entry.isUpNext) ...[
+                Text(
+                  'home.next_episode'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.72),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
+              Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
+                ),
+              ),
+              if (where.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  where,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.72),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              if (entry.progress > 0) ...[
+                const SizedBox(height: 12),
+                _ProgressLine(value: entry.progress),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 14),
+        // Low in the card, clear of the button over it.
+        SizedBox(
+          height: 108,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                reader ? Icons.menu_book_rounded : Icons.play_arrow_rounded,
+                color: Colors.black,
+                size: reader ? 22 : 28,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ProgressLine extends StatelessWidget {
+  const _ProgressLine({required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(2),
+    child: LinearProgressIndicator(
+      value: value.clamp(0.02, 1),
+      minHeight: 4,
+      backgroundColor: Colors.white.withValues(alpha: 0.2),
+      valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+    ),
+  );
+}
+
+class _HistoryCard extends StatelessWidget with _ContinueActions {
+  const _HistoryCard({required this.entry});
+
+  @override
+  final ContinueEntry entry;
+
   @override
   Widget build(BuildContext context) {
     final label = item.episodeLabel?.trim();
-    final episodeLabel = (item.isSerial && label != null && label.isNotEmpty)
+    final episodeLabel = !item.isSerial
+        ? null
+        : entry.nextEpisode != null
+        ? 'home.next_episode'.tr()
+        : label != null && label.isNotEmpty
         ? label
         : null;
+    final place = _place;
     return HoverTap(
       onTap: () => _openDetail(context),
       onLongPress: () => _showActions(context),
@@ -248,7 +409,7 @@ class _HistoryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -274,62 +435,36 @@ class _HistoryCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (item.isSerial && item.episodeNumber != null)
-                        Positioned(
-                          top: 6,
-                          left: 6,
+                      if (place != null)
+                        PositionedDirectional(
+                          top: 8,
+                          start: 8,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.7),
-                              borderRadius: BorderRadius.circular(5),
+                            decoration: ShapeDecoration(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              shape: const StadiumBorder(),
                             ),
                             child: Text(
-                              'home.ep_number'.tr(
-                                args: ['${item.episodeNumber}'],
-                              ),
+                              place,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
                                 height: 1,
                               ),
                             ),
                           ),
                         ),
-                      Positioned(
-                        right: 8,
-                        bottom: 12,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.play_arrow_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                      if (item.progress > 0)
+                      if (entry.progress > 0)
                         Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: LinearProgressIndicator(
-                            value: item.progress,
-                            minHeight: 3,
-                            backgroundColor: Colors.white24,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              AppColors.primary,
-                            ),
-                          ),
+                          left: 10,
+                          right: 10,
+                          bottom: 9,
+                          child: _ProgressLine(value: entry.progress),
                         ),
                     ],
                   ),

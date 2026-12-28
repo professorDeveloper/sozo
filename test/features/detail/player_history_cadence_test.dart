@@ -78,7 +78,7 @@ void main() {
     });
 
     test('the floor is the shared rule, not a number spelled out here', () {
-      final body = bodyOf(history, 'void _saveHistory({bool notify = true})');
+      final body = bodyOf(history, 'void _saveHistory({bool notify = true, bool flush = true})');
       expect(body, contains('WatchProgress.countsAsAViewing'));
       expect(
         body,

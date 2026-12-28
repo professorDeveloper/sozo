@@ -1,5 +1,24 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/features/home/domain/home_rail.dart';
+import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
+
+/// Resolves [homeRailHeight] for a poster rail's card under a given text size.
+Future<double> railHeight(WidgetTester tester, {double textScale = 1}) async {
+  late double height;
+  await tester.pumpWidget(
+    MediaQuery(
+      data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+      child: Builder(
+        builder: (context) {
+          height = homeRailHeight(context, posterHeight: homeRailPosterHeight);
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  return height;
+}
 
 void main() {
   group('ids', () {
@@ -200,6 +219,62 @@ void main() {
       for (final r in HomeRail.values) {
         expect(r.labelKey.startsWith('home_rails.'), isTrue, reason: r.id);
       }
+    });
+  });
+
+  group('rail geometry', () {
+    testWidgets('a poster rail is its cover plus its caption', (tester) async {
+      // The 195 the rails were pinned at, now derived: the cover the rail was
+      // drawn around, the 6dp gap, an 11.5pt title line at 1.25 and a 10pt
+      // second line at 1.3.
+      expect(await railHeight(tester), closeTo(195, 0.01));
+    });
+
+    testWidgets('grows with the text scale, and only by the caption', (
+      tester,
+    ) async {
+      // The defect this guards: the height was flat while the caption inside it
+      // grew, and the cover above the caption is the Column's Expanded child —
+      // so every point the caption gained was taken out of the artwork, which
+      // at 2x left a 110x162 poster squeezed to 110x134 and cropped.
+      final normal = await railHeight(tester);
+      final large = await railHeight(tester, textScale: 2);
+      // Both caption lines at double size, the 6dp gap unchanged: 6 + 23 *
+      // 1.25 + 20 * 1.3, which is 27.375 more than the rail reserves at 1x.
+      expect(large - normal, closeTo(27.375, 0.01));
+      expect(large - homeRailPosterHeight, closeTo(60.75, 0.01));
+    });
+
+    testWidgets('is monotonic across the scales people actually pick', (
+      tester,
+    ) async {
+      var previous = 0.0;
+      for (final scale in const [0.85, 1.0, 1.15, 1.3, 1.5, 2.0]) {
+        final height = await railHeight(tester, textScale: scale);
+        expect(height, greaterThan(previous), reason: 'text scale $scale');
+        previous = height;
+      }
+    });
+
+    testWidgets('a card with no second line reserves one line less', (
+      tester,
+    ) async {
+      // The downloads rail, whose card carries a title and nothing under it.
+      late double withSubtitle;
+      late double titleOnly;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+          child: Builder(
+            builder: (context) {
+              withSubtitle = homeRailCaptionHeight(context);
+              titleOnly = homeRailCaptionHeight(context, subtitle: false);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(withSubtitle - titleOnly, closeTo(10 * 1.5 * 1.3, 0.01));
     });
   });
 }

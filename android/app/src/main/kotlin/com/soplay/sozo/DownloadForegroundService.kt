@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
@@ -83,9 +84,39 @@ class DownloadForegroundService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * Watches the network for the life of the service, not only at start.
+     *
+     * "Wi-Fi only" used to be read once, in [startTask]. Somebody who queued a
+     * season at home and then walked out of the house paid for the rest of it
+     * over mobile data while the setting still said Wi-Fi only — the one
+     * failure in this file that costs the viewer money rather than patience.
+     */
+    private val networkWatch = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = holdWifiOnlyTasks()
+
+        override fun onLost(network: Network) = holdWifiOnlyTasks()
+
+        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
+            holdWifiOnlyTasks()
+    }
+
+    private var watchingNetwork = false
+
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        watchNetwork()
+    }
+
+    override fun onDestroy() {
+        if (watchingNetwork) {
+            watchingNetwork = false
+            runCatching {
+                connectivity()?.unregisterNetworkCallback(networkWatch)
+            }
+        }
+        super.onDestroy()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -111,9 +142,12 @@ class DownloadForegroundService : Service() {
      * rather than failed, and the next launch resumes from the bytes already
      * written. Ignoring this means the system kills the process and the row is
      * left claiming to be downloading forever.
+     *
+     * Stopped as [STOP_SYSTEM], not as a pause: nothing ever resumes a pause,
+     * because a pause is a decision the viewer made. This one they did not.
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        activeTasks.keys.forEach { id -> stopTask(id, STOP_PAUSE) }
+        activeTasks.keys.forEach { id -> stopTask(id, STOP_SYSTEM) }
         stopForegroundCompat()
         stopSelf()
     }
@@ -158,14 +192,22 @@ class DownloadForegroundService : Service() {
 
         // Checked here as well as in Dart. The service outlives the app, so a
         // queue that left Wi-Fi after starting would keep spending mobile data
-        // with nothing on screen able to stop it.
-        if (wifiOnly && !isOnUnmeteredNetwork()) {
-            updateState(id, title, url, artefactPath, STATUS_PAUSED, 0, 0, 0, "waiting for Wi-Fi")
+        // with nothing on screen able to stop it. [networkWatch] keeps checking
+        // for as long as the transfer runs; this is only the first check.
+        if (wifiOnly && !isOnAllowedNetwork()) {
+            updateState(
+                id, title, url, artefactPath, STATUS_PAUSED, 0, 0, 0,
+                WAITING_FOR_WIFI
+            )
             return
         }
 
         val token = AtomicBoolean(false)
         activeTasks[id] = token
+        // Remembered so the network watch knows which transfers it may stop. A
+        // download started with the setting off is the viewer's own choice and
+        // is not interrupted when they walk onto mobile data.
+        if (wifiOnly) wifiOnlyTasks.add(id) else wifiOnlyTasks.remove(id)
         // `pending` until a worker actually picks it up. The pool holds two, so
         // marking everything `downloading` at submit time made a queue of
         // twenty look like twenty running transfers — and made pausing one of
@@ -177,6 +219,7 @@ class DownloadForegroundService : Service() {
             // background. Recorded rather than crashed: the row can then say
             // so, and the next launch — with the app in front — starts it.
             activeTasks.remove(id)
+            wifiOnlyTasks.remove(id)
             updateState(
                 id, title, url, artefactPath, STATUS_FAILED, 0, 0, 0,
                 "the system would not allow a background download to start"
@@ -213,6 +256,7 @@ class DownloadForegroundService : Service() {
             } finally {
                 stopReasons.remove(id)
                 activeTasks.remove(id)
+                wifiOnlyTasks.remove(id)
                 if (activeTasks.isEmpty()) {
                     stopForegroundCompat()
                     stopSelf()
@@ -639,13 +683,25 @@ class DownloadForegroundService : Service() {
      * "paused at 42%" rather than resetting to zero — which is what the
      * cancel-only path did, and which made a pause indistinguishable from
      * starting over.
+     *
+     * A stop the service decided on itself — the phone left Wi-Fi, or Android
+     * 15's time cap expired — keeps the bytes the same way, but says so in the
+     * `error` field. Dart restarts those and leaves a real pause alone: without
+     * the distinction every forced stop looked like the viewer's own decision,
+     * which nothing ever resumes, so on a hotspot or a flaky line a download
+     * was parked for good within a second of starting.
      */
     private fun finishStopped(id: String, title: String, url: String, artefactPath: String) {
-        val paused = stopReasons[id] == STOP_PAUSE
-        if (!paused) {
+        val reason = stopReasons[id]
+        if (reason != STOP_PAUSE && reason != STOP_NETWORK && reason != STOP_SYSTEM) {
             updateState(id, title, url, artefactPath, STATUS_CANCELLED, 0, 0, 0, null)
             notificationManager.cancel(notificationId(id))
             return
+        }
+        val held = when (reason) {
+            STOP_NETWORK -> WAITING_FOR_WIFI
+            STOP_SYSTEM -> STOPPED_BY_SYSTEM
+            else -> null
         }
 
         val state = JSONObject(readStates(this)).optJSONObject(id)
@@ -665,7 +721,7 @@ class DownloadForegroundService : Service() {
                 (state?.optLong(KEY_COMPLETED, 0L) ?: 0L) to (folder?.let { sizeOf(it) } ?: 0L)
             }
         }
-        updateState(id, title, url, artefactPath, STATUS_PAUSED, completed, total, size, null)
+        updateState(id, title, url, artefactPath, STATUS_PAUSED, completed, total, size, held)
         notificationManager.notify(notificationId(id), buildPausedNotification(id, title, completed, total))
     }
 
@@ -833,17 +889,57 @@ class DownloadForegroundService : Service() {
     private fun isNotMedia(e: Exception): Boolean =
         e is IOException && e.message.orEmpty().startsWith(NOT_MEDIA)
 
-    private fun isOnUnmeteredNetwork(): Boolean {
+    /**
+     * Whether a "Wi-Fi only" transfer may run on the network there is now.
+     *
+     * The test is the transport, not the metered flag, and it has to be: Dart
+     * decides with `connectivity_plus`, which reports transports and knows
+     * nothing about metering. Refusing metered networks here made the two
+     * layers disagree — on a phone tethered to a hotspot Android marks as
+     * metered, Dart kept starting the download and the service kept stopping it
+     * within the second, so Resume did nothing but repeat the cycle. The
+     * setting means "not mobile data", which is what this now answers.
+     */
+    private fun isOnAllowedNetwork(): Boolean {
         return try {
-            val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
-                ?: return false
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            val capabilities = connectivity()?.let { it.getNetworkCapabilities(it.activeNetwork) }
+                ?: return true
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            ) {
+                return true
+            }
+            !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
         } catch (_: Exception) {
             // Unknown counts as allowed: a queue that silently never starts is
             // worse than a download somebody did not expect, because nothing on
             // screen explains it.
             true
+        }
+    }
+
+    /**
+     * Stops every Wi-Fi-only transfer once the phone is no longer on a network
+     * the viewer agreed to pay for.
+     *
+     * The bytes already written stay, the row is marked as held rather than
+     * paused, and Dart puts it back in the queue — so walking back into Wi-Fi
+     * continues the episode instead of asking for it again.
+     */
+    private fun holdWifiOnlyTasks() {
+        if (wifiOnlyTasks.isEmpty() || isOnAllowedNetwork()) return
+        wifiOnlyTasks.toList().forEach { id -> stopTask(id, STOP_NETWORK) }
+    }
+
+    private fun connectivity(): ConnectivityManager? =
+        getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+
+    private fun watchNetwork() {
+        if (watchingNetwork) return
+        runCatching {
+            connectivity()?.registerDefaultNetworkCallback(networkWatch)
+            watchingNetwork = true
         }
     }
 
@@ -1160,10 +1256,23 @@ class DownloadForegroundService : Service() {
         const val ACTION_PAUSE = "com.soplay.sozo.download.PAUSE"
         const val ACTION_CANCEL_ALL = "com.soplay.sozo.download.CANCEL_ALL"
 
-        // Why a task was stopped. Both trip the same flag inside the transfer
-        // loop; only what happens afterwards differs.
+        // Why a task was stopped. All four trip the same flag inside the
+        // transfer loop; only what happens afterwards differs, and the
+        // difference is the whole point — a pause is the viewer's decision and
+        // waits for them, the other two are the service's own and come back on
+        // their own.
         private const val STOP_CANCEL = "cancel"
         private const val STOP_PAUSE = "pause"
+        private const val STOP_NETWORK = "network"
+        private const val STOP_SYSTEM = "system"
+
+        /**
+         * What a held row carries in `error`, read by Dart's `_syncNative` to
+         * tell a stop it must undo from a pause it must respect. Both sides
+         * have to spell these the same way.
+         */
+        const val WAITING_FOR_WIFI = "waiting for Wi-Fi"
+        const val STOPPED_BY_SYSTEM = "stopped by the system"
 
         const val EXTRA_ID = "id"
         const val EXTRA_TITLE = "title"
@@ -1233,6 +1342,10 @@ class DownloadForegroundService : Service() {
         private val executor = Executors.newFixedThreadPool(MAX_CONCURRENT)
         private val activeTasks = ConcurrentHashMap<String, AtomicBoolean>()
         private val stopReasons = ConcurrentHashMap<String, String>()
+
+        /** The transfers the network watch is allowed to stop. */
+        private val wifiOnlyTasks = ConcurrentHashMap.newKeySet<String>()
+
         private val lastNotifiedAt = ConcurrentHashMap<String, Long>()
         private val stateLock = Any()
 

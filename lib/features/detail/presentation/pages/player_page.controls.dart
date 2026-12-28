@@ -74,9 +74,13 @@ extension _PlayerControls on _PlayerPageState {
   void _toggleControls() {
     setState(() => _controlsVisible = !_controlsVisible);
     if (_controlsVisible) {
+      // Showing the controls un-registers the long press (it is what frees the
+      // seek bar's drag), so a boost that is still held would never be handed
+      // its end callback and the rate would stay at 2x with the badge up. The
+      // release is idempotent, so calling it on every show costs nothing.
+      _releaseSpeedBoost();
       _controlsAnimation.forward();
       _scheduleHide();
-      _maybeOfferNativeControls();
     } else {
       _controlsAnimation.reverse();
       _hideTimer?.cancel();
@@ -94,6 +98,14 @@ extension _PlayerControls on _PlayerPageState {
         // Never hide the overlay while a D-pad scrub is still pending — the
         // thumb the viewer is aiming with would vanish.
         if (isTvPlatform && _sliderDragValue.value != null) {
+          _scheduleHide();
+          return;
+        }
+        // A sheet or dialog over the player is not idleness: the timer used to
+        // run out behind it, so choosing a speed or a subtitle track dropped
+        // the viewer back onto a bare picture with no controls. Wait out the
+        // sheet and start the grace period again once the player is on top.
+        if (ModalRoute.of(context)?.isCurrent == false) {
           _scheduleHide();
           return;
         }
@@ -312,6 +324,16 @@ extension _PlayerControls on _PlayerPageState {
   Future<void> _setSpeed(double speed) async {
     if (_partyBlockLocal()) return;
     setState(() => _playbackSpeed = speed);
+    // Not in a party, where the speed is the room's.
+    if (!_inParty) {
+      unawaited(
+        _titlePrefs.rememberSpeed(
+          widget.args.provider,
+          widget.args.contentUrl ?? '',
+          speed,
+        ),
+      );
+    }
     await _controller?.setPlaybackSpeed(speed);
     _partyEmit('rate', rate: speed);
   }
@@ -417,11 +439,11 @@ extension _PlayerControls on _PlayerPageState {
       _videoUrl != null &&
       !_isLive &&
       !_isDash &&
-      !(Platform.isIOS && _isHls) &&
       !_isEncrypted &&
       TorrentStreamUrl.parse(_videoUrl) == null;
 
   Widget _buildCompactStatus() {
+    if (_phoneDocked) return _buildPhoneDockStatus();
     final error = _errorMessage;
     return ColoredBox(
       color: Colors.black,
@@ -499,6 +521,12 @@ extension _PlayerControls on _PlayerPageState {
         icon: Icons.refresh_rounded,
         label: 'general.try_again'.tr(),
       ),
+      if (_externalLinks case final links? when _errorRaw == links.message)
+        _PlayerGlassButton(
+          onPressed: () => showExternalLinksSheet(context, found: links),
+          icon: Icons.open_in_new_rounded,
+          label: 'stremio.external_open'.tr(),
+        ),
       if (_canTryMpv)
         _PlayerGlassButton(
           onPressed: _tryWithMpv,
@@ -569,7 +597,8 @@ extension _PlayerControls on _PlayerPageState {
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) {
-            final compact = box.maxHeight < 420;
+            // The largest phone on its side is 420 inside the safe area.
+            final compact = box.maxHeight < 500;
             final headline = Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -589,6 +618,14 @@ extension _PlayerControls on _PlayerPageState {
                   ),
                 ),
                 if (detail != null) _buildErrorDetails(detail),
+                if (_failoverOffered) ...[
+                  const SizedBox(height: 12),
+                  SourceFailoverCountdown(
+                    key: ValueKey(_failoverKey),
+                    onElapsed: _moveToAnotherSource,
+                    onCancel: _declineFailover,
+                  ),
+                ],
               ],
             );
             final Widget body;
@@ -672,7 +709,9 @@ extension _PlayerControls on _PlayerPageState {
               detail,
               textAlign: TextAlign.center,
               maxLines: 6,
-              style: const TextStyle(color: Colors.white38, fontSize: 11),
+              // white38 on the black error card is 3.4:1, under AA for text
+              // this small; white70 reads it at 10:1.
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
             ),
         ],
       ),
@@ -684,7 +723,8 @@ extension _PlayerControls on _PlayerPageState {
     // whose buttons alone are taller than the corner box. A spinner, or the
     // reason in a line or two; Try again and the other sources are one click
     // away in the full player.
-    if (_compact && (_initializing || _errorMessage != null)) {
+    if (_compact && (_initializing || _errorMessage != null) ||
+        _phoneDocked && _pluginRequired != null) {
       return _buildCompactStatus();
     }
     if (_initializing) {
@@ -965,6 +1005,9 @@ extension _PlayerControls on _PlayerPageState {
 
   Widget _buildSeekRipple() {
     if (_seekRippleDirection == 0) return const SizedBox.shrink();
+    // In landscape the display cutout sits on one of the two edges this pill
+    // lands on, and the pill was half hidden under it.
+    final insets = MediaQuery.paddingOf(context);
     return IgnorePointer(
       child: Align(
         alignment: _seekRippleDirection < 0
@@ -977,7 +1020,10 @@ extension _PlayerControls on _PlayerPageState {
             return Opacity(
               opacity: 1 - (t * 0.3),
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 24),
+                margin: EdgeInsets.only(
+                  left: 24 + insets.left,
+                  right: 24 + insets.right,
+                ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 10,
@@ -1272,26 +1318,16 @@ extension _PlayerControls on _PlayerPageState {
                           icon: Icons.arrow_back_ios_new_rounded,
                           onTap: _exit,
                         ),
+                        if (_canMinimise) _minimiseButton(),
                         const SizedBox(width: 3),
-                        Expanded(
-                          flex: 2,
-                          // Text takes the hit but has no gesture, so a tap on
-                          // the title did nothing while the same tap anywhere
-                          // else on the dimmed video hides the controls.
-                          child: IgnorePointer(
-                            child: Text(
-                              _episodeTitle(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                shadows: _kControlShadow,
-                              ),
-                            ),
+                        if (!_isPortrait)
+                          Expanded(
+                            flex: 2,
+                            // Text takes the hit but has no gesture, so a tap on
+                            // the title did nothing while the same tap anywhere
+                            // else on the dimmed video hides the controls.
+                            child: IgnorePointer(child: _topTitle()),
                           ),
-                        ),
                         // The action set outgrows a portrait phone. It used to
                         // take half the bar and scroll the surplus off the left,
                         // where nobody found it — orientation and Watch Party were
@@ -1384,14 +1420,8 @@ extension _PlayerControls on _PlayerPageState {
                                   ],
                                 ] else if (!isDesktopPlatform) ...[
                                   // Phone: the viewer's arrangement, in their
-                                  // order. Every control stays ON a bar — a
-                                  // previous pass filed six of them behind a ⋯
-                                  // sheet to buy room and had to undo it, because
-                                  // a control one tap away is a control people
-                                  // use and one two taps away is a control they
-                                  // stop reaching for. What changed is only that
-                                  // WHICH controls sit here is now a preference
-                                  // instead of an argument about a Row.
+                                  // order. What they keep off the bars is a
+                                  // named row in the settings sheet.
                                   //
                                   // The capacity that PlayerControlsLayout
                                   // enforces is this bar's: the group is wrapped
@@ -1419,7 +1449,19 @@ extension _PlayerControls on _PlayerPageState {
                 ),
               ),
             ),
-          if (initialized && !isDesktopPlatform) _buildCenterPlayCluster(c),
+          if (_isPortrait)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + _kPortraitTitleTop,
+              left: 20,
+              right: 20,
+              child: _fadeFlutter(IgnorePointer(child: _topTitle())),
+            ),
+          // Not over the loading card or the error, which stand in its place.
+          if (initialized &&
+              !isDesktopPlatform &&
+              !_initializing &&
+              _errorMessage == null)
+            _buildCenterPlayCluster(c),
           if (initialized)
             _buildBottomBar(c, hasEpisodes, hasServers, hasQualities),
         ],
@@ -1447,7 +1489,7 @@ extension _PlayerControls on _PlayerPageState {
     // outside the fade and cross-fades against it, so exactly one buffering
     // indicator is on screen: this, or the ring on the play button.
     Widget? spinner;
-    if (isBuffering) {
+    if (isBuffering && !_initializing) {
       spinner = IgnorePointer(
         child: Center(
           // The system's own spinner on an iPhone, as AVKit draws it over a
@@ -1482,6 +1524,24 @@ extension _PlayerControls on _PlayerPageState {
     return Stack(fit: StackFit.expand, children: [gated, ?spinner]);
   }
 
+  Widget _topTitle() => Text(
+    _episodeTitle(),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(
+      color: Colors.white,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+      shadows: _kControlShadow,
+    ),
+  );
+
+  Widget _minimiseButton() => _IconButton(
+    icon: Icons.keyboard_arrow_down_rounded,
+    onTap: _dockToCorner,
+    tooltip: 'player.minimise'.tr(),
+  );
+
   /// One control of the cluster around play, or null when it does not apply.
   ///
   /// Transport only. Anything else the viewer drags in here renders nothing
@@ -1512,7 +1572,15 @@ extension _PlayerControls on _PlayerPageState {
     }
   }
 
-  Widget _buildCenterPlayCluster(PlayerController c) {
+  /// The middle of the picture is where the scrub preview is drawn, so the
+  /// buttons there step aside for it.
+  Widget _buildCenterPlayCluster(PlayerController c) => _Selected<bool>(
+    listenable: Listenable.merge([_seekBarDragging, _scrub]),
+    select: () => _seekBarDragging.value || _scrub.value != null,
+    builder: (_, scrubbing) => _buildTransport(c, scrubbing: scrubbing),
+  );
+
+  Widget _buildTransport(PlayerController c, {required bool scrubbing}) {
     final step = _seekSeconds;
     final centered = _layout.of(PlayerControlSlot.center);
     final previous = !_layoutDrivesBars || centered.contains('previous')
@@ -1531,24 +1599,30 @@ extension _PlayerControls on _PlayerPageState {
       _showSeekRipple(1);
     }
 
-    final flutter = MediaGlassLayer(
-      child: PlayerTransportRow(
-        previous: previous,
-        next: next,
-        rewind: _CenterIconButton(icon: _rewindIconFor(step), onTap: rewind),
-        playPause: ValueListenableBuilder<VideoPlayerValue>(
-          valueListenable: c,
-          builder: (_, value, _) => _CenterIconButton(
-            icon: value.isPlaying
-                ? Icons.pause_rounded
-                : Icons.play_arrow_rounded,
-            onTap: _togglePlay,
-            large: true,
-            busy: value.isBuffering,
-            focusNode: isTvPlatform ? _tvPlayFocus : null,
+    final flutter = Visibility.maintain(
+      visible: !scrubbing,
+      child: MediaGlassLayer(
+        child: PlayerTransportRow(
+          previous: previous,
+          next: next,
+          rewind: _CenterIconButton(icon: _rewindIconFor(step), onTap: rewind),
+          playPause: ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: c,
+            builder: (_, value, _) => _CenterIconButton(
+              icon: value.isPlaying
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
+              onTap: _togglePlay,
+              large: true,
+              busy: value.isBuffering,
+              focusNode: isTvPlatform ? _tvPlayFocus : null,
+            ),
+          ),
+          forward: _CenterIconButton(
+            icon: _forwardIconFor(step),
+            onTap: forward,
           ),
         ),
-        forward: _CenterIconButton(icon: _forwardIconFor(step), onTap: forward),
       ),
     );
     if (!_nativeBars) return flutter;
@@ -1578,7 +1652,7 @@ extension _PlayerControls on _PlayerPageState {
               // Transport has physical direction even in an RTL interface.
               direction: TextDirection.ltr,
               spread: BarSpread.even,
-              shown: _controlsVisible,
+              shown: _controlsVisible && !scrubbing,
               accent: AppColors.primary,
               items: [
                 if (episodes)
@@ -1637,6 +1711,34 @@ extension _PlayerControls on _PlayerPageState {
 
   void _nativeMenuClosed() => _scheduleHide();
 
+  /// The top bar on its side: [title] gets whatever [actions] leave, and
+  /// those at most five sevenths. Two flexible halves cut the title off after
+  /// twenty letters beside an empty third of the bar. Upright the title has a
+  /// line of its own.
+  Widget _topBarRow({
+    required List<Widget> leading,
+    required Widget title,
+    required Widget actions,
+  }) => LayoutBuilder(
+    builder: (context, box) => Row(
+      children: [
+        ...leading,
+        if (_isPortrait)
+          Expanded(
+            child: Align(alignment: Alignment.centerRight, child: actions),
+          )
+        else ...[
+          Expanded(child: title),
+          const SizedBox(width: 12),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 5 / 7),
+            child: actions,
+          ),
+        ],
+      ],
+    ),
+  );
+
   /// The phone's top bar on the native path: back and the actions as two
   /// glass bars, the title between them in Flutter. No FittedBox: a scale
   /// over a hosted view does not reach UIKit, so a bar that does not fit
@@ -1650,8 +1752,8 @@ extension _PlayerControls on _PlayerPageState {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
+          child: _topBarRow(
+            leading: [
               NativeGlassBar(
                 look: NativeBarLook.cluster,
                 shown: _controlsVisible,
@@ -1664,66 +1766,56 @@ extension _PlayerControls on _PlayerPageState {
                     size: 38,
                     onPressed: _exit,
                   ),
+                  if (_canMinimise)
+                    NativeBarItem(
+                      id: 'minimise',
+                      symbol: playerSymbol('minimise'),
+                      semanticLabel: 'player.minimise'.tr(),
+                      extent: 44,
+                      size: 38,
+                      onPressed: _dockToCorner,
+                    ),
                 ],
                 fallback: (_) => _fadeFlutter(
                   MediaGlassLayer(
-                    child: _IconButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
-                      onTap: _exit,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _IconButton(
+                          icon: Icons.arrow_back_ios_new_rounded,
+                          onTap: _exit,
+                        ),
+                        if (_canMinimise) _minimiseButton(),
+                      ],
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 3),
-              Expanded(
-                flex: 2,
-                child: _fadeFlutter(
-                  IgnorePointer(
-                    child: Text(
-                      _episodeTitle(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        shadows: _kControlShadow,
+            ],
+            title: _fadeFlutter(IgnorePointer(child: _topTitle())),
+            actions: faces.isEmpty
+                ? const SizedBox.shrink()
+                : NativeGlassBar(
+                    look: NativeBarLook.capsule,
+                    shown: _controlsVisible,
+                    accent: AppColors.primary,
+                    onMenuOpen: _nativeMenuOpened,
+                    onMenuClose: _nativeMenuClosed,
+                    items: [for (final f in faces) f.toNative()],
+                    fallback: (_) => _fadeFlutter(
+                      MediaGlassLayer(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [for (final f in faces) _flutterIcon(f)],
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              Expanded(
-                flex: 5,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: faces.isEmpty
-                      ? const SizedBox.shrink()
-                      : NativeGlassBar(
-                          look: NativeBarLook.capsule,
-                          shown: _controlsVisible,
-                          accent: AppColors.primary,
-                          onMenuOpen: _nativeMenuOpened,
-                          onMenuClose: _nativeMenuClosed,
-                          items: [for (final f in faces) f.toNative()],
-                          fallback: (_) => _fadeFlutter(
-                            MediaGlassLayer(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    for (final f in faces) _flutterIcon(f),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-            ],
           ),
         ),
       ),
@@ -1834,8 +1926,7 @@ extension _PlayerControls on _PlayerPageState {
                   children: [
                     _BottomTextButton(
                       icon: Icons.speed_rounded,
-                      label:
-                          '${_playbackSpeed.toStringAsFixed(_playbackSpeed == _playbackSpeed.roundToDouble() ? 0 : 2)}x',
+                      label: _speedLabel(_playbackSpeed),
                       enabled: true,
                       onTap: _openSpeedSheet,
                     ),
@@ -2014,20 +2105,56 @@ extension _PlayerControls on _PlayerPageState {
   ///
   /// The whole player sits under one GestureDetector, so a press on the seek
   /// bar also reached the 2x speed boost: scrubbing quietly doubled playback
-  /// speed. For the same gesture type the INNERMOST recogniser wins the arena,
-  /// so declaring an empty long-press here keeps the outer one out of it.
+  /// speed. An empty long press used to be declared here to take that one out
+  /// of the arena — the innermost recogniser wins among equals — but winning
+  /// is the problem, not who wins: whichever long press takes the pointer at
+  /// 500 ms cancels the Slider's drag, and Slider's onCancel commits a seek to
+  /// the press point. The outer long press is now simply not registered while
+  /// the controls are up (player_page.dart), which is the only time this bar
+  /// is hit-testable at all — IgnorePointer gates the overlay on
+  /// `_controlsVisible` — so there is nothing left here to absorb.
   ///
-  /// Measured rather than assumed: hold-then-drag on the thumb delivers
-  /// longPresses=1 seeks=1 without this and longPresses=0 seeks=1 with it — the
-  /// drag was never the casualty, the speed boost was the intruder.
+  /// What does still need absorbing is the page-wide scale recogniser. It
+  /// accepts at kPanSlop (36 pt of travel in any direction) where the Slider
+  /// accepts at kTouchSlop (18 pt horizontally), so a drag steeper than about
+  /// 60° crosses the pan radius before the slider's — and a finger that
+  /// started on the thumb then arced upward dimmed the screen or moved the
+  /// volume instead of scrubbing. A vertical-drag claim here accepts at 18 pt
+  /// and beats the scale recogniser to it, while never contesting a horizontal
+  /// drag, so the bar keeps its own gesture and the page keeps the rest.
   ///
   /// deferToChild, so the slider keeps its own hit area exactly.
   Widget _absorbAncestorGestures(Widget child) => GestureDetector(
     behavior: HitTestBehavior.deferToChild,
-    onLongPressStart: (_) {},
-    onLongPressEnd: (_) {},
+    onVerticalDragStart: (_) {},
+    onVerticalDragUpdate: (_) {},
+    onVerticalDragEnd: (_) {},
     child: child,
   );
+
+  /// The steps the seek bar is cut into, or null while the duration is unknown
+  /// or nothing is driving the bar by discrete steps.
+  ///
+  /// A continuous Slider moves by a tenth of its range for every screen-reader
+  /// swipe — twelve minutes on a two-hour film, which is not a seek anyone can
+  /// aim with. Ten-second steps answer that, and the count is held between 120
+  /// and 360: the floor keeps a short clip from snapping in visible jumps,
+  /// since Slider draws the thumb at the nearest step, and the ceiling keeps a
+  /// long film from taking hundreds of swipes to cross.
+  ///
+  /// But `divisions` makes the Slider DISCRETE for everyone, finger included:
+  /// the ceiling of 360 means a two-hour film snaps in 20-second jumps and a
+  /// two-and-a-half-hour one in 25, so a drag cannot land on a scene — the bar
+  /// stutters under the thumb instead of following it. The accessible step and
+  /// a precise drag want opposite things from the same field, so ask who is
+  /// driving: with a screen reader on, keep the steps; with a finger on the
+  /// glass, stay continuous. `accessibleNavigation` is exactly that question,
+  /// and it rebuilds when assistive tech is switched on mid-playback.
+  int? _seekDivisions(double maxMs) {
+    if (maxMs <= 0) return null;
+    if (!MediaQuery.accessibleNavigationOf(context)) return null;
+    return (maxMs / 10000).round().clamp(120, 360);
+  }
 
   Widget _buildSeekBar({
     required VideoPlayerValue value,
@@ -2059,6 +2186,11 @@ extension _PlayerControls on _PlayerPageState {
                 value: sliderVal,
                 min: 0,
                 max: maxMs,
+                divisions: _seekDivisions(maxMs),
+                // Without this a screen reader reads the bar as "32 percent",
+                // which says nothing about where in the episode it is.
+                semanticFormatterCallback: (v) =>
+                    _formatDuration(Duration(milliseconds: v.round())),
                 secondaryTrackValue: _bufferedMs(value, maxMs),
                 onChangeStart: (v) {
                   FramePreviewService.scrubbing = true;
@@ -2093,7 +2225,15 @@ extension _PlayerControls on _PlayerPageState {
         final inset = isTvPlatform ? 24.0 : 16.0;
         final track = (box.maxWidth - inset * 2).clamp(0.0, double.infinity);
         final fraction = maxMs > 0 ? (sliderVal / maxMs).clamp(0.0, 1.0) : 0.0;
-        final thumbX = inset + fraction * track;
+        // Right to left the bar fills from the right, so the thumb is at the
+        // mirrored x. Measured from the left either way, because Positioned
+        // below places the card from the left edge: in Arabic the card used to
+        // sit on the far side of the bar from the thumb, its caret over empty
+        // track.
+        final travelled = Directionality.of(context) == TextDirection.rtl
+            ? 1 - fraction
+            : fraction;
+        final thumbX = inset + travelled * track;
         // Kept 8pt off either edge; the caret still points at the thumb when
         // the card cannot centre over it.
         final left = (thumbX - previewWidth / 2).clamp(
@@ -2147,8 +2287,24 @@ extension _PlayerControls on _PlayerPageState {
   /// so its tail sat past the right edge of a scroll view with no scrollbar.
   /// Dropping the labels is what lets the rarely-used icons live down here
   /// instead of crowding the title out of the top bar.
-  bool get _compactBottomBar =>
-      _isPortrait && !isTvPlatform && !isDesktopPlatform;
+  ///
+  /// Up to four buttons fit with their words, and four is what the shipped
+  /// arrangement draws, so only a fuller one goes without.
+  bool get _compactBottomBar {
+    if (!_isPortrait || isTvPlatform || isDesktopPlatform) return false;
+    const sidewaysOnly = {'lock', 'fit', 'shader', 'sleep'};
+    var drawn = 0;
+    for (final slot in const [
+      PlayerControlSlot.bottomLeft,
+      PlayerControlSlot.bottomRight,
+    ]) {
+      for (final id in _layout.of(slot)) {
+        if (sidewaysOnly.contains(id)) continue;
+        if (_topBarFace(id) != null) drawn++;
+      }
+    }
+    return drawn > 4;
+  }
 
   // ── the bars, built from the viewer's arrangement ──────────────────────────
   //
@@ -2164,6 +2320,17 @@ extension _PlayerControls on _PlayerPageState {
 
   /// Whether the viewer's arrangement drives the bars on this platform.
   bool get _layoutDrivesBars => !isTvPlatform && !isDesktopPlatform;
+
+  /// The controls on neither bar, for the settings sheet to list by name.
+  /// Left out: the ones the sheet has a row of its own for.
+  List<PlayerControlFace> get _offTheBars {
+    if (!_layoutDrivesBars) return const [];
+    const own = {'shader', 'fit', 'sleep', 'cast', 'language', 'stats'};
+    return [
+      for (final id in _layout.of(PlayerControlSlot.hidden))
+        if (!own.contains(id)) ?_topBarFace(id),
+    ];
+  }
 
   /// Which controls this build has taken out of the bottom row and put on the
   /// top bar. See [resolvedLockSlot] and [kLandscapeHoistOrder].
@@ -2490,6 +2657,7 @@ extension _PlayerControls on _PlayerPageState {
           semanticLabel: name,
           label: 'player.lock'.tr(),
           compact: compact,
+          enabled: true,
           onTap: _lock,
         );
       case 'previous':
@@ -2519,8 +2687,7 @@ extension _PlayerControls on _PlayerPageState {
           id: id,
           icon: Icons.speed_rounded,
           semanticLabel: name,
-          label:
-              '${_playbackSpeed.toStringAsFixed(_playbackSpeed == _playbackSpeed.roundToDouble() ? 0 : 2)}x',
+          label: _speedLabel(_playbackSpeed),
           compact: compact,
           onTap: _openSpeedSheet,
           onLongPress: _openSpeedSheet,
@@ -2623,7 +2790,7 @@ extension _PlayerControls on _PlayerPageState {
     // the defaults are worth keeping correct rather than treating as a seed.
     final layout = _layoutDrivesBars
         ? _layout
-        : PlayerControlsLayout.defaults();
+        : PlayerControlsLayout.bigScreen();
     // One place decides the hoist, so a control can never be drawn on both
     // bars or on neither: the bottom row drops whatever went up, and the top
     // bar takes it on the end.
@@ -2687,6 +2854,7 @@ extension _PlayerControls on _PlayerPageState {
             fields: _infoFields,
           ),
           onClose: () => setState(() => _showPlayerInfo = false),
+          top: _isPortrait ? _kPortraitTitleTop + 26 : 56,
         );
       },
     );
@@ -2781,7 +2949,15 @@ extension _PlayerControls on _PlayerPageState {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              // The seek bar's box is as tall as its overlay (32 pt) and the
+              // 4 pt track sits in the middle of it, so there are only 14 pt
+              // of slider below the line you can see — and then, four points
+              // later, a row of 44 pt buttons. A grab that lands a little low
+              // on a 4 pt line in landscape did not miss harmlessly: it hit
+              // subtitles, speed or lock. Twelve points turns that near-miss
+              // into nothing happening, which is the right outcome for a
+              // gesture that was aimed at the bar.
+              const SizedBox(height: 12),
               if (isDesktopPlatform)
                 _buildDesktopControlRow(
                   c,
@@ -2914,3 +3090,7 @@ extension _PlayerControls on _PlayerPageState {
     );
   }
 }
+
+/// Upright, the top bar is all buttons and the title has a line of its own
+/// under them.
+const double _kPortraitTitleTop = 58;

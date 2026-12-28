@@ -88,14 +88,25 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
   bool _pageFailed = false;
   final Set<String> _added = {};
 
-  bool _supported(CatalogSourceEntity source) => switch (source.kind) {
+  static bool _runsHere(ExtensionRepoKind kind) => switch (kind) {
     ExtensionRepoKind.cloudstream => CloudStreamChannel.isSupported,
     ExtensionRepoKind.aniyomi => AniyomiChannel.isSupported,
     ExtensionRepoKind.manga => MangaChannel.isSupported,
-    ExtensionRepoKind.mangayomi =>
-      source.jsRuntime && MangayomiRuntime.isSupported,
+    ExtensionRepoKind.mangayomi => MangayomiRuntime.isSupported,
     ExtensionRepoKind.zangetsu => false,
   };
+
+  /// The one kind this device can run, when there is only one. An iPhone runs
+  /// Mangayomi alone, and its list was hundreds of greyed Android rows with
+  /// one it could add every screen or so.
+  static ExtensionRepoKind? get _onlyKind {
+    final here = ExtensionRepoKind.values.where(_runsHere).toList();
+    return here.length == 1 ? here.single : null;
+  }
+
+  bool _supported(CatalogSourceEntity source) =>
+      _runsHere(source.kind) &&
+      (source.kind != ExtensionRepoKind.mangayomi || source.jsRuntime);
 
   ProviderEntity? _installed(CatalogSourceEntity source) {
     final state = context.read<ProviderBloc>().state;
@@ -194,6 +205,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
         itemType: _itemType,
         query: _query,
         runnableOnly: true,
+        kind: _onlyKind,
         nsfw: getIt<HiveService>().showAdultContent,
         page: 1,
       );
@@ -218,7 +230,11 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
     final type = _itemType;
     final request = _facetRequests.putIfAbsent(
       type,
-      () => _repo.languages(itemType: type, runnableOnly: true),
+      () => _repo.languages(
+        itemType: type,
+        kind: _onlyKind,
+        runnableOnly: true,
+      ),
     );
     try {
       final facets = await request;
@@ -242,6 +258,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
         itemType: _itemType,
         query: _query,
         runnableOnly: true,
+        kind: _onlyKind,
         nsfw: getIt<HiveService>().showAdultContent,
         page: _page + 1,
       );
@@ -375,6 +392,8 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
           ),
         ),
         _TypeFilterRow(
+          // Mangayomi files films under Anime and has no kind for them.
+          films: _onlyKind != ExtensionRepoKind.mangayomi,
           selected: _itemType,
           onSelected: (t) {
             if (_itemType == t) return;
@@ -555,8 +574,13 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
 /// Anime / video / manga / novel. Kept next to the language row because the two
 /// questions a user actually arrives with are "what can I read" and "in what".
 class _TypeFilterRow extends StatelessWidget {
-  const _TypeFilterRow({required this.selected, required this.onSelected});
+  const _TypeFilterRow({
+    required this.selected,
+    required this.onSelected,
+    required this.films,
+  });
 
+  final bool films;
   final CatalogItemType? selected;
   final ValueChanged<CatalogItemType?> onSelected;
 
@@ -570,15 +594,19 @@ class _TypeFilterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final options = [
+      for (final o in _options)
+        if (films || o.$1 != CatalogItemType.video) o,
+    ];
     return SizedBox(
       height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: _options.length,
+        itemCount: options.length,
         separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (context, i) {
-          final (type, key) = _options[i];
+          final (type, key) = options[i];
           final active = type == selected;
           return HoverTap(
             onTap: () => onSelected(type),
@@ -634,9 +662,17 @@ class _CatalogLanguageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The app's own language, then the ones with the most to offer: by code
+    // the row opened on AB, AF and AM.
+    final mine = context.locale.languageCode;
+    int rank(CatalogLanguage f) =>
+        srclang.normalizeLang(f.lang) == mine ? 1 << 30 : f.count;
     final ordered = srclang.orderedLanguages(
-      facets.map((f) => f.lang),
+      (facets.toList()..sort((a, b) => rank(b).compareTo(rank(a)))).map(
+        (f) => f.lang,
+      ),
       selected,
+      ranked: true,
     );
     final byCode = {for (final f in facets) f.lang: f};
     return SizedBox(

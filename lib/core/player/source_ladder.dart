@@ -4,6 +4,93 @@ import 'package:soplay/features/detail/data/title_prefs_store.dart';
 import 'package:soplay/features/detail/domain/video_option_groups.dart';
 import 'package:soplay/features/detail/domain/entities/video_source_entity.dart';
 
+/// Whether the player on THIS device can open a container at all.
+///
+/// ## The black screen this exists to end
+///
+/// iPhone has no libmpv — `media_kit_libs_ios_video` is deliberately not a
+/// dependency, so [PlayerEngine] pins iOS to `video_player` and every stream
+/// there is opened by AVPlayer. AVFoundation has never demuxed Matroska or
+/// WebM, and it does not fail politely: the viewer gets a black rectangle and
+/// a CoreMedia code, which reads as "Sozo cannot play video" rather than as
+/// "this file is wrong for this device".
+///
+/// The question was asked in three places that each answered it differently.
+/// The ladder compared `type` to the literal `'mkv'`, so a mirror whose type
+/// said `mp4` over a `.mkv` url went straight through — and the backend
+/// routinely mislabels those. The download sheet ran its own regexp over the
+/// url. A file already on disk, saved as `video.mkv` by `DownloadLayout`, and
+/// a torrent streamed through the local proxy, were never asked about at all.
+/// So this is the question, once, for whoever has a declared type, a url, a
+/// path, or only some of them.
+abstract final class PlayableContainer {
+  /// Containers built on EBML, under the names that turn up as a source
+  /// `type`. One answer rather than two: AVFoundation demuxes neither, and the
+  /// failure is identical, so splitting them would only invite fixing one.
+  static const Map<String, String> _unopenable = <String, String>{
+    'mkv': 'Matroska',
+    'matroska': 'Matroska',
+    'webm': 'WebM',
+  };
+
+  /// Their file extensions, for the half of the callers that hold a url or a
+  /// path instead of a type.
+  static const Map<String, String> _unopenableExtensions = <String, String>{
+    '.mkv': 'Matroska',
+    '.mks': 'Matroska',
+    '.webm': 'WebM',
+  };
+
+  /// Types that name a streaming PROTOCOL rather than a container. The
+  /// segments under an HLS playlist are fMP4 or MPEG-TS whatever the playlist
+  /// url ends in, so for these the url says nothing about the container and
+  /// must not be read as though it did.
+  static const Set<String> _protocols = <String>{
+    'hls',
+    'm3u8',
+    'dash',
+    'mpd',
+    'ss',
+    'live',
+    'iframe',
+    'webview-extract',
+  };
+
+  /// Whether Matroska and WebM play here at all.
+  ///
+  /// Everything but iPhone: desktop and Android TV run libmpv, Android's
+  /// ExoPlayer has a Matroska extractor, and the web player is the browser's.
+  static bool get playsEbml =>
+      kIsWeb || defaultTargetPlatform != TargetPlatform.iOS;
+
+  /// The container this device's player cannot open, named for a human
+  /// ("Matroska"), or null when it can open it.
+  ///
+  /// [type] leads where it says something: a container it names IS the answer,
+  /// and a protocol it names means the url's extension is not the container.
+  /// Otherwise the url decides, read from its PATH — never its query string,
+  /// where `?file=movie.mkv` sits on top of plenty of mp4 tokens.
+  static String? unopenable({String? type, String? url}) {
+    if (playsEbml) return null;
+    final declared = type?.trim().toLowerCase();
+    if (declared != null && declared.isNotEmpty) {
+      final named = _unopenable[declared];
+      if (named != null) return named;
+      if (_protocols.contains(declared)) return null;
+    }
+    if (url == null || url.isEmpty) return null;
+    final path = (Uri.tryParse(url)?.path ?? url).toLowerCase();
+    for (final entry in _unopenableExtensions.entries) {
+      if (path.endsWith(entry.key)) return entry.value;
+    }
+    return null;
+  }
+
+  /// Whether this device can open what [type] and [url] describe between them.
+  static bool canOpen({String? type, String? url}) =>
+      unopenable(type: type, url: url) == null;
+}
+
 /// Which mirror to play, and which one to try after that.
 ///
 /// A resolve hands back several mirrors of the same episode. Deciding between
@@ -73,14 +160,12 @@ class SourceLadder {
     if ((s.type == 'iframe' || s.type == 'webview-extract') && !hasDirective) {
       return false;
     }
-    // AVPlayer, the only player on iPhone, cannot open Matroska: picking one
-    // is a black screen and a codec error, not a slow start.
-    if (s.type?.toLowerCase() == 'mkv' && !playsMatroska) return false;
+    // A container this device's player cannot demux is a black screen and a
+    // codec error, not a slow start. Asked of the url as well as the declared
+    // type, because several providers label a Matroska file 'mp4'.
+    if (!PlayableContainer.canOpen(type: s.type, url: s.videoUrl)) return false;
     return true;
   }
-
-  static bool get playsMatroska =>
-      kIsWeb || defaultTargetPlatform != TargetPlatform.iOS;
 
   /// Every candidate still worth trying, best first, as indices into [sources].
   ///

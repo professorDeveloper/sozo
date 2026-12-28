@@ -251,6 +251,23 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<void>> deleteAccount({String? password}) async {
+    try {
+      await _remoteDataSource.deleteAccount(password: password);
+      return const Success<void>(null);
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      return switch (data is Map ? data['code'] : null) {
+        'PASSWORD_REQUIRED' => const Failure(PasswordNeeded(wrong: false)),
+        'WRONG_PASSWORD' => const Failure(PasswordNeeded(wrong: true)),
+        _ => Failure(Exception(_messageFrom(e))),
+      };
+    } catch (e) {
+      return Failure(Exception(e.toString()));
+    }
+  }
+
+  @override
   Future<void> logout() async {
     // The server call is a courtesy — it revokes the refresh token there. The
     // local wipe is the part that matters on this device, so it runs whatever

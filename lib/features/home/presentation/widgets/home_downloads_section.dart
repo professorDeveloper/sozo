@@ -9,8 +9,15 @@ import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
+import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/manga/domain/entities/reader_args.dart';
+
+/// The thumbnail inside a downloaded card: 142dp wide — the 150dp card less the
+/// 4dp padding down each side — at the height the rail has always given it once
+/// its one caption line is taken out. Taller than Continue Watching's because
+/// this card carries a title and no second line.
+const double _thumbnailHeight = 149.625;
 
 class DownloadsSection extends StatefulWidget {
   const DownloadsSection({super.key});
@@ -89,7 +96,16 @@ class _DownloadsSectionState extends State<DownloadsSection> {
             ),
           ),
           SizedBox(
-            height: 170,
+            // The thumbnail's height plus the single caption line under it, at
+            // the reader's text size. A flat 170 here took the title's growth
+            // out of the thumbnail, which is the Column's [Expanded] child, so
+            // at large text sizes the artwork was cropped instead of the rail
+            // getting taller.
+            height: homeRailHeight(
+              context,
+              posterHeight: _thumbnailHeight,
+              subtitle: false,
+            ),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -250,15 +266,24 @@ class _DownloadCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.25,
+              // Boxed to the one line the rail reserves, like the cards in the
+              // other rails: the title is what the rail's height is computed
+              // from, and a line box that came out a fraction taller than the
+              // computation would overflow the Column it is the inflexible part
+              // of.
+              FixedTextLines(
+                fontSize: 11.5,
+                lineHeight: 1.25,
+                child: Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                  ),
                 ),
               ),
             ],

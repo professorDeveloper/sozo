@@ -86,11 +86,11 @@ extension _PlayerHistory on _PlayerPageState {
     return label.isEmpty ? 'Episode ${ep.episode}' : label;
   }
 
-  void _saveHistory({bool notify = true}) {
+  void _saveHistory({bool notify = true, bool flush = true}) {
     // A notifying save can still write nothing — an episode played to its
     // end returns below — so the rows the quiet ticks wrote are announced
     // first, or the screens under the player keep their old progress.
-    if (notify) _history.flushQuiet();
+    if (notify && flush) _history.flushQuiet();
     if (!WatchProgress.countsAsAViewing(_playbackWatch.elapsed)) return;
 
     // Time watched since the last save, banked before anything can return
@@ -104,7 +104,7 @@ extension _PlayerHistory on _PlayerPageState {
     if (contentUrl == null || contentUrl.isEmpty) return;
     final c = _controller;
     final posMs = c != null && c.value.isInitialized
-        ? c.value.position.inMilliseconds
+        ? (_iosPipAt ?? c.value.position).inMilliseconds
         : 0;
     final durMs = c != null && c.value.isInitialized
         ? c.value.duration.inMilliseconds
@@ -118,6 +118,7 @@ extension _PlayerHistory on _PlayerPageState {
         _episodeIndex < _episodes.length) {
       ep = _episodes[_episodeIndex];
     }
+    final next = ep == null ? null : _episodeAfter(ep);
     // A downloaded episode has no list, but it is still an episode — see
     // PlayerArgs.offlineEpisodeNumber.
     final offlineEp = widget.args.offlineEpisodeNumber;
@@ -138,7 +139,11 @@ extension _PlayerHistory on _PlayerPageState {
       isFinale:
           widget.args.isSerial &&
           _episodes.length > 1 &&
-          _episodeIndex == _episodes.length - 1,
+          next == null &&
+          !_hasNextEpisode,
+      place: _placeOf(ep),
+      nextEpisode: next?.episode,
+      nextPlace: _placeOf(next),
     );
     if (notify) {
       _history.save(item);
@@ -146,6 +151,19 @@ extension _PlayerHistory on _PlayerPageState {
       _history.saveQuietly(item);
     }
   }
+
+  /// The loaded episode that follows [ep], whichever way the list is sorted.
+  EpisodeEntity? _episodeAfter(EpisodeEntity ep) {
+    EpisodeEntity? next;
+    for (final e in _episodes) {
+      if (e.episode <= ep.episode) continue;
+      if (next == null || e.episode < next.episode) next = e;
+    }
+    return next;
+  }
+
+  String? _placeOf(EpisodeEntity? ep) =>
+      ep?.season == null ? null : ep!.numberLabel;
 
   /// Adds the stretch since the last tick to the running totals.
   ///
@@ -161,13 +179,13 @@ extension _PlayerHistory on _PlayerPageState {
     if (elapsed <= 0) return;
     if (_hive.isIncognito) return;
     unawaited(
-      _watchStats
-          .record(seconds: elapsed, provider: widget.args.provider)
-          .then((_) {
-            if (getIt.isRegistered<WatchTimeUploader>()) {
-              getIt<WatchTimeUploader>().onWatched();
-            }
-          }),
+      _watchStats.record(seconds: elapsed, provider: widget.args.provider).then(
+        (_) {
+          if (getIt.isRegistered<WatchTimeUploader>()) {
+            getIt<WatchTimeUploader>().onWatched();
+          }
+        },
+      ),
     );
   }
 
@@ -190,6 +208,7 @@ extension _PlayerHistory on _PlayerPageState {
         episodeIndex: nextIdx,
         episodeNumber: nextEp.episode,
         episodeLabel: nextEp.label,
+        place: _placeOf(nextEp),
         positionMs: 0,
         durationMs: 0,
         watchedAt: DateTime.now().millisecondsSinceEpoch,
@@ -319,8 +338,10 @@ extension _PlayerHistory on _PlayerPageState {
       if (result == null || !mounted) return;
       final milestone = result.newMilestone;
       if (milestone != null) {
+        final host = _dialogContext;
+        if (!host.mounted) return;
         await StreakMilestoneDialog.show(
-          context,
+          host,
           milestone,
           freezeAwarded: result.freezeAwarded,
           badgeTier: result.streakBadgeTier,
@@ -330,7 +351,8 @@ extension _PlayerHistory on _PlayerPageState {
       // consume a banked freeze to rescue a missed day. Surface the freeze
       // rescue too (re-checking mounted after the milestone dialog's await).
       if (result.freezeSaved && mounted) {
-        await StreakFreezeSavedDialog.show(context);
+        final host = _dialogContext;
+        if (host.mounted) await StreakFreezeSavedDialog.show(host);
       }
     } catch (_) {}
   }

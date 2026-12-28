@@ -1,5 +1,4 @@
-// The chevron on a followed title's pill promises a menu; tapping it must not
-// unfollow.
+// Tapping Following opens a menu; it must not unfollow.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -79,16 +78,18 @@ void main() {
   });
   tearDown(() => getIt.reset());
 
-  testWidgets('tapping a followed pill opens the menu, not an unfollow', (
+  testWidgets('tapping Following opens the menu, not an unfollow', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(body: Center(child: FollowBellPill(detail: _detail))),
+        home: Scaffold(
+          body: Row(children: [FollowAction(detail: _detail)]),
+        ),
       ),
     );
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.expand_more_rounded));
+    await tester.tap(find.byType(FollowAction));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }

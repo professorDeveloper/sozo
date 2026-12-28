@@ -345,6 +345,14 @@ class _SignOutSection extends StatelessWidget {
             trailing: const SizedBox.shrink(),
             onTap: () => _confirmLogout(context),
           ),
+          const SettingsDivider(),
+          SettingsNavTile(
+            icon: Icons.person_remove_rounded,
+            title: 'profile.delete_account'.tr(),
+            destructive: true,
+            trailing: const SizedBox.shrink(),
+            onTap: () => showDeleteAccountDialog(context),
+          ),
         ],
       ),
     );

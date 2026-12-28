@@ -13,8 +13,10 @@ import 'deeplink_settings.dart';
 class DeeplinkOptIn {
   DeeplinkOptIn._();
 
-  /// Whether it showed anything.
+  /// Whether it showed anything. Android only: iOS opens the app's links by
+  /// itself and has no switch to turn on.
   static Future<bool> maybePrompt(BuildContext context) async {
+    if (!Platform.isAndroid) return false;
     final hive = getIt<HiveService>();
     if (hive.hasDeeplinkPromptSeen) return false;
     await Future<void>.delayed(const Duration(milliseconds: 600));

@@ -99,102 +99,97 @@ class _SaveSheetState extends State<_SaveSheet> {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.only(top: 10, bottom: 2),
-            alignment: Alignment.center,
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.only(top: 10, bottom: 2),
+              alignment: Alignment.center,
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.textSecondary.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
-            child: Text(
-              widget.entity.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
+              child: Text(
+                widget.entity.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          _Check(
-            label: 'detail.my_list'.tr(),
-            icon: Icons.bookmark_rounded,
-            checked: _inList,
-            onTap: () {
-              setState(() => _inList = !_inList);
-              widget.onToggleMyList();
-            },
-          ),
-          UserListToggle(
-            kind: UserListKind.watchLater,
-            entity: widget.entity,
-            sync: _sync,
-            builder: (_, active, toggle) => _Check(
-              label: 'detail.watch_later'.tr(),
-              icon: Icons.watch_later_rounded,
-              checked: active,
-              onTap: toggle,
-            ),
-          ),
-          UserListToggle(
-            kind: UserListKind.watched,
-            entity: widget.entity,
-            sync: _sync,
-            builder: (_, active, toggle) => _Check(
-              label: 'detail.watched'.tr(),
-              icon: Icons.visibility_rounded,
-              checked: active,
-              onTap: toggle,
-            ),
-          ),
-          if (widget.showFollow)
+            const SizedBox(height: 6),
             _Check(
-              label: 'detail.follow_series'.tr(),
-              icon: Icons.notifications_active_rounded,
-              checked: _following,
+              label: 'detail.my_list'.tr(),
+              icon: Icons.bookmark_rounded,
+              checked: _inList,
               onTap: () {
-                setState(() => _following = !_following);
-                widget.onToggleFollow();
+                setState(() => _inList = !_inList);
+                widget.onToggleMyList();
               },
             ),
-          const Divider(height: 17, indent: 20, endIndent: 20),
-          // Not a checkbox: moving a title to the private list is a move, and
-          // it opens its own flow. A box that ticks and then asks something
-          // else would be lying about what the tap does.
-          ListTile(
-            leading: Icon(
-              widget.inPrivate
-                  ? Icons.lock_rounded
-                  : Icons.lock_outline_rounded,
-              color: widget.inPrivate ? AppColors.rating : null,
+            for (final kind in UserListKind.shown)
+              UserListToggle(
+                kind: kind,
+                entity: widget.entity,
+                sync: _sync,
+                builder: (_, active, toggle) => _Check(
+                  label: kind.labelKey.tr(),
+                  icon: kind.icon,
+                  checked: active,
+                  onTap: toggle,
+                ),
+              ),
+            if (widget.showFollow)
+              _Check(
+                label: 'detail.follow_series'.tr(),
+                icon: Icons.notifications_active_rounded,
+                checked: _following,
+                onTap: () {
+                  setState(() => _following = !_following);
+                  widget.onToggleFollow();
+                },
+              ),
+            const Divider(height: 17, indent: 20, endIndent: 20),
+            // Not a checkbox: moving a title to the private list is a move, and
+            // it opens its own flow. A box that ticks and then asks something
+            // else would be lying about what the tap does.
+            ListTile(
+              leading: Icon(
+                widget.inPrivate
+                    ? Icons.lock_rounded
+                    : Icons.lock_outline_rounded,
+                color: widget.inPrivate ? AppColors.rating : null,
+              ),
+              title: Text(
+                widget.inPrivate
+                    ? 'app_lock.private_list'.tr()
+                    : 'app_lock.move_to_private'.tr(),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.of(context).pop();
+                if (widget.inPrivate) {
+                  widget.onPrivateActions();
+                } else {
+                  widget.onMoveToPrivate();
+                }
+              },
             ),
-            title: Text(
-              widget.inPrivate
-                  ? 'app_lock.private_list'.tr()
-                  : 'app_lock.move_to_private'.tr(),
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () {
-              Navigator.of(context).pop();
-              if (widget.inPrivate) {
-                widget.onPrivateActions();
-              } else {
-                widget.onMoveToPrivate();
-              }
-            },
-          ),
-          const SizedBox(height: 4),
-        ],
+            const SizedBox(height: 4),
+          ],
+        ),
       ),
     );
   }

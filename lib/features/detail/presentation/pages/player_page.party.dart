@@ -25,12 +25,12 @@ extension _PlayerParty on _PlayerPageState {
   // ---------------------------------------------------------------------------
 
   void _partyInit() {
-    _party.state.addListener(_onPartyStateChanged);
+    _party.state.addListener(_partyChange);
     _syncPartyBinding();
   }
 
   void _partyDispose() {
-    _party.state.removeListener(_onPartyStateChanged);
+    _party.state.removeListener(_partyChange);
     _stopPartyBinding();
   }
 

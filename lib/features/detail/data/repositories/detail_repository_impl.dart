@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
@@ -15,11 +16,13 @@ import 'package:soplay/features/detail/data/models/detail_model.dart';
 import 'package:soplay/features/detail/data/models/media_resolve_model.dart';
 import 'package:soplay/features/detail/data/models/playback_model.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
+import 'package:soplay/features/detail/domain/entities/external_links.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
 import 'package:soplay/features/detail/domain/entities/source_notice.dart';
 import 'package:soplay/features/detail/domain/episode_seasons.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
+import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 class DetailRepositoryImpl implements DetailRepository {
   final DetailDataSource dataSource;
@@ -30,12 +33,14 @@ class DetailRepositoryImpl implements DetailRepository {
     this.dataSource, {
     required this.mangayomi,
     this.jellyfin,
+    this.stremio,
     this.jsRuntime,
     this.hive,
   });
 
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
+  final StremioBridge? stremio;
 
   /// The reason the host gave, when it gave one.
   ///
@@ -126,6 +131,10 @@ class DetailRepositoryImpl implements DetailRepository {
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
       }
+    }
+    final st = stremio;
+    if (st != null && effective != null && effective.startsWith('st:')) {
+      return _detailOf(await st.load(effective, contentUrl), 'Stremio');
     }
     if (js != null && effective != null) {
       try {
@@ -232,6 +241,14 @@ class DetailRepositoryImpl implements DetailRepository {
         return Failure(Exception(_normalizeJsError(e)));
       }
     }
+    final st = stremio;
+    if (st != null && effective != null && effective.startsWith('st:')) {
+      return _playbackFrom(
+        await st.load(effective, contentUrl),
+        'Stremio',
+        sort,
+      );
+    }
     if (js != null && effective != null) {
       try {
         final map = await js.tryGetEpisodes(effective, contentUrl);
@@ -334,6 +351,25 @@ class DetailRepositoryImpl implements DetailRepository {
         }
         return Failure(
           Exception(_hostError(map) ?? 'Jellyfin: stream not found'),
+        );
+      } catch (e) {
+        return Failure(Exception(_normalizeJsError(e)));
+      }
+    }
+    final st = stremio;
+    if (st != null && provider.startsWith('st:')) {
+      try {
+        final map = await st.loadLinks(provider, ref);
+        final sources = map['videoSources'];
+        if (sources is List && sources.isNotEmpty) {
+          return await _postProcess(MediaResolveModel.fromJson(map));
+        }
+        final reason = _hostError(map) ?? 'Stremio: stream not found';
+        final links = map['externalLinks'];
+        return Failure(
+          links is List<ExternalLink> && links.isNotEmpty
+              ? ExternalLinksException(reason, links)
+              : Exception(reason),
         );
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
@@ -479,13 +515,22 @@ class DetailRepositoryImpl implements DetailRepository {
     return model.copyWithEpisodes(eps);
   }
 
+  /// The engine's or the source's own words, said in the viewer's language.
+  ///
+  /// These three were Uzbek string literals, so every viewer read them in
+  /// Uzbek whatever language the app was in. The keys already existed in all
+  /// fifteen locales; only the call site was missing.
   String _normalizeJsError(Object error) {
     final raw = error.toString();
-    if (raw.contains('no playable source')) return 'Video manbasi topilmadi';
-    if (raw.contains('Invalid mediaRef')) {
-      return 'Provider versiyasi eskirgan';
+    if (raw.contains('no playable source')) {
+      return 'detail.no_playable_source'.tr();
     }
-    if (raw.contains('No servers found')) return 'Episode uchun server yo\'q';
+    // The device still holds an older copy of the source's code, so the
+    // reference it minted is one the current code cannot read.
+    if (raw.contains('Invalid mediaRef')) {
+      return 'sources.fail_outdated'.tr();
+    }
+    if (raw.contains('No servers found')) return 'player.fault.no_source'.tr();
     return raw.replaceFirst('Exception: ', '');
   }
 

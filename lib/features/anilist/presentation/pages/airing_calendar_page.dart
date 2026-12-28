@@ -389,6 +389,7 @@ class _AiringCalendarPageState extends State<AiringCalendarPage>
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => _MediaActions(
         media: media,
         onAdd: _service.isConnected ? () => _addToPlanning(media) : null,

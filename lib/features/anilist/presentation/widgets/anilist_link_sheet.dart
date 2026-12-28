@@ -46,6 +46,7 @@ class AnilistLinkSheet extends StatefulWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => AnilistLinkSheet(
         provider: provider,
         contentUrl: contentUrl,

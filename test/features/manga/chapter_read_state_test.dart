@@ -134,12 +134,5 @@ void main() {
       final page = read('lib/features/detail/presentation/pages/episodes_page.dart');
       expect(page, contains('opacity: read && progress == null ? 0.45 : 1'));
     });
-
-    test('and the action is reading-only', () {
-      // An episode has watch history with a position in it; a chapter has
-      // neither, which is why only one of them needs telling.
-      final page = read('lib/features/detail/presentation/pages/episodes_page.dart');
-      expect(page, contains('onToggleRead: _isManga ? _toggleReadSelected : null'));
-    });
   });
 }

@@ -43,7 +43,8 @@ class ProviderRef {
         id.startsWith('an:') ||
         id.startsWith('mn:') ||
         id.startsWith('my:') ||
-        id.startsWith('jf:')) {
+        id.startsWith('jf:') ||
+        id.startsWith('st:')) {
       return ProviderKind.channel;
     }
     return scopesAll ? ProviderKind.js : ProviderKind.server;

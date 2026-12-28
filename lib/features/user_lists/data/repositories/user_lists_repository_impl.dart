@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
@@ -90,7 +92,18 @@ class UserListsRepositoryImpl implements UserListsRepository {
 
   Box get _box => Hive.box(ProfileScope.box(AppConstants.userListsBox));
 
-  void dispose() => _reconnectSub?.cancel();
+  final ValueNotifier<int> _changes = ValueNotifier(0);
+
+  @override
+  Listenable get changes => _changes;
+
+  @override
+  List<FavoriteEntity> cached(UserListKind kind) => _cached(kind);
+
+  void dispose() {
+    _reconnectSub?.cancel();
+    _changes.dispose();
+  }
 
   bool _hasCache(UserListKind kind) => _box.get(kind.slug) is String;
 
@@ -167,16 +180,21 @@ class UserListsRepositoryImpl implements UserListsRepository {
 
   /// Sends pending ops oldest first. Stops at the first failure so the order
   /// the user made the edits in is the order the server sees them.
+  ///
+  /// One refused outright does not hold up the rest: a server older than a
+  /// list answers 400 for it, and is asked again the next time.
   Future<void> flushOutbox() {
     if (!hive.isLoggedIn) return Future.value();
     return _flushing ??= _flush().whenComplete(() => _flushing = null);
   }
 
   Future<void> _flush() async {
+    final refused = <String>{};
     while (true) {
-      final ops = pendingOps();
-      if (ops.isEmpty) return;
-      final op = ops.first;
+      final op = pendingOps()
+          .where((o) => !refused.contains(o.key))
+          .firstOrNull;
+      if (op == null) return;
       try {
         if (op.isAdd) {
           await remote.add(
@@ -189,7 +207,11 @@ class UserListsRepositoryImpl implements UserListsRepository {
         } else {
           await remote.remove(op.kind, op.entity.contentUrl);
         }
-      } catch (_) {
+      } catch (e) {
+        if (e is DioException && e.response?.statusCode == 400) {
+          refused.add(op.key);
+          continue;
+        }
         return;
       }
       // Re-read: an edit made while the request was in flight replaces the op
@@ -207,10 +229,7 @@ class UserListsRepositoryImpl implements UserListsRepository {
     var out = items;
     for (final op in pendingOps()) {
       final touches =
-          op.kind == kind ||
-          (op.isAdd &&
-              op.kind == UserListKind.watched &&
-              kind == UserListKind.watchLater);
+          op.kind == kind || (op.isAdd && op.kind.replaces.contains(kind));
       if (!touches) continue;
       out = [
         if (op.isAdd && op.kind == kind) op.entity,
@@ -255,17 +274,18 @@ class UserListsRepositoryImpl implements UserListsRepository {
     ];
     await _store(kind, next);
 
-    // Mirror the server's rule: something marked Watched is no longer pending.
-    // Done locally too, or the Watch Later tab would keep showing it until the
-    // next fetch. See addToList in the backend's authService.
-    if (kind == UserListKind.watched) {
+    // The server's rule, done here too, or the title would stay in its old
+    // list until the next fetch.
+    for (final other in kind.replaces) {
+      if (!contains(other, entity.contentUrl)) continue;
       await _store(
-        UserListKind.watchLater,
-        _cached(
-          UserListKind.watchLater,
-        ).where((e) => e.contentUrl != entity.contentUrl).toList(growable: false),
+        other,
+        _cached(other)
+            .where((e) => e.contentUrl != entity.contentUrl)
+            .toList(growable: false),
       );
     }
+    _changes.value++;
 
     if (hive.isLoggedIn) {
       await _enqueue(
@@ -285,6 +305,7 @@ class UserListsRepositoryImpl implements UserListsRepository {
       kind,
       _cached(kind).where((e) => e.contentUrl != contentUrl).toList(growable: false),
     );
+    _changes.value++;
     if (hive.isLoggedIn) {
       await _enqueue(
         PendingListOp(

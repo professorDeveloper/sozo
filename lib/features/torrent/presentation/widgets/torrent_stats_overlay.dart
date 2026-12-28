@@ -26,6 +26,7 @@ class TorrentStatsOverlay extends StatefulWidget {
     super.key,
     required this.videoUrl,
     this.visible = true,
+    this.top = 62,
   });
 
   /// The URL currently playing. Anything that is not a local torrent stream
@@ -37,6 +38,9 @@ class TorrentStatsOverlay extends StatefulWidget {
   /// staring at a stalled picture wondering what is happening, and hiding the
   /// explanation then would defeat the point.
   final bool visible;
+
+  /// Below the safe area: clear of the player's title row.
+  final double top;
 
   @override
   State<TorrentStatsOverlay> createState() => _TorrentStatsOverlayState();
@@ -119,7 +123,7 @@ class _TorrentStatsOverlayState extends State<TorrentStatsOverlay> {
     return Positioned(
       // Clear of the back/title row above and the seek bar below, so it never
       // collides with the controls in either state.
-      top: MediaQuery.of(context).padding.top + 62,
+      top: MediaQuery.of(context).padding.top + widget.top,
       left: 16,
       child: IgnorePointer(
         child: AnimatedOpacity(

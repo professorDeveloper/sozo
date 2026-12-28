@@ -46,16 +46,17 @@ class SpoilerRules {
 
   /// Whether history says the viewer has finished the episode [episodeKey].
   ///
-  /// Finished means watched past the threshold the trackers use, or moved on
-  /// to a later episode of the same title: people skip a recap episode and
-  /// still know what happened in it.
+  /// Finished means watched past the threshold the trackers use, ticked by
+  /// hand ([marked]), or moved on to a later episode of the same title: people
+  /// skip a recap episode and still know what happened in it.
   static bool episodeFinished(
     String? episodeKey,
     String contentUrl,
-    Iterable<HistoryItem> history,
-  ) {
+    Iterable<HistoryItem> history, {
+    Set<int> marked = const {},
+  }) {
     final n = EpisodeKey.numberOf(episodeKey);
-    if (n == null) return true;
+    if (n == null || marked.any((m) => m >= n)) return true;
     for (final row in history) {
       if (row.contentUrl != contentUrl) continue;
       final rowN = row.episodeNumber ?? row.episodeIndex;

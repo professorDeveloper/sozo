@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,6 +18,7 @@ import 'package:soplay/features/profile/data/models/provider_model.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 import 'package:soplay/features/profile/domain/entities/providers_snapshot.dart';
 import 'package:soplay/features/profile/domain/usecases/get_providers_usecase.dart';
+import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 import 'provider_event.dart';
 import 'provider_state.dart';
 
@@ -74,6 +76,7 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     final localManga = <ProviderEntity>[];
     final localMangayomi = <ProviderEntity>[];
     final localJellyfin = <ProviderEntity>[];
+    final localStremio = <ProviderEntity>[];
 
     // Kept as its own STRONGLY TYPED future rather than one element of a
     // Future.wait<Object?>. Collapsing it into an untyped list erases
@@ -114,6 +117,7 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
       _appendMangaProviders(localManga),
       _appendMangayomiProviders(localMangayomi),
       _appendJellyfinProviders(localJellyfin),
+      _appendStremioProviders(localStremio),
     ]);
 
     final result = await backend;
@@ -139,7 +143,8 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
       ..addAll(localAniyomi)
       ..addAll(localManga)
       ..addAll(localMangayomi)
-      ..addAll(localJellyfin);
+      ..addAll(localJellyfin)
+      ..addAll(localStremio);
     final withZangetsu = ZangetsuRepoStore.merge(
       providers,
       _zangetsuProviders(),
@@ -400,6 +405,34 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
             mode: 'client',
             category: 'jellyfin',
             lang: 'all',
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  /// One source per Stremio addon that has titles or streams. Plain http from
+  /// Dart, so like Jellyfin they work on every platform and with the backend
+  /// down.
+  Future<void> _appendStremioProviders(List<ProviderEntity> into) async {
+    try {
+      for (final m in getIt<StremioBridge>().listProviders()) {
+        final browseOnly = m['browseOnly'] == true;
+        into.add(
+          ProviderModel(
+            id: m['id'] as String,
+            name: m['name'] as String,
+            image: m['icon'] as String,
+            url: m['baseUrl'] as String,
+            description: 'Stremio · ${m['repo']}',
+            repo: m['repo'] as String,
+            domains: const [],
+            mode: 'client',
+            category: 'stremio',
+            lang: 'all',
+            nsfw: m['nsfw'] == true,
+            browseOnly: browseOnly,
+            browseOnlyReason: browseOnly ? 'stremio.browse_only'.tr() : null,
           ),
         );
       }

@@ -3,18 +3,17 @@ import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/manga/data/chapter_read_store.dart';
 
-/// Whether the viewer has finished what [item] holds: a chapter marked read,
-/// or an episode whose history row passed the watched threshold.
+/// Whether the viewer has finished what [item] holds: a chapter or an episode
+/// marked so, or an episode whose history row passed the watched threshold.
 bool isDownloadWatched(
   DownloadItem item, {
   required HistoryService history,
   required ChapterReadStore chapters,
 }) {
   final number = item.episodeNumber;
-  if (item.isManga) {
-    return number != null &&
-        chapters.isRead(item.provider, item.contentUrl, number);
-  }
+  final marked =
+      number != null && chapters.isRead(item.provider, item.contentUrl, number);
+  if (item.isManga || marked) return marked;
   final row = history.get(
     item.contentUrl,
     episodeNumber: item.isSerial ? number : null,

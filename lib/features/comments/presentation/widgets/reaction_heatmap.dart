@@ -13,7 +13,11 @@ class ReactionHeatmap extends StatelessWidget {
     if (bins.isEmpty) return const SizedBox.shrink();
     return IgnorePointer(
       child: CustomPaint(
-        painter: _HeatmapPainter(bins, AppColors.primary),
+        painter: _HeatmapPainter(
+          bins,
+          AppColors.primary,
+          Directionality.of(context),
+        ),
         size: Size.infinite,
       ),
     );
@@ -21,28 +25,33 @@ class ReactionHeatmap extends StatelessWidget {
 }
 
 class _HeatmapPainter extends CustomPainter {
-  _HeatmapPainter(this.bins, this.color);
+  _HeatmapPainter(this.bins, this.color, this.textDirection);
 
   final List<double> bins;
   final Color color;
 
+  /// The seek bar under the strip mirrors in RTL, so the bins have to mirror
+  /// with it; otherwise the earliest reactions sit at the end of the episode.
+  final TextDirection textDirection;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width / bins.length;
+    final rtl = textDirection == TextDirection.rtl;
     final paint = Paint();
     for (var i = 0; i < bins.length; i++) {
       final v = bins[i];
       if (v <= 0.04) continue;
       paint.color = color.withValues(alpha: 0.25 + 0.75 * v);
       final h = size.height * (0.4 + 0.6 * v);
-      canvas.drawRect(
-        Rect.fromLTWH(i * w, size.height - h, w + 0.5, h),
-        paint,
-      );
+      final x = rtl ? size.width - (i + 1) * w : i * w;
+      canvas.drawRect(Rect.fromLTWH(x, size.height - h, w + 0.5, h), paint);
     }
   }
 
   @override
   bool shouldRepaint(covariant _HeatmapPainter old) =>
-      !identical(old.bins, bins) || old.color != color;
+      !identical(old.bins, bins) ||
+      old.color != color ||
+      old.textDirection != textDirection;
 }

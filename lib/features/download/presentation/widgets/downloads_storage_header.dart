@@ -25,10 +25,11 @@ class DownloadsStorageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The bar is meaningless without both halves; with only one it would be a
-    // full bar or an empty one regardless of the device.
+    // The bar is meaningless without both halves, and free space is what goes
+    // missing: iOS reports none, which drew a full bar on a phone with 200 GB
+    // to spare. Better to show no bar than a wrong one.
     final total = usage.usedBytes + usage.freeBytes;
-    final fraction = total > 0 ? usage.usedBytes / total : null;
+    final fraction = usage.freeBytes > 0 ? usage.usedBytes / total : null;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -115,8 +116,7 @@ class DownloadsStorageHeader extends StatelessWidget {
                       ? const SizedBox(
                           width: 14,
                           height: 14,
-                          child:
-                              CircularProgressIndicator(strokeWidth: 2),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : Text('downloads.orphans_clean'.tr()),
                 ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -5,7 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soplay/features/reports/domain/entities/report_payload.dart';
 import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
+import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/player/media_controller.dart';
+import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
@@ -16,6 +20,7 @@ class ShortReelItem extends StatefulWidget {
     super.key,
     required this.short,
     required this.active,
+    required this.tabVisible,
     required this.likeLoading,
     required this.onLike,
     required this.onOpenDetail,
@@ -23,6 +28,11 @@ class ShortReelItem extends StatefulWidget {
 
   final ShortEntity short;
   final bool active;
+
+  /// Whether the Shorts tab itself is the one on screen. This reel owns a
+  /// player only while that is true: [active] decides whether it plays, this
+  /// decides whether it exists at all.
+  final bool tabVisible;
   final bool likeLoading;
   final VoidCallback onLike;
   final VoidCallback onOpenDetail;
@@ -68,10 +78,18 @@ class _ShortReelItemState extends State<ShortReelItem>
 
   static const _hideDelay = Duration(seconds: 3);
 
+  /// A server that takes the request and never answers is an error with a
+  /// Retry, not a ring that turns for ever.
+  static const _openDeadline = Duration(seconds: 20);
+
   @override
   void initState() {
     super.initState();
-    _initPlayer();
+    // The player is built when the Shorts tab is first shown, not when this
+    // reel mounts: the shell can mount the tab behind the one on screen, and
+    // opening the stream here claimed a hardware decoder for the whole session
+    // for a reel nobody had looked at.
+    if (widget.tabVisible) _initPlayer();
   }
 
   @override
@@ -84,8 +102,7 @@ class _ShortReelItemState extends State<ShortReelItem>
         _vpc?.pause();
         _discAnim.stop();
       } else if (widget.active) {
-        _vpc?.play();
-        _discAnim.repeat();
+        _play();
       }
     }
   }
@@ -96,7 +113,25 @@ class _ShortReelItemState extends State<ShortReelItem>
     if (oldWidget.short.id != widget.short.id ||
         oldWidget.short.videoUrl != widget.short.videoUrl) {
       _resetPlayerState();
-      _initPlayer();
+      if (widget.tabVisible) {
+        _initPlayer();
+      } else {
+        _releasePlayer();
+      }
+      return;
+    }
+
+    if (oldWidget.tabVisible != widget.tabVisible) {
+      // Leaving and re-entering the tab decides whether the player exists at
+      // all, and both paths settle playback themselves — [_initPlayer] starts
+      // this reel when it is the active one, [_releasePlayer] stops
+      // everything — so the `active` branch below has nothing left to do for
+      // this rebuild.
+      if (widget.tabVisible) {
+        _initPlayer();
+      } else {
+        _releasePlayer();
+      }
       return;
     }
 
@@ -107,8 +142,7 @@ class _ShortReelItemState extends State<ShortReelItem>
         _hideControlsNow();
         if (_speedBoosting) _stopSpeedBoost();
       } else if (_tickerEnabled) {
-        _vpc?.play();
-        _discAnim.repeat();
+        _play();
       }
     }
   }
@@ -121,7 +155,22 @@ class _ShortReelItemState extends State<ShortReelItem>
     _discAnim.dispose();
     _vpc?.removeListener(_onTick);
     _vpc?.dispose();
+    SoloSound.release(this);
     super.dispose();
+  }
+
+  void _play() {
+    final c = _vpc;
+    if (c != null) SoloSound.take(this, _hush);
+    c?.play();
+    _discAnim.repeat();
+  }
+
+  /// The corner player started: this one gives way, and plays again on a tap.
+  void _hush() {
+    if (!mounted) return;
+    _vpc?.pause();
+    _discAnim.stop();
   }
 
   Future<void> _initPlayer() async {
@@ -140,9 +189,10 @@ class _ShortReelItemState extends State<ShortReelItem>
       return;
     }
 
+    PlayerController? c;
     try {
-      final c = PlayerController.networkUrl(Uri.parse(url));
-      await c.initialize();
+      c = PlayerController.networkUrl(Uri.parse(url));
+      await c.initialize().timeout(_openDeadline);
       if (!mounted || token != _playerToken) {
         await c.dispose();
         return;
@@ -151,16 +201,39 @@ class _ShortReelItemState extends State<ShortReelItem>
       c.addListener(_onTick);
       c.setVolume(_muted ? 0.0 : 1.0);
       _vpc = c;
-      if (widget.active && _tickerEnabled) {
-        c.play();
-        _discAnim.repeat();
-      }
+      if (widget.active && _tickerEnabled) _play();
       setState(() {});
     } catch (_) {
+      // Left open, a failed one keeps one of the phone's few decoders.
+      if (c != null) unawaited(c.dispose().catchError((Object _) {}));
       if (mounted && token == _playerToken) {
         setState(() => _hasError = true);
       }
     }
+  }
+
+  /// Gives the hardware decoder and the open stream back when the Shorts tab
+  /// leaves the screen. The shell keeps the tab mounted once it has been
+  /// opened, so merely pausing left one reel holding a decoder behind whatever
+  /// tab the user moved on to, for the rest of the session.
+  void _releasePlayer() {
+    // An initialize() still in flight loses its claim here, so it disposes its
+    // controller instead of attaching it behind a tab that is now hidden.
+    _playerToken++;
+    final released = _vpc;
+    _vpc = null;
+    released?.removeListener(_onTick);
+    released?.dispose();
+    _discAnim.stop();
+    _overlayAnim.reset();
+    if (!mounted) return;
+    setState(() {
+      _showControls = false;
+      _showPlayPause = false;
+      _speedBoosting = false;
+      _seeking = false;
+      _seekValue = 0;
+    });
   }
 
   void _resetPlayerState() {
@@ -208,13 +281,17 @@ class _ShortReelItemState extends State<ShortReelItem>
 
   void _onTap() {
     HapticFeedback.lightImpact();
+    if (_hasError) {
+      _resetPlayerState();
+      _initPlayer();
+      return;
+    }
     if (_isPlaying) {
       _vpc?.pause();
       _discAnim.stop();
       _lastIconWasPause = true;
     } else {
-      _vpc?.play();
-      _discAnim.repeat();
+      _play();
       _lastIconWasPause = false;
     }
     _showPlayPauseIcon();
@@ -437,6 +514,16 @@ class _ShortReelItemState extends State<ShortReelItem>
                 'shorts.video_unavailable'.tr(),
                 style: const TextStyle(color: Colors.white54, fontSize: 13),
               ),
+              const SizedBox(height: 12),
+              // The whole picture is the button (_onTap).
+              Text(
+                'general.retry'.tr(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),
@@ -537,9 +624,9 @@ class _ShortReelItemState extends State<ShortReelItem>
       targetId: s.id,
     );
     if (ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('shorts.report_submitted'.tr())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('shorts.report_submitted'.tr())));
     }
   }
 
@@ -753,7 +840,10 @@ class _ShortReelItemState extends State<ShortReelItem>
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          s.provider,
+                          getIt<ProviderManager>()
+                                  .getProvider(s.provider)
+                                  ?.name ??
+                              s.provider,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -804,7 +894,7 @@ class _ShortReelItemState extends State<ShortReelItem>
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
-                                '#$tag',
+                                '#${tag.replaceFirst(RegExp('^#+'), '')}',
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 11,

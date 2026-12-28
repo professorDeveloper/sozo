@@ -33,6 +33,67 @@ void main() {
       expect(SourceLadder.isPlayable(src('1080p', type: 'hls'), hasDirective: false), isTrue);
     });
 
+    test('a Matroska url labelled mp4 is skipped on iPhone too', () {
+      // The type alone was the whole check, and providers mislabel: the
+      // container is routinely mkv while the source calls itself mp4, so these
+      // reached AVPlayer and showed a black screen.
+      final mislabelled = src(
+        '1080p',
+        type: 'mp4',
+        url: 'https://cdn.test/film.mkv?token=1',
+      );
+      expect(SourceLadder.isPlayable(mislabelled, hasDirective: false), isTrue);
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(
+        SourceLadder.isPlayable(mislabelled, hasDirective: false),
+        isFalse,
+      );
+      expect(
+        SourceLadder.isPlayable(src('1080p', type: 'webm'), hasDirective: false),
+        isFalse,
+      );
+    });
+
+    test('a playlist that only mentions mkv in its query is still played', () {
+      // An HLS url says nothing about the container: its segments are fMP4 or
+      // MPEG-TS whatever the address ends in, and `?file=` carries anything.
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(
+        SourceLadder.isPlayable(
+          src('1080p', type: 'hls', url: 'https://cdn.test/m.m3u8?f=a.mkv'),
+          hasDirective: false,
+        ),
+        isTrue,
+      );
+      expect(
+        SourceLadder.isPlayable(
+          src('1080p', url: 'https://cdn.test/opaque?file=a.mkv'),
+          hasDirective: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('the same question answers for a file already on disk', () {
+      // The download path never asked at all: a progressive Matroska mirror is
+      // saved as video.mkv, the row said "Downloaded", and opening it on an
+      // iPhone was a black screen.
+      expect(PlayableContainer.canOpen(url: '/docs/downloads/a1/video.mkv'),
+          isTrue);
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(
+        PlayableContainer.unopenable(url: '/docs/downloads/a1/video.mkv'),
+        'Matroska',
+      );
+      expect(
+        PlayableContainer.unopenable(url: '/docs/downloads/a1/video.mp4'),
+        isNull,
+      );
+    });
+
     test('an unreachable mirror is never offered', () {
       // The backend already probed it. Trying anyway costs a spinner and a
       // failure the viewer has to sit through.

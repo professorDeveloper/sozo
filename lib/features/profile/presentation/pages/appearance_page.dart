@@ -11,6 +11,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_palette.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
 import 'package:soplay/features/profile/presentation/widgets/library_accents.dart';
+import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:soplay/features/profile/presentation/widgets/theme_preview.dart';
 import 'package:soplay/features/profile/presentation/widgets/accent_preview_card.dart';
@@ -197,6 +198,38 @@ class _AppearanceSettingsState extends State<AppearanceSettings> {
           SettingsFootnote('appearance.amoled_footnote'.tr()),
           const SizedBox(height: 20),
 
+          // ── Winter ──────────────────────────────────────────────────────
+          SettingsLabel('appearance.section_winter'.tr()),
+          SettingsCard(
+            children: [
+              SettingsSwitchTile(
+                icon: Icons.ac_unit_rounded,
+                title: 'appearance.winter_mode'.tr(),
+                subtitle: 'appearance.winter_mode_desc'.tr(),
+                value: _theme.isWinter,
+                onChanged: (on) async {
+                  _tap();
+                  await _theme.setWinter(on);
+                },
+              ),
+              if (_theme.isWinter && !isTvPlatform) ...[
+                const SettingsDivider(),
+                SettingsSwitchTile(
+                  icon: Icons.grain_rounded,
+                  title: 'appearance.winter_snow'.tr(),
+                  subtitle: 'appearance.winter_snow_desc'.tr(),
+                  value: _theme.hasSnow,
+                  onChanged: (on) async {
+                    _tap();
+                    await _theme.setSnow(on);
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 20),
+
           // ── Where the accent is allowed to go ───────────────────────────
           SettingsLabel('appearance.section_extras'.tr()),
           SettingsCard(
@@ -336,6 +369,7 @@ class _AccentStrip extends StatelessWidget {
                     accent: option,
                     darkness: AppPalette.current.darkness,
                     tintNav: AppPalette.current.tintNav,
+                    winter: AppPalette.current.winter,
                   ),
                   label: custom
                       ? 'appearance.accent_custom'.tr()
@@ -509,7 +543,7 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final row = Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
@@ -557,6 +591,7 @@ class _ActionRow extends StatelessWidget {
         ),
       ),
     );
+    return SettingsReveal(title: title, child: row);
   }
 }
 
@@ -628,7 +663,11 @@ class _DarknessTile extends StatelessWidget {
   Widget build(BuildContext context) {
     // Each tile previews ITS OWN mode in the CURRENT accent — the whole point
     // is to show the user the option they have not chosen.
-    final palette = AppPalette.resolve(accent: accent, darkness: darkness);
+    final palette = AppPalette.resolve(
+      accent: accent,
+      darkness: darkness,
+      winter: AppPalette.current.winter,
+    );
     return Semantics(
       label: labelKey.tr(),
       selected: selected,
@@ -908,6 +947,10 @@ class _CustomAccentSheetState extends State<_CustomAccentSheet> {
                   Color(0xFFFF00FF),
                   Color(0xFFFF0000),
                 ],
+                // Degrees, because that is the number the hue ring is read in
+                // everywhere else; a percentage of a circle means nothing.
+                semanticValue: (t) => '${(t * 360).round()}°',
+                step: 5 / 360,
                 onChanged: (t) =>
                     _update(_hsl.withHue((t * 360).clamp(0, 360))),
               ),
@@ -920,6 +963,7 @@ class _CustomAccentSheetState extends State<_CustomAccentSheet> {
                   HSLColor.fromAHSL(1, _hsl.hue, 0, _hsl.lightness).toColor(),
                   HSLColor.fromAHSL(1, _hsl.hue, 1, _hsl.lightness).toColor(),
                 ],
+                semanticValue: (t) => '${(t * 100).round()}%',
                 onChanged: (t) => _update(_hsl.withSaturation(t)),
               ),
               const SizedBox(height: 14),
@@ -937,6 +981,7 @@ class _CustomAccentSheetState extends State<_CustomAccentSheet> {
                   ).toColor(),
                   Colors.white,
                 ],
+                semanticValue: (t) => '${(t * 100).round()}%',
                 onChanged: (t) => _update(_hsl.withLightness(t)),
               ),
 
@@ -1015,6 +1060,8 @@ class _GradientSlider extends StatelessWidget {
     required this.gradient,
     required this.thumbColor,
     required this.onChanged,
+    required this.semanticValue,
+    this.step = 0.05,
   });
 
   final String label;
@@ -1022,6 +1069,16 @@ class _GradientSlider extends StatelessWidget {
   final List<Color> gradient;
   final Color thumbColor;
   final ValueChanged<double> onChanged;
+
+  /// How this position reads aloud. The track carries its meaning as a colour,
+  /// which a screen reader cannot convey at all, so the number behind the
+  /// colour is everything the listener has to go on.
+  final String Function(double value) semanticValue;
+
+  /// How far one screen-reader adjustment moves the value. A swipe has to
+  /// change the colour audibly, so it is coarser than what a finger dragging
+  /// the track can reach.
+  final double step;
 
   static const double _trackHeight = 14;
   static const double _thumbRadius = 12;
@@ -1031,13 +1088,17 @@ class _GradientSlider extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.textHint,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
+        // The slider node below carries this same word as its label, so left
+        // readable here the heading would be announced twice.
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textHint,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -1051,56 +1112,73 @@ class _GradientSlider extends StatelessWidget {
               onChanged(((dx - _thumbRadius) / usable).clamp(0.0, 1.0));
             }
 
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => emit(d.localPosition.dx),
-              onHorizontalDragStart: (d) => emit(d.localPosition.dx),
-              onHorizontalDragUpdate: (d) => emit(d.localPosition.dx),
-              child: SizedBox(
-                height: _thumbRadius * 2 + 8,
-                child: Stack(
-                  alignment: AlignmentDirectional.centerStart,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: _thumbRadius,
-                      ),
-                      child: Container(
-                        height: _trackHeight,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(_trackHeight / 2),
-                          gradient: LinearGradient(colors: gradient),
-                          border: Border.all(
-                            color: AppColors.textPrimary.withValues(
-                              alpha: 0.10,
+            final current = value.clamp(0.0, 1.0);
+            double shifted(double by) => (current + by).clamp(0.0, 1.0);
+
+            // With a screen reader on, the drag gestures below never arrive:
+            // the reader owns the touch, and a hand-rolled track reports no
+            // role or value of its own, so a custom colour was unreachable.
+            // Announcing it as a slider gives the reader the value aloud and
+            // the swipe-up/swipe-down adjustment it binds to a slider role.
+            return Semantics(
+              slider: true,
+              label: label,
+              value: semanticValue(current),
+              increasedValue: semanticValue(shifted(step)),
+              decreasedValue: semanticValue(shifted(-step)),
+              onIncrease: current >= 1 ? null : () => onChanged(shifted(step)),
+              onDecrease: current <= 0 ? null : () => onChanged(shifted(-step)),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) => emit(d.localPosition.dx),
+                onHorizontalDragStart: (d) => emit(d.localPosition.dx),
+                onHorizontalDragUpdate: (d) => emit(d.localPosition.dx),
+                child: SizedBox(
+                  height: _thumbRadius * 2 + 8,
+                  child: Stack(
+                    alignment: AlignmentDirectional.centerStart,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _thumbRadius,
+                        ),
+                        child: Container(
+                          height: _trackHeight,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              _trackHeight / 2,
                             ),
-                            width: 0.5,
+                            gradient: LinearGradient(colors: gradient),
+                            border: Border.all(
+                              color: AppColors.textPrimary.withValues(
+                                alpha: 0.10,
+                              ),
+                              width: 0.5,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      left:
-                          usable.clamp(0, double.infinity) *
-                          value.clamp(0.0, 1.0),
-                      child: Container(
-                        width: _thumbRadius * 2,
-                        height: _thumbRadius * 2,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: thumbColor,
-                          border: Border.all(color: Colors.white, width: 2.5),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x66000000),
-                              blurRadius: 5,
-                              offset: Offset(0, 1),
-                            ),
-                          ],
+                      Positioned(
+                        left: usable.clamp(0, double.infinity) * current,
+                        child: Container(
+                          width: _thumbRadius * 2,
+                          height: _thumbRadius * 2,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: thumbColor,
+                            border: Border.all(color: Colors.white, width: 2.5),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x66000000),
+                                blurRadius: 5,
+                                offset: Offset(0, 1),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );

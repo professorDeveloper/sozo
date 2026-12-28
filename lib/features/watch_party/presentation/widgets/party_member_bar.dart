@@ -67,8 +67,7 @@ class PartyMemberBar extends StatelessWidget {
                   color: AppColors.rating,
                 ),
                 title: Text('watch_party.make_host'.tr()),
-                onTap: () =>
-                    Navigator.of(ctx).pop(PartyMemberAction.makeHost),
+                onTap: () => Navigator.of(ctx).pop(PartyMemberAction.makeHost),
               ),
             ListTile(
               autofocus: !member.online,
@@ -169,8 +168,8 @@ class _MemberTile extends StatelessWidget {
     final label = isMe
         ? 'watch_party.you'.tr()
         : (member.username ?? '').trim().isNotEmpty
-            ? member.username!.trim()
-            : '—';
+        ? member.username!.trim()
+        : '—';
 
     return SizedBox(
       width: 56,
@@ -185,9 +184,12 @@ class _MemberTile extends StatelessWidget {
                 child: CommentAvatar(author: author, size: 44),
               ),
               if (member.isHost)
-                Positioned(
+                // Directional: the three badges sit on the corners of the
+                // avatar, and in Arabic or Sorani the corner they belong on is
+                // the mirror of this one.
+                PositionedDirectional(
                   top: -4,
-                  left: -2,
+                  start: -2,
                   child: Container(
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
@@ -202,9 +204,9 @@ class _MemberTile extends StatelessWidget {
                   ),
                 ),
               if (member.buffering)
-                Positioned(
+                PositionedDirectional(
                   top: -4,
-                  right: -4,
+                  end: -4,
                   child: Tooltip(
                     message: 'watch_party.buffering'.tr(),
                     child: Container(
@@ -222,16 +224,26 @@ class _MemberTile extends StatelessWidget {
                     ),
                   ),
                 ),
-              Positioned(
-                right: 0,
+              PositionedDirectional(
+                end: 0,
                 bottom: 0,
-                child: Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: member.online ? AppColors.success : AppColors.textHint,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.background, width: 2),
+                // The dot carries no semantics of its own, so a screen reader
+                // read the member's name with nothing to say they had dropped
+                // out of the party.
+                child: Semantics(
+                  label: member.online
+                      ? 'watch_party.member_online'.tr()
+                      : 'watch_party.member_offline'.tr(),
+                  child: Container(
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: member.online
+                          ? AppColors.success
+                          : AppColors.textHint,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.background, width: 2),
+                    ),
                   ),
                 ),
               ),

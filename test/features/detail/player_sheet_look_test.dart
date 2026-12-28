@@ -176,4 +176,39 @@ void main() {
       expect(closed, 1);
     });
   });
+
+  testWidgets('a short value stands at the edge, a long title keeps its room', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(400, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              for (final value in ['Off', 'A value far too long to be shown'])
+                IosSheetRow(
+                  title: 'Send to the television',
+                  value: value,
+                  accessory: IosRowAccessory.chevron,
+                  onTap: () {},
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final chevrons = find.byIcon(CupertinoIcons.chevron_forward);
+    for (var i = 0; i < 2; i++) {
+      expect(tester.getTopRight(chevrons.at(i)).dx, 400 - IosSheet.gutter + 2);
+    }
+    expect(tester.getTopRight(find.text('Off')).dx, 400 - 14 - 16 - 8);
+    expect(
+      tester.getSize(find.text('Send to the television').first).width,
+      greaterThan(200),
+    );
+  });
 }
