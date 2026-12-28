@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
@@ -11,6 +12,7 @@ import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/domain/entities/view_all.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 
 /// The cover inside a Home rail card: 110dp wide — the 118dp card less the 4dp
 /// padding down each side — at the height the rail has always left it once the
@@ -228,6 +230,9 @@ class _MovieCardState extends State<_MovieCard> {
     }
   }
 
+  void _showActions() =>
+      showTitleActions(context, movie: widget.movie, onDetails: _openDetail);
+
   @override
   Widget build(BuildContext context) {
     final movie = widget.movie;
@@ -239,11 +244,16 @@ class _MovieCardState extends State<_MovieCard> {
     final radius = desktop ? 12.0 : 10.0;
 
     // Computed once here rather than inside the image, so the tile and the
-    // hero shuttle resolve byte-identical cache keys. Desktop keeps full
-    // resolution — HomeNetworkImage skips its own sizing there too.
-    final decodeWidth = desktop
-        ? null
-        : (width * MediaQuery.devicePixelRatioOf(context)).round();
+    // hero shuttle resolve byte-identical cache keys.
+    //
+    // Desktop used to pass null here and take the poster at its published
+    // size into a 152-point tile. The tile is the same 152 points whatever the
+    // platform, so there was never a reason for the two to differ, and the one
+    // that skipped the resize was the one whose window holds the most tiles.
+    final decodeWidth = decodeWidthFor(
+      width,
+      MediaQuery.devicePixelRatioOf(context),
+    );
 
     final cover = Expanded(
       child: AnimatedContainer(
@@ -399,7 +409,11 @@ class _MovieCardState extends State<_MovieCard> {
     );
 
     if (!desktop) {
-      return HoverTap(onTap: _openDetail, child: content);
+      return HoverTap(
+        onTap: _openDetail,
+        onLongPress: _showActions,
+        child: content,
+      );
     }
 
     return MouseRegion(
@@ -408,6 +422,8 @@ class _MovieCardState extends State<_MovieCard> {
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: _openDetail,
+        onLongPress: _showActions,
+        onSecondaryTap: _showActions,
         child: AnimatedScale(
           scale: _hover ? 1.06 : 1.0,
           duration: const Duration(milliseconds: 200),

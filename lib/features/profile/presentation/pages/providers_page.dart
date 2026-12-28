@@ -24,6 +24,7 @@ String providerGroup(ProviderEntity p) {
   if (p.category == 'manga') return 'manga';
   if (p.category == 'mangayomi') return 'mangayomi';
   if (p.category == 'jellyfin') return 'jellyfin';
+  if (p.category == 'stremio') return 'stremio';
   return switch (p.mode) {
     'hybrid' => 'hybrid',
     'client' => 'local',
@@ -572,6 +573,7 @@ class _CategoryFilterButton extends StatelessWidget {
     'manga',
     'mangayomi',
     'jellyfin',
+    'stremio',
   ];
 
   static const _meta = <String, (String, IconData)>{
@@ -585,6 +587,7 @@ class _CategoryFilterButton extends StatelessWidget {
     'manga': ('Manga', Icons.menu_book_outlined),
     'mangayomi': ('Mangayomi', Icons.javascript_outlined),
     'jellyfin': ('Jellyfin', Icons.dns_outlined),
+    'stremio': ('Stremio', Icons.widgets_outlined),
   };
 
   String _label(String key) =>

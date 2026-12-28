@@ -28,7 +28,7 @@ class UserListsPage extends StatefulWidget {
 
 class _UserListsPageState extends State<UserListsPage>
     with SingleTickerProviderStateMixin {
-  static const _kinds = UserListKind.values;
+  static const _kinds = UserListKind.shown;
 
   late final TabController _tabs = TabController(
     length: _kinds.length,
@@ -59,10 +59,8 @@ class _UserListsPageState extends State<UserListsPage>
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         bottom: AppTabBar(
-          // Two tabs: split the bar rather than hugging the left edge.
-          isScrollable: false,
           controller: _tabs,
-          labels: [for (final k in _kinds) _labelOf(k)],
+          labels: [for (final k in _kinds) k.labelKey.tr()],
         ),
       ),
       body: TabBarView(
@@ -72,13 +70,6 @@ class _UserListsPageState extends State<UserListsPage>
     );
   }
 }
-
-/// The enum's own `label` is an English developer-facing name; the tabs and
-/// headings the user reads come from the same keys the detail page uses.
-String _labelOf(UserListKind kind) => switch (kind) {
-  UserListKind.watchLater => 'detail.watch_later'.tr(),
-  UserListKind.watched => 'detail.watched'.tr(),
-};
 
 class _UserListTab extends StatefulWidget {
   const _UserListTab({required this.kind});

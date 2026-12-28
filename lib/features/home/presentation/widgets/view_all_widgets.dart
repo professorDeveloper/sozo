@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -12,6 +13,7 @@ import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/bloc/view_all/view_all_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 
 class ViewAllAppBar extends StatelessWidget {
@@ -200,27 +202,42 @@ class ViewAllMovieCard extends StatelessWidget {
     // The same value goes to the tile and to the shuttle: memCacheWidth is part
     // of the image-cache key, so a shuttle that measured its own width would
     // miss the cache this tile just filled and fly a blank frame.
-    final decodeWidth = isDesktopPlatform
-        ? null
-        : (MediaQuery.sizeOf(context).width /
-                  3 *
-                  MediaQuery.devicePixelRatioOf(context))
-              .round();
+    // Mobile lays three columns across the window; a wide window uses
+    // responsiveGridDelegate, whose tiles stop at desktopGridTileMaxWidth.
+    // Either way the decode follows the tile — desktop used to skip this and
+    // decode at the size the catalogue published.
+    final decodeWidth = decodeWidthFor(
+      isDesktopPlatform
+          ? desktopGridTileMaxWidth
+          : MediaQuery.sizeOf(context).width / 3,
+      MediaQuery.devicePixelRatioOf(context),
+    );
+
+    void openDetail() {
+      if (movie.url.isNotEmpty) {
+        context.push(
+          '/detail',
+          extra: DetailArgs(
+            contentUrl: movie.url,
+            preview: movie,
+            heroTag: heroTag,
+            provider: provider,
+          ),
+        );
+      }
+    }
+
+    void showActions() => showTitleActions(
+      context,
+      movie: movie,
+      provider: provider,
+      onDetails: openDetail,
+    );
 
     return HoverTap(
-      onTap: () {
-        if (movie.url.isNotEmpty) {
-          context.push(
-            '/detail',
-            extra: DetailArgs(
-              contentUrl: movie.url,
-              preview: movie,
-              heroTag: heroTag,
-              provider: provider,
-            ),
-          );
-        }
-      },
+      onTap: openDetail,
+      onLongPress: showActions,
+      onSecondaryTap: showActions,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

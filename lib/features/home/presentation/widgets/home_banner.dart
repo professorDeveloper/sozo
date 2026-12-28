@@ -15,12 +15,12 @@ import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/detail/domain/usecases/get_detail_usecase.dart';
 import 'package:soplay/features/banners/domain/entities/banner_item.dart';
 import 'package:soplay/features/banners/presentation/bloc/banners_bloc.dart';
+import 'package:soplay/features/banners/presentation/open_banner.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/domain/entities/hero_slide.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class HomeBanner extends StatefulWidget {
   const HomeBanner({
@@ -83,14 +83,7 @@ class _HomeBannerState extends State<HomeBanner> {
     }
   }
 
-  Future<void> _onBannerTap(BannerItem item) async {
-    context.read<BannersBloc>().add(BannersClick(item.id));
-    final link = item.link;
-    if (link == null || link.isEmpty) return;
-    final uri = Uri.tryParse(link);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
+  Future<void> _onBannerTap(BannerItem item) => openBanner(context, item);
 
   @override
   void dispose() {
@@ -696,12 +689,32 @@ class _DesktopSlideState extends State<_DesktopSlide>
                     borderRadius: BorderRadius.zero,
                     placeholderIcon: Icons.movie_creation_outlined,
                   )
+                // The most expensive thing the home screen draws, and it is
+                // drawn on desktop alone.
+                //
+                // The filter is the child of an AnimatedBuilder whose
+                // Transform matrix changes on every frame of a 14 s zoom that
+                // autoplay restarts before it finishes. The engine's raster
+                // cache keys on that matrix, so it can never reuse the
+                // filtered layer: a sigma-22 Gaussian ran across the full
+                // banner — on a 1920 window that is most of a million pixels —
+                // for every frame the app was open, from the first second.
+                //
+                // Blurring a small picture instead of a large one costs a
+                // fraction and looks the same. The backdrop is stretched about
+                // twelve times from this decode, and an upscale of that size
+                // is itself a blur; the sigma left on top only has to take the
+                // edge off, so the Gaussian's radius — which is where a
+                // separable blur's cost lives — drops from 22 to 6. The 25%
+                // black scrim painted over it hides what little difference
+                // remains.
                 : ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                    imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
                     child: HomeNetworkImage(
                       url: backdrop,
                       borderRadius: BorderRadius.zero,
                       placeholderIcon: Icons.movie_creation_outlined,
+                      memCacheWidth: 160,
                     ),
                   ),
           ),

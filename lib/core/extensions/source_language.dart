@@ -64,7 +64,13 @@ int langRank(String lang, List<String> preferred) {
 /// Built from the data on purpose. The alternative — a fixed list of "supported
 /// languages" — is wrong the moment a repo ships a language it does not contain
 /// and misleading the moment one drops a language it does.
-List<String> orderedLanguages(Iterable<String> langs, List<String> preferred) {
+///
+/// The rest go by code, or as given when they come [ranked].
+List<String> orderedLanguages(
+  Iterable<String> langs,
+  List<String> preferred, {
+  bool ranked = false,
+}) {
   final seen = <String>{};
   for (final l in langs) {
     final key = normalizeLang(l);
@@ -80,7 +86,8 @@ List<String> orderedLanguages(Iterable<String> langs, List<String> preferred) {
   if (seen.remove(kAllLanguages) && !out.contains(kAllLanguages)) {
     out.add(kAllLanguages);
   }
-  final rest = seen.where((l) => !out.contains(l)).toList()..sort();
+  final rest = seen.where((l) => !out.contains(l)).toList();
+  if (!ranked) rest.sort();
   return [...out, ...rest];
 }
 

@@ -71,12 +71,17 @@ enum SozoWidth {
 /// honest axis here — a max-extent grid is right because there is room for more
 /// tiles, not because the host happens to run macOS — so new callers should
 /// pass it.
+/// The widest a grid tile gets on a window wide enough for the max-extent
+/// delegate. Named so that a caller sizing an image for one of these tiles can
+/// follow the grid rather than repeat the number.
+const double desktopGridTileMaxWidth = 160;
+
 SliverGridDelegate responsiveGridDelegate({
   required int mobileCrossAxisCount,
   required double childAspectRatio,
   double crossAxisSpacing = 8,
   double mainAxisSpacing = 8,
-  double desktopMaxCrossAxisExtent = 160,
+  double desktopMaxCrossAxisExtent = desktopGridTileMaxWidth,
   BuildContext? context,
 }) {
   final wide = context != null
@@ -213,8 +218,7 @@ class _HoverTapState extends State<HoverTap> {
   /// media app went dead. Enter is the unambiguous "activate the focused thing"
   /// key and collides with nothing.
   static bool _isActivationKey(LogicalKeyboardKey key) =>
-      key == LogicalKeyboardKey.enter ||
-      key == LogicalKeyboardKey.numpadEnter;
+      key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter;
 
   void _setPressed(bool value) {
     if (_pressed != value && mounted) setState(() => _pressed = value);
@@ -290,7 +294,8 @@ class _HoverTapState extends State<HoverTap> {
 
     Widget result = GestureDetector(
       onTap: tappable ? _handleTap : null,
-      onLongPress: widget.onLongPress,
+      // The tick an InkWell gives a long press; a bare detector gives none.
+      onLongPress: Feedback.wrapForLongPress(widget.onLongPress, context),
       onSecondaryTap: widget.onSecondaryTap,
       onTapDown: pressFeedback ? (_) => _setPressed(true) : null,
       onTapUp: pressFeedback ? (_) => _setPressed(false) : null,
@@ -374,7 +379,7 @@ class PointerRegion extends StatelessWidget {
   }
 }
 
-class DesktopRefreshButton extends StatefulWidget {
+class DesktopRefreshButton extends StatelessWidget {
   const DesktopRefreshButton({
     super.key,
     required this.onRefresh,
@@ -388,11 +393,37 @@ class DesktopRefreshButton extends StatefulWidget {
   final String? tooltip;
   final bool spinning;
 
+  // Decided out here: a phone must not carry the animation at all. Its
+  // controller was first made in dispose(), which breaks the tree.
   @override
-  State<DesktopRefreshButton> createState() => _DesktopRefreshButtonState();
+  Widget build(BuildContext context) => isDesktopPlatform
+      ? _RefreshIcon(
+          onRefresh: onRefresh,
+          color: color,
+          tooltip: tooltip,
+          spinning: spinning,
+        )
+      : const SizedBox.shrink();
 }
 
-class _DesktopRefreshButtonState extends State<DesktopRefreshButton>
+class _RefreshIcon extends StatefulWidget {
+  const _RefreshIcon({
+    required this.onRefresh,
+    required this.color,
+    required this.tooltip,
+    required this.spinning,
+  });
+
+  final VoidCallback onRefresh;
+  final Color? color;
+  final String? tooltip;
+  final bool spinning;
+
+  @override
+  State<_RefreshIcon> createState() => _RefreshIconState();
+}
+
+class _RefreshIconState extends State<_RefreshIcon>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
@@ -400,7 +431,7 @@ class _DesktopRefreshButtonState extends State<DesktopRefreshButton>
   );
 
   @override
-  void didUpdateWidget(covariant DesktopRefreshButton old) {
+  void didUpdateWidget(covariant _RefreshIcon old) {
     super.didUpdateWidget(old);
     if (widget.spinning && !_c.isAnimating) {
       _c.repeat();
@@ -426,7 +457,6 @@ class _DesktopRefreshButtonState extends State<DesktopRefreshButton>
 
   @override
   Widget build(BuildContext context) {
-    if (!isDesktopPlatform) return const SizedBox.shrink();
     return IconButton(
       tooltip: widget.tooltip ?? 'desktop.refresh'.tr(),
       onPressed: _tap,
@@ -561,7 +591,9 @@ Future<T?> showAdaptiveModal<T>({
             horizontal: 48,
             vertical: 32,
           ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: tvMaxWidth,
@@ -606,6 +638,7 @@ Future<T?> showAdaptiveModal<T>({
     context: context,
     backgroundColor: backgroundColor,
     isScrollControlled: true,
+    useSafeArea: true,
     constraints: fitted,
     shape: shape,
     showDragHandle: showDragHandle,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/matching/title_match.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
@@ -93,12 +95,13 @@ class _Unused implements ProviderRepository, DetailRepository {
   );
 }
 
-AlternateSourceService _service(_FanOut engine) {
+AlternateSourceService _service(_FanOut engine, {ConfirmAlternate? confirm}) {
   final unused = _Unused();
   return AlternateSourceService(
     engine: engine,
     providers: GetProvidersUseCase(unused),
     episodes: GetEpisodesUseCase(unused),
+    confirm: confirm,
   );
 }
 
@@ -174,6 +177,41 @@ void main() {
       expect(found.single.confidence, TitleConfidence.exact);
       expect(found.single.isTrustworthy, isTrue);
       expect(found.single.score, 1);
+    });
+
+    test('a source that lists everything is shown once it can play', () async {
+      final slow = Completer<bool>();
+      SeasonEpisode? asked;
+      final order = <String>[];
+      final done =
+          _service(
+                _FanOut(rows: [_movie('Bleach')]),
+                confirm: (s, at) {
+                  asked = at;
+                  return switch (s.provider.id) {
+                    'st:slow' => slow.future,
+                    'st:none' => Future.value(false),
+                    'st:down' => Future.error(StateError('down')),
+                    _ => true,
+                  };
+                },
+              )
+              .find(
+                title: 'Bleach',
+                excludeProvider: '',
+                candidates: [
+                  for (final id in ['st:slow', 'st:none', 'st:down', 'an:one'])
+                    _provider(id),
+                ],
+                seasonEpisode: (season: 2, number: 5),
+              )
+              .forEach((s) => order.add(s.provider.id));
+      await pumpEventQueue();
+      expect(order, ['an:one'], reason: 'nothing waits for the slow one');
+      expect(asked, (season: 2, number: 5));
+      slow.complete(true);
+      await done;
+      expect(order, ['an:one', 'st:slow']);
     });
   });
 

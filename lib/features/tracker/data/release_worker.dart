@@ -234,6 +234,7 @@ class HeadlessEpisodeProbe implements EpisodeProbe {
   Future<EpisodeEntity?> newest(String provider, String contentUrl) async {
     if (provider.startsWith('my:') ||
         provider.startsWith('jf:') ||
+        provider.startsWith('st:') ||
         provider.startsWith('cat:')) {
       return null;
     }

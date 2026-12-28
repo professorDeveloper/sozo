@@ -46,6 +46,7 @@ class MalLinkSheet extends StatefulWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => MalLinkSheet(
         provider: provider,
         contentUrl: contentUrl,

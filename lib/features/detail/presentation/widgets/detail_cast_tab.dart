@@ -40,6 +40,7 @@ class DetailCastTab extends StatelessWidget {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
               itemCount: cast.length,
               // 0.78 left the cell exactly as tall as its contents, so any
               // two-line name or a bumped system font size overflowed it.

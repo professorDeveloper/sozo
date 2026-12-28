@@ -14,6 +14,7 @@ import 'package:soplay/features/search/data/model/genre_model.dart';
 import 'package:soplay/features/search/data/model/search_model.dart';
 import 'package:soplay/features/search/domain/repositories/search_repository.dart';
 import 'package:soplay/features/search/domain/services/cross_search_engine.dart';
+import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 import '../datasources/search_data_source.dart';
 
@@ -27,12 +28,14 @@ class SearchRepositoryImp extends SearchRepository
     required this.dataSource,
     required this.mangayomi,
     this.jellyfin,
+    this.stremio,
     this.jsRuntime,
     this.hive,
   });
 
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
+  final StremioBridge? stremio;
 
   String? get _currentProvider {
     final id = hive?.getCurrentProvider();
@@ -105,6 +108,11 @@ class SearchRepositoryImp extends SearchRepository
         return Failure(Exception(jf.describe(e)));
       }
     }
+    final st = stremio;
+    if (st != null && provider != null && provider.startsWith('st:')) {
+      final list = await st.genres(provider);
+      return Success(list.map(GenreModel.fromJson).toList());
+    }
     final hostGenres = switch (provider) {
       final p? when p.startsWith('cs:') => CloudStreamChannel.getGenres,
       final p? when p.startsWith('an:') => AniyomiChannel.getGenres,
@@ -170,6 +178,15 @@ class SearchRepositoryImp extends SearchRepository
             )
             .timeout(_hostBudget);
         return Success(SearchModel.fromJson(map));
+      }
+      final st = stremio;
+      if (st != null && provider != null && provider.startsWith('st:')) {
+        try {
+          final map = await st.getSection(provider, 'genre:$genre', page: page);
+          return Success(SearchModel.fromJson(map));
+        } catch (e) {
+          return Failure(Exception(st.describe(e)));
+        }
       }
       if (section != null && provider != null) {
         final map = await section(
@@ -298,6 +315,10 @@ class SearchRepositoryImp extends SearchRepository
         'Jellyfin',
         () => jf.search(JellyfinBridge.bare(provider), query, page: page),
       );
+    }
+    final st = stremio;
+    if (st != null && provider != null && provider.startsWith('st:')) {
+      return _viaHost('Stremio', () => st.search(provider, query, page: page));
     }
     // Why the JS extractor said no, when it said no at all. Kept so that if
     // the backend cannot answer either, the reader is told the real reason —

@@ -269,6 +269,27 @@ void main() {
       expect(s.statusOf('x'), SourceHealth.broken);
     });
 
+    test('a report with nearly every source down is the checker failing, '
+        'so it is ignored and asked again', () async {
+      var calls = 0;
+      final all = [for (var i = 0; i < 10; i++) 's$i'];
+      final s = SourceHealthStore(
+        remote: () async {
+          calls++;
+          return calls == 1
+              ? report(down: all)
+              : report(down: ['s0'], up: all.skip(1).toList());
+        },
+      );
+      await s.refreshRemote();
+      expect(s.statusOf('s1'), SourceHealth.ok);
+
+      await s.refreshRemote();
+      expect(calls, 2);
+      expect(s.statusOf('s0'), SourceHealth.broken);
+      expect(s.statusOf('s1'), SourceHealth.ok);
+    });
+
     test('with no server to ask, nothing changes and nothing throws', () async {
       final s = SourceHealthStore();
       await s.refreshRemote();

@@ -138,28 +138,138 @@ extension _PlayerPip on _PlayerPageState {
           false;
     } catch (_) {}
     if (ok || !mounted) return;
-    setState(() => _isPip = false);
+    _endIosPip();
     if (wasPlaying) unawaited(c.play());
     _toast('player.pip_unavailable'.tr());
   }
 
-  /// The floating window closed — by the viewer returning to the app or
-  /// dismissing it: playback carries on here from where it got to.
+  /// iOS's floating window is up, whether over this page or over another app.
+  bool get _iosPipUp => isIosPlatform && _isPip && !_compact;
+
   Future<void> _onIosPipCall(MethodCall call) async {
-    if (call.method != 'stopped' && call.method != 'failed') return;
     final c = _controller;
     if (!mounted || c == null) return;
-    setState(() => _isPip = false);
-    if (call.method == 'failed') return;
     final args = (call.arguments as Map?) ?? const {};
-    final ms = (args['positionMs'] as num?)?.toInt() ?? 0;
-    if (ms > 0) await c.seekTo(Duration(milliseconds: ms));
-    // Back in the app it plays on if it was playing; closed from the window
-    // it stays paused, as the system player left it.
-    if (args['playing'] == true && args['restored'] == true) {
-      unawaited(c.play());
+    final at = Duration(milliseconds: (args['positionMs'] as num?)?.toInt() ?? 0);
+    switch (call.method) {
+      case 'progress':
+        // The player here stands still meanwhile, and the app may well be
+        // closed from under the window.
+        if (at <= Duration.zero) return;
+        _iosPipAt = at;
+        _saveHistory(notify: false);
+      case 'failed':
+        _endIosPip();
+      case 'stopped':
+        _endIosPip();
+        if (at > Duration.zero) {
+          _iosPipAt = at;
+          await c.seekTo(at);
+          _iosPipAt = null;
+        }
+        // Back in the app it plays on if it was playing; closed from the
+        // window it stays paused, as the system player left it.
+        if (mounted && args['playing'] == true && args['restored'] == true) {
+          _resumeAfterPause = true;
+          _resumeOnceUnlocked();
+        }
     }
   }
+
+  void _endIosPip() {
+    _leftUnderIosPip = false;
+    _mediaGate.reset();
+    setState(() {
+      _isPip = false;
+      _controlsVisible = true;
+    });
+    _controlsAnimation.forward();
+    _scheduleHide();
+  }
+
+  /// Brings the picture back from the floating window; `stopped` does the
+  /// rest.
+  Future<void> _takeBackIosPip() async {
+    var up = false;
+    try {
+      up = await _iosPipChannel.invokeMethod<bool>('stop') ?? false;
+    } catch (_) {}
+    if (!up && mounted && _iosPipUp) _endIosPip();
+  }
+
+  /// What the page shows while its picture floats: without it the viewer
+  /// was left with a still frame and no way out but the window's own button.
+  Widget _buildIosPipCard() => Material(
+    color: Colors.black,
+    child: InkWell(
+      onTap: _takeBackIosPip,
+      child: Stack(
+        children: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.picture_in_picture_alt_rounded,
+                    size: 44,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'player.pip_active'.tr(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    decoration: const ShapeDecoration(
+                      color: Colors.white,
+                      shape: StadiumBorder(),
+                    ),
+                    child: Text(
+                      'player.pip_return'.tr(),
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: _IconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: _exit,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   /// The PiP button and the I key: the corner player when this page can go
   /// there, the always-on-top window otherwise.
@@ -171,10 +281,10 @@ extension _PlayerPip on _PlayerPageState {
     }
   }
 
-  /// Whether this page can move into the corner player: on the desktop, when
-  /// it was opened through PlayerRoute (which keys it), and not while a
-  /// television is playing — the corner would only show the "playing on"
-  /// card.
+  /// Whether this page can move into the corner player: anywhere but on a
+  /// television, when it was opened through PlayerRoute (which keys it), and
+  /// not while a television is playing it — the corner would only show the
+  /// "playing on" card.
   bool get _canDock =>
       PlayerDock.supported && widget.key is GlobalKey && !_cast.isCasting;
 
@@ -277,6 +387,7 @@ extension _PlayerPip on _PlayerPageState {
     } else {
       context.go('/main');
     }
+    if (_phoneDocked) _leaveScreen();
   }
 
   /// From the corner back to the full player, the same State again.
@@ -287,6 +398,7 @@ extension _PlayerPip on _PlayerPageState {
       _isPip = false;
     });
     _miniHover.value = false;
+    if (PlayerDock.onPhone) _takeScreenBack();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _keyFocus.requestFocus();
@@ -316,6 +428,7 @@ extension _PlayerPip on _PlayerPageState {
   /// is a handle: in the always-on-top window it moves the OS window, in the
   /// corner it moves the corner player.
   Widget _buildDesktopMiniOverlay() {
+    if (_phoneDocked) return _buildPhoneDock();
     final c = _controller;
     final inApp = _docked;
     Widget round(
@@ -562,10 +675,14 @@ extension _PlayerPip on _PlayerPageState {
     if (isDesktopPlatform) return;
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     try {
-      await AppOrientation.set([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
+      await AppOrientation.set(
+        _isPortrait
+            ? [DeviceOrientation.portraitUp]
+            : [
+                DeviceOrientation.landscapeLeft,
+                DeviceOrientation.landscapeRight,
+              ],
+      );
     } catch (_) {}
   }
 
@@ -606,6 +723,15 @@ extension _PlayerPip on _PlayerPageState {
     }
     _brightnessKeeper.onExit();
     unawaited(SystemControls.resetBrightness());
+    // Closed from the corner, the screen is already the app's, and the page
+    // on it may have asked for something else since (the reader hides the
+    // bars).
+    if (!_docked) await _restoreAppScreen();
+    _wakelockHeld = false;
+    await WakelockHolds.release(this);
+  }
+
+  Future<void> _restoreAppScreen() async {
     try {
       await SystemChrome.setEnabledSystemUIMode(
         SystemUiMode.manual,
@@ -613,8 +739,6 @@ extension _PlayerPip on _PlayerPageState {
       );
       await AppOrientation.set([DeviceOrientation.portraitUp]);
     } catch (_) {}
-    _wakelockHeld = false;
-    await WakelockHolds.release(this);
   }
 
   /// A swipe asks for a new level on every touch sample — 120 a second on a

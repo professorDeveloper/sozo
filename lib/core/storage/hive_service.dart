@@ -624,18 +624,21 @@ class HiveService {
   /// The style the viewer chose, or null when they never have.
   PlayerControlsStyle? get storedPlayerControlsStyle {
     final raw = _settingsBox.get(AppConstants.playerControlsStyleKey);
-    return raw == null ? null : PlayerControlsStyle.fromName(raw);
+    if (raw == null) return null;
+    final style = PlayerControlsStyle.fromName(raw);
+    // An offer the app no longer makes wrote "classic" for anything but a yes,
+    // a tap beside its card included. That was not a choice.
+    if (style == PlayerControlsStyle.classicGlass &&
+        _settingsBox.get(AppConstants.nativeControlsOfferedKey) == true) {
+      return null;
+    }
+    return style;
   }
 
-  /// Whether the player has offered the native controls already.
-  bool get nativeControlsOffered =>
-      _settingsBox.get(AppConstants.nativeControlsOfferedKey) == true;
-
-  Future<void> markNativeControlsOffered() =>
-      _settingsBox.put(AppConstants.nativeControlsOfferedKey, true);
-
-  Future<void> setPlayerControlsStyle(PlayerControlsStyle style) =>
-      _settingsBox.put(AppConstants.playerControlsStyleKey, style.name);
+  Future<void> setPlayerControlsStyle(PlayerControlsStyle style) async {
+    await _settingsBox.delete(AppConstants.nativeControlsOfferedKey);
+    await _settingsBox.put(AppConstants.playerControlsStyleKey, style.name);
+  }
 
   /// A [QualityPreference] value; anything unknown reads as Auto.
   int get preferredQuality => QualityPreference.normalize(
@@ -1023,6 +1026,24 @@ class HiveService {
 
   Future<void> markTelegramPromoSeen() => setTelegramPromoSeen(true);
 
+  /// It used to open on every launch until its checkbox was ticked.
+  static const Duration telegramPromoEvery = Duration(days: 30);
+
+  bool get telegramPromoDue {
+    if (hasTelegramPromoSeen) return false;
+    final at = _settingsBox.get(AppConstants.telegramPromoShownAtKey);
+    if (at is! int) return true;
+    final since = DateTime.now().difference(
+      DateTime.fromMillisecondsSinceEpoch(at),
+    );
+    return since >= telegramPromoEvery;
+  }
+
+  Future<void> markTelegramPromoShown() => _settingsBox.put(
+    AppConstants.telegramPromoShownAtKey,
+    DateTime.now().millisecondsSinceEpoch,
+  );
+
   bool get isAmoledMode {
     return _settingsBox.get(AppConstants.amoledModeKey, defaultValue: false) ==
         true;
@@ -1031,6 +1052,18 @@ class HiveService {
   Future<void> setAmoledMode(bool enabled) async {
     await _settingsBox.put(AppConstants.amoledModeKey, enabled);
   }
+
+  bool get isWinterMode =>
+      _settingsBox.get(AppConstants.winterModeKey, defaultValue: false) == true;
+
+  Future<void> setWinterMode(bool enabled) =>
+      _settingsBox.put(AppConstants.winterModeKey, enabled);
+
+  bool get isWinterSnow =>
+      _settingsBox.get(AppConstants.winterSnowKey, defaultValue: true) != false;
+
+  Future<void> setWinterSnow(bool enabled) =>
+      _settingsBox.put(AppConstants.winterSnowKey, enabled);
 
   /// Accent colour id, or `AppAccent.customId`. Empty ⇒ never chosen, so the
   /// caller falls back to the shipped default rather than to a stored value.
@@ -1233,12 +1266,6 @@ class HiveService {
 
   Future<void> setTabOrder(List<String> ids) =>
       _settingsBox.put('tab_order', ids);
-
-  bool get hasSeenPrivateShowcase =>
-      _settingsBox.get('private_showcase_seen', defaultValue: false) == true;
-
-  Future<void> markPrivateShowcaseSeen() async =>
-      _settingsBox.put('private_showcase_seen', true);
 
   bool get isPrivateAlwaysAsk =>
       _settingsBox.get('private_always_ask', defaultValue: false) == true;

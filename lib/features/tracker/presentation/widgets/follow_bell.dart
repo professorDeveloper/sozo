@@ -10,6 +10,7 @@ import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_action.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
 import 'package:soplay/features/notifications/presentation/widgets/animated_bell.dart';
 import 'package:soplay/features/notifications/presentation/widgets/notification_priming.dart';
@@ -29,7 +30,9 @@ FollowedTitle followedTitleFor(DetailEntity d) {
   int? anilistId = record?.anilistId;
   int? malId = record?.malId;
   try {
-    anilistId ??= getIt<AnilistLinkStore>().get(provider, d.contentUrl)?.mediaId;
+    anilistId ??= getIt<AnilistLinkStore>()
+        .get(provider, d.contentUrl)
+        ?.mediaId;
   } catch (_) {}
   try {
     malId ??= getIt<MalLinkStore>().get(provider, d.contentUrl)?.mediaId;
@@ -116,156 +119,92 @@ Future<void> showFollowMenu(BuildContext context, DetailEntity d) async {
 
 /// Follow, with the state spelled out: "Follow", "Following", "Muted".
 ///
-/// Tap follows; once following, tap opens the menu (the chevron says so) that
-/// mutes this one title or unfollows it.
-class FollowBellPill extends StatefulWidget {
-  const FollowBellPill({super.key, required this.detail});
+/// Tap follows; once following, tap opens the menu that mutes this one title
+/// or unfollows it.
+class FollowAction extends StatelessWidget {
+  const FollowAction({super.key, required this.detail});
 
   final DetailEntity detail;
 
   @override
-  State<FollowBellPill> createState() => _FollowBellPillState();
+  Widget build(BuildContext context) {
+    final service = getIt<FollowService>();
+    return ListenableBuilder(
+      listenable: service.revision,
+      builder: (context, _) {
+        final title = service.get(detail.contentUrl);
+        final state = title == null
+            ? BellState.off
+            : title.notify
+            ? BellState.on
+            : BellState.muted;
+        final on = state == BellState.on;
+        return DetailAction(
+          iconWidget: AnimatedBell(
+            state: state,
+            color: on ? AppColors.primary : AppColors.textPrimary,
+            size: 22,
+          ),
+          active: on,
+          label: switch (state) {
+            BellState.off => 'release_notify.follow'.tr(),
+            BellState.on => 'release_notify.following'.tr(),
+            BellState.muted => 'release_notify.muted'.tr(),
+          },
+          onTap: () => showFollowMenu(context, detail),
+          onLongPress: () => showFollowMenu(context, detail),
+        );
+      },
+    );
+  }
 }
 
-class _FollowBellPillState extends State<FollowBellPill> {
-  final FollowService _service = getIt<FollowService>();
-  FollowedTitle? _title;
-  bool _busy = false;
+/// When the next episode of a followed title airs, if that is known.
+class NextAiringLine extends StatelessWidget {
+  const NextAiringLine({super.key, required this.detail});
 
-  @override
-  void initState() {
-    super.initState();
-    _service.revision.addListener(_reload);
-    _reload();
-  }
-
-  @override
-  void dispose() {
-    _service.revision.removeListener(_reload);
-    super.dispose();
-  }
-
-  void _reload() {
-    if (!mounted) return;
-    setState(() => _title = _service.get(widget.detail.contentUrl));
-  }
-
-  Future<void> _tap() async {
-    if (_busy) return;
-    _busy = true;
-    try {
-      await showFollowMenu(context, widget.detail);
-    } finally {
-      _busy = false;
-    }
-  }
+  final DetailEntity detail;
 
   @override
   Widget build(BuildContext context) {
-    final t = _title;
-    final state = t == null
-        ? BellState.off
-        : t.notify
-        ? BellState.on
-        : BellState.muted;
-    final reading = widget.detail.provider.contentMode != ContentMode.video;
-    final label = switch (state) {
-      BellState.off => 'release_notify.follow'.tr(),
-      BellState.on => 'release_notify.following'.tr(),
-      BellState.muted => 'release_notify.muted'.tr(),
-    };
-    final on = state == BellState.on;
-    final fg = on ? AppColors.primary : AppColors.textPrimary;
-    final hint = t == null ? null : nextAiringHint(t, reading: reading);
-
-    return Row(
-      children: [
-        Semantics(
-          button: true,
-          toggled: t != null,
-          label: 'release_notify.follow_tooltip'.tr(),
-          child: HoverTap(
-            onTap: _tap,
-            onLongPress: () => showFollowMenu(context, widget.detail),
-            onSecondaryTap: () => showFollowMenu(context, widget.detail),
-            borderRadius: 22,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: const Cubic(0.05, 0.7, 0.1, 1.0),
-              height: 40,
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 6, 0),
-              decoration: BoxDecoration(
-                color: on
-                    ? AppColors.primary.withValues(alpha: 0.16)
-                    : AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: on
-                      ? AppColors.primary.withValues(alpha: 0.55)
-                      : Colors.transparent,
-                ),
+    final service = getIt<FollowService>();
+    return ListenableBuilder(
+      listenable: service.revision,
+      builder: (context, _) {
+        final title = service.get(detail.contentUrl);
+        final hint = title == null
+            ? null
+            : nextAiringHint(
+                title,
+                reading: detail.provider.contentMode != ContentMode.video,
+              );
+        if (hint == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 14,
+                color: AppColors.textHint,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedBell(state: state, color: fg, size: 20),
-                  const SizedBox(width: 8),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: Text(
-                      label,
-                      key: ValueKey(label),
-                      style: TextStyle(
-                        color: fg,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (t != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 2),
-                      child: Icon(
-                        Icons.expand_more_rounded,
-                        size: 18,
-                        color: fg.withValues(alpha: 0.8),
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 6),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (hint != null) ...[
-          const SizedBox(width: 10),
-          Flexible(
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.schedule_rounded,
-                  size: 14,
-                  color: AppColors.textHint,
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    hint,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ],
+        );
+      },
     );
   }
 }
@@ -281,8 +220,7 @@ class _FollowMenu extends StatefulWidget {
 
 class _FollowMenuState extends State<_FollowMenu> {
   final FollowService _service = getIt<FollowService>();
-  late bool _notify =
-      _service.get(widget.detail.contentUrl)?.notify ?? true;
+  late bool _notify = _service.get(widget.detail.contentUrl)?.notify ?? true;
 
   Future<void> _setNotify(bool on) async {
     HapticFeedback.selectionClick();

@@ -13,9 +13,12 @@ import UIKit
 /// buttons there. Two looks:
 /// - `capsule`: one clear glass capsule per group, plain buttons on it, as an
 ///   iOS 26 toolbar groups its items;
-/// - `cluster`: each button its own glass circle (`.glass()`, or
-///   `.prominentGlass()` for an item sent `prominent`), melting into its
-///   neighbour when they are close.
+/// - `cluster`: each button its own glass circle, tinted with the accent for
+///   an item sent `prominent`, melting into its neighbour when they are close.
+///
+/// The glass is always a view of its own under a plain button, never the
+/// button's `.glass()` configuration: a glass button fades by its alpha, and
+/// the play button then stood at full red on the first frame of a fade.
 ///
 /// Channel `soplay/native_player_bar/<id>`:
 /// - Flutter → here: `setItems {items, look, dir, axis, capsules}` (buttons
@@ -102,10 +105,19 @@ private final class BarButton: UIButton {
 
   private let ring = CAShapeLayer()
 
+  /// A ring a skip of ten seconds would only flash waits this long to show.
+  private static let ringDelay = 0.3
+
   var busy = false {
     didSet {
       guard busy != oldValue else { return }
-      busy ? spin() : stop()
+      NSObject.cancelPreviousPerformRequests(
+        withTarget: self, selector: #selector(spin), object: nil)
+      if busy {
+        perform(#selector(spin), with: nil, afterDelay: Self.ringDelay, inModes: [.common])
+      } else {
+        stop()
+      }
     }
   }
 
@@ -125,18 +137,26 @@ private final class BarButton: UIButton {
   override func layoutSubviews() {
     super.layoutSubviews()
     let inset = ring.lineWidth / 2
-    // Over the glass the configuration lays in after it.
-    layer.addSublayer(ring)
-    ring.frame = bounds
-    ring.path = UIBezierPath(ovalIn: bounds.insetBy(dx: inset, dy: inset)).cgPath
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    // Over the glass the configuration lays in after it. Only when something
+    // is above it: moving a sublayer asks for another layout.
+    if layer.sublayers?.last !== ring { layer.addSublayer(ring) }
+    if ring.bounds.size != bounds.size {
+      ring.bounds = CGRect(origin: .zero, size: bounds.size)
+      ring.path = UIBezierPath(ovalIn: bounds.insetBy(dx: inset, dy: inset)).cgPath
+    }
+    ring.position = CGPoint(x: bounds.midX, y: bounds.midY)
+    CATransaction.commit()
   }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
-    if busy, window != nil, ring.animation(forKey: "spin") == nil { spin() }
+    if !ring.isHidden, window != nil, ring.animation(forKey: "spin") == nil { spin() }
   }
 
-  private func spin() {
+  @objc private func spin() {
+    guard busy else { return }
     ring.isHidden = false
     let turn = CABasicAnimation(keyPath: "transform.rotation.z")
     turn.fromValue = 0
@@ -187,7 +207,9 @@ private final class BarButton: UIButton {
     }
   }
 
-  private func menuGone() {
+  /// Also called for a button on its way out: the dismissal of its menu would
+  /// be said to nobody, and the controls would stay up waiting for it.
+  func menuGone() {
     guard menuUp else { return }
     menuUp = false
     if let row = chosen {
@@ -205,11 +227,15 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
   private let channel: FlutterMethodChannel
 
   private var look = "capsule"
+  private var shown = true
   private var dim = UIColor.clear
   private var ids: [String] = []
   private var items: [String: [String: Any]] = [:]
   private var buttons: [String: BarButton] = [:]
   private var capsules: [UIVisualEffectView] = []
+
+  /// The glass circle under each button of a cluster, by item.
+  private var circles: [String: UIVisualEffectView] = [:]
 
   init(frame: CGRect, id: Int64, args: [String: Any], messenger: FlutterBinaryMessenger) {
     root = BarRoot(frame: frame)
@@ -228,8 +254,10 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
     container.frame = root.bounds
     container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     root.addSubview(container)
+    shown = args["shown"] as? Bool ?? true
     setItems(args)
-    root.isHidden = !(args["shown"] as? Bool ?? true)
+    if !shown { veil() }
+    root.isHidden = !shown
     channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call, result: result)
     }
@@ -265,40 +293,69 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
     }
   }
 
-  /// Shows or hides the bar without an alpha on the glass: a
+  /// Shows or hides the bar without an alpha on the capsules: a
   /// UIVisualEffectView, or anything above it, at an alpha below 1 draws its
-  /// effect wrongly or not at all. The capsules dematerialise by losing their
-  /// effect inside the animation, the buttons fade, and the hidden bar leaves
-  /// the window's rendering altogether.
-  private func setShown(_ shown: Bool, seconds: Double) {
-    let glass = { () -> UIGlassEffect in
-      let g = UIGlassEffect(style: .clear)
-      g.isInteractive = false
-      g.tintColor = self.dim.cgColor.alpha > 0 ? self.dim : nil
-      return g
-    }
-    if shown {
-      guard root.isHidden else { return }
-      capsules.forEach { $0.effect = nil }
-      buttons.values.forEach { $0.alpha = 0 }
+  /// effect wrongly or not at all. They dematerialise by losing their effect
+  /// inside the animation, the buttons fade, and the hidden bar leaves the
+  /// window's rendering altogether.
+  ///
+  /// Either way it starts from what is on screen, so a tap during the fade
+  /// turns it round.
+  private func setShown(_ on: Bool, seconds: Double) {
+    guard on != shown else { return }
+    shown = on
+    if on {
+      if root.isHidden { veil() }
       root.isHidden = false
-      UIView.animate(withDuration: seconds, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
-        self.capsules.forEach { $0.effect = glass() }
-        self.buttons.values.forEach { $0.alpha = 1 }
-      }
-    } else {
-      guard !root.isHidden else { return }
-      UIView.animate(withDuration: seconds, delay: 0, options: [.curveEaseIn, .beginFromCurrentState]) {
-        self.capsules.forEach { $0.effect = nil }
-        self.buttons.values.forEach { $0.alpha = 0 }
-      } completion: { _ in
-        guard self.buttons.values.allSatisfy({ $0.alpha == 0 }) else { return }
-        self.root.isHidden = true
-        self.capsules.forEach { $0.effect = glass() }
-        self.buttons.values.forEach { $0.alpha = 1 }
-      }
+    }
+    UIView.animate(
+      withDuration: seconds, delay: 0,
+      options: [.beginFromCurrentState, .allowUserInteraction, on ? .curveEaseOut : .curveEaseIn]
+    ) {
+      on ? self.unveil() : self.veil()
+    } completion: { finished in
+      if finished, !self.shown { self.root.isHidden = true }
     }
   }
+
+  private func veil() {
+    capsules.forEach { $0.effect = nil }
+    circles.values.forEach { $0.effect = nil }
+    buttons.values.forEach { $0.alpha = 0 }
+  }
+
+  private func unveil() {
+    capsules.forEach { $0.effect = capsuleGlass() }
+    for (id, circle) in circles { circle.effect = circleGlass(id) }
+    buttons.values.forEach { $0.alpha = 1 }
+  }
+
+  /// Apple's material as it is: a dark wash turns the glass into a pill.
+  /// Only a caller that needs the contrast (the unlock pill) sends a [dim].
+  private func capsuleGlass() -> UIGlassEffect {
+    let glass = UIGlassEffect(style: .clear)
+    glass.isInteractive = false
+    glass.tintColor = capsuleTint
+    return glass
+  }
+
+  /// Interactive, so it swells under the finger as a system glass button.
+  ///
+  /// Regular glass darkens over a bright picture, which these stand on with
+  /// no scrim to help; the tint does that for the prominent one.
+  private func circleGlass(_ id: String) -> UIGlassEffect {
+    let glass = UIGlassEffect(style: circleTint(id) == nil ? .regular : .clear)
+    glass.isInteractive = items[id]?["enabled"] as? Bool ?? true
+    glass.tintColor = circleTint(id)
+    return glass
+  }
+
+  private func circleTint(_ id: String) -> UIColor? {
+    guard let item = items[id], item["prominent"] as? Bool == true else { return nil }
+    return (item["accent"] as? NSNumber).map { color($0.uint32Value).withAlphaComponent(0.8) }
+  }
+
+  private var capsuleTint: UIColor? { dim.cgColor.alpha > 0 ? dim : nil }
 
   private func setItems(_ args: [String: Any]) {
     let list = args["items"] as? [[String: Any]] ?? []
@@ -323,10 +380,15 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
   }
 
   private func build() {
-    buttons.values.forEach { $0.removeFromSuperview() }
+    buttons.values.forEach {
+      $0.menuGone()
+      $0.removeFromSuperview()
+    }
     buttons = [:]
     capsules.forEach { $0.removeFromSuperview() }
     capsules = []
+    circles.values.forEach { $0.removeFromSuperview() }
+    circles = [:]
     var all: [BarButton] = []
     for id in ids {
       let button = BarButton(type: .system)
@@ -343,6 +405,7 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
       }
       button.hold.addTarget(self, action: #selector(held(_:)))
       button.addGestureRecognizer(button.hold)
+      button.alpha = shown ? 1 : 0
       buttons[id] = button
       all.append(button)
     }
@@ -365,9 +428,12 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
   private func placeCapsules(_ rects: [[NSNumber]]) {
     guard look == "capsule" else {
       for id in ids {
-        if let button = buttons[id], button.superview !== container.contentView {
-          container.contentView.addSubview(button)
-        }
+        guard let button = buttons[id], circles[id] == nil else { continue }
+        let circle = UIVisualEffectView(effect: shown ? circleGlass(id) : nil)
+        circle.cornerConfiguration = .capsule()
+        circle.contentView.addSubview(button)
+        container.contentView.addSubview(circle)
+        circles[id] = circle
       }
       return
     }
@@ -380,14 +446,13 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
     while capsules.count > rects.count {
       capsules.removeLast().removeFromSuperview()
     }
+    // A bar told to go keeps no glass: laid back here, it would flash up in
+    // the middle of the fade.
     for capsule in capsules
-    where capsule.effect == nil || (capsule.effect as? UIGlassEffect)?.tintColor != (dim.cgColor.alpha > 0 ? dim : nil) {
-      let glass = UIGlassEffect(style: .clear)
-      glass.isInteractive = false
-      // Apple's material as it is: a dark wash turns the glass into a pill.
-      // Only a caller that needs the contrast (the unlock pill) sends one.
-      glass.tintColor = dim.cgColor.alpha > 0 ? dim : nil
-      capsule.effect = glass
+    where shown
+      && (capsule.effect == nil || (capsule.effect as? UIGlassEffect)?.tintColor != capsuleTint)
+    {
+      capsule.effect = capsuleGlass()
     }
     for (i, rect) in rects.enumerated() {
       let r = cgRect(rect)
@@ -412,23 +477,19 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
     let glyph = CGFloat((item["glyph"] as? NSNumber)?.doubleValue ?? 20)
     let fontSize = CGFloat((item["fontSize"] as? NSNumber)?.doubleValue ?? 12)
     let title = item["title"] as? String
-    let prominent = item["prominent"] as? Bool ?? false
 
-    var config: UIButton.Configuration
-    if look == "cluster" {
-      config = prominent ? .prominentGlass() : .glass()
-      if prominent { config.baseBackgroundColor = accent }
-    } else {
-      config = .plain()
-    }
+    var config = UIButton.Configuration.plain()
     config.cornerStyle = .capsule
     config.contentInsets = .zero
-    // The colour is baked into the glyph: a glass configuration recolours a
-    // template image with its own foreground, which lost the active accent.
+    // The colour is baked into the glyph: a configuration recolours a template
+    // image with its own foreground, which lost the active accent.
     if let name = item["symbol"] as? String, !name.isEmpty {
-      let symbol = UIImage.SymbolConfiguration(pointSize: glyph, weight: .medium)
-      if let image = NativeSymbol.image(name, configuration: symbol) {
+      if let image = Self.glyph(name, size: glyph) {
         config.image = image.withTintColor(tint, renderingMode: .alwaysOriginal)
+      }
+      // Play turns into pause as the system player's does.
+      if !UIAccessibility.isReduceMotionEnabled {
+        config.symbolContentTransition = UISymbolContentTransition(.replace)
       }
       config.imagePlacement = .leading
       config.imagePadding = 4
@@ -452,6 +513,14 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
     button.isEnabled = enabled
     button.semanticContentAttribute = root.semanticContentAttribute
     button.isHidden = item["hidden"] as? Bool ?? false
+    if let circle = circles[button.itemId] {
+      circle.isHidden = button.isHidden
+      if shown, let glass = circle.effect as? UIGlassEffect,
+        glass.tintColor != circleTint(button.itemId) || glass.isInteractive != enabled
+      {
+        circle.effect = circleGlass(button.itemId)
+      }
+    }
     button.busy = item["busy"] as? Bool ?? false
 
     if let rows = item["menu"] as? [[String: Any]], !rows.isEmpty {
@@ -469,8 +538,20 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
     place(button, item)
   }
 
+  /// Symbols of one point size are not one width: a television beside a
+  /// padlock is half as wide again, and ran into its neighbour's slot.
+  private static func glyph(_ name: String, size: CGFloat) -> UIImage? {
+    func drawn(_ points: CGFloat) -> UIImage? {
+      NativeSymbol.image(
+        name, configuration: UIImage.SymbolConfiguration(pointSize: points, weight: .medium))
+    }
+    guard let image = drawn(size) else { return nil }
+    let most = size * 1.3
+    return image.size.width <= most ? image : drawn(size * most / image.size.width)
+  }
+
   /// Bounds and centre, never frame: the glass's swell under a finger is a
-  /// transform on the button.
+  /// transform.
   private func place(_ button: BarButton, _ item: [String: Any]) {
     guard let raw = item["rect"] as? [NSNumber] else { return }
     var r = cgRect(raw)
@@ -484,7 +565,14 @@ final class NativePlayerBarView: NSObject, FlutterPlatformView {
       button.bounds = CGRect(origin: .zero, size: r.size)
     } else {
       let size = CGFloat((item["size"] as? NSNumber)?.doubleValue ?? Double(min(r.width, r.height)))
-      button.bounds = CGRect(x: 0, y: 0, width: min(size, r.width), height: min(size, r.height))
+      let circle = CGRect(x: 0, y: 0, width: min(size, r.width), height: min(size, r.height))
+      if let glass = circles[button.itemId] {
+        glass.bounds = circle
+        glass.center = CGPoint(x: r.midX, y: r.midY)
+      }
+      button.bounds = circle
+      button.center = CGPoint(x: circle.midX, y: circle.midY)
+      return
     }
     button.center = CGPoint(x: r.midX, y: r.midY)
   }

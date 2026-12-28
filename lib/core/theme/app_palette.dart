@@ -35,6 +35,7 @@ class AppPalette {
     required this.accent,
     required this.darkness,
     required this.tintNav,
+    required this.winter,
     required this.background,
     required this.navBackground,
     required this.surface,
@@ -54,6 +55,9 @@ class AppPalette {
   /// and a caller that builds a palette by hand should get what it asked for
   /// rather than a policy decision.
   final bool tintNav;
+
+  /// Winter mode: the same ramp, turned from neutral grey to a cold blue.
+  final bool winter;
 
   final Color background;
   final Color navBackground;
@@ -115,23 +119,35 @@ class AppPalette {
     darkness: AppDarkness.dark,
   );
 
+  static const double _frostHue = 214;
+
+  /// [c] at the same lightness, so every depth cue and contrast ratio holds;
+  /// true black stays true black.
+  static Color _frost(Color c) {
+    final l = HSLColor.fromColor(c).lightness;
+    return l == 0 ? c : HSLColor.fromAHSL(1, _frostHue, 0.30, l).toColor();
+  }
+
   static AppPalette resolve({
     required AppAccent accent,
     required AppDarkness darkness,
     bool tintNav = false,
+    bool winter = false,
   }) {
     final black = darkness == AppDarkness.black;
+    Color cold(Color c) => winter ? _frost(c) : c;
     return AppPalette._(
       accent: accent,
       darkness: darkness,
       tintNav: tintNav,
-      background: black ? _blackBackground : _darkBackground,
-      navBackground: black ? _blackNavBackground : _darkNavBackground,
-      surface: black ? _blackSurface : _darkSurface,
-      card: black ? _blackCard : _darkCard,
-      surfaceVariant: black ? _blackSurfaceVariant : _darkSurfaceVariant,
-      border: black ? _blackBorder : _darkBorder,
-      divider: black ? _blackDivider : _darkDivider,
+      winter: winter,
+      background: cold(black ? _blackBackground : _darkBackground),
+      navBackground: cold(black ? _blackNavBackground : _darkNavBackground),
+      surface: cold(black ? _blackSurface : _darkSurface),
+      card: cold(black ? _blackCard : _darkCard),
+      surfaceVariant: cold(black ? _blackSurfaceVariant : _darkSurfaceVariant),
+      border: cold(black ? _blackBorder : _darkBorder),
+      divider: cold(black ? _blackDivider : _darkDivider),
     );
   }
 
@@ -150,7 +166,7 @@ class AppPalette {
   /// (#0B0404 at red) so the header still reads as *this* app's header without
   /// giving up the black.
   Color get heroTop {
-    final hue = HSLColor.fromColor(primary).hue;
+    final hue = winter ? _frostHue : HSLColor.fromColor(primary).hue;
     final base = HSLColor.fromColor(background);
     return HSLColor.fromAHSL(
       1,
@@ -175,8 +191,9 @@ class AppPalette {
       other is AppPalette &&
           other.accent == accent &&
           other.darkness == darkness &&
-          other.tintNav == tintNav;
+          other.tintNav == tintNav &&
+          other.winter == winter;
 
   @override
-  int get hashCode => Object.hash(accent, darkness, tintNav);
+  int get hashCode => Object.hash(accent, darkness, tintNav, winter);
 }

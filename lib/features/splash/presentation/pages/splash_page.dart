@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/network/connection_watch.dart';
 import 'package:soplay/features/app_lock/domain/repositories/app_lock_repository.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/onboarding/domain/onboarding_flow.dart';
@@ -87,10 +88,6 @@ class _SplashPageState extends State<SplashPage> {
     return SozoSplash(onDone: _onDone, ready: _target);
   }
 }
-
-/// No connection of any kind. An empty answer is not taken as offline.
-bool isOffline(List<ConnectivityResult> kinds) =>
-    kinds.isNotEmpty && kinds.every((k) => k == ConnectivityResult.none);
 
 /// The setup a launch should open, or null for the app itself.
 ///

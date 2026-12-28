@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/player/media_controller.dart';
+import 'package:soplay/core/player/player_dock.dart';
+import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/trailer/trailer_query.dart';
@@ -41,7 +43,9 @@ import 'package:soplay/core/trailer/trailer_service.dart';
 /// ## What stops it
 ///
 /// Scrolling past the header, leaving the page, the app going to the
-/// background, and the setting being turned off while it plays. A trailer that
+/// background, a phone's corner player playing something already (even muted,
+/// the trailer would take Android's audio focus from it), and the setting
+/// being turned off while it plays. A trailer that
 /// keeps decoding under a page nobody is looking at is a battery drain the
 /// viewer cannot see the cause of.
 class HeroTrailerPreview extends StatefulWidget {
@@ -49,6 +53,7 @@ class HeroTrailerPreview extends StatefulWidget {
     super.key,
     required this.query,
     required this.active,
+    this.over,
   });
 
   /// What to play, handed to the service rather than resolved here: the
@@ -59,6 +64,11 @@ class HeroTrailerPreview extends StatefulWidget {
   /// Whether the header is on screen. Driven by the page's scroll position, so
   /// the preview stops when it is scrolled away and resumes when it is not.
   final bool active;
+
+  /// What stands over the video: the header's scrims and title. Handed the
+  /// mute button while a trailer plays, because under them it could be
+  /// neither seen nor pressed.
+  final Widget Function(BuildContext context, Widget? mute)? over;
 
   /// How long the page is left alone before anything is fetched.
   ///
@@ -72,21 +82,26 @@ class HeroTrailerPreview extends StatefulWidget {
 }
 
 class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   PlayerController? _controller;
+  late final AnimationController _fade;
+
+  /// Scrolled away: fading out, and released when it is gone.
+  bool _leaving = false;
   Timer? _startTimer;
-  bool _visible = false;
   bool _muted = true;
   bool _routeActive = false;
   bool _foreground = true;
   bool _starting = false;
 
-  bool get _canPlay =>
+  bool get _canPlay => widget.active && _allowed;
+
+  bool get _allowed =>
       mounted &&
-      widget.active &&
       _routeActive &&
       _foreground &&
-      _hive.heroTrailerAutoplay;
+      _hive.heroTrailerAutoplay &&
+      !(PlayerDock.onPhone && PlayerDock.instance.isDocked);
 
   /// Guards against a resolve finishing after this page is gone, and against
   /// two starts racing when `active` flickers during a scroll.
@@ -97,8 +112,13 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
   @override
   void initState() {
     super.initState();
+    _fade = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
     WidgetsBinding.instance.addObserver(this);
     _hive.heroTrailerAutoplayChanged.addListener(_onSettingChanged);
+    PlayerDock.instance.addListener(_onDockChanged);
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
   }
@@ -129,9 +149,20 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
 
   void _onSettingChanged() => _syncPlayback();
 
+  void _onDockChanged() {
+    if (PlayerDock.onPhone) _syncPlayback();
+  }
+
   void _syncPlayback() {
     if (_canPlay) {
+      if (_leaving) {
+        _leaving = false;
+        _fade.forward();
+        unawaited(_controller?.play());
+      }
       _maybeSchedule();
+    } else if (_allowed && _controller != null) {
+      _leave();
     } else {
       // Invalidates pending resolution/initialization as well as an active codec.
       _teardown();
@@ -169,7 +200,11 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     try {
       final trailer = await getIt<TrailerService>().resolveFor(widget.query);
       if (trailer == null || !_canPlay || token != _token) return;
-      controller = PlayerController.networkUrl(Uri.parse(trailer.streamUrl));
+      controller = PlayerController.networkUrl(
+        Uri.parse(trailer.streamUrl),
+        // Silent until asked: opening a title must not stop the viewer's music.
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
       await controller.initialize();
       if (!_canPlay || token != _token) return;
       await controller.setVolume(0);
@@ -180,7 +215,8 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
       _controller = controller;
       controller = null; // Ownership transferred to this widget's teardown.
       _muted = true;
-      setState(() => _visible = true);
+      setState(() {});
+      unawaited(_fade.forward(from: 0));
     } catch (e) {
       debugPrint('[trailer] resolved but would not play: $e');
     } finally {
@@ -190,15 +226,27 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     }
   }
 
+  void _leave() {
+    if (_leaving) return;
+    _leaving = true;
+    unawaited(_controller?.pause());
+    _fade.reverse().then((_) {
+      if (mounted && _leaving) _teardown();
+    });
+  }
+
   void _teardown() {
     _token++;
     _starting = false;
+    _leaving = false;
     _startTimer?.cancel();
     _startTimer = null;
     final c = _controller;
     _controller = null;
-    if (mounted && _visible) setState(() => _visible = false);
+    _fade.value = 0;
+    if (mounted && c != null) setState(() {});
     unawaited(c?.dispose());
+    SoloSound.release(this);
   }
 
   void _toggleMute() {
@@ -206,47 +254,57 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     if (c == null) return;
     setState(() => _muted = !_muted);
     unawaited(c.setVolume(_muted ? 0 : 1));
+    if (!_muted) SoloSound.take(this, _hush);
+  }
+
+  void _hush() {
+    if (mounted && !_muted) _toggleMute();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _hive.heroTrailerAutoplayChanged.removeListener(_onSettingChanged);
+    PlayerDock.instance.removeListener(_onDockChanged);
     _startTimer?.cancel();
+    _fade.dispose();
     unawaited(_controller?.dispose());
+    SoloSound.release(this);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    if (controller == null || !_visible) return const SizedBox.shrink();
+    final over = widget.over;
+    final mute = controller == null
+        ? null
+        : FadeTransition(
+            opacity: _fade,
+            child: _MuteButton(muted: _muted, onTap: _toggleMute),
+          );
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Cross-fades in over the poster rather than replacing it. The poster
-        // stays underneath for the whole preview, so a trailer that stalls or
-        // ends leaves the page looking exactly as it did before.
-        AnimatedOpacity(
-          opacity: _visible ? 1 : 0,
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeOut,
-          child: FittedBox(
-            fit: BoxFit.cover,
-            clipBehavior: Clip.hardEdge,
-            child: SizedBox(
-              width: controller.value.size.width,
-              height: controller.value.size.height,
-              child: controller.buildView(),
+        // The poster stays underneath for the whole preview, so a trailer
+        // that stalls or ends leaves the page looking as it did before.
+        if (controller != null)
+          FadeTransition(
+            key: const ValueKey('video'),
+            opacity: _fade,
+            child: FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: SizedBox(
+                width: controller.value.size.width,
+                height: controller.value.size.height,
+                child: controller.buildView(),
+              ),
             ),
           ),
-        ),
-        Positioned(
-          right: 12,
-          bottom: 12,
-          child: _MuteButton(muted: _muted, onTap: _toggleMute),
-        ),
+        if (over != null)
+          KeyedSubtree(key: const ValueKey('over'), child: over(context, mute)),
       ],
     );
   }
@@ -267,19 +325,24 @@ class _MuteButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: muted ? 'detail.trailer_unmute'.tr() : 'detail.trailer_mute'.tr(),
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.42),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 34,
-            height: 34,
-            child: Icon(
-              muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-              size: 17,
-              color: AppColors.textPrimary,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: SizedBox.square(
+          dimension: 44,
+          child: Center(
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.5),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                size: 18,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
         ),

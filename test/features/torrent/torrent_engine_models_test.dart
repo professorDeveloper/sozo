@@ -6,6 +6,7 @@ import 'package:soplay/features/torrent/data/torrent_search_repository.dart';
 import 'package:soplay/features/torrent/data/torrent_trackers.dart';
 import 'package:soplay/features/torrent/domain/entities/release_info.dart';
 import 'package:soplay/features/torrent/domain/entities/torrent_result.dart';
+import 'package:soplay/features/torrent/presentation/torrent_playback.dart';
 import 'package:soplay/features/torrent/presentation/widgets/torrent_file_picker_sheet.dart';
 
 TorrentFileEntry _file(String path, int bytes, {int id = 1}) =>
@@ -14,6 +15,20 @@ TorrentFileEntry _file(String path, int bytes, {int id = 1}) =>
 const _gb = 1024 * 1024 * 1024;
 
 void main() {
+  test('a magnet that names one of the files plays that one', () {
+    final files = [
+      _file('Pack/Show S01E01.mkv', _gb),
+      _file('Pack/Show S01E02 & more.mkv', _gb, id: 2),
+    ];
+    TorrentFileEntry? pick(String dn) => TorrentPlayback.namedFile(
+      'magnet:?xt=urn:btih:${'a' * 40}&dn=${Uri.encodeQueryComponent(dn)}',
+      files,
+    );
+    expect(pick('show s01e02 & more.mkv')?.id, 2);
+    expect(pick('Show Season 1 pack'), isNull);
+    expect(pick(''), isNull);
+  });
+
   group('InfoHash', () {
     test('passes hex through, lowercased', () {
       expect(

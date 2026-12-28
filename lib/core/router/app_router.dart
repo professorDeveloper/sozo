@@ -12,6 +12,7 @@ import 'package:soplay/features/profile/presentation/pages/discord_web_login_pag
 
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/widgets/bloom_page_transition.dart';
 import 'package:soplay/features/link_tv/presentation/pages/link_tv_page.dart';
 import 'package:soplay/features/app_lock/presentation/pages/app_lock_settings_page.dart';
@@ -196,9 +197,11 @@ class AppRouter {
       debugPrint('[Router] no route for ${state.uri} — falling back to /main');
       router.go('/main');
     },
-    observers: Platform.isAndroid
-        ? [FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance)]
-        : [],
+    observers: [
+      if (Platform.isAndroid)
+        FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
+      PlayerDock.popups,
+    ],
     routes: [
       GoRoute(
         path: '/view-all',
@@ -270,8 +273,8 @@ class AppRouter {
         redirect: (context, state) => extraOr<PlayerArgs>(state),
         builder: (context, state) {
           final args = state.extra as PlayerArgs;
-          // Through PlayerRoute, which keys the page: on the desktop it may be
-          // the one already playing in the corner, handed back with its state.
+          // Through PlayerRoute, which keys the page: it may be the one
+          // already playing in the corner, handed back with its state.
           return PlayerRoute(args: args);
         },
       ),

@@ -20,6 +20,7 @@ import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/system/startup_prompts.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/core/tv/tv.dart';
@@ -35,12 +36,14 @@ import 'package:soplay/features/home/presentation/widgets/home_picked_for_you_se
 import 'package:soplay/features/home/domain/entities/home_section_entity.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_event.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/home_rail.dart';
 import 'package:soplay/features/home/presentation/widgets/home_banner.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_history_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_live_tv_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
+import 'package:soplay/features/home/presentation/widgets/home_new_year_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_state_views.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 
@@ -368,6 +371,9 @@ class _HomeContentBody extends StatelessWidget {
                 ? providerState.currentProviderId
                 : hive.getCurrentProvider(),
           );
+          final resuming =
+              historyItems.isNotEmpty &&
+              continueWatching(historyItems).isNotEmpty;
           final rails = visibleRails(
             sanitizeRailOrder(hive.getHomeRailOrder()),
             hive.getHomeRailHidden(),
@@ -388,7 +394,7 @@ class _HomeContentBody extends StatelessWidget {
                   );
                 }
               case HomeRail.resume:
-                if (historyItems.isNotEmpty) {
+                if (resuming) {
                   yield SliverToBoxAdapter(
                     child: RepaintBoundary(
                       child: HistorySection(items: historyItems),
@@ -428,9 +434,7 @@ class _HomeContentBody extends StatelessWidget {
                   child: RepaintBoundary(child: LiveTvSection()),
                 );
               case HomeRail.watchServices:
-                // Only ever here because somebody said yes: the band is in
-                // [HomeRail.optIn], so it is off until the suggestion below is
-                // answered the other way.
+                // On by default, with its own way off Home.
                 if (showServices) {
                   yield const SliverToBoxAdapter(
                     child: RepaintBoundary(child: HomeWatchServicesSection()),
@@ -455,47 +459,20 @@ class _HomeContentBody extends StatelessWidget {
 
           // The hero sits under the status bar when it is first. Moved down, it
           // is an ordinary rail and something else needs that clearance —
-          // otherwise the top band renders behind the clock. The suggestion
-          // card is the same case and arrived without it: a question drawn
-          // through the logo, the source chip and the notification bell.
+          // otherwise the top band renders behind the clock.
           //
           // The failure strip needs it too, and it is the reason this is not
           // just about the hero: the strip goes ABOVE the rails, so with the
           // hero first there was no clearance at all and the strip drew behind
           // the logo and the source chip — the one band whose whole job is to
           // be read.
-          final suggesting =
-              showServices &&
-              !hive.hasAnsweredHomeSuggestion(HomeRail.watchServices.id);
+          final newYearAfter = rails.contains(HomeRail.resume)
+              ? HomeRail.resume
+              : rails.first;
           final needsTopPad =
               catalogue is CatalogueFailed ||
               rails.first != HomeRail.hero ||
               !showHero;
-
-          // After Genres, where the other ways to browse are.
-          //
-          // The card is offering one more way to find something, and Genres is
-          // the band that already is one — so it lands next to its own kind,
-          // rather than between the banner and Continue Watching, which is
-          // where somebody is looking for what they were already watching.
-          //
-          // A cascade, because none of these bands is guaranteed: Genres only
-          // draws when the source HAS genres, and a band that drew nothing
-          // would leave the card floating after an invisible section. Failing
-          // that, the hero; failing that, whatever leads. It never leads
-          // itself — above the banner it pushed the screen's whole opening
-          // image down by its own height to ask a question nobody opened the
-          // app to answer, and first is also the one position that renders
-          // under the status bar.
-          final genresDraw =
-              rails.contains(HomeRail.genres) &&
-              loaded != null &&
-              loaded.genres.isNotEmpty;
-          final suggestionFollows = genresDraw
-              ? HomeRail.genres
-              : (showHero && rails.contains(HomeRail.hero)
-                    ? HomeRail.hero
-                    : rails.first);
 
           return CustomScrollView(
             controller: scrollController,
@@ -507,29 +484,11 @@ class _HomeContentBody extends StatelessWidget {
               // missing. Everything below it is local and still works.
               if (catalogue case CatalogueFailed(:final message))
                 SliverToBoxAdapter(child: HomeErrorStrip(message: message)),
-              // Asked once, at the top, where it can be answered and be done
-              // with. Not a dialog: Home is not a screen anybody came to in
-              // order to be interrupted, and a card that can be ignored until
-              // it is convenient is a question rather than a demand.
               for (final rail in rails) ...[
                 ...sliversFor(rail),
-                // Asked once, and not as a dialog: Home is not a screen
-                // anybody came to in order to be interrupted, and a card that
-                // can be ignored until it is convenient is a question rather
-                // than a demand.
-                if (suggesting && rail == suggestionFollows)
-                  SliverToBoxAdapter(
-                    child: HomeSuggestionCard(
-                      rail: HomeRail.watchServices,
-                      title: 'home.suggest_services_title'.tr(),
-                      body: 'home.suggest_services_body'.tr(),
-                      icon: Icons.subscriptions_rounded,
-                      follows: suggestionFollows,
-                      // The bands are read at build time, so the answer has to
-                      // reach this widget the same way the customizer's does.
-                      onAnswered: () => hive.homeRailsChanged.value =
-                          !hive.homeRailsChanged.value,
-                    ),
+                if (showServices && rail == newYearAfter)
+                  const SliverToBoxAdapter(
+                    child: RepaintBoundary(child: HomeNewYearSection()),
                   ),
               ],
               SliverToBoxAdapter(
@@ -668,7 +627,7 @@ class TelegramPromo {
     if (_claimed || _open) return;
 
     final hive = getIt<HiveService>();
-    if (hive.hasTelegramPromoSeen) {
+    if (!hive.telegramPromoDue) {
       _claimed = true;
       return;
     }
@@ -688,8 +647,19 @@ class TelegramPromo {
       // Re-read: the persisted flag may have landed during the frame gap.
       if (hive.hasTelegramPromoSeen || _open) return;
 
-      _open = true;
-      showAdaptiveModal<void>(
+      StartupPrompts.run(() => _show(context));
+    });
+  }
+
+  static Future<bool> _show(BuildContext context) async {
+    final hive = getIt<HiveService>();
+    if (!context.mounted || hive.hasTelegramPromoSeen || _open) return false;
+    // Whoever tapped a title in the meantime had it slide up over the player.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    _open = true;
+    unawaited(hive.markTelegramPromoShown());
+    try {
+      await showAdaptiveModal<void>(
         context: context,
         backgroundColor: AppColors.surface,
         shape: const RoundedRectangleBorder(
@@ -697,6 +667,7 @@ class TelegramPromo {
         ),
         builder: (ctx) => _TelegramPromoSheet(
           onJoin: () {
+            unawaited(hive.markTelegramPromoSeen());
             Navigator.of(ctx).pop();
             launchUrl(
               Uri.parse(_channelUrl),
@@ -713,8 +684,11 @@ class TelegramPromo {
           onDontShowAgain: hive.setTelegramPromoSeen,
         ),
         // Covers every close path: button, swipe, barrier tap, system back.
-      ).whenComplete(() => _open = false);
-    });
+      );
+    } finally {
+      _open = false;
+    }
+    return true;
   }
 }
 
@@ -770,7 +744,7 @@ class _TelegramPromoSheetState extends State<_TelegramPromoSheet> {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -832,7 +806,16 @@ class _TelegramPromoSheetState extends State<_TelegramPromoSheet> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: () => widget.onDismiss(_dontShow),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textPrimary,
+              minimumSize: const Size.fromHeight(44),
+            ),
+            child: Text('onboarding.not_now'.tr()),
+          ),
+          const SizedBox(height: 6),
           // Android TV: the Join button is an ElevatedButton and focusable for
           // free, but this opt-out sat on a bare GestureDetector, so a remote
           // could never tick it. Off TV the GestureDetector below is the
@@ -845,7 +828,11 @@ class _TelegramPromoSheetState extends State<_TelegramPromoSheet> {
               child: dontShowRow,
             )
           else
-            GestureDetector(onTap: _toggleDontShow, child: dontShowRow),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _toggleDontShow,
+              child: SizedBox(height: 44, child: dontShowRow),
+            ),
         ],
       ),
     );

@@ -2,7 +2,7 @@
 // it always does: the logo finished, then the fade.
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soplay/features/splash/presentation/pages/splash_page.dart';
+import 'package:soplay/core/network/connection_watch.dart';
 import 'package:soplay/features/splash/presentation/widgets/sozo_splash.dart';
 
 void main() {

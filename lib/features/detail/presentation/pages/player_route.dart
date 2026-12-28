@@ -11,7 +11,7 @@ Widget defaultPlayerPageBuilder(GlobalKey key, PlayerArgs args) =>
     PlayerPage(key: key, args: args);
 
 /// What /player builds. It gives the page a [GlobalKey]: that key is how a
-/// page can leave this route for the desktop corner player and come back
+/// page can leave this route for the corner player and come back
 /// with all of its state, and how a route recognises a page being handed
 /// back to it.
 class PlayerRoute extends StatefulWidget {

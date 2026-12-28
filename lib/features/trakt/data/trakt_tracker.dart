@@ -271,52 +271,100 @@ class TraktTracker {
     }
   }
 
+  /// Episodes marked watched by hand, all in one history write. The furthest
+  /// is queued if it does not land.
+  Future<bool> addWatched({
+    required String provider,
+    required String contentUrl,
+    required String title,
+    required List<int> episodes,
+  }) async {
+    final token = service.token;
+    final clientId = service.clientId;
+    final account = service.viewer?.slug;
+    if (token == null || clientId == null || account == null) return false;
+    if (episodes.isEmpty) return false;
+    final link = await resolve(
+      provider: provider,
+      contentUrl: contentUrl,
+      title: title,
+      isSerial: true,
+    );
+    if (link == null) return false;
+    final now = DateTime.now();
+    try {
+      final body = await _historyBody(link, episodes, now);
+      if (body == null) return false;
+      await _api.addHistory(body, clientId: clientId, token: token);
+      return true;
+    } catch (_) {
+      await outbox.queue(
+        PendingTrackerWrite(
+          tracker: outboxName,
+          provider: provider,
+          contentUrl: contentUrl,
+          title: title,
+          number: episodes.last,
+          account: account,
+          queuedAt: now.millisecondsSinceEpoch,
+        ),
+      );
+      return false;
+    }
+  }
+
+  /// The history write for a film, or for [episodes] of a show grouped by
+  /// Trakt's seasons.
+  Future<Map<String, dynamic>?> _historyBody(
+    TraktLink link,
+    List<int> episodes,
+    DateTime at,
+  ) async {
+    final watchedAt = at.toUtc().toIso8601String();
+    final ids = {'trakt': link.traktId};
+    if (link.isMovie) {
+      return {
+        'movies': [
+          {'ids': ids, 'watched_at': watchedAt},
+        ],
+      };
+    }
+    final seasons = <int, List<int>>{};
+    for (final n in episodes) {
+      final ep = await episodeFor(link, n);
+      if (ep != null) (seasons[ep.season] ??= []).add(ep.episode);
+    }
+    if (seasons.isEmpty) return null;
+    return {
+      'shows': [
+        {
+          'ids': ids,
+          'seasons': [
+            for (final MapEntry(:key, :value) in seasons.entries)
+              {
+                'number': key,
+                'episodes': [
+                  for (final n in value) {'number': n, 'watched_at': watchedAt},
+                ],
+              },
+          ],
+        },
+      ],
+    };
+  }
+
   Future<TrackerWriteResult> _sendQueued(PendingTrackerWrite w) async {
     final token = service.token;
     final clientId = service.clientId;
     if (token == null || clientId == null) return TrackerWriteResult.failed;
     final link = _links.get(w.provider, w.contentUrl);
     if (link == null) return TrackerWriteResult.skipped;
-    final watchedAt = DateTime.fromMillisecondsSinceEpoch(
-      w.queuedAt,
-    ).toUtc().toIso8601String();
     try {
-      if (link.isMovie) {
-        await _api.addHistory(
-          {
-            'movies': [
-              {
-                'ids': {'trakt': link.traktId},
-                'watched_at': watchedAt,
-              },
-            ],
-          },
-          clientId: clientId,
-          token: token,
-        );
-      } else {
-        final ep = await episodeFor(link, w.number);
-        if (ep == null) return TrackerWriteResult.skipped;
-        await _api.addHistory(
-          {
-            'shows': [
-              {
-                'ids': {'trakt': link.traktId},
-                'seasons': [
-                  {
-                    'number': ep.season,
-                    'episodes': [
-                      {'number': ep.episode, 'watched_at': watchedAt},
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-          clientId: clientId,
-          token: token,
-        );
-      }
+      final body = await _historyBody(link, [
+        w.number,
+      ], DateTime.fromMillisecondsSinceEpoch(w.queuedAt));
+      if (body == null) return TrackerWriteResult.skipped;
+      await _api.addHistory(body, clientId: clientId, token: token);
       return TrackerWriteResult.written;
     } on TraktException catch (e) {
       return e.status == 404

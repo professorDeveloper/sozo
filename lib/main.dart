@@ -26,6 +26,7 @@ import 'package:soplay/features/anilist/data/airing_reminders.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/mal/data/mal_service.dart';
 import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/system/desktop_window.dart';
 import 'package:soplay/core/deeplink/deeplink_service.dart';
@@ -51,6 +52,7 @@ import 'package:soplay/features/profiles/data/profile_session.dart';
 import 'package:soplay/features/app_lock/presentation/app_lock_gate.dart';
 import 'package:soplay/core/diagnostics/crash_log.dart';
 import 'package:soplay/core/diagnostics/friendly_error_widget.dart';
+import 'package:soplay/features/stremio/data/stremio_addon_store.dart';
 import 'app.dart';
 
 /// [args] is what the OS handed the process, and on Windows and Linux that is
@@ -73,7 +75,29 @@ void main(List<String> args) async {
   final brand = SozoMarkGeometry.precache();
   await initTvPlatform();
   if (isDesktopPlatform) {
-    MediaKit.ensureInitialized();
+    // Unguarded, this is the one call in main() that can end the launch with a
+    // window already on screen. media_kit throws when it cannot load libmpv —
+    // certain on a Linux tarball install with no system copy, and possible on
+    // Windows if the bundled DLL was quarantined — and nothing above installs
+    // an error handler, so main() dies before runApp and the window that
+    // windows/runner has already shown never paints and never closes. From the
+    // outside that is indistinguishable from a hang.
+    //
+    // The app already knows how to live without it: _mediaKitUsable() catches
+    // the same throw and falls back to the platform player, which is why this
+    // only has to record the failure rather than handle it here.
+    try {
+      MediaKit.ensureInitialized();
+    } catch (e, st) {
+      markMediaKitUnavailable();
+      debugPrint('MediaKit unavailable, falling back to the platform player: $e');
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: e,
+        stack: st,
+        library: 'sozo',
+        context: ErrorDescription('initialising media_kit at startup'),
+      ));
+    }
     await windowManager.ensureInitialized();
   }
   // Not `isMobilePlatform`: on iOS 26 the bar is a real UITabBar, so compiling
@@ -446,6 +470,7 @@ Future<void> _initHive() async {
       BoxRecovery.open(name, directory: dir.path),
     secure(AppConstants.privateFavoritesBox),
     secure(JellyfinServerStore.boxName),
+    secure(StremioAddonStore.boxName),
   ]);
   ProfileStorage.directory = dir.path;
   final token = Hive.box(AppConstants.authBox).get(AppConstants.accessTokenKey);

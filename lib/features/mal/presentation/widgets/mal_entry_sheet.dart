@@ -32,6 +32,7 @@ class MalEntrySheet extends StatefulWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => MalEntrySheet(animeId: animeId, controller: controller),
     );
   }

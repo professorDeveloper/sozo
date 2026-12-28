@@ -55,6 +55,35 @@ class CloudStreamStubContractTest {
         assertTrue("$name must expose the field $field", found)
     }
 
+    @Test
+    fun `classes plugins inherit or store carry the Compose stability field`() {
+        // Read as a static field while the plugin's own class initialises, so
+        // a missing one is a plugin that never loads: 39 of 97 in the phisher
+        // repo, HiAnime and MovieBox among them.
+        val anilist = "com.lagradost.cloudstream3.syncproviders.providers.AniListApi"
+        val names = listOf("com.lagradost.cloudstream3.plugins.Plugin") + listOf(
+            "Title", "CoverImage", "SeasonNextAiringEpisode", "LikePageInfo",
+            "RecommendationConnection",
+        ).map { "$anilist\$$it" }
+        for (name in names) {
+            val field = clazz(name).getDeclaredField("\$stable")
+            assertTrue(
+                "$name.\$stable must be static",
+                java.lang.reflect.Modifier.isStatic(field.modifiers),
+            )
+        }
+    }
+
+    @Test
+    fun `the activity handed to plugins is an AppCompatActivity`() {
+        assertTrue(
+            androidx.appcompat.app.AppCompatActivity::class.java
+                .isAssignableFrom(
+                    Class.forName("com.soplay.sozo.MainActivity", false, javaClass.classLoader),
+                ),
+        )
+    }
+
     // ---------------------------------------------------------------- app --
 
     @Test
@@ -202,8 +231,8 @@ class CloudStreamStubContractTest {
         // missing feature — a plugin adds to one and expects to read it back.
         @Suppress("UNCHECKED_CAST")
         val list = clazz("com.lagradost.cloudstream3.utils.AtomicMutableList")
-            .getDeclaredConstructor(Collection::class.java)
-            .newInstance(emptyList<String>()) as MutableList<String>
+            .getDeclaredConstructor(List::class.java)
+            .newInstance(ArrayList<String>()) as MutableList<String>
         list.add("x")
         assertTrue("AtomicMutableList must retain its contents", list.contains("x"))
     }

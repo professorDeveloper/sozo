@@ -60,12 +60,14 @@ class ExtensionRepoDefaults {
           'https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json',
       order: 1,
     ),
+    // Most of these play through ashdi.vip, which refuses viewers outside
+    // Ukraine (checked from Uzbekistan 2026-12-20).
     ExtensionRepoEntity(
       kind: ExtensionRepoKind.cloudstream,
-      name: 'Redowan CloudStream',
-      description: 'Popular providers · movies & series',
+      name: 'CakesTwix',
+      description: 'Ukrainian · many sources need a Ukrainian connection',
       url:
-          'https://raw.githubusercontent.com/redowan99/Redowan-CloudStream/master/repo.json',
+          'https://raw.githubusercontent.com/CakesTwix/cloudstream-extensions-uk/master/repo.json',
       order: 2,
     ),
 

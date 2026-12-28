@@ -5,19 +5,35 @@ import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
+import 'package:soplay/features/tracker/domain/release_entry.dart';
 
 class FavoriteCard extends StatelessWidget {
   const FavoriteCard({
     super.key,
     required this.item,
     required this.onTap,
+    this.onLongPress,
     this.synced = false,
+    this.release,
   });
 
   final FavoriteEntity item;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   final bool synced;
+
+  /// What is new and unseen, for a followed title.
+  final ReleaseEntry? release;
+
+  static String _newLabel(ReleaseEntry release) {
+    final what = release.isReading ? 'chapter' : 'episode';
+    return release.newCount == 1
+        ? 'release_notify.callout_new_$what'.tr()
+        : 'release_notify.callout_new_${what}s'.tr(
+            args: ['${release.newCount}'],
+          );
+  }
 
   static const double titleFontSize = 12;
   static const double titleLineHeight = 1.18;
@@ -27,8 +43,10 @@ class FavoriteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title =
-        item.title.trim().isEmpty ? 'my_list.untitled'.tr() : item.title.trim();
+    final release = this.release;
+    final title = item.title.trim().isEmpty
+        ? 'my_list.untitled'.tr()
+        : item.title.trim();
     final description = item.description.trim();
     final meta = description.isNotEmpty
         ? description
@@ -36,6 +54,8 @@ class FavoriteCard extends StatelessWidget {
 
     return HoverTap(
       onTap: onTap,
+      onLongPress: onLongPress,
+      onSecondaryTap: onLongPress,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -88,10 +108,11 @@ class FavoriteCard extends StatelessWidget {
                     top: 6,
                     left: 6,
                     child: Tooltip(
-                      message: (synced
-                              ? 'my_list.saved_account'
-                              : 'my_list.saved_local')
-                          .tr(),
+                      message:
+                          (synced
+                                  ? 'my_list.saved_account'
+                                  : 'my_list.saved_local')
+                              .tr(),
                       child: Container(
                         width: 22,
                         height: 22,
@@ -111,6 +132,36 @@ class FavoriteCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (release != null)
+                    PositionedDirectional(
+                      start: 6,
+                      end: 6,
+                      bottom: 6,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            _newLabel(release),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              height: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

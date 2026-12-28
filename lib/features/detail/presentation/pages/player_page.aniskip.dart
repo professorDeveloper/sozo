@@ -231,12 +231,18 @@ extension _PlayerAlternateSources on _PlayerPageState {
   /// part-way through and switching *because* this source is struggling — so
   /// the position travels with them and the episode picks up where it was,
   /// which is what makes switching worth doing instead of going back.
-  Future<void> _openAlternateSources({bool keepPosition = false}) async {
+  Future<void> _openAlternateSources({
+    bool keepPosition = false,
+    bool auto = false,
+  }) async {
     final controller = _controller;
-    final resumeAt =
-        keepPosition && controller != null && controller.value.isInitialized
+    final resumeAt = auto
+        ? _reachedPosition
+        : keepPosition && controller != null && controller.value.isInitialized
         ? controller.value.position
         : Duration.zero;
+    final failover = SourceFailover.instance;
+    final title = widget.args.title;
 
     final args = await AlternateSourceSheet.show(
       context,
@@ -246,12 +252,68 @@ extension _PlayerAlternateSources on _PlayerPageState {
       episodeNumber: _currentEpisodeNumber,
       seasonEpisode: _currentSeasonEpisode,
       resumeAt: resumeAt,
+      auto: auto,
+      skip: auto
+          ? failover.failedFor(title, _currentEpisodeNumber)
+          : const {},
     );
     if (args == null || !mounted) return;
+    if (auto) failover.moved(title, _currentEpisodeNumber, args.title);
     // pushReplacement, not push. Either the player being left is showing an
     // error and has nothing to come back to, or it is the source the viewer
     // just chose to abandon — stacking a second one would leave the discarded
     // screen behind the working one for the back button to land on.
     context.pushReplacement('/player', extra: args);
+  }
+
+  /// How far this got, or where it was meant to start when it never did.
+  Duration get _reachedPosition {
+    final value = _controller?.value;
+    final start = widget.args.resumePosition;
+    if (value == null || !value.isInitialized) return start;
+    return value.position > start ? value.position : start;
+  }
+
+  bool get _failoverOffered {
+    final key = '$_episodeIndex|$_mediaGeneration|$_errorMessage';
+    if (key != _failoverKey) {
+      _failoverKey = key;
+      _failoverOffer = _worthMoving();
+    }
+    return _failoverOffer;
+  }
+
+  /// Only where another source is the answer. A party shares one stream, a
+  /// download has no other source, and a Cloudflare page or a codec this
+  /// phone can still try another way each have their own button.
+  bool _worthMoving() {
+    final url = _videoUrl ?? '';
+    if (_isLive || _inParty || widget.args.title.trim().isEmpty) return false;
+    if (url.startsWith('/') || url.startsWith('file:')) return false;
+    if (_canTryMpv || _cfWall != null) return false;
+    if (isCloudflareError(_errorRaw ?? _errorMessage)) return false;
+    if (_errorMessage == 'player.auto_switch_stopped'.tr()) return false;
+    final failover = SourceFailover.instance;
+    final title = widget.args.title;
+    if (_reachedPosition - widget.args.resumePosition >
+        const Duration(minutes: 1)) {
+      failover.played(title, _currentEpisodeNumber);
+    }
+    return failover.shouldMove(
+      title,
+      _currentEpisodeNumber,
+      widget.args.provider,
+    );
+  }
+
+  void _moveToAnotherSource() {
+    if (!mounted || _errorMessage == null) return;
+    setState(() => _failoverOffer = false);
+    _openAlternateSources(auto: true);
+  }
+
+  void _declineFailover() {
+    SourceFailover.instance.decline(widget.args.title, _currentEpisodeNumber);
+    setState(() => _failoverOffer = false);
   }
 }

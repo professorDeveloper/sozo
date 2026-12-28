@@ -239,6 +239,7 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       isScrollControlled: true,
+      useSafeArea: true,
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.7,
       ),

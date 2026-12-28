@@ -24,6 +24,7 @@ import 'package:soplay/features/banners/presentation/widgets/banners_carousel.da
 import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
 import 'package:soplay/features/detail/domain/download_choices.dart';
 import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dart';
+import 'package:soplay/features/detail/domain/first_episode.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
@@ -57,6 +58,7 @@ import 'package:soplay/features/detail/presentation/widgets/source_notice_sheet.
 import 'package:soplay/features/detail/presentation/widgets/detail_cast_tab.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_comments_tab.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_panes.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_tab_strip.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_more_menu.dart';
@@ -68,14 +70,18 @@ import 'package:soplay/features/detail/presentation/widgets/detail_circle_button
 import 'package:soplay/features/detail/presentation/widgets/detail_preview_skeleton.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
+import 'package:soplay/features/detail/domain/entities/external_links.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
+import 'package:soplay/features/detail/domain/services/episode_title.dart';
+import 'package:soplay/features/detail/domain/services/source_failover.dart';
+import 'package:soplay/features/detail/presentation/widgets/external_links_sheet.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/download/presentation/widgets/offline_copy_banner.dart';
-import 'package:showcaseview/showcaseview.dart';
 import 'package:soplay/features/support/presentation/widgets/support_suggestion.dart';
 import 'package:soplay/features/support/data/support_models.dart';
 
@@ -164,113 +170,122 @@ class _DetailScaffold extends StatelessWidget {
           margin: EdgeInsets.fromLTRB(12, 0, 12, 12),
           safeBottom: true,
         ),
-        body: BlocListener<DetailBloc, DetailState>(
-          listenWhen: (prev, curr) {
-            if (curr is! DetailLoaded) return false;
-            if (prev is! DetailLoaded) return true;
-            return prev.detail.contentUrl != curr.detail.contentUrl ||
-                prev.detail.isFavorited != curr.detail.isFavorited;
-          },
-          listener: (context, state) {
-            if (state is DetailLoaded) {
-              context.read<FavoriteBloc>().add(
-                FavoriteLoad(
-                  contentUrl: state.detail.contentUrl,
-                  provider: state.detail.provider,
-                  isFavorited: state.detail.isFavorited,
-                ),
-              );
-            }
-          },
-          child: BlocBuilder<DetailBloc, DetailState>(
-            builder: (context, state) {
-              return switch (state) {
-                // A shimmer here threw away what the caller already handed
-                // us. The poster, the title and the year came in with the tap
-                // and are correct; only the description, cast and episodes are
-                // genuinely unknown. Showing grey boxes over all of it also
-                // gave the Hero nothing to land on, so the poster flew out of
-                // the grid and vanished into a placeholder.
-                DetailInitial() || DetailLoading() => Stack(
-                  children: [
-                    if (preview != null)
-                      DetailPreviewSkeleton(preview: preview, heroTag: heroTag)
-                    else
-                      const DetailSkeleton(),
-                    _BackOnlyBar(onBack: () => _goBack(context)),
-                  ],
-                ),
-                // Built on DetailLoaded alone.
-                //
-                // There used to be a second skeleton here, held until
-                // FavoriteBloc left FavoriteInitial — but FavoriteLoad is only
-                // dispatched from the listener above, as an async event, so
-                // there was ALWAYS at least one shimmer frame after the real
-                // detail was already in memory. The poster finished its flight
-                // into a header that then blinked back to grey.
-                //
-                // Nothing downstream needed the wait: the top bar has its own
-                // BlocBuilder<FavoriteBloc> and already branches on
-                // showListAction. It also removes a latent lock-up — a silent
-                // DetailLoaded refresh that skips DetailLoading would strand
-                // the page on the skeleton for good.
-                DetailLoaded(
-                  :final detail,
-                  :final via,
-                  :final resolving,
-                  :final offline,
-                ) =>
-                  Builder(
-                    builder: (context) {
-                      return _DetailView(
-                        detail: detail,
-                        // A catalogue title was loaded from the source found
-                        // for it, and everything downstream — episodes, play,
-                        // download — must ask that source, not the catalogue.
-                        provider: via?.providerId ?? provider,
-                        via: via,
-                        resolvingSource: resolving,
-                        offline: offline,
-                        autoPlay: autoPlay,
-                        resumeEpisodeIndex: resumeEpisodeIndex,
-                        startEpisode: startEpisode,
-                        startPositionMs: startPositionMs,
-                        heroTag: heroTag,
-                        focusEpisode: focusEpisode,
-                      );
-                    },
-                  ),
-                DetailError(:final message) => _ErrorView(
-                  message: message.startsWith('catalogue.')
-                      ? message.tr()
-                      : message,
-                  provider: provider,
-                  content: contentUrl,
-                  onRetry: () => context.read<DetailBloc>().add(
-                    DetailLoad(contentUrl, provider: provider, hint: preview),
-                  ),
-                  onSolveCloudflare: isCloudflareError(message)
-                      ? () async {
-                          final bloc = context.read<DetailBloc>();
-                          final prov =
-                              provider ??
-                              getIt<HiveService>().getCurrentProvider();
-                          final ok = await requestCloudflareSolve(
-                            context,
-                            prov,
-                          );
-                          if (ok) {
-                            bloc.add(
-                              DetailLoad(contentUrl, provider: provider),
-                            );
-                          }
-                        }
-                      : null,
-                  onBack: () => _goBack(context),
-                ),
-                _ => const SizedBox.shrink(),
-              };
+        // The scaffold takes the bottom inset away for its bottom bar, and the
+        // star prompt is there, at no height, on every visit.
+        body: _KeepBottomInset(
+          bottom: MediaQuery.paddingOf(context).bottom,
+          child: BlocListener<DetailBloc, DetailState>(
+            listenWhen: (prev, curr) {
+              if (curr is! DetailLoaded) return false;
+              if (prev is! DetailLoaded) return true;
+              return prev.detail.contentUrl != curr.detail.contentUrl ||
+                  prev.detail.isFavorited != curr.detail.isFavorited;
             },
+            listener: (context, state) {
+              if (state is DetailLoaded) {
+                context.read<FavoriteBloc>().add(
+                  FavoriteLoad(
+                    contentUrl: state.detail.contentUrl,
+                    provider: state.detail.provider,
+                    isFavorited: state.detail.isFavorited,
+                  ),
+                );
+              }
+            },
+            child: BlocBuilder<DetailBloc, DetailState>(
+              builder: (context, state) {
+                return switch (state) {
+                  // A shimmer here threw away what the caller already handed
+                  // us. The poster, the title and the year came in with the tap
+                  // and are correct; only the description, cast and episodes are
+                  // genuinely unknown. Showing grey boxes over all of it also
+                  // gave the Hero nothing to land on, so the poster flew out of
+                  // the grid and vanished into a placeholder.
+                  DetailInitial() || DetailLoading() => Stack(
+                    children: [
+                      if (preview != null)
+                        DetailPreviewSkeleton(
+                          preview: preview,
+                          heroTag: heroTag,
+                        )
+                      else
+                        const DetailSkeleton(),
+                      _BackOnlyBar(onBack: () => _goBack(context)),
+                    ],
+                  ),
+                  // Built on DetailLoaded alone.
+                  //
+                  // There used to be a second skeleton here, held until
+                  // FavoriteBloc left FavoriteInitial — but FavoriteLoad is only
+                  // dispatched from the listener above, as an async event, so
+                  // there was ALWAYS at least one shimmer frame after the real
+                  // detail was already in memory. The poster finished its flight
+                  // into a header that then blinked back to grey.
+                  //
+                  // Nothing downstream needed the wait: the top bar has its own
+                  // BlocBuilder<FavoriteBloc> and already branches on
+                  // showListAction. It also removes a latent lock-up — a silent
+                  // DetailLoaded refresh that skips DetailLoading would strand
+                  // the page on the skeleton for good.
+                  DetailLoaded(
+                    :final detail,
+                    :final via,
+                    :final resolving,
+                    :final offline,
+                  ) =>
+                    Builder(
+                      builder: (context) {
+                        return _DetailView(
+                          detail: detail,
+                          previewPoster: preview?.thumbnail,
+                          // A catalogue title was loaded from the source found
+                          // for it, and everything downstream — episodes, play,
+                          // download — must ask that source, not the catalogue.
+                          provider: via?.providerId ?? provider,
+                          via: via,
+                          resolvingSource: resolving,
+                          offline: offline,
+                          autoPlay: autoPlay,
+                          resumeEpisodeIndex: resumeEpisodeIndex,
+                          startEpisode: startEpisode,
+                          startPositionMs: startPositionMs,
+                          heroTag: heroTag,
+                          focusEpisode: focusEpisode,
+                        );
+                      },
+                    ),
+                  DetailError(:final message) => _ErrorView(
+                    message: message.startsWith('catalogue.')
+                        ? message.tr()
+                        : message,
+                    provider: provider,
+                    content: contentUrl,
+                    onRetry: () => context.read<DetailBloc>().add(
+                      DetailLoad(contentUrl, provider: provider, hint: preview),
+                    ),
+                    onSolveCloudflare: isCloudflareError(message)
+                        ? () async {
+                            final bloc = context.read<DetailBloc>();
+                            final prov =
+                                provider ??
+                                getIt<HiveService>().getCurrentProvider();
+                            final ok = await requestCloudflareSolve(
+                              context,
+                              prov,
+                            );
+                            if (ok) {
+                              bloc.add(
+                                DetailLoad(contentUrl, provider: provider),
+                              );
+                            }
+                          }
+                        : null,
+                    onBack: () => _goBack(context),
+                  ),
+                  _ => const SizedBox.shrink(),
+                };
+              },
+            ),
           ),
         ),
       ),
@@ -286,9 +301,26 @@ class _DetailScaffold extends StatelessWidget {
   }
 }
 
+class _KeepBottomInset extends StatelessWidget {
+  const _KeepBottomInset({required this.bottom, required this.child});
+
+  final double bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(padding: media.padding.copyWith(bottom: bottom)),
+      child: child,
+    );
+  }
+}
+
 class _DetailView extends StatefulWidget {
   const _DetailView({
     required this.detail,
+    this.previewPoster,
     this.provider,
     this.via,
     this.resolvingSource = false,
@@ -301,6 +333,9 @@ class _DetailView extends StatefulWidget {
     this.focusEpisode,
   });
   final DetailEntity detail;
+
+  /// The poster this page was opened from, for a source that sends none.
+  final String? previewPoster;
 
   /// Opened from the copy saved with the downloads. See [DetailLoaded.offline].
   final bool offline;
@@ -342,11 +377,6 @@ class _DetailViewState extends State<_DetailView>
   /// before any scrolling never moves the page.
   double _tabsPinOffset = double.infinity;
 
-  final GlobalKey _listActionShowcaseKey = GlobalKey();
-  late final String _showcaseScope = 'detail-private-${identityHashCode(this)}';
-  ShowcaseView? _showcaseView;
-  bool _privateShowcaseStarted = false;
-
   final ValueNotifier<double> _collapse = ValueNotifier<double>(0);
 
   /// Whether the header is still near enough the top for a flight to make
@@ -364,6 +394,10 @@ class _DetailViewState extends State<_DetailView>
   final ValueNotifier<bool> _heroActive = ValueNotifier<bool>(true);
   final ValueNotifier<bool> _showPill = ValueNotifier<bool>(false);
 
+  /// The page is passing under the tab strip, which then carries the glass
+  /// for the bar above it too: one pane, not two with a seam.
+  final ValueNotifier<bool> _stripPinned = ValueNotifier<bool>(false);
+
   late final List<String> _tabs;
   late final bool _hasCast;
   late final bool _hasShots;
@@ -379,8 +413,8 @@ class _DetailViewState extends State<_DetailView>
 
   /// Whether the next episode list opened should go straight on to the
   /// episode history points at. True only for the auto-play that Continue
-  /// Watching starts, and spent by the first list it opens: a later Play from
-  /// this page is somebody choosing to browse.
+  /// Watching or the page's own Continue starts, and spent by the first list it
+  /// opens.
   late bool _resumeOnOpen =
       widget.autoPlay && widget.resumeEpisodeIndex != null;
 
@@ -428,43 +462,26 @@ class _DetailViewState extends State<_DetailView>
     _tabController = TabController(length: _tabs.length, vsync: this);
     _tabController.addListener(_onTabChanged);
     _scrollController.addListener(_onScroll);
-    _showcaseView = ShowcaseView.register(
-      scope: _showcaseScope,
-      blurValue: 1.5,
-      overlayColor: Colors.black,
-      overlayOpacity: 0.76,
-      skipIfTargetNotPresent: true,
-      onFinish: _markPrivateShowcaseSeen,
-      onDismiss: (_) => _markPrivateShowcaseSeen(),
-    );
     if (widget.autoPlay && !_autoPlayTriggered) {
       _autoPlayTriggered = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _onPrimaryAction();
       });
     }
-    _maybeShowPrivateShowcase();
   }
 
-  void _maybeShowPrivateShowcase() {
-    if (_privateShowcaseStarted ||
-        getIt<HiveService>().hasSeenPrivateShowcase) {
+  @override
+  void didUpdateWidget(_DetailView old) {
+    super.didUpdateWidget(old);
+    // Opened to play, but a catalogue title had no source to play from yet.
+    if (!widget.autoPlay || !old.resolvingSource || widget.resolvingSource) {
       return;
     }
-    _privateShowcaseStarted = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Future<void>.delayed(const Duration(milliseconds: 600), () {
-        if (!mounted) return;
-        _showcaseView?.startShowCase([_listActionShowcaseKey]);
-        _markPrivateShowcaseSeen();
-      });
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+        _onPrimaryAction();
+      }
     });
-  }
-
-  void _markPrivateShowcaseSeen() {
-    if (getIt<HiveService>().hasSeenPrivateShowcase) return;
-    unawaited(getIt<HiveService>().markPrivateShowcaseSeen());
   }
 
   /// No setState: [DetailTabPanes] listens to the controller itself, and
@@ -548,7 +565,6 @@ class _DetailViewState extends State<_DetailView>
   @override
   void dispose() {
     getIt<FollowService>().revision.removeListener(_onFollowsChanged);
-    _showcaseView?.unregister();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _tabController.removeListener(_onTabChanged);
@@ -556,6 +572,7 @@ class _DetailViewState extends State<_DetailView>
     _collapse.dispose();
     _heroActive.dispose();
     _showPill.dispose();
+    _stripPinned.dispose();
     super.dispose();
   }
 
@@ -607,6 +624,29 @@ class _DetailViewState extends State<_DetailView>
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  /// Plays: the episode being watched, or the first one. The list has its own
+  /// button. Chapters are still picked from their list.
+  void _onPlayTap() {
+    final item = getIt<HistoryService>().get(widget.detail.contentUrl);
+    _resumeOnOpen = item?.episodeNumber != null || item?.episodeIndex != null;
+    _startOnOpen = !_resumeOnOpen && !widget.detail.provider.opensReader;
+    _nextOnOpen = item == null ? null : continueEntry(item)?.nextEpisode;
+    _onPrimaryAction();
+  }
+
+  /// The episode list about to open plays its first episode.
+  bool _startOnOpen = false;
+
+  /// The one after an episode that is over, for the same list.
+  int? _nextOnOpen;
+
+  void _onBrowseEpisodes() {
+    _resumeOnOpen = false;
+    _startOnOpen = false;
+    _nextOnOpen = null;
+    _onPrimaryAction();
   }
 
   void _onPrimaryAction() {
@@ -687,6 +727,9 @@ class _DetailViewState extends State<_DetailView>
     final state = context.read<EpisodesBloc>().state;
     if (state is EpisodesLoading) return;
     _pendingDownload = true;
+    _resumeOnOpen = false;
+    _startOnOpen = false;
+    _nextOnOpen = null;
     context.read<EpisodesBloc>().add(
       EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
     );
@@ -1067,6 +1110,36 @@ class _DetailViewState extends State<_DetailView>
     context.push('/player', extra: args);
   }
 
+  /// A film this source gave no stream for. The player moves on to another
+  /// source by itself when one fails; without this, a film that never reached
+  /// the player only flashed [message].
+  Future<void> _playElsewhere(String message) async {
+    _showSnack(message);
+    final detail = widget.detail;
+    final failover = SourceFailover.instance;
+    if (detail.provider.contentMode != ContentMode.video ||
+        !failover.shouldMove(detail.title, null, detail.provider)) {
+      return;
+    }
+    final asked = splitEpisodeTitle(detail.title);
+    final args = await AlternateSourceSheet.show(
+      context,
+      title: asked.title,
+      provider: detail.provider,
+      category: getIt<HiveService>().providerCategory(detail.provider),
+      episodeNumber: asked.episode,
+      auto: true,
+      skip: failover.failedFor(detail.title, null),
+    );
+    if (args == null) {
+      failover.decline(detail.title, null);
+      return;
+    }
+    failover.moved(detail.title, null, args.title);
+    if (!mounted || !await confirmPlayerEngine(context) || !mounted) return;
+    context.push('/player', extra: args);
+  }
+
   Future<void> _toggleFollow() => toggleFollow(context, widget.detail);
 
   void _onFollowsChanged() {
@@ -1225,6 +1298,12 @@ class _DetailViewState extends State<_DetailView>
     final linkPositionMs = linkEpisode == null ? null : _linkPositionMs;
     _linkEpisode = null;
     _linkPositionMs = null;
+    final first = _startOnOpen && !playback.provider.opensReader
+        ? firstEpisodeToPlay(playback.episodes, total: playback.total)
+        : null;
+    _startOnOpen = false;
+    final next = _nextOnOpen;
+    _nextOnOpen = null;
     context.push(
       '/episodes',
       extra: EpisodesArgs(
@@ -1243,7 +1322,7 @@ class _DetailViewState extends State<_DetailView>
         resumeFromHistory: resume && linkEpisode == null,
         offline: _episodesOffline,
         focusEpisode: _takeFocus(),
-        playEpisode: linkEpisode,
+        playEpisode: linkEpisode ?? next ?? first,
         startPositionMs: linkPositionMs,
       ),
     );
@@ -1284,7 +1363,7 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _playMovieDirect(PlaybackEntity playback) async {
     final movieUrl = _pickMovieUrl(playback);
     if (movieUrl == null || movieUrl.isEmpty) {
-      _showSnack('detail.no_playable_source'.tr());
+      unawaited(_playElsewhere('detail.no_playable_source'.tr()));
       return;
     }
     Duration resumePos = Duration.zero;
@@ -1411,7 +1490,19 @@ class _DetailViewState extends State<_DetailView>
           _onSourceNotice(error.notice, playback);
           return;
         }
-        _showSnack(error.toString().replaceFirst('Exception: ', ''));
+        if (error is ExternalLinksException) {
+          unawaited(
+            showExternalLinksSheet(
+              context,
+              found: error,
+              onFindOther: _onFindOtherSources,
+            ),
+          );
+          return;
+        }
+        unawaited(
+          _playElsewhere(error.toString().replaceFirst('Exception: ', '')),
+        );
     }
   }
 
@@ -1424,7 +1515,11 @@ class _DetailViewState extends State<_DetailView>
     // skeletons. When they disagreed, the header jumped the moment the
     // response landed: right after the poster had finished flying into it,
     // which is the worst possible moment for it to move.
-    final heroHeight = detailHeroHeight(context);
+    final poster = [
+      widget.detail.thumbnail,
+      widget.previewPoster,
+    ].firstWhere((url) => url != null && url.isNotEmpty, orElse: () => null);
+    final heroHeight = detailHeroHeight(context, poster: poster != null);
 
     // What SliverAppBar wants is different from what the eye sees. A primary
     // app bar computes `maxExtent = topPadding + expandedHeight` itself, so
@@ -1491,7 +1586,8 @@ class _DetailViewState extends State<_DetailView>
                 expandedHeight: expandedHeight,
                 collapsedHeight: toolbarHeight,
                 pinned: true,
-                backgroundColor: AppColors.background,
+                // Clear, so the page shows through the bar's glass.
+                backgroundColor: Colors.transparent,
                 automaticallyImplyLeading: false,
                 elevation: 0,
                 scrolledUnderElevation: 0,
@@ -1523,10 +1619,13 @@ class _DetailViewState extends State<_DetailView>
                     builder: (_, heroActive, _) => ValueListenableBuilder<double>(
                       valueListenable: _collapse,
                       child: DetailHeroBackground(
-                        thumbnail: detail.thumbnail,
+                        thumbnail: poster,
+                        preview: widget.previewPoster,
                         title: detail.title,
                         heroTag: heroActive ? widget.heroTag : null,
-                        trailerQuery: detail.trailerQuery,
+                        trailerQuery: widget.offline
+                            ? null
+                            : detail.trailerQuery,
                         // The same threshold the hero uses: once the header is
                         // mostly scrolled away there is nothing to preview, and
                         // a video decoding under a page nobody can see is
@@ -1561,16 +1660,20 @@ class _DetailViewState extends State<_DetailView>
                   ),
                 ),
               SliverToBoxAdapter(
-                child: DetailContentHeader(
-                  detail: detail,
-                  onPrimaryAction: _onPrimaryAction,
-                  onDownload: _onDownloadAction,
-                  playButtonKey: _bodyPlayKey,
-                  via: widget.via,
-                  resolvingSource: widget.resolvingSource,
-                  onChangeSource: widget.via == null ? null : _changeSource,
-                  onFindSource: _onFindOtherSources,
-                  unplayable: _unplayable,
+                child: DetailGlow(
+                  thumbnail: poster,
+                  child: DetailContentHeader(
+                    detail: detail,
+                    onPrimaryAction: _onPlayTap,
+                    onBrowseEpisodes: _onBrowseEpisodes,
+                    onDownload: _onDownloadAction,
+                    playButtonKey: _bodyPlayKey,
+                    via: widget.via,
+                    resolvingSource: widget.resolvingSource,
+                    onChangeSource: widget.via == null ? null : _changeSource,
+                    onFindSource: _onFindOtherSources,
+                    unplayable: _unplayable,
+                  ),
                 ),
               ),
               if (widget.offline)
@@ -1587,21 +1690,15 @@ class _DetailViewState extends State<_DetailView>
               const SliverToBoxAdapter(
                 child: BannersCarousel(
                   placement: BannerPlacement.detailTop,
-                  height: 130,
-                  padding: EdgeInsets.fromLTRB(0, 2, 0, 10),
-                  // Nothing is held open while the request is in flight. The
-                  // usual answer is "no banner here", and reserving 130px for
-                  // it meant every detail page opened with a void between the
-                  // action row and the tabs, then closed it a few hundred
-                  // milliseconds later — moving the page under the poster at
-                  // the exact moment it was settling into the header.
-                  reserveWhileLoading: false,
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
                 ),
               ),
               SliverPersistentHeader(
                 pinned: true,
-                delegate: _TabBarDelegate(
+                delegate: DetailTabStrip(
                   stripKey: _tabStripKey,
+                  pinned: _stripPinned,
+                  above: topPad + toolbarHeight,
                   tabBar: AppTabBar(
                     labels: _tabs.map(_tabLabel).toList(),
                     // Detail owns the controller: the horizontal swipe at
@@ -1612,6 +1709,8 @@ class _DetailViewState extends State<_DetailView>
                     // _onTabChanged, which is already listening to the
                     // controller.
                     showDivider: false,
+                    capsule: true,
+                    background: Colors.transparent,
                     padding: EdgeInsets.zero,
                   ),
                 ),
@@ -1679,6 +1778,7 @@ class _DetailViewState extends State<_DetailView>
                               (a is EpisodesLoading) != (b is EpisodesLoading),
                           builder: (context, state) => _AnimatedTopBar(
                             collapse: c,
+                            stripPinned: _stripPinned,
                             showPill: showPill,
                             title: detail.title,
                             reader: detail.provider.opensReader,
@@ -1687,10 +1787,8 @@ class _DetailViewState extends State<_DetailView>
                             isLoading: state is EpisodesLoading,
                             showListAction: showListAction,
                             isListActionLoading: listActionLoading,
-                            listActionShowcaseKey: _listActionShowcaseKey,
-                            showcaseScope: _showcaseScope,
                             onBack: _goBack,
-                            onPrimaryAction: _onPrimaryAction,
+                            onPrimaryAction: _onPlayTap,
                             onSave: _openSaveSheet,
                             onMoveToPrivate: _onMoveToPrivate,
                             onPrivateActions: _showPrivateActions,
@@ -1743,6 +1841,7 @@ class _PlaybackLoadingOverlay extends StatelessWidget {
 class _AnimatedTopBar extends StatelessWidget {
   const _AnimatedTopBar({
     required this.collapse,
+    required this.stripPinned,
     required this.showPill,
     required this.title,
     required this.reader,
@@ -1751,8 +1850,6 @@ class _AnimatedTopBar extends StatelessWidget {
     required this.isLoading,
     required this.showListAction,
     required this.isListActionLoading,
-    required this.listActionShowcaseKey,
-    required this.showcaseScope,
     required this.moreButtonKey,
     required this.onBack,
     required this.onPrimaryAction,
@@ -1763,6 +1860,7 @@ class _AnimatedTopBar extends StatelessWidget {
   });
 
   final double collapse;
+  final ValueListenable<bool> stripPinned;
   final bool showPill;
   final String title;
 
@@ -1773,8 +1871,6 @@ class _AnimatedTopBar extends StatelessWidget {
   final bool isLoading;
   final bool showListAction;
   final bool isListActionLoading;
-  final GlobalKey listActionShowcaseKey;
-  final String showcaseScope;
   final GlobalKey moreButtonKey;
   final VoidCallback onBack;
   final VoidCallback onPrimaryAction;
@@ -1791,31 +1887,10 @@ class _AnimatedTopBar extends StatelessWidget {
 
     return Stack(
       children: [
-        // The alpha is folded into the colours rather than wrapped in an
-        // Opacity. This Container paints a fill and a hairline border and
-        // nothing else, so an offscreen compositing pass per scroll frame
-        // bought exactly the same pixels as multiplying two alphas.
-        IgnorePointer(
-          child: Container(
-            height: topPad + kToolbarHeight,
-            decoration: BoxDecoration(
-              color: AppColors.background.withValues(
-                alpha: 0.96 * solidOpacity,
-              ),
-              border: Border(
-                bottom: BorderSide(
-                  // Squared on purpose: the border used to be inside the
-                  // Opacity too, so it faded with the fill AND with its own
-                  // alpha. Keeping that keeps the hairline from arriving
-                  // before the surface it sits on.
-                  color: AppColors.divider.withValues(
-                    alpha: solidOpacity * solidOpacity,
-                  ),
-                  width: 0.5,
-                ),
-              ),
-            ),
-          ),
+        DetailBarGlass(
+          height: topPad + kToolbarHeight,
+          visibility: solidOpacity,
+          stripPinned: stripPinned,
         ),
         Padding(
           padding: EdgeInsets.only(top: topPad + 6, left: 8, right: 8),
@@ -1875,40 +1950,33 @@ class _AnimatedTopBar extends StatelessWidget {
                       : const SizedBox(key: ValueKey('no-pill'), width: 0),
                 ),
                 if (showListAction) ...[
-                  Showcase(
-                    key: listActionShowcaseKey,
-                    scope: showcaseScope,
-                    description: 'app_lock.private_long_press_hint'.tr(),
-                    targetBorderRadius: BorderRadius.circular(18),
-                    targetPadding: const EdgeInsets.all(4),
-                    child: _CircleIconButton(
-                      icon: isListActionLoading
-                          ? Icons.more_horiz_rounded
-                          : inPrivate
-                          ? Icons.lock_rounded
-                          : isInList
-                          ? Icons.check_rounded
-                          : Icons.add_rounded,
-                      iconColor: inPrivate ? AppColors.rating : Colors.white,
-                      // The icon has four states and the label follows it —
-                      // "Add to list" announced on a button that would in fact
-                      // remove it is worse than no label.
-                      // One label, because the tap now opens the lists
-                      // rather than committing to one of them. It used to
-                      // announce "Remove from My List" on a button that, after
-                      // the sheet, might do nothing of the sort.
-                      semanticLabel: inPrivate
-                          ? 'detail.in_private_list'.tr()
-                          : 'detail.save_action'.tr(),
-                      onTap: isListActionLoading
-                          ? null
-                          : inPrivate
-                          ? onPrivateActions
-                          : onSave,
-                      onLongPress: isListActionLoading || inPrivate
-                          ? null
-                          : onMoveToPrivate,
-                    ),
+                  _CircleIconButton(
+                    icon: isListActionLoading
+                        ? Icons.more_horiz_rounded
+                        : inPrivate
+                        ? Icons.lock_rounded
+                        : isInList
+                        ? Icons.check_rounded
+                        : Icons.add_rounded,
+                    iconColor: inPrivate ? AppColors.rating : Colors.white,
+                    // The icon has four states and the label follows it —
+                    // "Add to list" announced on a button that would in fact
+                    // remove it is worse than no label.
+                    // One label, because the tap now opens the lists
+                    // rather than committing to one of them. It used to
+                    // announce "Remove from My List" on a button that, after
+                    // the sheet, might do nothing of the sort.
+                    semanticLabel: inPrivate
+                        ? 'detail.in_private_list'.tr()
+                        : 'detail.save_action'.tr(),
+                    onTap: isListActionLoading
+                        ? null
+                        : inPrivate
+                        ? onPrivateActions
+                        : onSave,
+                    onLongPress: isListActionLoading || inPrivate
+                        ? null
+                        : onMoveToPrivate,
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -1973,12 +2041,12 @@ class _ActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      shape: const StadiumBorder(),
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        customBorder: const StadiumBorder(),
         onTap: isLoading ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2014,61 +2082,6 @@ class _ActionPill extends StatelessWidget {
   }
 }
 
-/// Pins the tab strip under the collapsing header.
-///
-/// The height comes from [AppTabBar]'s own constants rather than being derived
-/// here. Both detail skeletons stand in for this strip and have to match it to
-/// the pixel; when each of the three carried its own arithmetic, one of them
-/// used `kTextTabBarHeight` (48) against the real 46 + 2.5 + 0.5, and every
-/// sliver below the pinned header sat 2pt out.
-class _TabBarDelegate extends SliverPersistentHeaderDelegate {
-  const _TabBarDelegate({required this.tabBar, required this.stripKey});
-  final AppTabBar tabBar;
-  final GlobalKey stripKey;
-
-  static const double _height = AppTabBar.stripHeight + AppTabBar.dividerHeight;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return Container(
-      key: stripKey,
-      color: AppColors.background,
-      child: Column(
-        children: [
-          SizedBox(
-            height: AppTabBar.stripHeight,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 8),
-              child: tabBar,
-            ),
-          ),
-          Container(height: AppTabBar.dividerHeight, color: AppColors.divider),
-        ],
-      ),
-    );
-  }
-
-  @override
-  double get maxExtent => _height;
-
-  @override
-  double get minExtent => _height;
-
-  /// Compared on what actually changes.
-  ///
-  /// The old version compared the TabBar instances, which are freshly
-  /// allocated on every build and have no `==` — so this always returned true
-  /// and only looked like an optimisation.
-  @override
-  bool shouldRebuild(_TabBarDelegate old) =>
-      !identical(tabBar.controller, old.tabBar.controller) ||
-      tabBar.labels.length != old.tabBar.labels.length;
-}
-
 class _BackOnlyBar extends StatelessWidget {
   const _BackOnlyBar({required this.onBack});
   final VoidCallback onBack;
@@ -2102,8 +2115,8 @@ class _ErrorBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = Container(
-      width: 38,
-      height: 38,
+      width: DetailCircleButton.size,
+      height: DetailCircleButton.size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.surfaceVariant,
@@ -2119,7 +2132,7 @@ class _ErrorBackButton extends StatelessWidget {
     if (isTvPlatform) {
       return TvFocusable(
         onPressed: onBack,
-        borderRadius: 19,
+        borderRadius: DetailCircleButton.size / 2,
         autofocus: true,
         child: button,
       );

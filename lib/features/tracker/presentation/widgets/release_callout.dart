@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
-import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/notifications/presentation/widgets/animated_bell.dart';
 import 'package:soplay/features/tracker/data/release_feed_store.dart';
 import 'package:soplay/features/tracker/domain/release_entry.dart';
@@ -80,7 +79,7 @@ class ReleaseCallout extends StatelessWidget {
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 6, 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(22),
             gradient: LinearGradient(
               begin: AlignmentDirectional.topStart,
               end: AlignmentDirectional.bottomEnd,
@@ -147,9 +146,7 @@ class ReleaseCallout extends StatelessWidget {
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(kButtonRadius),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     icon: Icon(
                       reading ? Icons.menu_book_rounded : Icons.play_arrow_rounded,

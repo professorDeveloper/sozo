@@ -16,6 +16,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/deeplink/deeplink_opt_in.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/player/dock_floor.dart';
 import 'package:soplay/core/glass/reducible_blur.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/nav_prefs.dart';
@@ -538,10 +539,12 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                   backgroundColor: AppColors.background,
                   extendBody: !readableNav,
                   bottomNavigationBar: readableNav && !keyboardOpen
-                      ? ReadableNavigationBar(
-                          index: _index,
-                          items: defs,
-                          onTap: _handleTabTap,
+                      ? DockFloor(
+                          child: ReadableNavigationBar(
+                            index: _index,
+                            items: defs,
+                            onTap: _handleTabTap,
+                          ),
                         )
                       : null,
                   body: Stack(
@@ -573,18 +576,19 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                               NavPrefs.navStyle,
                               NavPrefs.compactOnScroll,
                             ]),
-                            builder: (context, child) =>
-                                ScrollCompactNavigation(
-                                  compact:
-                                      _navigationScroll.value &&
-                                      NavPrefs.compactOnScroll.value &&
-                                      NavPrefs.navStyle.value !=
-                                          NavPrefs.classic &&
-                                      _index != _shortsIndex &&
-                                      MediaQuery.sizeOf(context).width >=
-                                          defs.length * 48 + 40,
-                                  expanded: child!,
-                                ),
+                            builder: (context, child) => DockFloor(
+                              child: ScrollCompactNavigation(
+                                compact:
+                                    _navigationScroll.value &&
+                                    NavPrefs.compactOnScroll.value &&
+                                    NavPrefs.navStyle.value !=
+                                        NavPrefs.classic &&
+                                    _index != _shortsIndex &&
+                                    MediaQuery.sizeOf(context).width >=
+                                        defs.length * 48 + 40,
+                                expanded: child!,
+                              ),
+                            ),
                             child: ValueListenableBuilder<String>(
                               valueListenable: NavPrefs.navStyle,
                               builder: (context, style, _) {

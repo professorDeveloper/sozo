@@ -24,6 +24,9 @@ import 'package:soplay/core/storage/profile_scope.dart';
 /// library. The number is the one identity a chapter keeps, and it is what a
 /// tracker is told as well, so the two agree by construction.
 ///
+/// Episodes ticked as watched live here too, under their own source — see
+/// WatchedEpisodes for what else ticking one does.
+///
 /// Every operation is best-effort. The reader has to keep working when the box
 /// is unavailable, which is every widget test and the moment before Hive opens.
 class ChapterReadStore {

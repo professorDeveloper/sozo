@@ -3,7 +3,6 @@ import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
-import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 import 'detail_hero.dart';
@@ -37,7 +36,7 @@ import 'package:soplay/core/widgets/app_tab_bar.dart';
 /// The page opens on the 'Similar' tab, so the first thing the response paints
 /// under the tab strip is DetailRelatedSection — see
 /// `detail_related.dart`. The placeholders here copy that grid's delegate,
-/// padding and cell shape, and the strip above it copies `_TabBarDelegate` in
+/// padding and cell shape, and the strip above it copies `DetailTabStrip` in
 /// `detail_page.dart`. Change the real grid and this follows it (so does
 /// `_PosterGridSk` in `detail_skeleton.dart`), or the placeholder stops being
 /// a placeholder and becomes a different layout that gets replaced.
@@ -52,7 +51,10 @@ class DetailPreviewSkeleton extends StatelessWidget {
     // Exactly the loaded page's header height, from the same function. Half a
     // point of disagreement here is a visible jolt, because the poster has
     // just been animated into this precise rectangle.
-    final height = detailHeroHeight(context);
+    final height = detailHeroHeight(
+      context,
+      poster: preview.thumbnail?.isNotEmpty ?? false,
+    );
     final flying = heroTag != null;
 
     // ONE shimmer for the whole tree, not one per block, and the app's own —
@@ -108,9 +110,8 @@ class DetailPreviewSkeleton extends StatelessWidget {
 }
 
 /// The block DetailContentHeader occupies, in the order it lays it out: meta
-/// line, genres, synopsis, action row. Drawn action-row-first it was the same
-/// bars in the wrong places, so the Play button moved when the real header
-/// arrived — the one shape on this screen the eye is already aiming at.
+/// line, Play, actions, synopsis, genres. Out of that order the Play button
+/// moves when the real header arrives — the one shape on this screen the eye is already aiming at.
 class _HeaderSk extends StatelessWidget {
   const _HeaderSk();
 
@@ -122,19 +123,22 @@ class _HeaderSk extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: const [
           _Block(width: 160, height: 13),
-          SizedBox(height: 10),
-          // Chip height is the genre label (12pt) plus its 5pt vertical
-          // padding, and the 6pt radius is the chip's own.
+          SizedBox(height: 14),
+          // A real, correctly sized shape rather than a bar: the Play button
+          // appears in this exact rectangle a moment later, radius included.
+          _Block(height: 50, radius: 25),
+          SizedBox(height: 16),
           Row(
             children: [
-              _Block(width: 62, height: 24, radius: 6),
-              SizedBox(width: 6),
-              _Block(width: 84, height: 24, radius: 6),
-              SizedBox(width: 6),
-              _Block(width: 70, height: 24, radius: 6),
+              SizedBox(width: 17),
+              _Block(width: 50, height: 50, radius: 25),
+              SizedBox(width: 34),
+              _Block(width: 50, height: 50, radius: 25),
+              SizedBox(width: 34),
+              _Block(width: 50, height: 50, radius: 25),
             ],
           ),
-          SizedBox(height: 14),
+          SizedBox(height: 38),
           // Three bars over the synopsis' three collapsed line boxes: 13pt at
           // height 1.5, so ~19.5pt of line per bar-and-gap.
           _Block(height: 12),
@@ -142,14 +146,14 @@ class _HeaderSk extends StatelessWidget {
           _Block(height: 12),
           SizedBox(height: 11),
           _Block(width: 220, height: 12),
-          SizedBox(height: 18),
-          // A real, correctly sized shape rather than a bar: the Play button
-          // appears in this exact rectangle a moment later, radius included.
+          SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: _Block(height: 46, radius: kButtonRadius)),
-              SizedBox(width: 10),
-              _Block(width: 46, height: 46, radius: kButtonRadius),
+              _Block(width: 62, height: 40, radius: 20),
+              SizedBox(width: 6),
+              _Block(width: 84, height: 40, radius: 20),
+              SizedBox(width: 6),
+              _Block(width: 70, height: 40, radius: 20),
             ],
           ),
         ],
@@ -184,7 +188,7 @@ class _TabStripSk extends StatelessWidget {
         const SizedBox(
           height: _labelHeight,
           child: Padding(
-            // Matches _TabBarDelegate's leading inset and the TabBar's own
+            // Matches DetailTabStrip's leading inset and the TabBar's own
             // 14pt label padding, so the bars land where the labels will.
             padding: EdgeInsetsDirectional.only(start: 8),
             child: Row(
@@ -197,7 +201,7 @@ class _TabStripSk extends StatelessWidget {
           ),
         ),
         const SizedBox(height: _indicatorWeight),
-        Container(height: _dividerHeight, color: AppColors.divider),
+        const SizedBox(height: _dividerHeight),
       ],
     );
   }
@@ -229,6 +233,7 @@ class _RelatedGridSk extends StatelessWidget {
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
         gridDelegate: responsiveGridDelegate(
           context: context,
           mobileCrossAxisCount: 3,

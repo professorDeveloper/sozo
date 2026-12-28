@@ -20,6 +20,7 @@ Future<DownloadSelection?> chooseDownload(
 }) => showModalBottomSheet<DownloadSelection>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   showDragHandle: true,
   builder: (_) => DownloadChoiceSheet(
     url: url,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
@@ -8,6 +9,12 @@ import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
 /// the UI can render a tab per enum value with no per-list branching.
 abstract class UserListsRepository {
   Future<Result<List<FavoriteEntity>>> getList(UserListKind kind);
+
+  /// What the device already holds of [kind].
+  List<FavoriteEntity> cached(UserListKind kind);
+
+  /// Bumped by every change made on this device.
+  Listenable get changes;
 
   Future<Result<void>> add(UserListKind kind, FavoriteEntity entity);
 
