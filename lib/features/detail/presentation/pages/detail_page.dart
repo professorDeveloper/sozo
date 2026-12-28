@@ -170,113 +170,122 @@ class _DetailScaffold extends StatelessWidget {
           margin: EdgeInsets.fromLTRB(12, 0, 12, 12),
           safeBottom: true,
         ),
-        body: BlocListener<DetailBloc, DetailState>(
-          listenWhen: (prev, curr) {
-            if (curr is! DetailLoaded) return false;
-            if (prev is! DetailLoaded) return true;
-            return prev.detail.contentUrl != curr.detail.contentUrl ||
-                prev.detail.isFavorited != curr.detail.isFavorited;
-          },
-          listener: (context, state) {
-            if (state is DetailLoaded) {
-              context.read<FavoriteBloc>().add(
-                FavoriteLoad(
-                  contentUrl: state.detail.contentUrl,
-                  provider: state.detail.provider,
-                  isFavorited: state.detail.isFavorited,
-                ),
-              );
-            }
-          },
-          child: BlocBuilder<DetailBloc, DetailState>(
-            builder: (context, state) {
-              return switch (state) {
-                // A shimmer here threw away what the caller already handed
-                // us. The poster, the title and the year came in with the tap
-                // and are correct; only the description, cast and episodes are
-                // genuinely unknown. Showing grey boxes over all of it also
-                // gave the Hero nothing to land on, so the poster flew out of
-                // the grid and vanished into a placeholder.
-                DetailInitial() || DetailLoading() => Stack(
-                  children: [
-                    if (preview != null)
-                      DetailPreviewSkeleton(preview: preview, heroTag: heroTag)
-                    else
-                      const DetailSkeleton(),
-                    _BackOnlyBar(onBack: () => _goBack(context)),
-                  ],
-                ),
-                // Built on DetailLoaded alone.
-                //
-                // There used to be a second skeleton here, held until
-                // FavoriteBloc left FavoriteInitial — but FavoriteLoad is only
-                // dispatched from the listener above, as an async event, so
-                // there was ALWAYS at least one shimmer frame after the real
-                // detail was already in memory. The poster finished its flight
-                // into a header that then blinked back to grey.
-                //
-                // Nothing downstream needed the wait: the top bar has its own
-                // BlocBuilder<FavoriteBloc> and already branches on
-                // showListAction. It also removes a latent lock-up — a silent
-                // DetailLoaded refresh that skips DetailLoading would strand
-                // the page on the skeleton for good.
-                DetailLoaded(
-                  :final detail,
-                  :final via,
-                  :final resolving,
-                  :final offline,
-                ) =>
-                  Builder(
-                    builder: (context) {
-                      return _DetailView(
-                        detail: detail,
-                        // A catalogue title was loaded from the source found
-                        // for it, and everything downstream — episodes, play,
-                        // download — must ask that source, not the catalogue.
-                        provider: via?.providerId ?? provider,
-                        via: via,
-                        resolvingSource: resolving,
-                        offline: offline,
-                        autoPlay: autoPlay,
-                        resumeEpisodeIndex: resumeEpisodeIndex,
-                        startEpisode: startEpisode,
-                        startPositionMs: startPositionMs,
-                        heroTag: heroTag,
-                        focusEpisode: focusEpisode,
-                      );
-                    },
-                  ),
-                DetailError(:final message) => _ErrorView(
-                  message: message.startsWith('catalogue.')
-                      ? message.tr()
-                      : message,
-                  provider: provider,
-                  content: contentUrl,
-                  onRetry: () => context.read<DetailBloc>().add(
-                    DetailLoad(contentUrl, provider: provider, hint: preview),
-                  ),
-                  onSolveCloudflare: isCloudflareError(message)
-                      ? () async {
-                          final bloc = context.read<DetailBloc>();
-                          final prov =
-                              provider ??
-                              getIt<HiveService>().getCurrentProvider();
-                          final ok = await requestCloudflareSolve(
-                            context,
-                            prov,
-                          );
-                          if (ok) {
-                            bloc.add(
-                              DetailLoad(contentUrl, provider: provider),
-                            );
-                          }
-                        }
-                      : null,
-                  onBack: () => _goBack(context),
-                ),
-                _ => const SizedBox.shrink(),
-              };
+        // The scaffold takes the bottom inset away for its bottom bar, and the
+        // star prompt is there, at no height, on every visit.
+        body: _KeepBottomInset(
+          bottom: MediaQuery.paddingOf(context).bottom,
+          child: BlocListener<DetailBloc, DetailState>(
+            listenWhen: (prev, curr) {
+              if (curr is! DetailLoaded) return false;
+              if (prev is! DetailLoaded) return true;
+              return prev.detail.contentUrl != curr.detail.contentUrl ||
+                  prev.detail.isFavorited != curr.detail.isFavorited;
             },
+            listener: (context, state) {
+              if (state is DetailLoaded) {
+                context.read<FavoriteBloc>().add(
+                  FavoriteLoad(
+                    contentUrl: state.detail.contentUrl,
+                    provider: state.detail.provider,
+                    isFavorited: state.detail.isFavorited,
+                  ),
+                );
+              }
+            },
+            child: BlocBuilder<DetailBloc, DetailState>(
+              builder: (context, state) {
+                return switch (state) {
+                  // A shimmer here threw away what the caller already handed
+                  // us. The poster, the title and the year came in with the tap
+                  // and are correct; only the description, cast and episodes are
+                  // genuinely unknown. Showing grey boxes over all of it also
+                  // gave the Hero nothing to land on, so the poster flew out of
+                  // the grid and vanished into a placeholder.
+                  DetailInitial() || DetailLoading() => Stack(
+                    children: [
+                      if (preview != null)
+                        DetailPreviewSkeleton(
+                          preview: preview,
+                          heroTag: heroTag,
+                        )
+                      else
+                        const DetailSkeleton(),
+                      _BackOnlyBar(onBack: () => _goBack(context)),
+                    ],
+                  ),
+                  // Built on DetailLoaded alone.
+                  //
+                  // There used to be a second skeleton here, held until
+                  // FavoriteBloc left FavoriteInitial — but FavoriteLoad is only
+                  // dispatched from the listener above, as an async event, so
+                  // there was ALWAYS at least one shimmer frame after the real
+                  // detail was already in memory. The poster finished its flight
+                  // into a header that then blinked back to grey.
+                  //
+                  // Nothing downstream needed the wait: the top bar has its own
+                  // BlocBuilder<FavoriteBloc> and already branches on
+                  // showListAction. It also removes a latent lock-up — a silent
+                  // DetailLoaded refresh that skips DetailLoading would strand
+                  // the page on the skeleton for good.
+                  DetailLoaded(
+                    :final detail,
+                    :final via,
+                    :final resolving,
+                    :final offline,
+                  ) =>
+                    Builder(
+                      builder: (context) {
+                        return _DetailView(
+                          detail: detail,
+                          previewPoster: preview?.thumbnail,
+                          // A catalogue title was loaded from the source found
+                          // for it, and everything downstream — episodes, play,
+                          // download — must ask that source, not the catalogue.
+                          provider: via?.providerId ?? provider,
+                          via: via,
+                          resolvingSource: resolving,
+                          offline: offline,
+                          autoPlay: autoPlay,
+                          resumeEpisodeIndex: resumeEpisodeIndex,
+                          startEpisode: startEpisode,
+                          startPositionMs: startPositionMs,
+                          heroTag: heroTag,
+                          focusEpisode: focusEpisode,
+                        );
+                      },
+                    ),
+                  DetailError(:final message) => _ErrorView(
+                    message: message.startsWith('catalogue.')
+                        ? message.tr()
+                        : message,
+                    provider: provider,
+                    content: contentUrl,
+                    onRetry: () => context.read<DetailBloc>().add(
+                      DetailLoad(contentUrl, provider: provider, hint: preview),
+                    ),
+                    onSolveCloudflare: isCloudflareError(message)
+                        ? () async {
+                            final bloc = context.read<DetailBloc>();
+                            final prov =
+                                provider ??
+                                getIt<HiveService>().getCurrentProvider();
+                            final ok = await requestCloudflareSolve(
+                              context,
+                              prov,
+                            );
+                            if (ok) {
+                              bloc.add(
+                                DetailLoad(contentUrl, provider: provider),
+                              );
+                            }
+                          }
+                        : null,
+                    onBack: () => _goBack(context),
+                  ),
+                  _ => const SizedBox.shrink(),
+                };
+              },
+            ),
           ),
         ),
       ),
@@ -292,9 +301,26 @@ class _DetailScaffold extends StatelessWidget {
   }
 }
 
+class _KeepBottomInset extends StatelessWidget {
+  const _KeepBottomInset({required this.bottom, required this.child});
+
+  final double bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(padding: media.padding.copyWith(bottom: bottom)),
+      child: child,
+    );
+  }
+}
+
 class _DetailView extends StatefulWidget {
   const _DetailView({
     required this.detail,
+    this.previewPoster,
     this.provider,
     this.via,
     this.resolvingSource = false,
@@ -307,6 +333,9 @@ class _DetailView extends StatefulWidget {
     this.focusEpisode,
   });
   final DetailEntity detail;
+
+  /// The poster this page was opened from, for a source that sends none.
+  final String? previewPoster;
 
   /// Opened from the copy saved with the downloads. See [DetailLoaded.offline].
   final bool offline;
@@ -1486,7 +1515,11 @@ class _DetailViewState extends State<_DetailView>
     // skeletons. When they disagreed, the header jumped the moment the
     // response landed: right after the poster had finished flying into it,
     // which is the worst possible moment for it to move.
-    final heroHeight = detailHeroHeight(context);
+    final poster = [
+      widget.detail.thumbnail,
+      widget.previewPoster,
+    ].firstWhere((url) => url != null && url.isNotEmpty, orElse: () => null);
+    final heroHeight = detailHeroHeight(context, poster: poster != null);
 
     // What SliverAppBar wants is different from what the eye sees. A primary
     // app bar computes `maxExtent = topPadding + expandedHeight` itself, so
@@ -1586,10 +1619,13 @@ class _DetailViewState extends State<_DetailView>
                     builder: (_, heroActive, _) => ValueListenableBuilder<double>(
                       valueListenable: _collapse,
                       child: DetailHeroBackground(
-                        thumbnail: detail.thumbnail,
+                        thumbnail: poster,
+                        preview: widget.previewPoster,
                         title: detail.title,
                         heroTag: heroActive ? widget.heroTag : null,
-                        trailerQuery: detail.trailerQuery,
+                        trailerQuery: widget.offline
+                            ? null
+                            : detail.trailerQuery,
                         // The same threshold the hero uses: once the header is
                         // mostly scrolled away there is nothing to preview, and
                         // a video decoding under a page nobody can see is
@@ -1625,7 +1661,7 @@ class _DetailViewState extends State<_DetailView>
                 ),
               SliverToBoxAdapter(
                 child: DetailGlow(
-                  thumbnail: detail.thumbnail,
+                  thumbnail: poster,
                   child: DetailContentHeader(
                     detail: detail,
                     onPrimaryAction: _onPlayTap,

@@ -16,12 +16,17 @@ class DetailHeroBackground extends StatelessWidget {
     super.key,
     required this.thumbnail,
     required this.title,
+    this.preview,
     this.heroTag,
     this.trailerQuery,
     this.trailerActive = false,
   });
 
   final String? thumbnail;
+
+  /// The poster the page was opened from: shown while [thumbnail] loads and
+  /// in its place when it does not.
+  final String? preview;
   final String title;
 
   /// Matches the tag on the poster that was tapped, so the image flies here
@@ -51,82 +56,88 @@ class DetailHeroBackground extends StatelessWidget {
           child: PosterHero(
             tag: heroTag,
             url: thumbnail,
-            child: _ThumbnailImage(url: thumbnail),
+            child: _ThumbnailImage(url: thumbnail, preview: preview),
           ),
         ),
-        // Between the poster and the furniture: the gradients and the title
-        // have to sit over the trailer exactly as they sit over the artwork,
-        // or the title becomes unreadable the moment a bright frame plays.
-        //
-        // NOT inside the PosterHero. A video in a hero flight would be
-        // interpolated from a grid tile, and it has no business travelling —
-        // what flies is the poster the viewer tapped.
+        // Between the poster and the furniture, and NOT inside the PosterHero:
+        // what flies is the poster the viewer tapped, not a video.
         if (trailer != null)
-          HeroTrailerPreview(query: trailer, active: trailerActive),
-        // Everything else fades in WITH the route rather than being painted at
-        // full strength from the first frame.
-        //
-        // Without this the destination page is already fully drawn while the
-        // poster is still crossing the screen: the dark scrims and the 26pt
-        // title sit over an empty header, and the artwork lands underneath
-        // furniture that arrived before it. Tying them to the route animation
-        // means the poster flies into a clean space and the page assembles
-        // around it as it settles.
-        _HeroOverlayFade(
-          hasFlight: heroTag != null,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment(0, 0.4),
-                    colors: [Color(0xCC000000), Color(0x00000000)],
-                  ),
+          HeroTrailerPreview(
+            query: trailer,
+            active: trailerActive,
+            over: (_, mute) => _overlay(context, mute),
+          )
+        else
+          _overlay(context, null),
+      ],
+    );
+  }
+
+  Widget _overlay(BuildContext context, Widget? mute) {
+    final text = title.trim();
+    return _HeroOverlayFade(
+      hasFlight: heroTag != null,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment(0, 0.4),
+                colors: [Color(0xCC000000), Color(0x00000000)],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 240,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  // The page's own colour at falling strength: the poster
+                  // dissolves into the page, and the title still stands on
+                  // the picture.
+                  colors: [
+                    AppColors.background,
+                    AppColors.background.withValues(alpha: 0.82),
+                    AppColors.background.withValues(alpha: 0.5),
+                    AppColors.background.withValues(alpha: 0.0),
+                  ],
+                  stops: const [0.0, 0.2, 0.5, 1.0],
                 ),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: SizedBox(
-                  height: 220,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        // All three stops are the page background at falling
-                        // opacity — that is what makes the poster dissolve INTO the
-                        // page. The middle one used to be the literal #181818, which
-                        // left a grey band hanging in mid-air under AMOLED.
-                        colors: [
-                          AppColors.background,
-                          AppColors.background.withValues(alpha: 0.933),
-                          AppColors.background.withValues(alpha: 0.0),
-                        ],
-                        stops: const [0.0, 0.5, 1.0],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 20,
-                child: Text(
-                  title.trim(),
-                  maxLines: 2,
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 20,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (mute != null)
+                  Align(alignment: AlignmentDirectional.centerEnd, child: mute),
+                Text(
+                  text,
+                  maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 26,
+                    fontSize: text.length > 60
+                        ? 20
+                        : text.length > 34
+                        ? 23
+                        : 26,
                     fontWeight: FontWeight.w900,
                     height: lineHeightFor(context, 1.15),
                     letterSpacing: -0.3,
-                    shadows: [
+                    shadows: const [
                       Shadow(
                         color: Colors.black87,
                         blurRadius: 20,
@@ -135,68 +146,74 @@ class DetailHeroBackground extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
 class _ThumbnailImage extends StatelessWidget {
-  const _ThumbnailImage({required this.url});
+  const _ThumbnailImage({required this.url, this.preview});
   final String? url;
+  final String? preview;
+
+  static Widget _image(String url, Widget Function() otherwise) =>
+      CachedNetworkImage(
+        imageUrl: url,
+        // The same headers the grid sent. A poster the host served to one
+        // widget and refused to the other is a header the hero flies into
+        // and then loses.
+        httpHeaders: posterImageHeaders(url),
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        // Faces are in the upper part of a poster, which is what a header
+        // wider than the poster would otherwise crop away.
+        alignment: const Alignment(0, -0.4),
+        fadeInDuration: const Duration(milliseconds: 240),
+        fadeInCurve: Curves.easeOut,
+        placeholder: (_, _) => otherwise(),
+        errorWidget: (_, _, _) => otherwise(),
+      );
 
   @override
   Widget build(BuildContext context) {
-    if (url == null || url!.isEmpty) {
-      return Container(
-        color: AppColors.surfaceVariant,
-        child: const Center(
-          child: Icon(
-            Icons.movie_creation_outlined,
-            color: AppColors.textHint,
-            size: 64,
-          ),
-        ),
-      );
-    }
-    // Cached, like every other poster in the app: the hero is the largest image
-    // on the screen and it was the only one re-downloaded on every visit, so
-    // coming back to a title you just left redrew the grey block first.
-    //
-    // Placeholder underneath rather than swapped in: the artwork used to cut in
-    // hard over a flat grey block, and the hard cut is the most visible thing
-    // on the page while it happens.
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: AppColors.surfaceVariant),
-        CachedNetworkImage(
-          imageUrl: url!,
-          // The same headers the grid sent. A poster the host served to one
-          // widget and refused to the other is a header the hero flies into
-          // and then loses.
-          httpHeaders: posterImageHeaders(url!),
-          fit: BoxFit.cover,
-          fadeInDuration: const Duration(milliseconds: 240),
-          fadeInCurve: Curves.easeOut,
-          placeholder: (_, _) => ColoredBox(color: AppColors.surfaceVariant),
-          errorWidget: (_, _, _) => Container(
-            color: AppColors.surfaceVariant,
-            child: const Center(
-              child: Icon(
-                Icons.broken_image_outlined,
-                color: AppColors.textHint,
-                size: 64,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    final main = url;
+    final first = preview;
+    Widget none() => const _NoPoster();
+    Widget opened() => first == null || first.isEmpty || first == main
+        ? none()
+        : _image(first, none);
+    return main == null || main.isEmpty ? opened() : _image(main, opened);
   }
+}
+
+/// No artwork, or none yet. Quiet on purpose: it is also what stands there
+/// for the moment a poster takes to load.
+class _NoPoster extends StatelessWidget {
+  const _NoPoster();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [
+          Color.alphaBlend(
+            AppColors.primary.withValues(alpha: 0.22),
+            AppColors.surfaceVariant,
+          ),
+          AppColors.surfaceVariant,
+          AppColors.background,
+        ],
+        stops: const [0, 0.45, 1],
+      ),
+    ),
+  );
 }
 
 /// Fades the header's furniture in along the incoming route's animation.

@@ -51,7 +51,10 @@ class DetailPreviewSkeleton extends StatelessWidget {
     // Exactly the loaded page's header height, from the same function. Half a
     // point of disagreement here is a visible jolt, because the poster has
     // just been animated into this precise rectangle.
-    final height = detailHeroHeight(context);
+    final height = detailHeroHeight(
+      context,
+      poster: preview.thumbnail?.isNotEmpty ?? false,
+    );
     final flying = heroTag != null;
 
     // ONE shimmer for the whole tree, not one per block, and the app's own —
