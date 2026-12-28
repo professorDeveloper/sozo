@@ -15,12 +15,12 @@ import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/detail/domain/usecases/get_detail_usecase.dart';
 import 'package:soplay/features/banners/domain/entities/banner_item.dart';
 import 'package:soplay/features/banners/presentation/bloc/banners_bloc.dart';
+import 'package:soplay/features/banners/presentation/open_banner.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/domain/entities/hero_slide.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class HomeBanner extends StatefulWidget {
   const HomeBanner({
@@ -83,14 +83,7 @@ class _HomeBannerState extends State<HomeBanner> {
     }
   }
 
-  Future<void> _onBannerTap(BannerItem item) async {
-    context.read<BannersBloc>().add(BannersClick(item.id));
-    final link = item.link;
-    if (link == null || link.isEmpty) return;
-    final uri = Uri.tryParse(link);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
+  Future<void> _onBannerTap(BannerItem item) => openBanner(context, item);
 
   @override
   void dispose() {

@@ -224,6 +224,7 @@
     "widgets_later": "Şimdi değil"
   },
   "home": {
+    "ad": "Reklam",
     "title": "Ana sayfa",
     "continue_watching": "İzlemeye devam et",
     "continue_reading": "Okumaya Devam Et",
@@ -589,6 +590,8 @@
     "minimise": "Oynatıcıyı küçült",
     "mini_open": "Tam oynatıcıyı aç",
     "pip_unavailable": "Bu video için resim içinde resim başlatılamadı.",
+    "pip_active": "Küçük pencerede oynatılıyor",
+    "pip_return": "Buraya geri getir",
     "scrub_release_cancel": "İptal için bırak",
     "auto_quality_desc_mpv": "Yayının sunduğu en iyi kaliteyle başlar",
     "reconnecting": "Bağlantı koptu — yeniden bağlanılıyor…",

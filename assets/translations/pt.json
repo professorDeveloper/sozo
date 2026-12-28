@@ -224,6 +224,7 @@
     "widgets_later": "Agora não"
   },
   "home": {
+    "ad": "Anúncio",
     "title": "Início",
     "continue_watching": "Continuar assistindo",
     "continue_reading": "Continuar a ler",
@@ -589,6 +590,8 @@
     "minimise": "Minimizar o player",
     "mini_open": "Abrir o player completo",
     "pip_unavailable": "Não foi possível iniciar o picture-in-picture para este vídeo.",
+    "pip_active": "Reproduzindo na janela pequena",
+    "pip_return": "Trazer de volta",
     "scrub_release_cancel": "Solte para cancelar",
     "auto_quality_desc_mpv": "Começa na melhor qualidade que a transmissão oferece",
     "reconnecting": "Conexão perdida — reconectando…",

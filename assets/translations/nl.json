@@ -224,6 +224,7 @@
     "widgets_later": "Niet nu"
   },
   "home": {
+    "ad": "Advertentie",
     "title": "Start",
     "continue_watching": "Verder kijken",
     "continue_reading": "Verder lezen",
@@ -589,6 +590,8 @@
     "minimise": "Speler verkleinen",
     "mini_open": "Volledige speler openen",
     "pip_unavailable": "Beeld-in-beeld kon voor deze video niet starten.",
+    "pip_active": "Speelt af in het kleine venster",
+    "pip_return": "Hierheen terughalen",
     "scrub_release_cancel": "Loslaten om te annuleren",
     "auto_quality_desc_mpv": "Begint op de beste kwaliteit van de stream",
     "reconnecting": "Verbinding verbroken — opnieuw verbinden…",

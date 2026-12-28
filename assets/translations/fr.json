@@ -224,6 +224,7 @@
     "widgets_later": "Plus tard"
   },
   "home": {
+    "ad": "Publicité",
     "title": "Accueil",
     "continue_watching": "Reprendre",
     "continue_reading": "Reprendre la lecture",
@@ -589,6 +590,8 @@
     "minimise": "Réduire le lecteur",
     "mini_open": "Ouvrir le lecteur en grand",
     "pip_unavailable": "Impossible de lancer l’image dans l’image pour cette vidéo.",
+    "pip_active": "Lecture dans la petite fenêtre",
+    "pip_return": "Ramener ici",
     "scrub_release_cancel": "Relâchez pour annuler",
     "auto_quality_desc_mpv": "Commence à la meilleure qualité du flux",
     "reconnecting": "Connexion perdue — reconnexion…",
