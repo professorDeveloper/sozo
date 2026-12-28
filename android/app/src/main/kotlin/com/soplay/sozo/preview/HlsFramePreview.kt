@@ -2,8 +2,6 @@ package com.soplay.sozo.preview
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -11,6 +9,8 @@ import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.inspector.FrameExtractor
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
@@ -39,17 +39,26 @@ object HlsFramePreview {
     private const val FRAME_WAIT_MS = 18_000L
 
     private val lock = Any()
-    private val main = Handler(Looper.getMainLooper())
     private var extractor: FrameExtractor? = null
     private var url: String? = null
     private var generation = 0L
-    private val release = Runnable { replace(null, null) }
+
+    // The linger used to be a delayed Runnable on the main Looper, so the
+    // teardown it triggered — closing an ExoPlayer — ran on the UI thread, and
+    // the app hitched about a minute after the last drag. Every other entry
+    // point here is deliberately off the platform thread for exactly that
+    // reason; this is the timer that was not.
+    private val timer = Executors.newSingleThreadScheduledExecutor { r ->
+        Thread(r, "hls-preview-linger").apply { isDaemon = true }
+    }
+    private var lingering: ScheduledFuture<*>? = null
 
     fun open(context: Context, url: String, sessionId: Long, progressive: Boolean = false): Boolean {
         synchronized(lock) {
             if (sessionId < generation) return false
             generation = sessionId
-            main.removeCallbacks(release)
+            lingering?.cancel(false)
+            lingering = null
             if (this.url == url && extractor != null) return true
         }
         return try {
@@ -120,9 +129,18 @@ object HlsFramePreview {
         synchronized(lock) {
             if (sessionId < generation) return
             generation = sessionId
+            lingering?.cancel(false)
+            lingering = timer.schedule(
+                {
+                    // A drag that came back in the meantime moved the
+                    // generation on, and this timer is then about a stream
+                    // somebody is using.
+                    if (synchronized(lock) { generation == sessionId }) replace(null, null)
+                },
+                LINGER_MS,
+                TimeUnit.MILLISECONDS,
+            )
         }
-        main.removeCallbacks(release)
-        main.postDelayed(release, LINGER_MS)
     }
 
     private fun replace(next: FrameExtractor?, nextUrl: String?) {

@@ -128,6 +128,12 @@ mixin NativeControlState<W extends StatefulWidget> on State<W> {
   final Map<String, Object?> _told = {};
   Map<String, Object?> _made = const {};
 
+  /// A post-frame [sync] is already booked for this frame. A control whose
+  /// build asks for one as well (the glass bar does, because its layout is
+  /// only known inside a `LayoutBuilder`) would otherwise sync twice for the
+  /// one change, and each sync builds and deep-compares a whole payload.
+  bool _syncScheduled = false;
+
   @protected
   void sync();
 
@@ -204,12 +210,22 @@ mixin NativeControlState<W extends StatefulWidget> on State<W> {
     if (mounted) heard(method, arguments);
   }
 
+  /// Books one [sync] for after this frame, however many times it is asked
+  /// for.
+  @protected
+  void scheduleSync() {
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (mounted && linked) sync();
+    });
+  }
+
   @override
   void didUpdateWidget(covariant W oldWidget) {
     super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && linked) sync();
-    });
+    scheduleSync();
   }
 
   @override

@@ -236,15 +236,21 @@ class _SearchViewState extends State<_SearchView> {
                       onClear: _clearSearch,
                       voiceButton: VoiceSearchButton(
                         key: _voiceKey,
-                        // Partial results land in the field as they are heard; only
-                        // the final transcript runs a search, so a half-heard title
-                        // never fires a query of its own.
+                        // Partial results land in the field as they are heard
+                        // and nowhere else. This used to dispatch
+                        // SearchQueryChanged with every partial, which arms the
+                        // 450ms search debounce and the suggestion fetch — so
+                        // any pause longer than that mid-sentence ran a
+                        // complete search for a fragment like "attack on", and
+                        // a successful one wrote that fragment into recent
+                        // searches. `onSubmit` below is the only thing that
+                        // runs a query, which is what the old comment here
+                        // already claimed.
                         onText: (t) {
                           _controller.text = t;
                           _controller.selection = TextSelection.collapsed(
                             offset: t.length,
                           );
-                          context.read<SearchBloc>().add(SearchQueryChanged(t));
                         },
                         onSubmit: _runQuery,
                       ),

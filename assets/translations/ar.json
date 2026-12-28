@@ -281,9 +281,7 @@
     "airing_hint": "شاهد ما يُعرض هذا الأسبوع",
     "airing_loading": "جارٍ التحقق من الجدول…",
     "next_episode": "الحلقة التالية",
-    "minutes_left": "متبقٍ {} دقيقة",
-    "new_year_films": "أفلام رأس السنة",
-    "happy_new_year": "سنة جديدة سعيدة!"
+    "minutes_left": "متبقٍ {} دقيقة"
   },
   "player": {
     "needs_media_kit": "يتطلب محرّك media_kit",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "ستُضاف الحلقات {range} إلى القائمة — {count} في المجموع. على بيانات الجوال قد يبلغ ذلك عدّة جيجابايت.",
     "relations": "أعمال مرتبطة",
     "no_relations": "لم يُعثر على أعمال مرتبطة بهذا.",
+    "relations_failed": "تعذّر تحميل الأعمال المرتبطة.",
+    "no_about": "لا يوجد ما يُعرض عن هذا العمل بعد.",
     "relation_tmdb_collection": "من نفس السلسلة",
     "relation_tmdb_recommended": "مقترحات",
     "relation_sequel": "التتمة",

@@ -23,10 +23,22 @@ class DetailEmptyState extends StatelessWidget {
     super.key,
     required this.icon,
     required this.message,
+    this.actionLabel,
+    this.onAction,
   });
 
   final IconData icon;
   final String message;
+
+  /// An optional way out, for the tabs whose emptiness might be a failure
+  /// rather than an absence.
+  ///
+  /// A lookup that lost to a rate limit and a title that genuinely has no
+  /// sequels render the same panel, and with nothing to press the viewer
+  /// cannot tell them apart or do anything about either. Both are given
+  /// together or not at all.
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +59,20 @@ class DetailEmptyState extends StatelessWidget {
                 height: 1.45,
               ),
             ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: onAction,
+                child: Text(
+                  actionLabel!,
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

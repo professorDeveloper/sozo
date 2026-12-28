@@ -55,12 +55,19 @@ class _Recording implements SearchRepository {
 class _Suggestions implements TitleSuggestionService {
   List<String> next = const [];
 
+  /// Every query the service was asked for. The lookup costs an AniList query
+  /// and, in video mode, a provider scrape, so when it runs is the point.
+  final asked = <String>[];
+
   @override
   Future<List<String>> suggest(
     String query, {
     int limit = 8,
     ContentMode mode = ContentMode.video,
-  }) async => next;
+  }) async {
+    asked.add(query);
+    return next;
+  }
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -168,5 +175,84 @@ void main() {
       isEmpty,
       reason: '"Did you mean Naruto Shippuden?" under a search for zzzz',
     );
+  });
+
+  group('the same query is not fetched twice', () {
+    // CrossSearchController has cached its runs for five minutes all along;
+    // single-source always refetched. Backspacing from "naruto shippuden" back
+    // to "naruto" is the ordinary way people narrow a search, and the second
+    // run cost a full round trip to a source that can take seconds to answer,
+    // for a result set that had been on screen a moment earlier.
+    Future<void> run(SearchBloc b, String query) async {
+      b.add(SearchSubmitted(query));
+      await b.stream.firstWhere(
+        (s) => s.criteria.text == query && s.status == SearchStatus.empty,
+      );
+    }
+
+    test('a repeated query is served from the cache', () async {
+      final b = bloc();
+      addTearDown(b.close);
+
+      await run(b, 'naruto');
+      await run(b, 'bleach');
+      await run(b, 'naruto');
+
+      expect(repo.calls, ['search:naruto', 'search:bleach']);
+    });
+
+    test('but Retry asks again, because that is what it is for', () async {
+      // Pull-to-refresh lands on the same event. Serving either of them a
+      // cached page makes the gesture do nothing visible, which is the
+      // complaint that produced the gesture.
+      final b = bloc();
+      addTearDown(b.close);
+
+      await run(b, 'naruto');
+      b.add(const SearchRetry());
+      await b.stream.firstWhere((s) => s.status == SearchStatus.empty);
+
+      expect(repo.calls, ['search:naruto', 'search:naruto']);
+    });
+
+    test('and changing source throws the cache away', () async {
+      // A different source answers the same question differently, so none of
+      // the cached pages belong to it. SearchLoad is dispatched exactly when
+      // the source moves.
+      final b = bloc();
+      addTearDown(b.close);
+
+      await run(b, 'naruto');
+      b.add(const SearchLoad());
+      await b.stream.firstWhere(
+        (s) => s.criteria.text == 'naruto' && s.status == SearchStatus.empty,
+      );
+
+      expect(repo.calls.where((c) => c == 'search:naruto'), hasLength(2));
+    });
+  });
+
+  group('suggestions cost a round trip, so they wait for a reason', () {
+    test('typing does not fetch them; a thin result does', () async {
+      // The 250ms timer on every keystroke ran an AniList GraphQL query and, in
+      // video mode, a real /contents/search provider scrape — two network calls
+      // per typing pause for a list nothing on screen shows while typing.
+      // `state.suggestions` is read only by the empty view and the weak-results
+      // banner, both of which appear after a run has finished.
+      final b = bloc();
+      addTearDown(b.close);
+
+      b.add(const SearchQueryChanged('naru'));
+      // Past the suggestion debounce that used to fire here, and well short of
+      // the 450ms search debounce.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(suggestions.asked, isEmpty);
+
+      await b.stream.firstWhere(
+        (s) => s.criteria.text == 'naru' && s.status == SearchStatus.empty,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(suggestions.asked, ['naru']);
+    });
   });
 }

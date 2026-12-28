@@ -49,7 +49,26 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
   func command(_ action: String, at positionMs: Int?, step: Double) -> Bool {
     guard let player = player else { return false }
     func jump(_ seconds: Double) {
-      player.seek(to: CMTime(seconds: max(0, seconds), preferredTimescale: 1000)) { _ in
+      // Every other seek in the app is sample-exact, and `tell()` publishes
+      // where this one landed to the now-playing tile — which
+      // `pictureInPictureControllerDidStopPictureInPicture` then hands back to
+      // Flutter as the resume point. With AVPlayer's default tolerance that
+      // handback was the nearest keyframe, so expanding out of the window
+      // landed seconds away from the PiP scrubber.
+      var target = max(0, seconds)
+      let total = CMTimeGetSeconds(player.currentItem?.duration ?? .indefinite)
+      // Live and not-yet-loaded items report an indefinite or NaN duration;
+      // there is nothing to clamp against then.
+      if total.isFinite, total > 0 { target = min(target, total) }
+      player.seek(
+        to: CMTime(seconds: target, preferredTimescale: 1000),
+        toleranceBefore: .zero,
+        toleranceAfter: .zero
+      ) { finished in
+        // A seek the system cancelled because another one replaced it never
+        // arrived anywhere, and reporting its position would publish a
+        // playhead the player is not at.
+        guard finished else { return }
         DispatchQueue.main.async { self.tell() }
       }
     }

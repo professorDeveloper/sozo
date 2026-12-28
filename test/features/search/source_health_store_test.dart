@@ -295,6 +295,58 @@ void main() {
       await s.refreshRemote();
       expect(s.statusOf('x'), SourceHealth.ok);
     });
+
+    group('the report is parsed once, not per question', () {
+      // It is asked once per source from `order()`, again per leg from
+      // `budgetFor` and again per row from `sinkDown`, so a list with many
+      // extensions installed did hundreds of Hive reads per layout and walked
+      // the down list linearly for each of them. The parse is cached, which
+      // only works if everything that changes the record says so.
+      test('a refresh is visible immediately after it lands', () async {
+        final s = SourceHealthStore(
+          remote: () async => report(down: ['dead'], up: ['fine']),
+        );
+        expect(s.remoteVerdictOf('dead'), isNull, reason: 'nothing stored yet');
+        await s.refreshRemote();
+        expect(s.remoteVerdictOf('dead')!.state, RemoteHealth.dead);
+      });
+
+      test('and the cache is shared, because the record is', () async {
+        // The store is constructed in more than one place — the DI singleton
+        // and the engine's own default — and both read the same Hive key. A
+        // per-instance cache would let one serve what the other overwrote.
+        await SourceHealthStore(
+          remote: () async => report(down: ['dead'], up: ['fine']),
+        ).refreshRemote();
+
+        expect(SourceHealthStore().remoteVerdictOf('dead')!.state,
+            RemoteHealth.dead);
+      });
+
+      test('clearing forgets it rather than serving it on', () async {
+        final s = SourceHealthStore(
+          remote: () async => report(down: ['dead'], up: ['fine']),
+        );
+        await s.refreshRemote();
+        expect(s.remoteVerdictOf('dead'), isNotNull);
+
+        await s.clear();
+        expect(s.remoteVerdictOf('dead'), isNull);
+      });
+
+      test('bumpChanges is how a device check says the record moved', () async {
+        final s = SourceHealthStore(
+          remote: () async => report(down: ['dead'], up: ['fine']),
+        );
+        await s.refreshRemote();
+        expect(s.remoteVerdictOf('dead'), isNotNull);
+
+        await Hive.box(AppConstants.settingsBox)
+            .delete('search_source_health_remote');
+        SourceHealthStore.bumpChanges();
+        expect(s.remoteVerdictOf('dead'), isNull);
+      });
+    });
   });
 
   group('a penalty cannot become a life sentence', () {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
 import 'package:soplay/features/detail/presentation/widgets/tracking_row.dart';
 import 'package:soplay/core/content/catalogue.dart';
@@ -283,7 +285,10 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
           ],
           // Brings its own gap, so a page with nothing to track has no
           // blank band under the buttons.
-          ItemAppear(index: 6, child: TrackingRow(detail: widget.detail)),
+          ItemAppear(
+            index: 6,
+            child: _DeferredTrackingRow(detail: widget.detail),
+          ),
         ],
       ),
     );
@@ -957,4 +962,64 @@ class _UnplayableRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// [TrackingRow], but not until the page has drawn once.
+///
+/// The row asks three services where this title stands — AniList, MAL and
+/// Trakt — and each of those is a network round trip started from its own
+/// `initState`. Mounted with the rest of the header, all three went out in the
+/// same frame as the poster fetch, the `DetailGlow` decode and the detail
+/// page's banner request, and on an account with trackers connected the hero
+/// and the Similar grid visibly landed later than on an account with none.
+///
+/// The row is below the synopsis and the genres, which on a phone puts it off
+/// the bottom of the screen — the hero alone is `(screenH * 0.55).clamp(320,
+/// 440)` — so nothing is being hidden that was visible. Nothing is drawn in
+/// its place either: the row renders nothing at all when there is nothing to
+/// track, so an empty gap is already its resting state and a placeholder here
+/// would be the only thing on the page that moves.
+///
+/// The delay follows `HeroTrailerPreview.startDelay`'s reasoning but is far
+/// shorter: this is cheap enough that the only thing worth buying is the first
+/// frame, not a glance-and-leave.
+class _DeferredTrackingRow extends StatefulWidget {
+  const _DeferredTrackingRow({required this.detail});
+
+  final DetailEntity detail;
+
+  /// How long after the first frame the lookups go out.
+  static const Duration delay = Duration(milliseconds: 400);
+
+  @override
+  State<_DeferredTrackingRow> createState() => _DeferredTrackingRowState();
+}
+
+class _DeferredTrackingRowState extends State<_DeferredTrackingRow> {
+  Timer? _timer;
+  bool _mountRow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Post-frame AND a timer: the callback is what guarantees the first frame
+    // is already on screen, the timer is what keeps the three requests out of
+    // the frames right after it, while the poster is still decoding.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _timer = Timer(_DeferredTrackingRow.delay, () {
+        if (mounted) setState(() => _mountRow = true);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _mountRow ? TrackingRow(detail: widget.detail) : const SizedBox.shrink();
 }

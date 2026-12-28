@@ -281,9 +281,7 @@
     "airing_hint": "睇下今個星期出咩",
     "airing_loading": "緊查緊時間表…",
     "next_episode": "下一集",
-    "minutes_left": "仲有 {} 分鐘",
-    "new_year_films": "新年電影",
-    "happy_new_year": "新年快樂！"
+    "minutes_left": "仲有 {} 分鐘"
   },
   "player": {
     "needs_media_kit": "需要 media_kit 引擎",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "第 {range} 集會排隊下載 — 一共 {count} 集。用流動數據可能會用幾個 GB。",
     "relations": "相關作品",
     "no_relations": "搵唔到同呢套相關嘅作品。",
+    "relations_failed": "載入唔到相關作品。",
+    "no_about": "呢套作品暫時冇資料可以睇。",
     "relation_tmdb_collection": "同系列",
     "relation_tmdb_recommended": "推薦",
     "relation_sequel": "續篇",

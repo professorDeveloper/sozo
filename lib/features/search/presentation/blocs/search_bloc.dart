@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import '../../domain/repositories/search_repository.dart';
 
 import 'package:equatable/equatable.dart';
@@ -40,14 +41,8 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
   final QueryDebouncer _debouncer = QueryDebouncer();
 
-  /// Its own timer, deliberately shorter than the search debounce.
-  ///
-  /// A suggestion is only useful while the user is still typing, so it has to
-  /// arrive before they stop; the search runs at 450ms and this fires at 250ms,
-  /// which puts the list on screen roughly when the first results do rather
-  /// than after them.
-  static const Duration _suggestDebounce = Duration(milliseconds: 250);
-  Timer? _suggestTimer;
+  /// Stamps each suggestion lookup, so an answer for a query the box has moved
+  /// on from is dropped instead of replacing a better list with a staler one.
   int _suggestToken = 0;
 
   int _runToken = 0;
@@ -56,6 +51,63 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   /// What is in the box right now. Kept off the state on purpose: a keystroke
   /// must not rebuild the results grid.
   String _pendingText = '';
+
+  /// The last few answered pages, so retyping a query does not refetch it.
+  ///
+  /// Backspacing to a previous query is the ordinary way people search: type
+  /// "naruto shippuden", find it too narrow, delete back to "naruto". Both
+  /// runs are seconds apart and the second one cost a full round trip to a
+  /// source that can take several seconds to answer, for a result set that was
+  /// on screen a moment earlier. [CrossSearchController] has cached its runs
+  /// all along; single-source always refetched.
+  ///
+  /// Cleared on [SearchLoad] rather than keyed by provider and content mode.
+  /// That event is dispatched precisely when the source changes, which is also
+  /// the only way the content mode changes, and clearing is the version of this
+  /// that cannot serve one provider's page under another provider's name — a
+  /// key is only as good as the fields somebody remembered to put in it, and
+  /// the bloc cannot see the provider at all.
+  static const int _cacheEntries = 8;
+
+  /// Short enough that a source which has just started working is not hidden
+  /// behind its own failure, long enough to cover going back and forth over a
+  /// couple of queries.
+  static const Duration _cacheTtl = Duration(seconds: 90);
+  final LinkedHashMap<String, _CachedPage> _pageCache = LinkedHashMap();
+
+  /// Everything that decides what a page contains, bar the page number.
+  static String _cachePrefix(SearchCriteria criteria) {
+    final filters = [
+      for (final k in criteria.filters.keys.toList()..sort())
+        '$k=${criteria.filters[k]}',
+    ].join('&');
+    return '${criteria.text}|${criteria.genre}|$filters|';
+  }
+
+  static String _cacheKey(SearchCriteria criteria, int page) =>
+      '${_cachePrefix(criteria)}$page';
+
+  SearchEntity? _cached(SearchCriteria criteria, int page) {
+    final key = _cacheKey(criteria, page);
+    final hit = _pageCache[key];
+    if (hit == null) return null;
+    if (DateTime.now().difference(hit.at) > _cacheTtl) {
+      _pageCache.remove(key);
+      return null;
+    }
+    return hit.data;
+  }
+
+  void _remember(SearchCriteria criteria, int page, SearchEntity data) {
+    final key = _cacheKey(criteria, page);
+    // Removed first so re-inserting moves it to the end: LinkedHashMap keeps
+    // insertion order, which is what makes the eviction below least-recent.
+    _pageCache.remove(key);
+    _pageCache[key] = _CachedPage(at: DateTime.now(), data: data);
+    while (_pageCache.length > _cacheEntries) {
+      _pageCache.remove(_pageCache.keys.first);
+    }
+  }
 
   SearchBloc({
     required SearchUseCase searchUseCase,
@@ -74,7 +126,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       if (catalogueKind == null) return;
       _debouncer.reset();
       _pendingText = '';
-      _suggestTimer?.cancel();
+      ++_suggestToken;
       add(
         _SearchRun(
           SearchCriteria(
@@ -98,6 +150,9 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     final genreToken = ++_genreToken;
     ++_runToken;
     _debouncer.reset();
+    // A different source answers the same question differently, so none of the
+    // cached pages belong to it.
+    _pageCache.clear();
 
     // Genres belong to the provider that is being left behind, and so do the
     // results; the text in the box does not.
@@ -135,7 +190,13 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     final q = SearchQueryPolicy.normalize(event.query);
     _pendingText = q;
 
-    _armSuggestions(q);
+    // Suggestions are NOT armed here any more; see [_fetchSuggestions]. They
+    // are still cleared, because chips for a prefix the reader has backspaced
+    // away are worse than none.
+    if (q.length < 2 && state.suggestions.isNotEmpty) {
+      ++_suggestToken;
+      add(const SearchSuggestionsUpdated('', []));
+    }
 
     if (q.isEmpty) {
       _debouncer.reset();
@@ -174,18 +235,25 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   /// carrying the query it was for, so an answer for "naru" that lands after
   /// the user reached "naruto shi" is discarded instead of replacing a better
   /// list with a staler one.
-  void _armSuggestions(String q) {
-    _suggestTimer?.cancel();
+  ///
+  /// ## Why this is no longer on the keystroke
+  ///
+  /// It used to run on a 250ms timer from every [SearchQueryChanged], and that
+  /// timer cost an AniList GraphQL query plus, in video mode, a real
+  /// `/contents/search` provider scrape — two network calls per typing pause.
+  /// Nothing on screen shows a suggestion list while typing: `state.suggestions`
+  /// is read only by the empty view and the weak-results banner, both of which
+  /// appear after a run has finished. So the eager fetch paid for a list that
+  /// could not be seen until the one moment it is now fetched for.
+  ///
+  /// The 250ms debounce went with it. It existed to get the list on screen
+  /// while the reader was still typing; from here there is nothing left to beat
+  /// and a timer would only delay the recovery affordance under an empty grid.
+  void _fetchSuggestions(String q) {
     final service = _suggestions;
-    if (service == null) return;
-    if (q.length < 2) {
-      if (state.suggestions.isNotEmpty) {
-        add(const SearchSuggestionsUpdated('', []));
-      }
-      return;
-    }
+    if (service == null || q.length < 2) return;
     final token = ++_suggestToken;
-    _suggestTimer = Timer(_suggestDebounce, () async {
+    unawaited(() async {
       // Read at call time, not at construction: this bloc lives for the whole
       // session and the mode switches under it.
       final titles = await service.suggest(
@@ -200,7 +268,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       // the reader had moved on from, offering titles that have nothing to do
       // with what they asked.
       add(SearchSuggestionsUpdated(q, titles));
-    });
+    }());
   }
 
   void _onSuggestionsUpdated(
@@ -276,7 +344,10 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       ),
     );
 
-    final result = await _fetch(criteria, 1);
+    final cached = _cached(criteria, 1);
+    final result = cached != null
+        ? Success<SearchEntity>(cached)
+        : await _fetch(criteria, 1);
     if (token != _runToken || isClosed) return;
 
     if (result.isError) {
@@ -297,6 +368,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     }
 
     final data = result.getOrNull()!;
+    if (cached == null) _remember(criteria, 1, data);
     // Remembering the query is a convenience on the idle screen. It sits
     // between a fetch that has already succeeded and the emit that shows what
     // it returned, so anything it throws takes the results down with it — and
@@ -316,12 +388,15 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     var items = data.items;
     var weak = false;
     if (query.isNotEmpty) {
-      if (SearchRelevance.looksUnsearched(items, query)) {
+      // Normalised once for all four calls below. Each of them used to derive
+      // the query's token set again from the raw string.
+      final scored = ScoredQuery.of(query);
+      if (SearchRelevance.looksUnsearchedWith(items, scored)) {
         // A page of rows that answer a different question. Reported as empty,
         // which is both true and the state that offers a way out.
         items = const [];
       } else {
-        items = SearchRelevance.rank(items, query);
+        items = SearchRelevance.rankWith(items, scored);
         // Not empty, but nothing here is the thing that was asked for — the
         // one aliased match this deliberately does not drop, or a source
         // padding a thin result. Either way the user needs the other sources
@@ -333,9 +408,16 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         // nothing.
         weak =
             items.isNotEmpty &&
-            SearchRelevance.canScore(items, query) &&
-            SearchRelevance.bestScore(items, query) == 0;
+            SearchRelevance.canScoreWith(items, scored) &&
+            SearchRelevance.bestScoreWith(items, scored) == 0;
       }
+    }
+
+    // Fetched now rather than on the keystroke that led here: "Did you mean"
+    // is the one way out of an empty or weak grid, and this is the first moment
+    // anything on screen will show it.
+    if (query.isNotEmpty && (items.isEmpty || weak)) {
+      _fetchSuggestions(query);
     }
 
     // The search funnel, as counts only — never the query itself. The pair of
@@ -432,6 +514,11 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
   void _onRetry(SearchRetry event, Emitter<SearchState> emit) {
     _debouncer.reset();
+    // Retry and pull-to-refresh both land here, and both mean "ask again".
+    // Serving either of them a cached page would make the gesture do nothing
+    // visible, which is exactly the complaint that produced the gesture.
+    final prefix = _cachePrefix(state.criteria);
+    _pageCache.removeWhere((key, _) => key.startsWith(prefix));
     if (state.criteria.isEmpty) {
       add(const SearchLoad());
       return;
@@ -481,7 +568,14 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   @override
   Future<void> close() {
     _debouncer.dispose();
-    _suggestTimer?.cancel();
     return super.close();
   }
+}
+
+/// One answered page, with when it was answered.
+class _CachedPage {
+  const _CachedPage({required this.at, required this.data});
+
+  final DateTime at;
+  final SearchEntity data;
 }

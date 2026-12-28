@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:dio/dio.dart';
@@ -82,6 +84,14 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
   List<AnilistRelation>? _relations;
   bool _loading = true;
 
+  /// The lookup threw rather than answering.
+  ///
+  /// Without this the panel below could not tell a 429, an outage or a
+  /// timeout from a title that genuinely has no sequels — the docstring at the
+  /// top of this file admits as much — and the pane is kept offstage by
+  /// `DetailTabPanes`, so switching away and back does not retry either.
+  bool _failed = false;
+
   /// The last title this tab resolved, and what it resolved to.
   ///
   /// The pane is a child of the detail page's `AnimatedSwitcher`, which drops
@@ -117,6 +127,15 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
     if (relations.isEmpty) return;
     _cachedKey = _key;
     _cachedRelations = relations;
+  }
+
+  /// Asks again after a failure, from the Retry the empty panel offers.
+  void _retry() {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -171,7 +190,12 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
       // nobody asked for is noise. It is not remembered, so opening the tab
       // again retries.
       debugPrint('[relations] lookup failed: $e');
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -238,8 +262,12 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
     final relations = _relations ?? const <AnilistRelation>[];
     if (relations.isEmpty) {
       return DetailEmptyState(
-        icon: Icons.account_tree_outlined,
-        message: 'detail.no_relations'.tr(),
+        icon: _failed ? Icons.cloud_off_rounded : Icons.account_tree_outlined,
+        message: _failed
+            ? 'detail.relations_failed'.tr()
+            : 'detail.no_relations'.tr(),
+        actionLabel: _failed ? 'general.retry'.tr() : null,
+        onAction: _failed ? _retry : null,
       );
     }
 

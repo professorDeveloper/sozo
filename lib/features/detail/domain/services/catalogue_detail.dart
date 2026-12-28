@@ -38,14 +38,20 @@ DetailEntity detailFromAnilist(AnilistMediaDetail d, {CatalogueLink? via}) {
     director: null,
     genres: d.genres,
     // Characters, with the character's face — that is who the viewer
-    // recognises. The voice actor rides along in the name so the row reads
-    // "Frieren · Tanezaki Atsumi".
+    // recognises — but the voice actor is the person, and the person is what
+    // the actor page can look up. The two used to be joined into one string,
+    // which the card then handed on as a search query, so the backend was
+    // asked for "Frieren · Tanezaki Atsumi" and answered with nothing. Where
+    // AniList names no voice actor the character is all there is, and the
+    // entry stays single-line exactly as before.
     cast: [
       for (final c in d.characters)
         if (c.name.isNotEmpty)
           CastEntity(
             id: c.name,
-            name: c.voiceActor != null ? '${c.name} · ${c.voiceActor}' : c.name,
+            name: c.voiceActor ?? c.name,
+            role: c.voiceActor != null ? c.name : null,
+            searchName: c.voiceActor,
             image: c.image ?? '',
           ),
     ],

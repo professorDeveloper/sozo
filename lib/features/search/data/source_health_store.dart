@@ -106,7 +106,12 @@ class SourceHealthStore {
 
   /// For a change the store did not make itself — a device check landing —
   /// so the badges and the order follow it.
-  static void bumpChanges() => _changes.value++;
+  static void bumpChanges() {
+    // The caller changed something this store did not write, so the parsed
+    // report may no longer be what is on disk.
+    _remoteCache = null;
+    _changes.value++;
+  }
   ValueListenable<int> get changes => _changes;
 
   /// How many plays it takes before a source counts as proven, and the point
@@ -283,25 +288,57 @@ class SourceHealthStore {
       at is int &&
       DateTime.now().millisecondsSinceEpoch - at <= remoteTtl.inMilliseconds;
 
+  /// The stored report, read and parsed once.
+  ///
+  /// Cached for the same reason and in the same way as [_cache]: this is asked
+  /// once per source from `order()`, again per leg from `budgetFor` and again
+  /// per row from `sinkDown`, so a source list with many extensions installed
+  /// did hundreds of Hive reads per layout — and each of them walked the down
+  /// list linearly. A thousand-entry list behind a thousand-source order is
+  /// O(n²) inside a build. The Set below turns the walk into a lookup.
+  ///
+  /// Invalidated by [refreshRemote]'s put, by [clear] and by [bumpChanges],
+  /// which is how anything the store did not write itself announces that it
+  /// changed something.
+  static _RemoteSnapshot? _remoteCache;
+
+  _RemoteSnapshot _remoteSnapshot() {
+    final cached = _remoteCache;
+    if (cached != null) return cached;
+    final raw = _box?.get(_remoteKey);
+    if (raw is! Map) return _remoteCache = const _RemoteSnapshot.absent();
+    final down = raw['down'];
+    return _remoteCache = _RemoteSnapshot(
+      checkedAt: raw['checkedAt'],
+      down: {
+        if (down is List)
+          for (final id in down) id.toString(),
+      },
+      // The raw length, not the Set's: [_serverFailed] compares it against the
+      // report's own total, and de-duplicating would quietly weaken the guard.
+      downCount: down is List ? down.length : 0,
+      total: raw['total'],
+      extCheckedAt: raw['extCheckedAt'],
+      ext: raw['ext'] is Map ? raw['ext'] as Map : null,
+    );
+  }
+
   /// The server's verdict on [key], or null when it has nothing to say or
   /// said it too long ago.
   RemoteVerdict? remoteVerdictOf(String key) {
-    final raw = _box?.get(_remoteKey);
-    if (raw is! Map) return null;
-    final checkedAt = raw['checkedAt'];
-    final down = raw['down'];
+    final report = _remoteSnapshot();
+    final checkedAt = report.checkedAt;
     if (_fresh(checkedAt) &&
-        down is List &&
-        !_serverFailed(down.length, raw['total']) &&
-        down.contains(key)) {
+        !_serverFailed(report.downCount, report.total) &&
+        report.down.contains(key)) {
       return RemoteVerdict(
         state: RemoteHealth.dead,
         checkedAt: DateTime.fromMillisecondsSinceEpoch(checkedAt as int),
       );
     }
-    final extAt = raw['extCheckedAt'];
-    final ext = raw['ext'];
-    if (!_fresh(extAt) || ext is! Map) return null;
+    final extAt = report.extCheckedAt;
+    final ext = report.ext;
+    if (!_fresh(extAt) || ext == null) return null;
     final row = ext[key];
     if (row is! Map) return null;
     final state = _parseState(row['s']);
@@ -440,6 +477,7 @@ class SourceHealthStore {
       final checkedAt = DateTime.tryParse('${report['checkedAt']}');
       final extCheckedAt = DateTime.tryParse('${report['extCheckedAt']}');
       final extensions = report['extensions'];
+      _remoteCache = null;
       await box.put(_remoteKey, {
         'fetchedAt': DateTime.now().millisecondsSinceEpoch,
         // The report's own date, not the fetch's: a fetch that brings back
@@ -583,6 +621,7 @@ class SourceHealthStore {
   Future<void> clear() async {
     _cache = null;
     _playCache = null;
+    _remoteCache = null;
     try {
       await _box?.delete(_key);
       await _box?.delete(_remoteKey);
@@ -590,4 +629,34 @@ class SourceHealthStore {
     } catch (_) {}
     _changes.value++;
   }
+}
+
+/// The stored health report, parsed: freshness is still decided per call, since
+/// it depends on the clock, but nothing here is re-read or re-walked.
+class _RemoteSnapshot {
+  const _RemoteSnapshot({
+    required this.checkedAt,
+    required this.down,
+    required this.downCount,
+    required this.total,
+    required this.extCheckedAt,
+    required this.ext,
+  });
+
+  /// No report stored at all. Cached too, so a device with no report does not
+  /// hit Hive once per source either.
+  const _RemoteSnapshot.absent()
+      : checkedAt = null,
+        down = const {},
+        downCount = 0,
+        total = null,
+        extCheckedAt = null,
+        ext = null;
+
+  final Object? checkedAt;
+  final Set<String> down;
+  final int downCount;
+  final Object? total;
+  final Object? extCheckedAt;
+  final Map<Object?, Object?>? ext;
 }

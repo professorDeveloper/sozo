@@ -14,6 +14,57 @@ class _Calls {
   int pageTaps = 0;
 }
 
+/// How many payloads a bar has built. `_payload` is private, but it walks
+/// every item exactly once and each item turns its menu rows into maps, so a
+/// row that counts its own [toWire] counts the payloads with it.
+class _Count {
+  int wires = 0;
+}
+
+class _CountingRow extends NativeMenuRow {
+  const _CountingRow(this.count) : super(title: '1x');
+
+  final _Count count;
+
+  @override
+  Map<String, Object?> toWire() {
+    count.wires++;
+    return super.toWire();
+  }
+}
+
+/// One bar whose single button carries a counting menu, rebuilt on [tick]
+/// with the very same [items] list unless a new one is passed.
+Widget _countedBar({
+  required ValueNotifier<int> tick,
+  required List<NativeBarItem> Function() items,
+}) => Center(
+  child: SizedBox(
+    width: 280,
+    child: ValueListenableBuilder<int>(
+      valueListenable: tick,
+      builder: (_, _, _) => NativeGlassBar(
+        look: NativeBarLook.cluster,
+        spread: BarSpread.even,
+        fallback: (_) => const Text('fallback'),
+        items: items(),
+      ),
+    ),
+  ),
+);
+
+List<NativeBarItem> _countedItems(_Count count, {bool active = false}) => [
+  NativeBarItem(
+    id: 'speed',
+    symbol: 'gauge',
+    semanticLabel: 'Speed',
+    extent: 52,
+    active: active,
+    menu: [_CountingRow(count)],
+    onMenuSelected: (_) {},
+  ),
+];
+
 /// A transport cluster centred on a page that toggles on a tap.
 Widget _page(
   _Calls calls, {
@@ -179,6 +230,52 @@ void main() {
     await tester.pump();
     expect(tester.widget<Offstage>(find.byType(Offstage)).offstage, isFalse);
     expect(link.of('setShown').last.arguments, {'shown': true, 'ms': 220});
+  });
+
+  testOnIPhone('a rebuild builds the payload once, and says nothing twice', (
+    tester,
+  ) async {
+    final host = FakeNativeHost();
+    final count = _Count();
+    final tick = ValueNotifier(0);
+    addTearDown(tick.dispose);
+    var items = _countedItems(count);
+
+    await tester.pumpWidget(
+      barHarness(
+        _countedBar(tick: tick, items: () => items),
+        host: host,
+      ),
+    );
+    // The frame after hands the control its link, which syncs at once.
+    await tester.pump();
+    expect(
+      count.wires,
+      1,
+      reason: 'the build made the payload; the sync reused it',
+    );
+    final link = host.views.single.link;
+    expect(link.said, isEmpty, reason: 'the view was made with all of it');
+
+    // The same items, rebuilt: a layout change and nothing else.
+    tick.value++;
+    await tester.pump();
+    await tester.pump();
+    expect(count.wires, 2, reason: 'one payload for the one frame');
+    expect(link.said, isEmpty, reason: 'nothing about it changed');
+
+    // Something a button shows: one payload again, and only the difference
+    // goes over the channel.
+    items = _countedItems(count, active: true);
+    tick.value++;
+    await tester.pump();
+    await tester.pump();
+    expect(count.wires, 3);
+    expect(link.of('setItems'), isEmpty, reason: 'nothing moved');
+    expect(link.of('setItem').single.arguments, {
+      'id': 'speed',
+      'active': true,
+    });
   });
 
   testOnIPhone('no Flutter opacity stands over a native bar', (tester) async {

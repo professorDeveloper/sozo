@@ -281,9 +281,7 @@
     "airing_hint": "Bibîne ka vê hefteyê çi tê weşandin",
     "airing_loading": "Bername tê kontrolkirin…",
     "next_episode": "Beşa din",
-    "minutes_left": "{} deqe man",
-    "new_year_films": "Fîlmên Sersalê",
-    "happy_new_year": "Sersala te pîroz be!"
+    "minutes_left": "{} deqe man"
   },
   "player": {
     "needs_media_kit": "Motora media_kit pêwîst e",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "Beşên {range} dê bikevin rêzê — bi tevahî {count}. Bi daneyên mobîl ev dikare çend gîgabayt be.",
     "relations": "Têkilî",
     "no_relations": "Ji bo vê tu sernavên têkildar nehatin dîtin.",
+    "relations_failed": "Sernavên têkildar nehatin barkirin.",
+    "no_about": "Hêj tiştek li ser vê sernavê tune ku bê nîşandan.",
     "relation_tmdb_collection": "HEMAN RÊZE",
     "relation_tmdb_recommended": "PÊŞNIYARKIRÎ",
     "relation_sequel": "DOMAHÎ",

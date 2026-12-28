@@ -146,7 +146,12 @@ extension _PlayerSystem on _PlayerPageState {
       playing: c.value.isPlaying || wasPlaying,
     );
     _plog('audio focus: ${event.name}');
-    if (response.volume != null) unawaited(c.setVolume(response.volume!));
+    // Multiplied, not assigned: the same knob carries the sub-step remainder
+    // of the viewer's last volume swipe ([_volumeGain]), and a duck that
+    // assigned over it came back from the notification half a step too loud.
+    if (response.volume != null) {
+      unawaited(c.setVolume(response.volume! * _volumeGain));
+    }
     if (response.pause) {
       _resumeAfterPause = false;
       unawaited(c.pause());

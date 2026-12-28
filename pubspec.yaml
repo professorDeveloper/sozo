@@ -120,7 +120,6 @@ dependencies:
   media_kit_libs_android_video: ^1.3.6
   flutter_inappwebview: ^6.1.5
   wakelock_plus: ^1.2.10
-  floating: ^6.0.0
   # Desktop window control (true fullscreen that hides the taskbar) for the
   # player. Desktop-only plugin; unused on Android/iOS.
   window_manager: ^0.4.3

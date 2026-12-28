@@ -43,7 +43,14 @@ class DetailBloc extends Bloc<DetailEvent, DetailState> {
   }
 
   Future<void> _onLoad(DetailLoad event, Emitter<DetailState> emit) async {
-    emit(const DetailLoading());
+    // A silent reload keeps whatever is on screen until the new record
+    // arrives. Only honoured when there is something to keep: a refresh that
+    // somehow runs over an error or an empty page still shows the skeleton,
+    // because leaving the reader on an error while the request runs says
+    // nothing at all.
+    if (!event.silent || state is! DetailLoaded) {
+      emit(const DetailLoading());
+    }
 
     final catalogue = Catalogue.fromId(event.provider);
     if (catalogue != null) {

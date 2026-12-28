@@ -29,7 +29,6 @@ import 'package:file_picker/file_picker.dart';
 
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
-import 'package:floating/floating.dart';
 import 'package:gal/gal.dart';
 import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -99,7 +98,8 @@ import 'package:soplay/features/mal/data/mal_tracker.dart';
 import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
 import 'package:soplay/features/cloudflare/cloudflare_solver_page.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
-import 'package:soplay/features/detail/domain/services/alternate_source_service.dart' show SeasonEpisode;
+import 'package:soplay/features/detail/domain/services/alternate_source_service.dart'
+    show SeasonEpisode;
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/usecases/get_episodes_usecase.dart';
 import 'package:soplay/features/detail/domain/entities/extractor_config_entity.dart';
@@ -223,7 +223,6 @@ class _PlayerPageState extends State<PlayerPage>
   final ResolveMediaUseCase _resolve = getIt<ResolveMediaUseCase>();
   final HiveService _hive = getIt<HiveService>();
   final HistoryService _history = getIt<HistoryService>();
-  final Floating _floating = Floating();
 
   // Playback preferences, snapshotted in initState. Settings → Player is not
   // reachable while the player is open, so re-reading Hive would only cost —
@@ -458,7 +457,13 @@ class _PlayerPageState extends State<PlayerPage>
   /// these bars away by exactly this much", which no preset can. Session-only
   /// and reset on every new episode — a crop tuned for a 2.39:1 film is wrong
   /// for the 16:9 episode after it.
-  double _videoZoom = 1.0;
+  ///
+  /// A notifier rather than a field, because a pinch moves it on every pointer
+  /// sample and `setState` rebuilt the whole ~20-layer player Stack for each
+  /// one — the controls overlay, the subtitles, the reaction lane, the skip
+  /// button, the up-next prompt and the info overlay, none of which read it.
+  /// Only the `Transform.scale` around the video does.
+  final ValueNotifier<double> _videoZoom = ValueNotifier<double>(1.0);
 
   /// The zoom the current pinch started from, so a gesture scales relative to
   /// where it began rather than snapping back to 1.0 on every touch.
@@ -611,6 +616,10 @@ class _PlayerPageState extends State<PlayerPage>
 
   String? _thumbnailsKey;
   List<VttThumbnail> _vttThumbnails = const [];
+
+  /// Where [vttCueIndexAt] last found a cue, so the next scrub sample starts
+  /// its search there instead of at the top of a 1440-entry list.
+  int _lastVttIndex = -1;
   ThumbnailsEntity? _storyboard;
 
   /// What the source's thumbnails are fetched with: the sprite sheets sit on
@@ -678,6 +687,11 @@ class _PlayerPageState extends State<PlayerPage>
   double _brightness = 0.5;
   double _volume = 1.0;
 
+  /// What the player's own volume knob is set to in order to make up the part
+  /// of [_volume] the system could not take, 1.0 when there is nothing to make
+  /// up. See [systemVolumeGain].
+  double _volumeGain = 1.0;
+
   /// Swipe levels not yet handed to the system, and the timer pacing them.
   /// See _pushSystemLevels in player_page.pip.dart.
   bool _brightnessDirty = false;
@@ -717,6 +731,11 @@ class _PlayerPageState extends State<PlayerPage>
   final ValueNotifier<bool> _speedBoost = ValueNotifier<bool>(false);
   double? _speedBeforeBoost;
 
+  /// The seek row exactly as the last visible build left it, handed straight
+  /// back while the overlay is faded out so the engine's ticks stop rebuilding
+  /// a row nobody can see. Cleared by nothing: every visible build replaces it.
+  Widget? _restingSeekRow;
+
   Timer? _hideTimer;
   Timer? _historyTimer;
   late final AnimationController _controlsAnimation;
@@ -725,8 +744,15 @@ class _PlayerPageState extends State<PlayerPage>
 
   late final AnimationController _seekRippleController;
   Timer? _seekRippleTimer;
-  int _seekRippleDirection = 0;
-  int _seekRippleSeconds = 0;
+
+  /// The ±10 s pill: which way the last double tap went and how much the
+  /// burst has added up to, with a direction of 0 meaning no pill on screen.
+  ///
+  /// A notifier for the same reason as [_videoZoom]: `_showSeekRipple` fired
+  /// two `setState` calls per double tap, each rebuilding the whole player
+  /// Stack, and nothing outside the pill reads either number.
+  final ValueNotifier<({int dir, int secs})> _seekRipple =
+      ValueNotifier<({int dir, int secs})>((dir: 0, secs: 0));
 
   int _retryAttempts = 0;
 
@@ -1140,6 +1166,8 @@ class _PlayerPageState extends State<PlayerPage>
     _speedBoost.dispose();
     _swipeIndicator.dispose();
     _sliderDragValue.dispose();
+    _videoZoom.dispose();
+    _seekRipple.dispose();
     _subtitleOffsetMs.dispose();
     _subtitleRate.dispose();
     final c = _controller;
@@ -1163,10 +1191,7 @@ class _PlayerPageState extends State<PlayerPage>
     final rt = GlassSense.reduceTransparencyOf(context);
     if (_nativeDecidedUnder != rt) {
       _nativeDecidedUnder = rt;
-      _nativeControls = NativeControls.decide(
-        context,
-        chosen: _controlsStyle,
-      );
+      _nativeControls = NativeControls.decide(context, chosen: _controlsStyle);
     }
   }
 
@@ -1389,7 +1414,8 @@ class _PlayerPageState extends State<PlayerPage>
         // Not in the corner, where the keyboard belongs to the page under it.
         autofocus: !_docked,
         onKeyEvent: (node, event) =>
-            node.hasPrimaryFocus && _kAndroidPlayerKeys.contains(event.logicalKey)
+            node.hasPrimaryFocus &&
+                _kAndroidPlayerKeys.contains(event.logicalKey)
             ? _onPlayerKey(node, event)
             : KeyEventResult.ignored,
         child: child,

@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
+import 'package:soplay/core/analytics/analytics.dart';
 import 'package:soplay/features/search/domain/entities/cross_search_result.dart';
 import 'package:soplay/features/search/domain/services/cross_search_engine.dart';
+import 'package:soplay/features/search/domain/services/search_relevance.dart';
 import 'package:soplay/features/search/presentation/blocs/search_query_policy.dart';
 
 /// Where a cross-search run is, so the UI can never claim a finished search it
@@ -15,10 +17,20 @@ enum CrossSearchPhase { idle, pending, running, done }
 /// Drives one cross-search surface: debounces input, runs the engine, collects
 /// results incrementally, and cancels the previous run on every new query.
 class CrossSearchController extends ChangeNotifier {
-  CrossSearchController({required this.engine, required List<ProviderRef> set})
-      : _set = set;
+  CrossSearchController({
+    required this.engine,
+    required List<ProviderRef> set,
+    Analytics? analytics,
+  })  : _set = set,
+        _analytics = analytics;
 
   final SearchFanOut engine;
+
+  /// Injected rather than pulled from the service locator, so a test can watch
+  /// what a run reports without standing up DI. Null wherever the app is built
+  /// without it, and every use is guarded.
+  final Analytics? _analytics;
+
   List<ProviderRef> _set;
 
   final QueryDebouncer _debouncer = QueryDebouncer();
@@ -154,6 +166,11 @@ class CrossSearchController extends ChangeNotifier {
 
   void setProviderSet(List<ProviderRef> set) {
     if (_sameSet(set)) return;
+    // Before anything is cleared, and on the empty-query path too: changing the
+    // set abandons the old run whatever happens next, and a paging loop left
+    // running against the sources that were just switched off would write its
+    // rows back into the new set's results.
+    _cancel();
     _set = set;
     _results.clear();
     _retrying.clear();
@@ -163,7 +180,6 @@ class CrossSearchController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _cancel();
     // The cache is keyed by set + query, so toggling a source off and back on
     // is instant instead of re-running every other leg from scratch.
     if (_restoreFromCache(_query)) return;
@@ -236,11 +252,16 @@ class CrossSearchController extends ChangeNotifier {
   Future<void> _retryFailed() async {
     final ids = [for (final leg in failedLegs) leg.provider.id];
     if (ids.isEmpty) return;
+    final token = _token;
     final queue = List<String>.of(ids);
     await Future.wait([
       for (var i = 0; i < CrossSearchEngine.defaultConcurrency; i++)
         () async {
-          while (queue.isNotEmpty) {
+          // Checked per iteration, not once: this loop outlives the run it
+          // belongs to. [retryProvider] reads the token fresh on entry, so a
+          // query typed halfway through a Retry all would have had the
+          // remaining sources searched for the NEW query and written into it.
+          while (queue.isNotEmpty && token == _token) {
             await retryProvider(queue.removeAt(0));
           }
         }(),
@@ -277,10 +298,14 @@ class CrossSearchController extends ChangeNotifier {
     List<ProviderSearchResult> pending,
     int token,
   ) async {
+    // The query this paging run belongs to, read once. Reading the mutable
+    // field inside the loop meant that a query typed mid-run made the next
+    // iteration fetch page 2 of the NEW query and append it to the OLD leg.
+    final q = _query;
     for (final leg in pending) {
       final next = await engine.searchProvider(
         leg.provider,
-        _query,
+        q,
         page: leg.page + 1,
       );
       if (token != _token) return;
@@ -301,9 +326,10 @@ class CrossSearchController extends ChangeNotifier {
   }
 
   void _run(String q) {
+    // [_cancel] is what bumps the token, so the value read back here is already
+    // this run's and nothing older can claim it.
     _cancel();
-    final token = ++_token;
-    _loadingMore = false;
+    final token = _token;
     _results.clear();
     _retrying.clear();
     _merged = const [];
@@ -311,6 +337,7 @@ class CrossSearchController extends ChangeNotifier {
         _set.isEmpty ? CrossSearchPhase.done : CrossSearchPhase.running;
     notifyListeners();
     if (_set.isEmpty) return;
+    final startedAt = DateTime.now();
 
     _sub = engine.search(set: _set, query: q).listen(
       (result) {
@@ -325,11 +352,59 @@ class CrossSearchController extends ChangeNotifier {
         // The last legs may still be sitting in the current window; the run is
         // not allowed to report itself finished on a stale list.
         _flushNow();
+        _report(startedAt);
       },
     );
   }
 
-  void _remerge() => _merged = mergeSearchResults(results, query: _query);
+  /// The current query's normalisation, kept so the merge does not redo it.
+  ///
+  /// Memoised against the query rather than assigned at each of the three places
+  /// `_query` is written, so it cannot fall out of step with one of them. The
+  /// merge below runs about four times a second for the length of a run and
+  /// scores every item collected so far; deriving the query's token set inside
+  /// that loop was most of the regex work on the UI isolate.
+  ScoredQuery _scored = ScoredQuery.of('');
+  String _scoredFor = '';
+
+  /// One event for the whole fan-out, at the end of it.
+  ///
+  /// Counts only, never the query. Per run rather than per leg: a leg-level
+  /// event on a sixty-source search is sixty events describing one action, and
+  /// what nobody could answer before was the question this does — whether
+  /// all-source search is finding anything on real devices, or whether the legs
+  /// are timing out on everyone's phone the way they do on a cold one here.
+  /// It is also the second value of [AnalyticsProp.surface], which until now
+  /// only ever said 'single_source'.
+  void _report(DateTime startedAt) {
+    final analytics = _analytics;
+    if (analytics == null) return;
+    analytics.track(
+      _merged.isEmpty ? AnalyticsEvent.searchEmpty : AnalyticsEvent.searchRan,
+      props: {
+        AnalyticsProp.surface: 'cross_source',
+        AnalyticsProp.resultCount: _merged.length,
+        AnalyticsProp.sourceCount: sourcesWithResults,
+        // Legs answered out of legs asked, and how the rest went. A run that
+        // returns nothing because every source timed out is a different failure
+        // from one that returns nothing because nobody carries the title, and
+        // the counts are the only way to tell them apart after the fact.
+        AnalyticsProp.kind: '$completedLegs/$expectedLegs',
+        AnalyticsProp.reason:
+            'empty:$emptySources,timeout:$timedOutSources,error:$erroredSources',
+        AnalyticsProp.durationSeconds:
+            DateTime.now().difference(startedAt).inSeconds,
+      },
+    );
+  }
+
+  void _remerge() {
+    if (_scoredFor != _query) {
+      _scored = ScoredQuery.of(_query);
+      _scoredFor = _query;
+    }
+    _merged = mergeSearchResults(results, query: _query, scored: _scored);
+  }
 
   void _scheduleFlush() {
     _flush ??= Timer(_flushWindow, _flushNow);
@@ -364,7 +439,11 @@ class CrossSearchController extends ChangeNotifier {
       _cache.remove(_cacheKey(q));
       return false;
     }
+    // Same reason as [_cancel]: the replayed run owns nothing that is in
+    // flight, and a `loadingMore` carried over from the run being replaced
+    // would leave Load more disabled over a result set that has more pages.
     ++_token;
+    _loadingMore = false;
     for (final r in hit.results) {
       _results[r.provider.id] = r;
     }
@@ -377,7 +456,27 @@ class CrossSearchController extends ChangeNotifier {
   String _cacheKey(String q) =>
       '${_set.map((p) => p.id).join(',')}|${q.toLowerCase()}';
 
+  /// Abandons everything the current run owns, including the work that is not
+  /// on [_sub].
+  ///
+  /// The token bump is the important half. Cancelling the subscription stops
+  /// the fan-out, but [loadMore] and [retryProvider] are plain awaited futures
+  /// with no subscription to cancel — they only ever check whether the token
+  /// they captured is still current. Without a bump here they stayed current:
+  /// searching "naruto", tapping Load more and then typing a new query blanked
+  /// the screen and then, a second later, repainted the Naruto cards under the
+  /// new query with the old run's "Found in N of M" line, while the loop that
+  /// was still going asked each of the old sources for page 2 *of the new
+  /// query* and appended those rows to the old leg — one card list holding two
+  /// different searches.
+  ///
+  /// The in-flight flags are reset for the same reason: the run that owned them
+  /// is gone, and a `loadingMore` that nothing will ever clear leaves the Load
+  /// more button disabled for the rest of the session.
   void _cancel() {
+    ++_token;
+    _loadingMore = false;
+    _retryingAll = false;
     _debouncer.cancel();
     _flush?.cancel();
     _flush = null;

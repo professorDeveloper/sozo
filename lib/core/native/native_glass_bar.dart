@@ -55,7 +55,11 @@ class NativeMenuRow {
   bool _same(NativeMenuRow other) =>
       key != null ? key == other.key : title == other.title;
 
-  Map<String, Object?> toWire() => {
+  /// Rows do not change — the class is immutable — so the map each one turns
+  /// into is built once and kept. The quality, server and speed menus carry
+  /// tens of rows between them and every bar sync walked the lot field by
+  /// field. An [Expando] rather than a field, so the constructor stays const.
+  Map<String, Object?> toWire() => _rowWire[this] ??= {
     'title': title,
     'subtitle': subtitle,
     'symbol': symbol,
@@ -66,6 +70,8 @@ class NativeMenuRow {
     'disabled': disabled,
   };
 }
+
+final Expando<Map<String, Object?>> _rowWire = Expando('NativeMenuRow.toWire');
 
 /// One button of a [NativeGlassBar].
 @immutable
@@ -312,6 +318,30 @@ class _NativeGlassBarState extends State<NativeGlassBar>
     'longPress': item.onLongPress != null,
   };
 
+  /// The payload [_hostBar] built for the layout it drew, so the [sync] on
+  /// the frame after does not build the same map all over again. Any change
+  /// that could alter it — a new layout, new items, a new accent, a different
+  /// text scale — goes through a build first, and `layoutBar` hands back a
+  /// fresh [BarLayout] every time, so an identical layout and an identical
+  /// item list together mean the map still stands.
+  Map<String, Object?>? _wire;
+  BarLayout? _wireLayout;
+  List<NativeBarItem>? _wireItems;
+
+  Map<String, Object?> _payloadFor(BarLayout layout) {
+    final wire = _wire;
+    if (wire != null &&
+        identical(_wireLayout, layout) &&
+        identical(_wireItems, widget.items)) {
+      return wire;
+    }
+    final made = _payload(layout);
+    _wire = made;
+    _wireLayout = layout;
+    _wireItems = widget.items;
+    return made;
+  }
+
   Map<String, Object?> _payload(BarLayout layout) => {
     'items': [
       for (var i = 0; i < widget.items.length; i++)
@@ -342,7 +372,11 @@ class _NativeGlassBarState extends State<NativeGlassBar>
   void sync() {
     final layout = _layout;
     if (layout == null || layout.slots.length != widget.items.length) return;
-    final payload = _payload(layout);
+    // Faded out or riding a route change the bar is Offstage, so nothing it
+    // could say would be seen; what it last told the view is kept, and the
+    // sync that comes with the build that brings it back says the difference.
+    if (_gone || _routeMoving) return;
+    final payload = _payloadFor(layout);
     final told = toldOf('setItems') as Map<String, Object?>?;
     if (told == null || !nativeSame(_structure(told), _structure(payload))) {
       say('setItems', payload);
@@ -434,11 +468,7 @@ class _NativeGlassBarState extends State<NativeGlassBar>
         if (layout == null) return widget.fallback(context);
         final first = _layout == null;
         _layout = layout;
-        if (!first) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && linked) sync();
-          });
-        }
+        if (!first) scheduleSync();
         return _hostBar(layout);
       },
     );
@@ -451,7 +481,7 @@ class _NativeGlassBarState extends State<NativeGlassBar>
             for (var i = 0; i < widget.items.length; i++)
               if (!widget.items[i].hidden) layout.slots[i],
           ];
-    final payload = _payload(layout);
+    final payload = _payloadFor(layout);
     final shown = _shownWire();
     final interactive = _shown && !_gone && !_routeMoving;
     return Offstage(

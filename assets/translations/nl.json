@@ -281,9 +281,7 @@
     "airing_hint": "Bekijk wat er deze week uitkomt",
     "airing_loading": "Schema ophalen…",
     "next_episode": "Volgende aflevering",
-    "minutes_left": "nog {} min",
-    "new_year_films": "Nieuwjaarsfilms",
-    "happy_new_year": "Gelukkig Nieuwjaar!"
+    "minutes_left": "nog {} min"
   },
   "player": {
     "needs_media_kit": "Vereist de media_kit-engine",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "Afleveringen {range} komen in de wachtrij — {count} in totaal. Via mobiele data kan dit meerdere gigabytes zijn.",
     "relations": "Verwante titels",
     "no_relations": "Er zijn geen verwante titels bij deze gevonden.",
+    "relations_failed": "Verwante titels konden niet worden geladen.",
+    "no_about": "Er is nog niets te tonen over deze titel.",
     "relation_tmdb_collection": "ZELFDE REEKS",
     "relation_tmdb_recommended": "AANBEVOLEN",
     "relation_sequel": "VERVOLG",

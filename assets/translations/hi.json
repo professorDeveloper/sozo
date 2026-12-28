@@ -281,9 +281,7 @@
     "airing_hint": "देखें कि इस हफ़्ते क्या प्रसारित होगा",
     "airing_loading": "शेड्यूल देखा जा रहा है…",
     "next_episode": "अगला एपिसोड",
-    "minutes_left": "{} मिनट बाकी",
-    "new_year_films": "नए साल की फ़िल्में",
-    "happy_new_year": "नया साल मुबारक!"
+    "minutes_left": "{} मिनट बाकी"
   },
   "player": {
     "needs_media_kit": "media_kit इंजन ज़रूरी है",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "एपिसोड {range} कतार में जोड़े जाएँगे — कुल {count}। मोबाइल डेटा पर यह कई गीगाबाइट हो सकता है।",
     "relations": "संबंधित",
     "no_relations": "इसके लिए कोई संबंधित टाइटल नहीं मिला।",
+    "relations_failed": "संबंधित टाइटल लोड नहीं हो सके।",
+    "no_about": "इस टाइटल के बारे में अभी दिखाने को कुछ नहीं है।",
     "relation_tmdb_collection": "एक ही सीरीज़",
     "relation_tmdb_recommended": "सुझाया गया",
     "relation_sequel": "सीक्वल",

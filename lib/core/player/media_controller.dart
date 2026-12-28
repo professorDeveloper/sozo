@@ -182,6 +182,18 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
   Future<void> setVolume(double volume);
   Future<void> setLooping(bool looping);
 
+  /// The position the engine has been asked for and has not yet confirmed;
+  /// null when the playhead is the truth.
+  ///
+  /// Whoever draws the playhead has to know the difference. Between a
+  /// [seekTo] and the moment the engine reports a position near its target,
+  /// `value.position` is either an optimistic guess (libmpv, which is told
+  /// where it is going) or the pre-seek playhead still being polled every
+  /// 100 ms (AVPlayer, which keeps answering with where it is). Both engines
+  /// now publish the intent here, so the UI can pin the thumb to the target
+  /// until the seek really lands instead of guessing with a wall-clock timer.
+  Duration? get pendingSeekTarget => null;
+
   /// The loudest [setVolume] accepts: 1.0, or 1.5 where libmpv amplifies.
   double get maxVolume => 1.0;
 
@@ -302,6 +314,72 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
 
   @override
   Future<void> dispose();
+}
+
+/// The pending-seek bookkeeping both backends share.
+///
+/// This used to live, unnamed and undocumented, inside the libmpv controller
+/// alone: it held the requested position, suppressed any `time-pos` that was
+/// clearly still describing the pre-seek playhead, and let go once the real
+/// one arrived. The platform controller had none of it, so the same gesture
+/// behaved differently on the two engines — on iPhone the thumb snapped back
+/// to where the finger left it while a zero-tolerance AVPlayer seek was still
+/// resolving, and on Android it sat on a synthetic position for up to two
+/// seconds. Lifting the rule into one mixin means there is a single answer to
+/// "where will the playhead be", and [PlayerController.pendingSeekTarget]
+/// lets the UI read it instead of timing the wait itself.
+mixin SeekIntent on PlayerController {
+  /// How long after a seek a far-off report is treated as one that was
+  /// already on its way when the seek was issued, and how far off counts.
+  ///
+  /// Deliberately generous: an HLS seek outside the demuxer cache waits for a
+  /// whole segment, and cutting the window short is what let the stale
+  /// position through in the first place. Now that the target is published,
+  /// the UI keys on provenance rather than on distance, so the width of the
+  /// window no longer decides how the thumb behaves.
+  static const Duration _landingWindow = Duration(seconds: 2);
+  static const Duration _landingSlack = Duration(milliseconds: 1500);
+
+  final Stopwatch _sinceSeek = Stopwatch();
+  Duration? _seekTarget;
+
+  @override
+  Duration? get pendingSeekTarget => _seekTarget;
+
+  /// Records where the engine has been asked to go. [clamped] is what the
+  /// caller should also publish as the shown position, so pass it through
+  /// [clampToMedia] first.
+  void noteSeek(Duration clamped) {
+    _seekTarget = clamped;
+    _sinceSeek
+      ..reset()
+      ..start();
+  }
+
+  /// Whether a [reported] position is still describing the playhead the seek
+  /// left behind, and so must not be shown.
+  bool suppress(Duration reported) {
+    final target = _seekTarget;
+    if (target == null) return false;
+    return (reported - target).abs() > _landingSlack &&
+        _sinceSeek.elapsed < _landingWindow;
+  }
+
+  /// The seek has landed (or waited long enough that the engine's own
+  /// position is the better answer): the playhead is the truth again.
+  void settle() => _seekTarget = null;
+
+  /// Both backends clamp a requested position the same way, so that a
+  /// double-tap near either end of the file lands where the UI says it will
+  /// and the next one steps from there rather than from an out-of-range base.
+  /// A duration of zero means the length is not known yet (live, or not yet
+  /// initialised), and then only the lower bound can be applied.
+  Duration clampToMedia(Duration position) {
+    if (position < Duration.zero) return Duration.zero;
+    final duration = value.duration;
+    if (duration > Duration.zero && position > duration) return duration;
+    return position;
+  }
 }
 
 /// Native-language names for the codes that actually turn up in stream
@@ -682,7 +760,7 @@ Future<void> warmUpPlayerEngine() async {
   _mediaKitUsable();
 }
 
-class _NativeController extends PlayerController {
+class _NativeController extends PlayerController with SeekIntent {
   _NativeController(this._inner) {
     _inner.addListener(_sync);
   }
@@ -692,7 +770,23 @@ class _NativeController extends PlayerController {
   Future<void>? _disposal;
 
   void _sync() {
-    if (!_disposed) value = _inner.value;
+    if (_disposed) return;
+    final inner = _inner.value;
+    if (pendingSeekTarget != null) {
+      // `video_player` writes its own optimistic position only after the
+      // platform seek has returned, while its 100 ms `Timer.periodic` keeps
+      // pushing the engine's current playhead meanwhile. For the whole length
+      // of a zero-tolerance HLS seek that playhead is still the pre-seek one,
+      // and copied into `value` it dragged the thumb back to where the finger
+      // let go before jumping forward again. Everything else in the tick is
+      // real, so only the position is replaced.
+      if (suppress(inner.position)) {
+        value = inner.copyWith(position: pendingSeekTarget);
+        return;
+      }
+      settle();
+    }
+    value = inner;
   }
 
   @override
@@ -756,8 +850,58 @@ class _NativeController extends PlayerController {
   @override
   Future<void> pause() => _inner.pause();
 
+  /// The seek the platform player is working on, and the one that should
+  /// replace it as soon as it is done.
+  ///
+  /// AVPlayer cancels a `seekToTime:` still in flight when the next one
+  /// arrives (QA1820), and `video_player_avfoundation` never reads the
+  /// `completed` flag its completion handler is given — so a cancelled seek
+  /// is reported back to Dart as a success, and the controller would confirm
+  /// a destination the player never reached. A double-tap burst, a
+  /// lock-screen scrub and a drag release can all overlap, so only one seek
+  /// is ever outstanding here and anything arriving during it replaces the
+  /// one queued behind it.
+  Future<void>? _seekInFlight;
+  Duration? _queuedSeek;
+
   @override
-  Future<void> seekTo(Duration position) => _inner.seekTo(position);
+  Future<void> seekTo(Duration position) async {
+    final clamped = clampToMedia(position);
+    noteSeek(clamped);
+    // Published before the platform is even asked, the way libmpv's backend
+    // does it: the seek bar lets go of the thumb on release, and the next
+    // double-tap steps from the new position rather than from the stale one
+    // `_seekRelative` would otherwise read back.
+    if (!_disposed) value = value.copyWith(position: clamped);
+    final inFlight = _seekInFlight;
+    if (inFlight != null) {
+      // Collapsing to the latest request is what a scrub means: the
+      // intermediate positions were never destinations.
+      _queuedSeek = clamped;
+      return inFlight;
+    }
+    await _runSeeks(clamped);
+  }
+
+  Future<void> _runSeeks(Duration first) async {
+    var next = first;
+    while (true) {
+      final run = _inner.seekTo(next);
+      _seekInFlight = run;
+      try {
+        await run;
+      } finally {
+        _seekInFlight = null;
+      }
+      final queued = _queuedSeek;
+      _queuedSeek = null;
+      if (queued == null || _disposed) break;
+      next = queued;
+    }
+    // The engine is where it was asked to be, so its own position is the
+    // better answer again from here on.
+    if (!_disposed) settle();
+  }
 
   @override
   Future<void> setPlaybackSpeed(double speed) => _inner.setPlaybackSpeed(speed);
@@ -815,7 +959,7 @@ class _MediaKitSource {
   final Map<String, String> headers;
 }
 
-class _MediaKitController extends PlayerController {
+class _MediaKitController extends PlayerController with SeekIntent {
   _MediaKitController(this._src) {
     // Must precede the first Player(): a field initializer would run before
     // this body, so _player is deliberately late. Both factories check this
@@ -907,26 +1051,23 @@ class _MediaKitController extends PlayerController {
   /// downloaded subtitles are timed exactly as they are on ExoPlayer.
   static const Duration _positionInterval = Duration(milliseconds: 100);
 
-  /// How long after a seek a far-off `time-pos` is treated as one that was
-  /// already on its way when the seek was issued, and how far off counts.
-  static const Duration _seekLandingWindow = Duration(seconds: 2);
-  static const Duration _seekLandingSlack = Duration(milliseconds: 1500);
-
   final Stopwatch _sincePosition = Stopwatch();
-  final Stopwatch _sinceSeek = Stopwatch();
   Duration? _heldPosition;
-  Duration? _seekTarget;
   Timer? _positionFlush;
 
+  /// The pending seek belongs to whichever engine is actually playing: after
+  /// a swap it is the platform fallback that was asked to seek, and its own
+  /// mixin holds the answer.
+  @override
+  Duration? get pendingSeekTarget =>
+      _fallback?.pendingSeekTarget ?? super.pendingSeekTarget;
+
   void _onPosition(Duration p) {
-    final target = _seekTarget;
-    if (target != null) {
-      // Showing a pre-seek tick would snap the thumb back to where the
-      // finger left it, then forward again.
-      final stale = (p - target).abs() > _seekLandingSlack;
-      if (stale && _sinceSeek.elapsed < _seekLandingWindow) return;
-      _seekTarget = null;
-    }
+    // Showing a pre-seek tick would snap the thumb back to where the finger
+    // left it, then forward again. Anything else means this tick describes
+    // the position the seek was aiming for, so the playhead leads again.
+    if (suppress(p)) return;
+    settle();
     if (_sincePosition.isRunning &&
         _sincePosition.elapsed < _positionInterval) {
       _heldPosition = p;
@@ -950,6 +1091,43 @@ class _MediaKitController extends PlayerController {
       ..reset()
       ..start();
     _emit(value.copyWith(position: p));
+  }
+
+  final Stopwatch _sinceBuffer = Stopwatch();
+  Duration? _heldBuffer;
+  Timer? _bufferFlush;
+
+  /// How much mpv has cached ahead, mapped onto [vp.VideoPlayerValue.buffered]
+  /// so the seek bar can draw its lighter 'buffered ahead' track.
+  ///
+  /// Nothing subscribed to `stream.buffer` before this, so `value.buffered`
+  /// stayed empty for the whole session on libmpv and the secondary track the
+  /// platform engine gets was never drawn — on exactly the streams that stall.
+  /// mpv reports one contiguous cached range (`demuxer-cache-time`), so a
+  /// single range from zero is the honest mapping rather than a guess at
+  /// several. Throttled on the same trailing edge as the playhead because mpv
+  /// updates the cache figure roughly per frame.
+  void _onBuffer(Duration b) {
+    if (_sinceBuffer.isRunning && _sinceBuffer.elapsed < _positionInterval) {
+      _heldBuffer = b;
+      _bufferFlush ??= Timer(_positionInterval - _sinceBuffer.elapsed, () {
+        _bufferFlush = null;
+        final held = _heldBuffer;
+        if (held != null) _flushBuffer(held);
+      });
+      return;
+    }
+    _flushBuffer(b);
+  }
+
+  void _flushBuffer(Duration b) {
+    _bufferFlush?.cancel();
+    _bufferFlush = null;
+    _heldBuffer = null;
+    _sinceBuffer
+      ..reset()
+      ..start();
+    _emit(value.copyWith(buffered: [vp.DurationRange(Duration.zero, b)]));
   }
 
   @override
@@ -1243,6 +1421,7 @@ class _MediaKitController extends PlayerController {
   void _wire() {
     _subs
       ..add(_player.stream.position.listen(_onPosition))
+      ..add(_player.stream.buffer.listen(_onBuffer))
       ..add(
         _player.stream.duration.listen(
           (d) => _emit(value.copyWith(duration: d)),
@@ -1510,19 +1689,11 @@ class _MediaKitController extends PlayerController {
   Future<void> seekTo(Duration position) {
     final fallback = _fallback;
     if (fallback != null) return fallback.seekTo(position);
-    // Shown now rather than when mpv's next time-pos arrives, as video_player
-    // does for ExoPlayer: the seek bar lets go of the thumb on release, and
-    // a second double-tap adds its step to the new position, not the old one.
-    final duration = value.duration;
-    final shown = position < Duration.zero
-        ? Duration.zero
-        : duration > Duration.zero && position > duration
-        ? duration
-        : position;
-    _seekTarget = shown;
-    _sinceSeek
-      ..reset()
-      ..start();
+    // Shown now rather than when mpv's next time-pos arrives: the seek bar
+    // lets go of the thumb on release, and a second double-tap adds its step
+    // to the new position, not the old one.
+    final shown = clampToMedia(position);
+    noteSeek(shown);
     _flushPosition(shown);
     return _player.seek(position);
   }
@@ -1761,6 +1932,8 @@ class _MediaKitController extends PlayerController {
     // the fallback.
     _positionFlush?.cancel();
     _positionFlush = null;
+    _bufferFlush?.cancel();
+    _bufferFlush = null;
     // Nor a held network error judged against a player that is gone.
     _networkGraceTimer?.cancel();
     _networkGraceTimer = null;

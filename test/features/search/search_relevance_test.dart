@@ -190,4 +190,84 @@ void main() {
       expect(SearchRelevance.looksUnsearched(const [], 'naruto'), isFalse);
     });
   });
+
+  group('the two normalisers agree on apostrophes', () {
+    // The docstring on `normalize` claimed TitleMatch.normalise and this one
+    // were deliberately identical. They were not: this one spaced an
+    // apostrophe out and that one deleted it, so "Bo'ri" normalised to "bo ri"
+    // here and "bori" there. Typing "bori" matched neither band — the title
+    // does not contain the query, and neither two-letter half is a token worth
+    // anything — so an Uzbek catalogue full of these answered nothing.
+    test('an apostrophe joins the word rather than splitting it', () {
+      expect(SearchRelevance.normalize("Bo'ri"), 'bori');
+      expect(SearchRelevance.normalize('Bo’ri'), 'bori');
+      expect(SearchRelevance.score("Bo'ri", 'bori'), greaterThan(0.7));
+    });
+
+    test('and the title still matches itself as typed', () {
+      expect(SearchRelevance.score("Bo'ri", "bo'ri"), 1.0);
+      expect(SearchRelevance.score("O'zbek tilida", 'ozbek'), greaterThan(0.7));
+    });
+  });
+
+  group('an abbreviation cannot condemn a page', () {
+    // `tokensOf` keeps tokens from two characters, but `score` only credits a
+    // substring from four — so "aot" scored zero against every Latin row
+    // however well the source had answered, and `looksUnsearched` deleted the
+    // source's ENTIRE answer as a catalogue dump. The sources that resolve
+    // "aot" to Attack on Titan were the ones being punished for it.
+    test('a six-row answer to "aot" is kept', () {
+      expect(
+        SearchRelevance.looksUnsearched(
+          _all([
+            'Attack on Titan',
+            'Attack on Titan: Final Season',
+            'Shingeki no Kyojin',
+            'Attack on Titan OVA',
+            'Titanlarga hujum',
+            'Attack on Titan: Junior High',
+          ]),
+          'aot',
+        ),
+        isFalse,
+      );
+    });
+
+    test('and so is one that looks nothing like it', () {
+      // Harsher than it sounds, and deliberate: a three-letter query cannot
+      // produce evidence either way, so the source's own order is still a
+      // better answer than throwing the page away.
+      expect(
+        SearchRelevance.looksUnsearched(
+          _all(['Narkoz', 'Moxir oshpaz', 'A', 'B', 'C', 'D', 'E']),
+          'jjk',
+        ),
+        isFalse,
+      );
+    });
+
+    test('a query long enough to score still condemns one', () {
+      // The guard itself is not weakened: four letters is where a substring
+      // starts counting, and from there a zero means something.
+      expect(
+        SearchRelevance.looksUnsearched(
+          _all(['Narkoz', 'Moxir oshpaz', 'A', 'B', 'C', 'D', 'E']),
+          'naruto',
+        ),
+        isTrue,
+      );
+    });
+
+    test('a short NON-Latin query is still decisive', () {
+      // Three kana are a whole word in a script that does not space its words
+      // and has no acronyms, so a page of unrelated kana really is evidence.
+      expect(
+        SearchRelevance.looksUnsearched(
+          _all(['ワンピース', '進撃の巨人', 'ハンター', '鬼滅の刃', 'ドラゴン', 'ブリーチ']),
+          'ナルト',
+        ),
+        isTrue,
+      );
+    });
+  });
 }

@@ -1,7 +1,9 @@
 // Two videos must never be heard at once on a phone: the corner player and a
 // Short, or a quiz clip.
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/player/phone_audio.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/player/solo_sound.dart';
 
@@ -24,6 +26,7 @@ class _StartsInBuildState extends State<_StartsInBuild> {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     SoloSound.debugReset();
     PlayerDock.debugOnPhone = true;
@@ -112,5 +115,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('paused'), findsOneWidget);
+  });
+
+  // Audio focus used to be asked for on iOS only, which left the Android
+  // Shorts feed, hero trailer and quiz clips playing over the user's music.
+  group('audio focus', () {
+    const channel = MethodChannel('soplay/player_system');
+    late List<String> calls;
+
+    setUp(() {
+      calls = <String>[];
+      PhoneAudio.debugOnPhone = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call.method);
+            return true;
+          });
+    });
+
+    tearDown(() {
+      PhoneAudio.debugOnPhone = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('taking the sound asks the platform for focus', () async {
+      SoloSound.take(Object(), () {});
+      await null;
+      expect(calls, ['requestAudioFocus']);
+    });
+
+    test('the last speaker leaving hands the focus back', () async {
+      final short = Object();
+      SoloSound.take(short, () {});
+      SoloSound.release(short);
+      await null;
+      expect(calls, ['requestAudioFocus', 'releaseAudio']);
+    });
+
+    test('off a phone nothing is sent', () async {
+      PhoneAudio.debugOnPhone = false;
+      SoloSound.take(Object(), () {});
+      await null;
+      expect(calls, isEmpty);
+    });
   });
 }

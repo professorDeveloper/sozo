@@ -43,6 +43,7 @@ import com.soplay.sozo.torrent.TorrentServerBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -73,6 +74,12 @@ class MainActivity : FlutterAppCompatActivity() {
     private var playerSystemChannel: MethodChannel? = null
     private var audioFocus: AudioFocusHelper? = null
     private var mediaSession: PlayerMediaSession? = null
+
+    // Whether the player page itself holds the session. Audio focus taken for
+    // a Short or a quiz clip must not be handed back while a full player is
+    // open behind it — that player gives it back on its own, and the iOS side
+    // makes the same distinction in NativePlayerSystem.
+    private var playerSystemAttached = false
 
     // Auto-enter PiP on Home while playing. On 12+ the system does it from
     // the params; before that, onUserLeaveHint does.
@@ -241,20 +248,51 @@ class MainActivity : FlutterAppCompatActivity() {
                     val hasPrev = call.argument<Boolean>("hasPrev") ?: false
                     val hasNext = call.argument<Boolean>("hasNext") ?: false
                     val seekSeconds = call.argument<Number>("seekSeconds")?.toInt() ?: 10
-                    call.argument<Map<String, String>>("labels")?.let { pipLabels = it }
+                    call.argument<Map<String, String>>("labels")?.let {
+                        pipLabels = it
+                        // The notification wants the same localised words as
+                        // the PiP buttons, and this call is the only place
+                        // they cross the channel.
+                        mediaSession?.setLabels(it)
+                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         applyPipActions(isPlaying, hasPrev, hasNext, seekSeconds)
                     }
                     result.success(true)
                 }
+                // The PiP button's own entry. It used to go through the
+                // `floating` plugin, which builds its own params with nothing
+                // but an aspect ratio: no actions and, more visibly, no source
+                // rect, so the button's animation did not morph out of the
+                // video the way pressing Home does.
+                "enterPip" -> {
+                    // The button can be pressed when auto-PiP is not armed —
+                    // paused, or docked in the corner — and then the shape
+                    // `setAutoPip` last pushed is stale or still the 16:9
+                    // default. The button sends its own, so the window is cut
+                    // from where the video actually is on screen right now.
+                    readPipShape(call)
+                    result.success(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            try {
+                                enterPictureInPictureMode(buildPipParams())
+                            } catch (_: Exception) {
+                                false
+                            }
+                        } else {
+                            @Suppress("DEPRECATION")
+                            try {
+                                enterPictureInPictureMode()
+                                true
+                            } catch (_: Exception) {
+                                false
+                            }
+                        }
+                    )
+                }
                 "setAutoPip" -> {
                     autoPip = call.argument<Boolean>("enabled") ?: false
-                    val num = call.argument<Number>("numerator")?.toInt() ?: 16
-                    val den = call.argument<Number>("denominator")?.toInt() ?: 9
-                    if (num > 0 && den > 0) pipAspect = Rational(num, den)
-                    pipSourceRect = call.argument<List<Number>>("sourceRect")
-                        ?.takeIf { it.size == 4 }
-                        ?.let { Rect(it[0].toInt(), it[1].toInt(), it[2].toInt(), it[3].toInt()) }
+                    readPipShape(call)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) applyPipParams()
                     result.success(true)
                 }
@@ -492,10 +530,7 @@ class MainActivity : FlutterAppCompatActivity() {
         playerSystemChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "attach" -> {
-                    val focus = audioFocus ?: AudioFocusHelper(applicationContext) { event ->
-                        runOnUiThread { playerSystemChannel?.invokeMethod("audioFocus", event) }
-                    }.also { audioFocus = it }
-                    focus.watchNoisy()
+                    audioFocusHelper().watchNoisy()
                     val session = mediaSession ?: PlayerMediaSession(this) { action, pos ->
                         runOnUiThread {
                             playerSystemChannel?.invokeMethod(
@@ -505,16 +540,30 @@ class MainActivity : FlutterAppCompatActivity() {
                         }
                     }.also { mediaSession = it }
                     session.start()
+                    session.setLabels(pipLabels)
+                    playerSystemAttached = true
+                    // The session on its own is invisible; this is what puts
+                    // the tile in the shade and on the lock screen.
+                    PlayerService.show(applicationContext)
                     result.success(true)
                 }
                 "detach" -> {
+                    playerSystemAttached = false
+                    PlayerService.hide(applicationContext)
                     audioFocus?.release()
                     mediaSession?.stop()
                     result.success(true)
                 }
-                "requestAudioFocus" -> result.success(audioFocus?.request() ?: true)
-                "abandonAudioFocus" -> {
-                    audioFocus?.abandon()
+                // Lazily built, because Shorts, the hero trailer and the quiz
+                // ask for focus without ever attaching a session: they have no
+                // media session and no transport controls, only sound.
+                "requestAudioFocus" -> result.success(audioFocusHelper().request())
+                "releaseAudio" -> {
+                    // Ignored while the player page is open, which hands the
+                    // focus back itself when it closes. Without this, a Short
+                    // scrolled away above an open player would abandon the
+                    // player's focus and leave it playing without it.
+                    if (!playerSystemAttached) audioFocus?.abandon()
                     result.success(true)
                 }
                 "setMetadata" -> {
@@ -534,6 +583,7 @@ class MainActivity : FlutterAppCompatActivity() {
                         call.argument<Boolean>("hasPrev") ?: false,
                         call.argument<Boolean>("hasNext") ?: false,
                         call.argument<Boolean>("seekable") ?: true,
+                        call.argument<Number>("seekSeconds")?.toInt() ?: 10,
                     )
                     result.success(true)
                 }
@@ -1498,6 +1548,26 @@ class MainActivity : FlutterAppCompatActivity() {
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
+    /** Takes the video's shape and its place on screen off a channel call, if
+     * that call carries them. Both `setAutoPip` and the PiP button's own
+     * `enterPip` send the same three arguments, so they read them the same
+     * way; a call that omits one leaves the last known value alone rather than
+     * resetting it, because a missing argument means "unchanged", not "16:9 in
+     * no particular corner" — `setAutoPip {enabled: false}` carries no shape
+     * and used to wipe both.
+     */
+    private fun readPipShape(call: MethodCall) {
+        val num = call.argument<Number>("numerator")?.toInt() ?: 0
+        val den = call.argument<Number>("denominator")?.toInt() ?: 0
+        if (num > 0 && den > 0) pipAspect = Rational(num, den)
+        call.argument<List<Number>>("sourceRect")
+            ?.takeIf { it.size == 4 }
+            ?.let {
+                pipSourceRect =
+                    Rect(it[0].toInt(), it[1].toInt(), it[2].toInt(), it[3].toInt())
+            }
+    }
+
     private fun buildPipParams(): PictureInPictureParams {
         val builder = PictureInPictureParams.Builder()
             .setActions(pipActions)
@@ -1620,6 +1690,20 @@ class MainActivity : FlutterAppCompatActivity() {
         }
     }
 
+    /**
+     * The one audio-focus helper, built on first use.
+     *
+     * It used to be created only by the player page's `attach`, which meant
+     * the three other things on a phone that make sound — the Shorts feed, the
+     * hero trailer and the quiz clips — asked for focus and were answered with
+     * "granted" by a helper that did not exist, so they played straight over
+     * whatever music was going and survived an incoming call.
+     */
+    private fun audioFocusHelper(): AudioFocusHelper =
+        audioFocus ?: AudioFocusHelper(applicationContext) { event ->
+            runOnUiThread { playerSystemChannel?.invokeMethod("audioFocus", event) }
+        }.also { audioFocus = it }
+
     private fun registerPipReceiver() {
         if (pipReceiver != null) return
         pipReceiver = object : BroadcastReceiver() {
@@ -1638,6 +1722,47 @@ class MainActivity : FlutterAppCompatActivity() {
         }
     }
 
+    /**
+     * The engine is going away before the activity does when Flutter tears it
+     * down or hands it on, and every handler registered in
+     * [configureFlutterEngine] closes over this activity. Left attached, a late
+     * call from Dart would run against an activity that is on its way out, and
+     * the engine would hold this instance alive to do it.
+     */
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        methodChannel?.setMethodCallHandler(null)
+        methodChannel = null
+        platformChannel?.setMethodCallHandler(null)
+        platformChannel = null
+        downloadChannel?.setMethodCallHandler(null)
+        downloadChannel = null
+        systemControlsChannel?.setMethodCallHandler(null)
+        systemControlsChannel = null
+        deeplinkSettingsChannel?.setMethodCallHandler(null)
+        deeplinkSettingsChannel = null
+        playerSystemChannel?.setMethodCallHandler(null)
+        playerSystemChannel = null
+        cloudstreamChannel?.setMethodCallHandler(null)
+        cloudstreamChannel = null
+        previewChannel?.setMethodCallHandler(null)
+        previewChannel = null
+        tilesChannel?.setMethodCallHandler(null)
+        tilesChannel = null
+        aniyomiChannel?.setMethodCallHandler(null)
+        aniyomiChannel = null
+        mangaChannel?.setMethodCallHandler(null)
+        mangaChannel = null
+        bridgeChannel?.setMethodCallHandler(null)
+        bridgeChannel = null
+        repoFileChannel?.setMethodCallHandler(null)
+        repoFileChannel = null
+        homeWidgetChannel?.setMethodCallHandler(null)
+        homeWidgetChannel = null
+        drmPlayerHost?.dispose()
+        drmPlayerHost = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         // The torrent server itself is deliberately left running: the Go fork
@@ -1654,8 +1779,17 @@ class MainActivity : FlutterAppCompatActivity() {
         drmPlayerHost = null
         audioFocus?.release()
         audioFocus = null
+        playerSystemAttached = false
+        PlayerService.hide(applicationContext)
         mediaSession?.dispose()
         mediaSession = null
+        // Nothing in flight may outlive the activity it reads fields off: a
+        // preview frame or a tile decode that finishes after this point would
+        // hand its result to a dead channel and keep this instance alive until
+        // it did. The download scope is deliberately NOT cancelled — its only
+        // user is the export copy, which is gigabytes long and must survive
+        // the activity being rebuilt on a rotation.
+        cloudstreamScope.cancel()
         try { bridgeServer?.stop() } catch (_: Throwable) {}
         bridgeServer = null
         pipReceiver?.let {

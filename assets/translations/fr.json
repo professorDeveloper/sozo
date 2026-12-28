@@ -281,9 +281,7 @@
     "airing_hint": "Voir ce qui sort cette semaine",
     "airing_loading": "Vérification du planning…",
     "next_episode": "Épisode suivant",
-    "minutes_left": "{} min restantes",
-    "new_year_films": "Films du Nouvel An",
-    "happy_new_year": "Bonne année !"
+    "minutes_left": "{} min restantes"
   },
   "player": {
     "needs_media_kit": "Nécessite le moteur media_kit",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "Les épisodes {range} seront mis en file — {count} au total. En données mobiles, cela peut représenter plusieurs gigaoctets.",
     "relations": "Titres liés",
     "no_relations": "Aucun titre lié à celui-ci n’a été trouvé.",
+    "relations_failed": "Impossible de charger les titres liés.",
+    "no_about": "Rien à afficher sur ce titre pour le moment.",
     "relation_tmdb_collection": "MÊME SAGA",
     "relation_tmdb_recommended": "RECOMMANDÉS",
     "relation_sequel": "SUITE",

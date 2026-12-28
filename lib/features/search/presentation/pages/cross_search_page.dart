@@ -7,7 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/analytics/analytics.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/widgets/item_appear.dart';
+import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -70,6 +73,9 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
     _controller = CrossSearchController(
       engine: getIt<CrossSearchEngine>(),
       set: _refs(),
+      // Guarded: a build without analytics registered is a missing metric, not
+      // a search page that refuses to open.
+      analytics: getIt.isRegistered<Analytics>() ? getIt<Analytics>() : null,
     );
     final q = widget.initialQuery?.trim() ?? '';
     if (q.isNotEmpty) {
@@ -354,19 +360,13 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
                         ),
                         onOpenPicker: _openSetSheet,
                       ),
-                      if (_capped)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                          child: Text(
-                            'ux.quick_search_note'.tr(
-                              args: ['${_refs().length}', '$_scopedCount'],
-                            ),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
+                      // The ceiling notice lives in [_summary] and only there.
+                      // It used to be printed here as well, so a reader with
+                      // many extension sources saw "searching 60 of 214
+                      // sources" twice, a few dp apart. The surviving copy is
+                      // the better one: it counts the legs the controller
+                      // actually planned rather than this page's own guess at
+                      // them.
                       const SizedBox(height: 10),
                     ],
                   ),
@@ -476,6 +476,15 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
           SliverToBoxAdapter(child: _note('search.offline_note'.tr())),
         if (merged.isEmpty && done)
           SliverToBoxAdapter(child: _emptyResults())
+        // Nothing merged and the fan-out still going. This used to fall
+        // through to the grid below with a child count of zero: an empty
+        // sliver under a one-line summary, which on cold on-device legs is up
+        // to 45 seconds of a page that reads as "nothing found". Single-source
+        // search has shown a skeleton on its loading state all along. It goes
+        // on the first flush, not on done, so the first leg to land replaces
+        // it rather than sitting behind it.
+        else if (merged.isEmpty)
+          _skeletonGrid()
         else if (_grouped)
           SliverList(
             delegate: SliverChildBuilderDelegate(
@@ -511,21 +520,56 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
     );
   }
 
+  /// The shape of the answer while the fan-out is still producing it.
+  ///
+  /// Built here out of the same [SearchCardSkeleton] and the same
+  /// [searchGridDelegate] as the single-source skeleton rather than shared with
+  /// it, because that one is private to the single-source views. One
+  /// [ShimmerWrapper] over the whole grid, for the reason it gives: a wrapper
+  /// per tile is a field of separately blinking rectangles instead of one
+  /// highlight crossing one surface.
+  Widget _skeletonGrid() {
+    final columns = searchGridColumns(MediaQuery.sizeOf(context).width);
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      sliver: SliverToBoxAdapter(
+        child: ShimmerWrapper(
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            gridDelegate: searchGridDelegate(context),
+            itemCount: columns * 3,
+            itemBuilder: (_, _) => const SearchCardSkeleton(),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _mergedGrid(List<MergedSearchTitle> merged) {
+    final columns = searchGridColumns(MediaQuery.sizeOf(context).width);
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       sliver: SliverGrid(
         delegate: SliverChildBuilderDelegate((_, i) {
           final title = merged[i];
-          return SearchResultCard(
-            key: ValueKey('${title.key}|${title.year ?? ''}'),
-            movie: title.primary,
-            provider: _providerIdOf(title.hits.first),
-            sourceLabel: title.sourceCount > 1
-                ? 'search.sources_n'.tr(args: ['${title.sourceCount}'])
-                : title.primaryProvider.name,
-            sourceCount: title.sourceCount,
-            onTap: () => _openDetail(title),
+          return ItemAppear(
+            // Keyed like the card, so a leg landing mid-animation does not
+            // restart the entrance of every card it pushed down.
+            key: ValueKey('appear:${title.key}|${title.year ?? ''}'),
+            index: i,
+            columns: columns,
+            child: SearchResultCard(
+              key: ValueKey('${title.key}|${title.year ?? ''}'),
+              movie: title.primary,
+              provider: _providerIdOf(title.hits.first),
+              sourceLabel: title.sourceCount > 1
+                  ? 'search.sources_n'.tr(args: ['${title.sourceCount}'])
+                  : title.primaryProvider.name,
+              sourceCount: title.sourceCount,
+              onTap: () => _openDetail(title),
+            ),
           );
         }, childCount: merged.length),
         gridDelegate: searchGridDelegate(context),
