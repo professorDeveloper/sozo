@@ -2086,7 +2086,8 @@ extension _PlayerControls on _PlayerPageState {
     child: child,
   );
 
-  /// The steps the seek bar is cut into, or null while the duration is unknown.
+  /// The steps the seek bar is cut into, or null while the duration is unknown
+  /// or nothing is driving the bar by discrete steps.
   ///
   /// A continuous Slider moves by a tenth of its range for every screen-reader
   /// swipe — twelve minutes on a two-hour film, which is not a seek anyone can
@@ -2094,8 +2095,18 @@ extension _PlayerControls on _PlayerPageState {
   /// and 360: the floor keeps a short clip from snapping in visible jumps,
   /// since Slider draws the thumb at the nearest step, and the ceiling keeps a
   /// long film from taking hundreds of swipes to cross.
+  ///
+  /// But `divisions` makes the Slider DISCRETE for everyone, finger included:
+  /// the ceiling of 360 means a two-hour film snaps in 20-second jumps and a
+  /// two-and-a-half-hour one in 25, so a drag cannot land on a scene — the bar
+  /// stutters under the thumb instead of following it. The accessible step and
+  /// a precise drag want opposite things from the same field, so ask who is
+  /// driving: with a screen reader on, keep the steps; with a finger on the
+  /// glass, stay continuous. `accessibleNavigation` is exactly that question,
+  /// and it rebuilds when assistive tech is switched on mid-playback.
   int? _seekDivisions(double maxMs) {
     if (maxMs <= 0) return null;
+    if (!MediaQuery.accessibleNavigationOf(context)) return null;
     return (maxMs / 10000).round().clamp(120, 360);
   }
 
