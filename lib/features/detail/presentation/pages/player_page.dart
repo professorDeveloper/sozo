@@ -1188,10 +1188,26 @@ class _PlayerPageState extends State<PlayerPage>
                       ? null
                       : (d) => _onScaleUpdate(d, constraints),
                   onScaleEnd: _locked || _compact ? null : _onScaleEnd,
-                  onLongPressStart: _locked || _compact
+                  // Off while the controls are up, and not merely because the
+                  // boost refuses to engage then (_onLongPressStart returns on
+                  // _controlsVisible): a registered LongPressGestureRecognizer
+                  // wins the arena unconditionally at its 500 ms deadline,
+                  // while the seek bar's own HorizontalDragGestureRecognizer
+                  // only accepts once the finger has travelled kTouchSlop. So
+                  // a viewer who rests a finger on the bar to read the scrub
+                  // preview before dragging had the drag cancelled under them,
+                  // and Slider wires onCancel to _endInteraction — which fires
+                  // onChangeEnd with the touch-DOWN value, committing a seek to
+                  // the press point and leaving the bar dead for the rest of
+                  // the gesture. Leaving the arena empty here is what lets the
+                  // Slider keep the pointer; an empty long press declared
+                  // around the bar instead would win it just the same.
+                  onLongPressStart: _locked || _compact || _controlsVisible
                       ? null
                       : _onLongPressStart,
-                  onLongPressEnd: _locked || _compact ? null : _onLongPressEnd,
+                  onLongPressEnd: _locked || _compact || _controlsVisible
+                      ? null
+                      : _onLongPressEnd,
                   child: Listener(
                     // Seen before any recogniser claims the touch, and in the
                     // order they happen: where the finger went down (the

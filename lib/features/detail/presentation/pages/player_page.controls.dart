@@ -74,6 +74,11 @@ extension _PlayerControls on _PlayerPageState {
   void _toggleControls() {
     setState(() => _controlsVisible = !_controlsVisible);
     if (_controlsVisible) {
+      // Showing the controls un-registers the long press (it is what frees the
+      // seek bar's drag), so a boost that is still held would never be handed
+      // its end callback and the rate would stay at 2x with the badge up. The
+      // release is idempotent, so calling it on every show costs nothing.
+      _releaseSpeedBoost();
       _controlsAnimation.forward();
       _scheduleHide();
       _maybeOfferNativeControls();
@@ -2030,22 +2035,35 @@ extension _PlayerControls on _PlayerPageState {
   ///
   /// The whole player sits under one GestureDetector, so a press on the seek
   /// bar also reached the 2x speed boost: scrubbing quietly doubled playback
-  /// speed. For the same gesture type the INNERMOST recogniser wins the arena,
-  /// so declaring an empty long-press here keeps the outer one out of it.
+  /// speed. An empty long press used to be declared here to take that one out
+  /// of the arena — the innermost recogniser wins among equals — but winning
+  /// is the problem, not who wins: whichever long press takes the pointer at
+  /// 500 ms cancels the Slider's drag, and Slider's onCancel commits a seek to
+  /// the press point. The outer long press is now simply not registered while
+  /// the controls are up (player_page.dart), which is the only time this bar
+  /// is hit-testable at all — IgnorePointer gates the overlay on
+  /// `_controlsVisible` — so there is nothing left here to absorb.
   ///
-  /// Measured rather than assumed: hold-then-drag on the thumb delivers
-  /// longPresses=1 seeks=1 without this and longPresses=0 seeks=1 with it — the
-  /// drag was never the casualty, the speed boost was the intruder.
+  /// What does still need absorbing is the page-wide scale recogniser. It
+  /// accepts at kPanSlop (36 pt of travel in any direction) where the Slider
+  /// accepts at kTouchSlop (18 pt horizontally), so a drag steeper than about
+  /// 60° crosses the pan radius before the slider's — and a finger that
+  /// started on the thumb then arced upward dimmed the screen or moved the
+  /// volume instead of scrubbing. A vertical-drag claim here accepts at 18 pt
+  /// and beats the scale recogniser to it, while never contesting a horizontal
+  /// drag, so the bar keeps its own gesture and the page keeps the rest.
   ///
   /// deferToChild, so the slider keeps its own hit area exactly.
   Widget _absorbAncestorGestures(Widget child) => GestureDetector(
     behavior: HitTestBehavior.deferToChild,
-    onLongPressStart: (_) {},
-    onLongPressEnd: (_) {},
+    onVerticalDragStart: (_) {},
+    onVerticalDragUpdate: (_) {},
+    onVerticalDragEnd: (_) {},
     child: child,
   );
 
-  /// The steps the seek bar is cut into, or null while the duration is unknown.
+  /// The steps the seek bar is cut into, or null while the duration is unknown
+  /// or nothing is driving the bar by discrete steps.
   ///
   /// A continuous Slider moves by a tenth of its range for every screen-reader
   /// swipe — twelve minutes on a two-hour film, which is not a seek anyone can
@@ -2053,8 +2071,18 @@ extension _PlayerControls on _PlayerPageState {
   /// and 360: the floor keeps a short clip from snapping in visible jumps,
   /// since Slider draws the thumb at the nearest step, and the ceiling keeps a
   /// long film from taking hundreds of swipes to cross.
+  ///
+  /// But `divisions` makes the Slider DISCRETE for everyone, finger included:
+  /// the ceiling of 360 means a two-hour film snaps in 20-second jumps and a
+  /// two-and-a-half-hour one in 25, so a drag cannot land on a scene — the bar
+  /// stutters under the thumb instead of following it. The accessible step and
+  /// a precise drag want opposite things from the same field, so ask who is
+  /// driving: with a screen reader on, keep the steps; with a finger on the
+  /// glass, stay continuous. `accessibleNavigation` is exactly that question,
+  /// and it rebuilds when assistive tech is switched on mid-playback.
   int? _seekDivisions(double maxMs) {
     if (maxMs <= 0) return null;
+    if (!MediaQuery.accessibleNavigationOf(context)) return null;
     return (maxMs / 10000).round().clamp(120, 360);
   }
 
@@ -2824,7 +2852,15 @@ extension _PlayerControls on _PlayerPageState {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              // The seek bar's box is as tall as its overlay (32 pt) and the
+              // 4 pt track sits in the middle of it, so there are only 14 pt
+              // of slider below the line you can see — and then, four points
+              // later, a row of 44 pt buttons. A grab that lands a little low
+              // on a 4 pt line in landscape did not miss harmlessly: it hit
+              // subtitles, speed or lock. Twelve points turns that near-miss
+              // into nothing happening, which is the right outcome for a
+              // gesture that was aimed at the bar.
+              const SizedBox(height: 12),
               if (isDesktopPlatform)
                 _buildDesktopControlRow(
                   c,
