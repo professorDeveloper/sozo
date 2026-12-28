@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
 import 'package:soplay/core/widgets/flip_clock.dart';
 import 'package:soplay/features/detail/domain/entities/record_info.dart';
 
@@ -84,7 +85,15 @@ class DetailAboutTab extends StatelessWidget {
     ];
     final airing = record.nextAiringAt != null;
     if (cells.isEmpty && record.tags.isEmpty && !airing) {
-      return const SizedBox.shrink();
+      // A bare SizedBox here left the tab a viewport-tall void with a strip
+      // over it, which reads as a page that failed to draw rather than a
+      // record with nothing in it. The detail page no longer offers the tab
+      // for such a record at all; this stands for the thin ones it cannot
+      // judge, and for a record whose facts arrive later.
+      return DetailEmptyState(
+        icon: Icons.info_outline_rounded,
+        message: 'detail.no_about'.tr(),
+      );
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),

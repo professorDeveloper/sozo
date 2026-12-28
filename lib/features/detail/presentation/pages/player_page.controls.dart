@@ -70,6 +70,14 @@ List<String> landscapeHoists({
   return candidates.take(room).toList(growable: false);
 }
 
+/// Which of the two kinds of seek a surface is asking for.
+///
+/// The only thing [_PlayerControls._issueSeek] cannot work out for itself: a
+/// broadcast accepts exactly one seek — `Go live`, which asks for the very end
+/// of the DVR window — and refuses every relative step, so the live rule has
+/// to be told whether it is looking at a destination or at an offset.
+enum _SeekSource { absolute, relative }
+
 extension _PlayerControls on _PlayerPageState {
   void _toggleControls() {
     setState(() => _controlsVisible = !_controlsVisible);
@@ -174,83 +182,72 @@ extension _PlayerControls on _PlayerPageState {
     _scheduleHide();
   }
 
-  void _seekRelative(Duration delta) {
-    if (_partyBlockLocal()) return;
-    // There is nothing to skip forward into on a broadcast, and skipping back
-    // lands outside the DVR window on most channels — the stream stalls and the
-    // viewer's only way out is to leave and come back. The double-tap gesture
-    // reaches here too, which is how a stray tap used to kill a channel.
-    if (_isLive) return;
+  /// Where the playhead is going, which is not always where it is.
+  ///
+  /// Between a [PlayerController.seekTo] and the moment the engine confirms
+  /// it, `value.position` is either an optimistic guess (libmpv, which is told
+  /// where it is heading) or the pre-seek playhead still being polled every
+  /// 100 ms (AVPlayer, which keeps answering with where it is). Anything that
+  /// steps FROM the playhead has to read the intent first: stepping from the
+  /// stale value is why a burst of three double taps on an iPhone moved ten
+  /// seconds forward instead of thirty.
+  Duration get _seekBase {
     final c = _controller;
-    if (c == null || !c.value.isInitialized) return;
-    final next = c.value.position + delta;
-    final clamped = next < Duration.zero
-        ? Duration.zero
-        : next > c.value.duration
-        ? c.value.duration
-        : next;
+    if (c == null) return Duration.zero;
+    return c.pendingSeekTarget ?? c.value.position;
+  }
+
+  /// Asks the engine for [target], or refuses, and says which it did.
+  ///
+  /// Six surfaces can seek — the bar, the swipe scrub, the ±10 s double tap,
+  /// the D-pad, the notification and the PiP buttons — and each used to
+  /// repeat its own subset of these gates; the swipe and the double tap
+  /// repeated none of them. The return value is the part that matters to the
+  /// bar: it pinned its thumb on the line after the call whether or not the
+  /// call had done anything, so a guest in a watch party watched the thumb sit
+  /// on a position nobody was seeking to and then snap back a second later.
+  bool _issueSeek(Duration target, {required _SeekSource source}) {
+    if (_partyBlockLocal()) return false;
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return false;
+    if (_isLive) {
+      // There is nothing to skip forward into on a broadcast, and skipping
+      // back lands outside the DVR window on most channels — the stream
+      // stalls and the viewer's only way out is to leave and come back. The
+      // double-tap gesture reaches here too, which is how a stray tap used to
+      // kill a channel. `Go live` is the one seek a broadcast accepts, and it
+      // asks for the very end; anything else is a scrub bar that should not
+      // have been reachable.
+      if (source == _SeekSource.relative) return false;
+      if (target < c.value.duration) return false;
+    }
+    final clamped = _clampToMedia(target, c.value.duration);
     _stallWatch.noteSeek(_now);
     c.seekTo(clamped);
     _scheduleHide();
     if (!_isLive) {
       _partyEmit('seek', positionSec: clamped.inMilliseconds / 1000.0);
     }
+    return true;
   }
 
-  void _seekTo(Duration position) {
-    if (_partyBlockLocal()) return;
-    final c = _controller;
-    if (c == null || !c.value.isInitialized) return;
-    // `Go live` is the one seek a broadcast accepts, and it asks for the very
-    // end; anything else is a scrub bar that should not have been reachable.
-    if (_isLive && position < c.value.duration) return;
-    _stallWatch.noteSeek(_now);
-    c.seekTo(position);
-    _scheduleHide();
-    if (!_isLive) {
-      _partyEmit('seek', positionSec: position.inMilliseconds / 1000.0);
-    }
+  /// The same clamp both backends apply inside `seekTo`, repeated here because
+  /// the party broadcast and the next relative step have to agree with the
+  /// engine rather than with the raw request — a double tap near either end
+  /// used to send peers a position past the end of the file and then step
+  /// again from it. A duration of zero means the length is not known yet, and
+  /// then only the lower bound can be applied.
+  static Duration _clampToMedia(Duration position, Duration duration) {
+    if (position < Duration.zero) return Duration.zero;
+    if (duration > Duration.zero && position > duration) return duration;
+    return position;
   }
 
-  void _clearDragAfterSeek(Duration target) {
-    // The value the bar is currently pinned to. It is NOT
-    // target.inMilliseconds: Slider has no divisions, so onChanged hands back
-    // lerpDouble(0, maxMs, t) — a fractional double like 1234567.89 — while
-    // target was built with v.toInt(). Comparing the two below never matched,
-    // so the one-second fallback almost never fired and a seek that did not
-    // land within its listener's 500ms window left the thumb pinned for the
-    // rest of the episode.
-    final latched = _sliderDragValue.value;
-    void listener() {
-      final c = _controller;
-      if (c == null) {
-        _sliderDragValue.value = null;
-        return;
-      }
-      final diff = (c.value.position - target).inMilliseconds.abs();
-      if (diff < 500) {
-        c.removeListener(listener);
-        _sliderDragValue.value = null;
-      }
-    }
+  void _seekRelative(Duration delta) =>
+      _issueSeek(_seekBase + delta, source: _SeekSource.relative);
 
-    _controller?.addListener(listener);
-    // Checked once now as well: media_kit shows the seek target at once, so
-    // the position may already be there and no later change would say so.
-    listener();
-    Future.delayed(const Duration(seconds: 1), () {
-      // The user can pop the player within this second — _sliderDragValue is
-      // disposed by then, so touching it would throw.
-      if (!mounted) return;
-      _controller?.removeListener(listener);
-      // Nothing is watching the position any more, so leaving the bar pinned
-      // has no way back. Cleared unless a NEW drag has started since — that
-      // one owns the value now and will schedule its own clear.
-      if (_sliderDragValue.value == latched) {
-        _sliderDragValue.value = null;
-      }
-    });
-  }
+  void _seekTo(Duration position) =>
+      _issueSeek(position, source: _SeekSource.absolute);
 
   void _exit() {
     if (isTvPlatform && !_tvPopAllowed) {
@@ -764,17 +761,24 @@ extension _PlayerControls on _PlayerPageState {
         // Clipped, so a zoomed frame stays inside the video box and never
         // paints under the controls or the subtitles.
         child: ClipRect(
-          child: Transform.scale(
-            scale: _videoZoom,
-            // Only while zoomed. With ANY filterQuality, RenderTransform paints
-            // through an ImageFilterLayer even at scale 1.0 (its identity
-            // shortcut is taken only when filterQuality is null), so the whole
-            // video texture went through an offscreen pass and a resample on
-            // every frame the screen drew.
-            filterQuality: _videoZoom == _kMinZoom
-                ? null
-                : FilterQuality.medium,
+          // The builder wraps the transform and nothing else, so a pinch
+          // rebuilds one widget per pointer sample instead of the whole page.
+          // The video itself is handed in as `child`: it must survive the
+          // rebuilds untouched, since recreating it would tear down the
+          // texture and restart the picture mid-gesture.
+          child: ValueListenableBuilder<double>(
+            valueListenable: _videoZoom,
             child: _FittedVideo(controller: c, fit: _fit),
+            builder: (_, zoom, video) => Transform.scale(
+              scale: zoom,
+              // Only while zoomed. With ANY filterQuality, RenderTransform
+              // paints through an ImageFilterLayer even at scale 1.0 (its
+              // identity shortcut is taken only when filterQuality is null),
+              // so the whole video texture went through an offscreen pass and
+              // a resample on every frame the screen drew.
+              filterQuality: zoom == _kMinZoom ? null : FilterQuality.medium,
+              child: video,
+            ),
           ),
         ),
       ),
@@ -845,72 +849,82 @@ extension _PlayerControls on _PlayerPageState {
         // Minutes as minutes: the swipe reaches far now, and "+734s" is not
         // a number anyone reads at a glance.
         final delta = _signedDelta(preview, state.baseline);
+        final frameAt = _previewBucket(preview);
         return IgnorePointer(
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.8),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_previewImage(
-                        preview,
-                        240,
-                        240 / _previewAspect,
-                        prefetch: true,
-                      )
-                      case final frame?)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Stack(
-                        children: [
-                          frame,
-                          if (_segmentAt(preview) case final segment?)
-                            Positioned(
-                              left: 8,
-                              top: 8,
-                              child: _SegmentTag(segment),
-                            ),
-                        ],
-                      ),
-                    ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isForward
-                            ? Icons.fast_forward_rounded
-                            : Icons.fast_rewind_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        state.cancels || delta.isEmpty
-                            ? 'player.scrub_release_cancel'.tr()
-                            : delta,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: [FontFeature.tabularFigures()],
+          // Its own layer: this card moves with the finger, and without a
+          // boundary a 120 Hz swipe repainted the whole overlay stack and the
+          // video behind it. The seek row already has one; these three
+          // pointer-rate overlays did not.
+          child: RepaintBoundary(
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_previewImage(
+                          frameAt,
+                          240,
+                          240 / _previewAspect,
+                          prefetch: true,
+                        )
+                        case final frame?)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Stack(
+                          children: [
+                            frame,
+                            if (_segmentAt(frameAt) case final segment?)
+                              Positioned(
+                                left: 8,
+                                top: 8,
+                                child: _SegmentTag(segment),
+                              ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${_formatDuration(preview)} / ${_formatDuration(state.duration)}',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isForward
+                              ? Icons.fast_forward_rounded
+                              : Icons.fast_rewind_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          state.cancels || delta.isEmpty
+                              ? 'player.scrub_release_cancel'.tr()
+                              : delta,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_formatDuration(preview)} / ${_formatDuration(state.duration)}',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1004,60 +1018,70 @@ extension _PlayerControls on _PlayerPageState {
   }
 
   Widget _buildSeekRipple() {
-    if (_seekRippleDirection == 0) return const SizedBox.shrink();
     // In landscape the display cutout sits on one of the two edges this pill
     // lands on, and the pill was half hidden under it.
     final insets = MediaQuery.paddingOf(context);
-    return IgnorePointer(
-      child: Align(
-        alignment: _seekRippleDirection < 0
-            ? Alignment.centerLeft
-            : Alignment.centerRight,
-        child: AnimatedBuilder(
-          animation: _seekRippleController,
-          builder: (_, _) {
-            final t = _seekRippleController.value;
-            return Opacity(
-              opacity: 1 - (t * 0.3),
-              child: Container(
-                margin: EdgeInsets.only(
-                  left: 24 + insets.left,
-                  right: 24 + insets.right,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      _seekRippleDirection < 0
-                          ? Icons.fast_rewind_rounded
-                          : Icons.fast_forward_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_seekRippleSeconds}s',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+    return ValueListenableBuilder<({int dir, int secs})>(
+      valueListenable: _seekRipple,
+      builder: (_, burst, _) {
+        if (burst.dir == 0) return const SizedBox.shrink();
+        return IgnorePointer(
+          // Its own layer: the pill fades on the ripple controller's clock
+          // while the video keeps drawing behind it, and without a boundary
+          // every frame of that fade repainted the whole overlay layer.
+          child: RepaintBoundary(
+            child: Align(
+              alignment: burst.dir < 0
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              child: AnimatedBuilder(
+                animation: _seekRippleController,
+                builder: (_, _) {
+                  final t = _seekRippleController.value;
+                  return Opacity(
+                    opacity: 1 - (t * 0.3),
+                    child: Container(
+                      margin: EdgeInsets.only(
+                        left: 24 + insets.left,
+                        right: 24 + insets.right,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            burst.dir < 0
+                                ? Icons.fast_rewind_rounded
+                                : Icons.fast_forward_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${burst.secs}s',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -1074,35 +1098,38 @@ extension _PlayerControls on _PlayerPageState {
         if (indicator.type == _SwipeType.zoom) {
           return Positioned.fill(
             child: IgnorePointer(
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.72),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.zoom_out_map_rounded,
-                        color: Colors.white,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${(indicator.value * 100).round()}%',
-                        style: const TextStyle(
+              // Its own layer: the number changes on every sample of a pinch.
+              child: RepaintBoundary(
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.zoom_out_map_rounded,
                           color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          size: 16,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Text(
+                          '${(indicator.value * 100).round()}%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1115,53 +1142,56 @@ extension _PlayerControls on _PlayerPageState {
           bottom: 0,
           left: isBrightness ? 48 + insets.left : null,
           right: isBrightness ? null : 48 + insets.right,
-          child: Center(
-            child: Container(
-              width: 40,
-              height: 140,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    isBrightness
-                        ? Icons.brightness_6_rounded
-                        : indicator.value > 0
-                        ? Icons.volume_up_rounded
-                        : Icons.volume_off_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: RotatedBox(
-                      quarterTurns: -1,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: indicator.value,
-                          minHeight: 4,
-                          backgroundColor: Colors.white24,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Colors.white,
+          // Its own layer: the bar fills as the finger slides, at pointer rate.
+          child: RepaintBoundary(
+            child: Center(
+              child: Container(
+                width: 40,
+                height: 140,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      isBrightness
+                          ? Icons.brightness_6_rounded
+                          : indicator.value > 0
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: RotatedBox(
+                        quarterTurns: -1,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            value: indicator.value,
+                            minHeight: 4,
+                            backgroundColor: Colors.white24,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${(indicator.value * 100).round()}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                    const SizedBox(height: 8),
+                    Text(
+                      '${(indicator.value * 100).round()}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -2020,6 +2050,21 @@ extension _PlayerControls on _PlayerPageState {
     return r.isFinite && r > 0 ? r.clamp(1.25, 2.4) : 16 / 9;
   }
 
+  /// [position] snapped to the grid the frame cache already works on.
+  ///
+  /// Both scrub cards are rebuilt on every pointer sample, and both of them
+  /// then asked [_previewImage] and [_segmentAt] about a position a
+  /// millisecond away from the last one — a walk over the VTT cue list and a
+  /// loop over every skip interval, on the thread drawing the next frame. The
+  /// picture was never finer than this grid anyway: [_GeneratedFramePreview]
+  /// rounds to the same bucket before it asks the decoder, so asking about the
+  /// bucket instead costs the card nothing and makes both lookups repeat.
+  static Duration _previewBucket(Duration position) {
+    const bucket = FramePreviewService.bucketMs;
+    final ms = position.inMilliseconds;
+    return Duration(milliseconds: (ms <= 0 ? 0 : ms ~/ bucket) * bucket);
+  }
+
   /// "Opening" or "Ending" when [position] falls inside one.
   String? _segmentAt(Duration position) {
     for (final i in _skips.intervals) {
@@ -2083,13 +2128,16 @@ extension _PlayerControls on _PlayerPageState {
   }) {
     final w = _previewWidth;
     final h = w / _previewAspect;
+    // The time reads exactly where the thumb is; only the picture and the
+    // segment tag are bucketed, because neither can be finer than the bucket.
+    final frameAt = _previewBucket(position);
     return _ScrubPreviewCard(
-      frame: _previewImage(position, w, h),
+      frame: _previewImage(frameAt, w, h),
       width: w,
       time: total > Duration.zero
           ? '${_formatDuration(position)} / ${_formatDuration(total)}'
           : _formatDuration(position),
-      segment: _segmentAt(position),
+      segment: _segmentAt(frameAt),
       caretX: caretX,
     );
   }
@@ -2206,9 +2254,18 @@ extension _PlayerControls on _PlayerPageState {
                   FramePreviewService.scrubbing = false;
                   _seekBarDragging.value = false;
                   unawaited(FramePreviewService.endScrub());
-                  final target = Duration(milliseconds: v.toInt());
-                  _seekTo(target);
-                  _clearDragAfterSeek(target);
+                  // The drag value is handed straight back the moment the seek
+                  // is issued: from here on the engine's own pending target
+                  // holds the thumb, and it releases it when the seek actually
+                  // lands rather than after a wall-clock second. A refused
+                  // seek — the party gate — publishes no target, so the bar
+                  // drops back to the playhead at once instead of pinning to a
+                  // position nobody is seeking to.
+                  _issueSeek(
+                    Duration(milliseconds: v.toInt()),
+                    source: _SeekSource.absolute,
+                  );
+                  _sliderDragValue.value = null;
                 },
               ),
             ),
@@ -2585,11 +2642,10 @@ extension _PlayerControls on _PlayerPageState {
           onTap: _openWatchParty,
         );
       case 'pip':
-        // `floating: ^6.0.0` ships an Android plugin and nothing else, and
-        // _enterPip swallows the MissingPluginException, so on iOS this was a
-        // tap that did nothing. On the desktop a tap docks the player in a
-        // corner of the app, and a long press pops the window out above the
-        // others.
+        // Android enters through the activity's own params and iOS hands the
+        // episode to a native player the system can float, so the button means
+        // something on both. On the desktop a tap docks the player in a corner
+        // of the app, and a long press pops the window out above the others.
         if (isDesktopPlatform) {
           return PlayerControlFace(
             id: id,
@@ -2892,15 +2948,54 @@ extension _PlayerControls on _PlayerPageState {
                       return ValueListenableBuilder<VideoPlayerValue>(
                         valueListenable: c,
                         builder: (_, value, _) {
-                          if (_isLive) return _buildLiveBar();
+                          // Faded out, nothing below this line is on screen —
+                          // but the engine ticks ten times a second and the
+                          // bar is mounted unconditionally, hidden only by an
+                          // IgnorePointer and a FadeTransition. FadeTransition
+                          // stops PAINTING at opacity 0; it does not stop
+                          // building. So the Slider, its theme, the buffered
+                          // range lookup, both duration label strings, the
+                          // LayoutBuilder and the reaction heatmap were rebuilt
+                          // on every tick for the whole time nobody was looking
+                          // at them.
+                          //
+                          // Handed back is the widget the last visible build
+                          // produced, not a box of a guessed height: an
+                          // identical widget instance short-circuits
+                          // Element.updateChild without descending, so the row
+                          // keeps the exact layout it had and the fade-in has
+                          // nothing to relayout. A guessed SizedBox would have
+                          // had to match three different bars — the touch
+                          // Slider, the TV bar and the live bar — and any
+                          // mismatch is a jump at the moment the controls come
+                          // back, which is the very thing being fixed here.
+                          if (!_controlsVisible &&
+                              _controlsAnimation.isDismissed) {
+                            final resting = _restingSeekRow;
+                            if (resting != null) return resting;
+                          }
+                          if (_isLive) {
+                            return _restingSeekRow = _buildLiveBar();
+                          }
                           final duration = value.duration.inMilliseconds == 0
                               ? Duration.zero
                               : value.duration;
                           final maxMs = duration.inMilliseconds
                               .toDouble()
                               .clamp(1.0, double.infinity);
+                          // Three sources, in order of how much they know
+                          // about where the playhead is meant to be: the
+                          // finger on the bar, then the seek the engine has
+                          // been asked for and has not confirmed, then the
+                          // playhead itself. The middle one is what used to be
+                          // missing — the bar fell straight through to a
+                          // position AVPlayer was still polling from before
+                          // the seek, which is the backwards snap, and the
+                          // real landing arriving later is the forward jump.
+                          final pending = c.pendingSeekTarget;
                           final sliderVal =
                               dragVal ??
+                              pending?.inMilliseconds.toDouble() ??
                               (duration.inMilliseconds == 0
                                   ? 0.0
                                   : value.position.inMilliseconds
@@ -2908,9 +3003,9 @@ extension _PlayerControls on _PlayerPageState {
                                         .toDouble());
                           final displayPos = dragVal != null
                               ? Duration(milliseconds: dragVal.toInt())
-                              : value.position;
+                              : pending ?? value.position;
 
-                          return Row(
+                          return _restingSeekRow = Row(
                             children: [
                               IgnorePointer(
                                 child: Text(

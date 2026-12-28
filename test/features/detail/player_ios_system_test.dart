@@ -66,6 +66,34 @@ void main() {
     });
   });
 
+  test('the window hands back a position the page seeks to verbatim', () {
+    // Nothing between the window's scrubber and the in-app playhead: the page
+    // seeks to the millisecond it was given, so the Swift half is the only
+    // place a few seconds can be lost. `jump` therefore seeks as exactly as
+    // `start` does and reports only a seek that finished, or expanding out of
+    // the window would land on the nearest keyframe instead.
+    final body = read('$pages/player_page.pip.dart');
+    final stopped = body.substring(
+      body.indexOf("case 'stopped':"),
+      body.indexOf('void _endIosPip'),
+    );
+    expect(stopped, contains('c.seekTo(at)'));
+    expect(
+      body,
+      matches(
+        RegExp(r"final at = Duration\(\s*milliseconds: \(args\['positionMs'\]"),
+      ),
+      reason: 'the milliseconds the window gave, unrounded and unnudged',
+    );
+    final jump = pip.substring(
+      pip.indexOf('func jump('),
+      pip.indexOf('switch action'),
+    );
+    expect(jump, contains('toleranceBefore: .zero'));
+    expect(jump, contains('toleranceAfter: .zero'));
+    expect(jump, contains('guard finished else { return }'));
+  });
+
   test('every Swift file is in the Xcode project', () {
     final project = read('ios/Runner.xcodeproj/project.pbxproj');
     for (final file in Directory('ios/Runner').listSync()) {

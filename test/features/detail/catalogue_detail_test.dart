@@ -47,6 +47,31 @@ void main() {
       ],
     );
 
+    test('keeps the character and the voice actor apart', () {
+      final c = detailFromAnilist(detail).cast.single;
+      // The person, because this is what the actor page searches for. It used
+      // to be "Frieren · Tanezaki Atsumi", which no backend has anybody under.
+      expect(c.name, 'Tanezaki Atsumi');
+      expect(c.searchName, 'Tanezaki Atsumi');
+      expect(c.lookupName, 'Tanezaki Atsumi');
+      expect(c.lookupName, isNot(contains('·')));
+      expect(c.role, 'Frieren');
+      // The picture is still the character's face.
+      expect(c.image, 'f.png');
+    });
+
+    test('a character with no voice actor stays single-line', () {
+      final d = detailFromAnilist(
+        AnilistMediaDetail(
+          media: detail.media,
+          characters: const [AnilistCharacter(name: 'Fern', image: 'p.png')],
+        ),
+      );
+      expect(d.cast.single.name, 'Fern');
+      expect(d.cast.single.role, isNull);
+      expect(d.cast.single.lookupName, 'Fern');
+    });
+
     test('reads as an AniList page with the record in facts', () {
       final d = detailFromAnilist(detail);
       expect(d.provider, 'cat:anilist');
@@ -56,7 +81,7 @@ void main() {
       expect(d.duration, '24 min');
       expect(d.country, 'Japan');
       expect(d.isSerial, isTrue);
-      expect(d.cast.single.name, 'Frieren · Tanezaki Atsumi');
+      expect(d.cast.single.name, 'Tanezaki Atsumi');
       expect(d.related.single.provider, 'cat:anilist');
       expect(d.related.single.rating, 9);
 

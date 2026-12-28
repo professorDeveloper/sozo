@@ -281,9 +281,7 @@
     "airing_hint": "Bu hafta nimalar chiqishini ko‘ring",
     "airing_loading": "Jadval tekshirilmoqda…",
     "next_episode": "Keyingi qism",
-    "minutes_left": "{} daqiqa qoldi",
-    "new_year_films": "Yangi yil kinolari",
-    "happy_new_year": "Yangi yilingiz bilan!"
+    "minutes_left": "{} daqiqa qoldi"
   },
   "player": {
     "needs_media_kit": "media_kit dvigateli kerak",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "{range} epizodlar navbatga qo‘yiladi — jami {count} ta. Mobil internetda bu bir necha gigabayt bo‘lishi mumkin.",
     "relations": "Bog‘liq",
     "no_relations": "Bunga bog‘liq asar topilmadi.",
+    "relations_failed": "Bog‘liq asarlarni yuklab bo‘lmadi.",
+    "no_about": "Bu asar haqida hozircha ma’lumot yo‘q.",
     "relation_tmdb_collection": "SHU TURKUMDAN",
     "relation_tmdb_recommended": "TAVSIYA ETILADI",
     "relation_sequel": "DAVOMI",

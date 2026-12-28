@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soplay/features/detail/domain/entities/record_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_about_tab.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
 
 class _Translations extends AssetLoader {
   const _Translations();
@@ -118,7 +119,10 @@ void main() {
 
     testWidgets('something still going is green', (tester) async {
       expect(await colourOf(tester, 'Releasing'), const Color(0xFF3FB950));
-      expect(await colourOf(tester, 'Returning Series'), const Color(0xFF3FB950));
+      expect(
+        await colourOf(tester, 'Returning Series'),
+        const Color(0xFF3FB950),
+      );
     });
 
     testWidgets('something over is grey', (tester) async {
@@ -159,8 +163,15 @@ void main() {
     }
   });
 
-  testWidgets('a record with nothing in it draws nothing', (tester) async {
+  testWidgets('a record with nothing in it says so', (tester) async {
     await pumpAbout(tester, recordOf(const []));
-    expect(find.byType(Icon), findsNothing);
+    // It used to draw a bare SizedBox.shrink. The detail page stretches this
+    // pane to nearly the window's height, so nothing at all read as a page
+    // that had failed rather than a record with nothing in it.
+    expect(find.byType(DetailEmptyState), findsOneWidget);
+    // Real translations are loaded here, so this is the sentence itself.
+    expect(find.text('Nothing to show about this title yet.'), findsOneWidget);
+    // One icon, the empty state's — and none of the per-fact ones.
+    expect(find.byType(Icon), findsOneWidget);
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_about_tab.dart';
@@ -8,6 +10,7 @@ import 'package:soplay/features/download/presentation/widgets/download_choice_sh
 import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -364,7 +367,9 @@ class _DetailView extends StatefulWidget {
 
 class _DetailViewState extends State<_DetailView>
     with TickerProviderStateMixin {
-  late final TabController _tabController;
+  /// Not `final`: a catalogue title arrives twice, and the second arrival can
+  /// carry a different set of tabs. See [_bindTo].
+  late TabController _tabController;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _bodyPlayKey = GlobalKey();
   final GlobalKey _tabStripKey = GlobalKey();
@@ -398,15 +403,19 @@ class _DetailViewState extends State<_DetailView>
   /// for the bar above it too: one pane, not two with a seam.
   final ValueNotifier<bool> _stripPinned = ValueNotifier<bool>(false);
 
-  late final List<String> _tabs;
-  late final bool _hasCast;
-  late final bool _hasShots;
+  List<String> _tabs = const [];
+  bool _hasCast = false;
+  bool _hasShots = false;
   double _collapseRange = 1;
   bool _autoPlayTriggered = false;
   bool _isFollowing = false;
 
   /// The release this page was opened for, while its card is up.
   ReleaseEntry? _release;
+
+  /// The callout was shown and sent away. Remembered so that the second
+  /// arrival of a catalogue title does not put it back up: see [_bindTo].
+  bool _calloutDismissed = false;
 
   /// Handed to the episode list the next time it opens, then spent.
   int? _focusOnOpen;
@@ -430,26 +439,43 @@ class _DetailViewState extends State<_DetailView>
     return ms == null ? fallback : Duration(milliseconds: ms);
   }
 
-  @override
-  void initState() {
-    super.initState();
+  /// Everything on this page that is keyed on the title's identity — which is
+  /// its `contentUrl`, and which a catalogue title does not have yet when the
+  /// page first builds.
+  ///
+  /// `DetailBloc._loadFromCatalogue` emits twice: once with AniList's own
+  /// `anilist.co/...` url and `resolving: true`, then again with the url of
+  /// the source it found. Follows are stored under the SOURCE url, and
+  /// `ReleaseWatch.markOpened` matches on it too, so reading both once in
+  /// `initState` asked about a url nothing is filed under: an already-followed
+  /// title opened from a catalogue showed an empty bell, and its NEW badge
+  /// never cleared because `markOpened` returned early on the miss.
+  ///
+  /// The tab set belongs here for the same reason — the second arrival can
+  /// bring cast or screenshots the first one did not — and when it changes the
+  /// controller has to be rebuilt, or `DetailTabPanes` indexes past the end of
+  /// the shorter list.
+  void _bindTo(DetailEntity detail) {
     _hasCast =
-        widget.detail.cast.isNotEmpty ||
-        (widget.detail.director?.trim().isNotEmpty ?? false);
-    _hasShots = widget.detail.screenshots.isNotEmpty;
-    _isFollowing = getIt<FollowService>().isFollowed(widget.detail.contentUrl);
-    getIt<FollowService>().revision.addListener(_onFollowsChanged);
-    _release = releaseForCallout(
-      widget.detail.contentUrl,
-      widget.focusEpisode,
-      reading: widget.detail.provider.opensReader,
-    );
+        detail.cast.isNotEmpty || (detail.director?.trim().isNotEmpty ?? false);
+    _hasShots = detail.screenshots.isNotEmpty;
+    _isFollowing = getIt<FollowService>().isFollowed(detail.contentUrl);
+    // Not put back up once it has been sent away: the card is dismissed for
+    // this visit, not for this url.
+    if (!_calloutDismissed) {
+      _release = releaseForCallout(
+        detail.contentUrl,
+        widget.focusEpisode,
+        reading: detail.provider.opensReader,
+      );
+    }
     // Opening the title is what "seen" means for the feed and its NEW badge.
-    unawaited(getIt<ReleaseWatch>().markOpened(widget.detail.contentUrl));
-    _tabs = [
+    unawaited(getIt<ReleaseWatch>().markOpened(detail.contentUrl));
+
+    final tabs = [
       // First for a title that came with a record: the record is the point
       // of a catalogue page. A source's page has no such tab.
-      if (widget.detail.record != null) 'About',
+      if (_hasAbout(detail)) 'About',
       'Similar',
       // Always offered, because whether there is anything to show cannot be
       // known without asking AniList — and asking on every detail load would
@@ -459,8 +485,44 @@ class _DetailViewState extends State<_DetailView>
       'Comments',
       if (_hasShots) 'Screenshots',
     ];
+    if (_tabs.length == tabs.length && _tabs.join() == tabs.join()) {
+      _tabs = tabs;
+      return;
+    }
+    _tabs = tabs;
+    final old = _tabController;
+    old.removeListener(_onTabChanged);
     _tabController = TabController(length: _tabs.length, vsync: this);
     _tabController.addListener(_onTabChanged);
+    // Disposed a frame later, not here. `AppTabBar` and `DetailTabPanes` are
+    // still holding the old one until they rebuild, and both detach from it by
+    // calling `removeListener` on its animation — which asserts if the
+    // controller has already been disposed.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  /// Whether the About tab would have anything in it.
+  ///
+  /// A record on its own is not enough: a thin one carries no facts, no tags
+  /// and no airing date, and `DetailAboutTab` then drew nothing at all — so
+  /// the page opened on a viewport-tall void with a tab strip over it.
+  static bool _hasAbout(DetailEntity detail) {
+    final record = detail.record;
+    if (record == null) return false;
+    return record.facts.isNotEmpty ||
+        record.tags.isNotEmpty ||
+        record.nextAiringAt != null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Built before _bindTo, which replaces it only if the tab set it computes
+    // differs from the empty one this starts from — which it always does on
+    // the first pass.
+    _tabController = TabController(length: 0, vsync: this);
+    getIt<FollowService>().revision.addListener(_onFollowsChanged);
+    _bindTo(widget.detail);
     _scrollController.addListener(_onScroll);
     if (widget.autoPlay && !_autoPlayTriggered) {
       _autoPlayTriggered = true;
@@ -473,6 +535,11 @@ class _DetailViewState extends State<_DetailView>
   @override
   void didUpdateWidget(_DetailView old) {
     super.didUpdateWidget(old);
+    // The resolved url has landed: everything keyed on the title's identity
+    // was read against the catalogue's placeholder and has to be read again.
+    if (old.detail.contentUrl != widget.detail.contentUrl) {
+      setState(() => _bindTo(widget.detail));
+    }
     // Opened to play, but a catalogue title had no source to play from yet.
     if (!widget.autoPlay || !old.resolvingSource || widget.resolvingSource) {
       return;
@@ -488,6 +555,9 @@ class _DetailViewState extends State<_DetailView>
   /// rebuilding this page rebuilt the header and both bars on every switch.
   void _onTabChanged() {
     if (!_tabController.indexIsChanging) return;
+    // Every other tab strip in the app ticks under the finger; this one was
+    // the silent exception.
+    unawaited(HapticFeedback.selectionClick());
     _settleOnTabs();
   }
 
@@ -507,6 +577,37 @@ class _DetailViewState extends State<_DetailView>
   }
 
   double _swipeAccum = 0;
+
+  /// How wide a band at the directional start edge this page keeps its hands
+  /// off, so the route's own back gesture can have it.
+  ///
+  /// `_bloomPage` deliberately hands iOS a `MaterialPage` "so the edge swipe
+  /// survives", and the theme maps iOS to `CupertinoPageTransitionsBuilder` —
+  /// but Cupertino's back-gesture recognizer lives on the route, i.e. as an
+  /// ancestor of this page, and an ancestor loses the arena to a descendant
+  /// that also wants the drag. The tab pane's recognizer covered the whole
+  /// pane, so a swipe from the left edge switched tabs instead of going back,
+  /// and edge-back only worked while the finger started in the header.
+  ///
+  /// The recognizer declines the pointer outright rather than merely ignoring
+  /// the drag: refusing to enter the arena is what lets the route's own
+  /// recognizer win it.
+  static const double _backEdgeBand = 24;
+
+  /// Whether a touch down here belongs to the route's back gesture.
+  ///
+  /// Android is left alone on purpose: nothing there competes for the edge,
+  /// and the full-width swipe is the better affordance.
+  bool _onBackEdge(Offset globalPosition) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
+    if (!mounted) return false;
+    final width = MediaQuery.sizeOf(context).width;
+    // `ui.TextDirection`, because easy_localization pulls intl's unrelated
+    // `TextDirection` into this file's scope.
+    return Directionality.of(context) == ui.TextDirection.rtl
+        ? globalPosition.dx >= width - _backEdgeBand
+        : globalPosition.dx <= _backEdgeBand;
+  }
 
   void _onSwipeStart(DragStartDetails _) {
     _swipeAccum = 0;
@@ -629,6 +730,7 @@ class _DetailViewState extends State<_DetailView>
   /// Plays: the episode being watched, or the first one. The list has its own
   /// button. Chapters are still picked from their list.
   void _onPlayTap() {
+    unawaited(HapticFeedback.lightImpact());
     final item = getIt<HistoryService>().get(widget.detail.contentUrl);
     _resumeOnOpen = item?.episodeNumber != null || item?.episodeIndex != null;
     _startOnOpen = !_resumeOnOpen && !widget.detail.provider.opensReader;
@@ -718,6 +820,16 @@ class _DetailViewState extends State<_DetailView>
   /// second loader, the intent is remembered and the one result is routed when
   /// it lands.
   bool _pendingDownload = false;
+
+  /// Gives up on the episode-list fetch the loading overlay is standing over.
+  ///
+  /// The intent has to be cleared alongside the bloc: an abandoned download
+  /// that left `_pendingDownload` set would route the NEXT Play straight into
+  /// the download sheet.
+  void _cancelPlaybackLoad() {
+    _pendingDownload = false;
+    context.read<EpisodesBloc>().add(const EpisodesReset());
+  }
 
   void _onDownloadAction() {
     if (Catalogue.isId(widget.detail.provider)) {
@@ -884,6 +996,10 @@ class _DetailViewState extends State<_DetailView>
   }
 
   Future<void> _onMoveToPrivate() async {
+    // This one wipes the title's history and takes it out of My List, and it
+    // is reachable from a long-press — the gesture with the least confirmation
+    // of any on the page. A heavier tick is the acknowledgement.
+    unawaited(HapticFeedback.mediumImpact());
     if (!await requestPrivateUnlock(context)) return;
     if (!mounted) return;
 
@@ -1169,6 +1285,7 @@ class _DetailViewState extends State<_DetailView>
   /// Everything this title could be saved into, from the tick that already
   /// means "keep this".
   void _openSaveSheet() {
+    unawaited(HapticFeedback.lightImpact());
     final detail = widget.detail;
     final favState = context.read<FavoriteBloc>().state;
     showDetailSaveSheet(
@@ -1506,6 +1623,30 @@ class _DetailViewState extends State<_DetailView>
     }
   }
 
+  /// Pull to refresh. Every other content page in the app has it, and a title
+  /// is the page most likely to be stale: a source adds an episode, a score
+  /// moves, a stream dies. Leaving someone to go back and come in again was
+  /// the only way to ask for the current record.
+  ///
+  /// The reload is `silent`, so the title stays on screen while it runs and
+  /// the spinner alone says that something is happening. Resolved when the
+  /// bloc answers either way — including with an error, which the page then
+  /// shows — or after twenty seconds, so a request that never comes back
+  /// cannot leave the indicator turning for the rest of the session.
+  Future<void> _refresh() async {
+    final bloc = context.read<DetailBloc>();
+    bloc.add(
+      DetailLoad(
+        widget.detail.contentUrl,
+        provider: widget.provider,
+        silent: true,
+      ),
+    );
+    await bloc.stream
+        .firstWhere((s) => s is DetailLoaded || s is DetailError)
+        .timeout(const Duration(seconds: 20), onTimeout: () => bloc.state);
+  }
+
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
@@ -1578,175 +1719,220 @@ class _DetailViewState extends State<_DetailView>
       ],
       child: Stack(
         children: [
-          CustomScrollView(
-            controller: _scrollController,
-            physics: const ClampingScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                expandedHeight: expandedHeight,
-                collapsedHeight: toolbarHeight,
-                pinned: true,
-                // Clear, so the page shows through the bar's glass.
-                backgroundColor: Colors.transparent,
-                automaticallyImplyLeading: false,
-                elevation: 0,
-                scrolledUnderElevation: 0,
-                toolbarHeight: toolbarHeight,
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.parallax,
-                  // The header is built ONCE, in `child:`, and the collapse
-                  // paints a scrim over it.
-                  //
-                  // It used to sit inside the builder with `child:` unused, so
-                  // every scroll frame reconstructed the Hero, the
-                  // CachedNetworkImage, both gradients, the 26pt title and
-                  // _HeroOverlayFade's ancestor walk — the whole subtree, sixty
-                  // times a second, on a screen whose only change was one
-                  // double.
-                  //
-                  // The fade is a colour alpha rather than `Opacity`. Opacity
-                  // over a full-width ~500dp subtree is an offscreen
-                  // compositing pass per frame; a ColoredBox is a rectangle.
-                  // It also dissolves the poster INTO the page background
-                  // rather than into whatever happens to be behind it.
-                  //
-                  // Two nested listenables on purpose. The outer one flips at
-                  // most once per visit, so rebuilding the header on it costs
-                  // nothing; the inner one ticks every frame and gets the
-                  // header handed to it as `child`.
-                  background: ValueListenableBuilder<bool>(
-                    valueListenable: _heroActive,
-                    builder: (_, heroActive, _) => ValueListenableBuilder<double>(
-                      valueListenable: _collapse,
-                      child: DetailHeroBackground(
-                        thumbnail: poster,
-                        preview: widget.previewPoster,
-                        title: detail.title,
-                        heroTag: heroActive ? widget.heroTag : null,
-                        trailerQuery: widget.offline
-                            ? null
-                            : detail.trailerQuery,
-                        // The same threshold the hero uses: once the header is
-                        // mostly scrolled away there is nothing to preview, and
-                        // a video decoding under a page nobody can see is
-                        // battery spent on nothing.
-                        trailerActive: heroActive,
-                      ),
-                      builder: (_, c, child) => Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          child!,
-                          // IgnorePointer so the scrim never eats a tap meant
-                          // for the artwork underneath it.
-                          IgnorePointer(
-                            child: ColoredBox(
-                              color: AppColors.background.withValues(
-                                alpha: c.clamp(0.0, 1.0),
+          RefreshIndicator(
+            onRefresh: _refresh,
+            // Clear of the collapsed app bar, which is pinned over the top of
+            // the list and would otherwise cover the spinner.
+            edgeOffset: toolbarHeight + topPad,
+            color: AppColors.primary,
+            backgroundColor: const Color(0xFF1A1A1A),
+            child: CustomScrollView(
+              controller: _scrollController,
+              // Always scrollable, so the pull works on a title whose content
+              // is shorter than the screen — a source with no description and
+              // one episode.
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              slivers: [
+                SliverAppBar(
+                  expandedHeight: expandedHeight,
+                  collapsedHeight: toolbarHeight,
+                  pinned: true,
+                  // Clear, so the page shows through the bar's glass.
+                  backgroundColor: Colors.transparent,
+                  automaticallyImplyLeading: false,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  toolbarHeight: toolbarHeight,
+                  flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.parallax,
+                    // The header is built ONCE, in `child:`, and the collapse
+                    // paints a scrim over it.
+                    //
+                    // It used to sit inside the builder with `child:` unused, so
+                    // every scroll frame reconstructed the Hero, the
+                    // CachedNetworkImage, both gradients, the 26pt title and
+                    // _HeroOverlayFade's ancestor walk — the whole subtree, sixty
+                    // times a second, on a screen whose only change was one
+                    // double.
+                    //
+                    // The fade is a colour alpha rather than `Opacity`. Opacity
+                    // over a full-width ~500dp subtree is an offscreen
+                    // compositing pass per frame; a ColoredBox is a rectangle.
+                    // It also dissolves the poster INTO the page background
+                    // rather than into whatever happens to be behind it.
+                    //
+                    // Two nested listenables on purpose. The outer one flips at
+                    // most once per visit, so rebuilding the header on it costs
+                    // nothing; the inner one ticks every frame and gets the
+                    // header handed to it as `child`.
+                    background: ValueListenableBuilder<bool>(
+                      valueListenable: _heroActive,
+                      builder: (_, heroActive, _) => ValueListenableBuilder<double>(
+                        valueListenable: _collapse,
+                        child: DetailHeroBackground(
+                          thumbnail: poster,
+                          preview: widget.previewPoster,
+                          title: detail.title,
+                          heroTag: heroActive ? widget.heroTag : null,
+                          trailerQuery: widget.offline
+                              ? null
+                              : detail.trailerQuery,
+                          // The same threshold the hero uses: once the header is
+                          // mostly scrolled away there is nothing to preview, and
+                          // a video decoding under a page nobody can see is
+                          // battery spent on nothing.
+                          trailerActive: heroActive,
+                        ),
+                        builder: (_, c, child) => Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            child!,
+                            // IgnorePointer so the scrim never eats a tap meant
+                            // for the artwork underneath it.
+                            IgnorePointer(
+                              child: ColoredBox(
+                                color: AppColors.background.withValues(
+                                  alpha: c.clamp(0.0, 1.0),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              if (_release != null)
+                if (_release != null)
+                  SliverToBoxAdapter(
+                    child: ReleaseCallout(
+                      entry: _release!,
+                      onOpen: _openRelease,
+                      onDismiss: () => setState(() {
+                        _release = null;
+                        _calloutDismissed = true;
+                      }),
+                    ),
+                  ),
                 SliverToBoxAdapter(
-                  child: ReleaseCallout(
-                    entry: _release!,
-                    onOpen: _openRelease,
-                    onDismiss: () => setState(() => _release = null),
-                  ),
-                ),
-              SliverToBoxAdapter(
-                child: DetailGlow(
-                  thumbnail: poster,
-                  child: DetailContentHeader(
-                    detail: detail,
-                    onPrimaryAction: _onPlayTap,
-                    onBrowseEpisodes: _onBrowseEpisodes,
-                    onDownload: _onDownloadAction,
-                    playButtonKey: _bodyPlayKey,
-                    via: widget.via,
-                    resolvingSource: widget.resolvingSource,
-                    onChangeSource: widget.via == null ? null : _changeSource,
-                    onFindSource: _onFindOtherSources,
-                    unplayable: _unplayable,
-                  ),
-                ),
-              ),
-              if (widget.offline)
-                SliverToBoxAdapter(
-                  child: OfflineCopyBanner(
-                    message: 'detail.offline_copy_desc'.tr(),
-                    onRetry: () => context.read<DetailBloc>().add(
-                      DetailLoad(detail.contentUrl, provider: widget.provider),
+                  child: DetailGlow(
+                    thumbnail: poster,
+                    child: DetailContentHeader(
+                      detail: detail,
+                      onPrimaryAction: _onPlayTap,
+                      onBrowseEpisodes: _onBrowseEpisodes,
+                      onDownload: _onDownloadAction,
+                      playButtonKey: _bodyPlayKey,
+                      via: widget.via,
+                      resolvingSource: widget.resolvingSource,
+                      onChangeSource: widget.via == null ? null : _changeSource,
+                      onFindSource: _onFindOtherSources,
+                      unplayable: _unplayable,
                     ),
                   ),
                 ),
-              // Sponsor/CMS banner (detail_top placement). Opt-in: self-collapses
-              // to nothing unless an admin creates a detail_top banner. Guest-safe.
-              const SliverToBoxAdapter(
-                child: BannersCarousel(
-                  placement: BannerPlacement.detailTop,
-                  padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
-                ),
-              ),
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: DetailTabStrip(
-                  stripKey: _tabStripKey,
-                  pinned: _stripPinned,
-                  above: topPad + toolbarHeight,
-                  tabBar: AppTabBar(
-                    labels: _tabs.map(_tabLabel).toList(),
-                    // Detail owns the controller: the horizontal swipe at
-                    // _onSwipeEnd drives it directly, and a strip that built
-                    // its own would stop following the pages.
-                    controller: _tabController,
-                    // onChanged left null so it does not fire alongside
-                    // _onTabChanged, which is already listening to the
-                    // controller.
-                    showDivider: false,
-                    capsule: true,
-                    background: Colors.transparent,
-                    padding: EdgeInsets.zero,
+                if (widget.offline)
+                  SliverToBoxAdapter(
+                    child: OfflineCopyBanner(
+                      message: 'detail.offline_copy_desc'.tr(),
+                      onRetry: () => context.read<DetailBloc>().add(
+                        DetailLoad(
+                          detail.contentUrl,
+                          provider: widget.provider,
+                        ),
+                      ),
+                    ),
+                  ),
+                // Sponsor/CMS banner (detail_top placement). Opt-in: self-collapses
+                // to nothing unless an admin creates a detail_top banner. Guest-safe.
+                const SliverToBoxAdapter(
+                  child: BannersCarousel(
+                    placement: BannerPlacement.detailTop,
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
                   ),
                 ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.only(
-                  top: 4,
-                  bottom: MediaQuery.paddingOf(context).bottom + 32,
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: DetailTabStrip(
+                    stripKey: _tabStripKey,
+                    pinned: _stripPinned,
+                    above: topPad + toolbarHeight,
+                    tabBar: AppTabBar(
+                      labels: _tabs.map(_tabLabel).toList(),
+                      // Detail owns the controller: the horizontal swipe at
+                      // _onSwipeEnd drives it directly, and a strip that built
+                      // its own would stop following the pages.
+                      controller: _tabController,
+                      // onChanged left null so it does not fire alongside
+                      // _onTabChanged, which is already listening to the
+                      // controller.
+                      showDivider: false,
+                      capsule: true,
+                      background: Colors.transparent,
+                      padding: EdgeInsets.zero,
+                    ),
+                  ),
                 ),
-                sliver: SliverToBoxAdapter(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragStart: _onSwipeStart,
-                    onHorizontalDragUpdate: _onSwipeUpdate,
-                    onHorizontalDragEnd: _onSwipeEnd,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight:
-                            (MediaQuery.sizeOf(context).height -
-                                    topPad -
-                                    toolbarHeight -
-                                    kTextTabBarHeight -
-                                    MediaQuery.paddingOf(context).bottom -
-                                    36)
-                                .clamp(0.0, double.infinity),
-                      ),
-                      child: DetailTabPanes(
-                        controller: _tabController,
-                        tabs: _tabs,
-                        paneBuilder: (_, tab) => _buildTabPane(detail, tab),
+                SliverPadding(
+                  padding: EdgeInsets.only(
+                    top: 4,
+                    bottom: MediaQuery.paddingOf(context).bottom + 32,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: RawGestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      gestures: {
+                        _TabSwipeRecognizer:
+                            GestureRecognizerFactoryWithHandlers<
+                              _TabSwipeRecognizer
+                            >(
+                              () => _TabSwipeRecognizer(
+                                debugOwner: this,
+                                declines: _onBackEdge,
+                              ),
+                              (r) => r
+                                ..onStart = _onSwipeStart
+                                ..onUpdate = _onSwipeUpdate
+                                ..onEnd = _onSwipeEnd,
+                            ),
+                      },
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          // DetailTabStrip.height, not kTextTabBarHeight: the
+                          // strip above this pane is 49pt, and borrowing the
+                          // framework's 48 made every pane a point too tall.
+                          // The 36 is this sliver's own padding (4 above) plus
+                          // the gap the page keeps under the last pane.
+                          minHeight:
+                              (MediaQuery.sizeOf(context).height -
+                                      topPad -
+                                      toolbarHeight -
+                                      DetailTabStrip.height -
+                                      MediaQuery.paddingOf(context).bottom -
+                                      36)
+                                  .clamp(0.0, double.infinity),
+                        ),
+                        child: DetailTabPanes(
+                          controller: _tabController,
+                          tabs: _tabs,
+                          paneBuilder: (_, tab) => _buildTabPane(detail, tab),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          // Under the top bar on purpose. See [_PlaybackLoadingOverlay].
+          BlocBuilder<EpisodesBloc, EpisodesState>(
+            buildWhen: (a, b) =>
+                (a is EpisodesLoading) != (b is EpisodesLoading),
+            builder: (context, state) {
+              if (state is! EpisodesLoading) return const SizedBox.shrink();
+              return _PlaybackLoadingOverlay(onCancel: _cancelPlaybackLoad);
+            },
           ),
           Positioned(
             top: 0,
@@ -1801,35 +1987,97 @@ class _DetailViewState extends State<_DetailView>
               },
             ),
           ),
-          BlocBuilder<EpisodesBloc, EpisodesState>(
-            buildWhen: (a, b) =>
-                (a is EpisodesLoading) != (b is EpisodesLoading),
-            builder: (_, state) {
-              if (state is! EpisodesLoading) return const SizedBox.shrink();
-              return const _PlaybackLoadingOverlay();
-            },
-          ),
         ],
       ),
     );
   }
 }
 
+/// The tab pane's horizontal drag, minus the band the route's back gesture
+/// needs. See `_DetailViewState._backEdgeBand` for why that band exists.
+class _TabSwipeRecognizer extends HorizontalDragGestureRecognizer {
+  _TabSwipeRecognizer({required this.declines, super.debugOwner});
+
+  /// True for a touch-down this recognizer must not compete for.
+  final bool Function(Offset globalPosition) declines;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    // Never entering the arena, rather than entering it and ignoring the
+    // drag: an ancestor recognizer can only win what no descendant claimed.
+    if (declines(event.position)) return;
+    super.addAllowedPointer(event);
+  }
+}
+
+/// What stands over the page while the episode list is being fetched.
+///
+/// Two things were wrong with the bare spinner this replaces. It was a
+/// `ColoredBox`, which is opaque to a hit test, and it was the LAST child of
+/// the page's root Stack — so for as long as a slow source took to answer, the
+/// back arrow, the three-dot menu, Save, Play and every tab stopped
+/// responding, and the only way off the page was the system back gesture. It
+/// is now drawn below the top bar, which leaves that bar reachable;
+/// `_onPrimaryAction` already returns early while `EpisodesBloc` is loading,
+/// so a tap that lands on Play cannot start a second fetch.
+///
+/// The other half is that it said nothing. The same wait, when it happens one
+/// step later in `_resolveAndPlayMovie`, has always been a card with the word
+/// for what is being waited for and a Cancel; this is the same wait, so it is
+/// the same card.
 class _PlaybackLoadingOverlay extends StatelessWidget {
-  const _PlaybackLoadingOverlay();
+  const _PlaybackLoadingOverlay({required this.onCancel});
+
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
     return Positioned.fill(
       child: ColoredBox(
         color: Colors.black.withValues(alpha: 0.35),
-        child: const Center(
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: CircularProgressIndicator(
-              color: Colors.white,
-              strokeWidth: 2.8,
+        child: Center(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.fromLTRB(20, 18, 12, 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Flexible(
+                      child: Text(
+                        'player.extracting_media'.tr(),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                TextButton(
+                  onPressed: onCancel,
+                  child: Text(
+                    'general.cancel'.tr(),
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -2089,9 +2337,12 @@ class _BackOnlyBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
-    return Positioned(
+    // Directional, not `left`: the loaded page's back button sits inside a
+    // directional row and mirrors in RTL, so a hard left here moved the one
+    // control on screen across the whole load.
+    return PositionedDirectional(
       top: topPad + 8,
-      left: 8,
+      start: 8,
       // The same button the loaded page shows. This is the one control on
       // screen across the whole load, so any difference between the two is a
       // jump in the thing the eye is already resting on.

@@ -281,9 +281,7 @@
     "airing_hint": "ببینە ئەم هەفتەیە چی پەخش دەکرێت",
     "airing_loading": "پشکنینی خشتەی پەخش…",
     "next_episode": "ئەڵقەی داهاتوو",
-    "minutes_left": "{} خولەک ماوە",
-    "new_year_films": "فیلمەکانی سەری ساڵ",
-    "happy_new_year": "ساڵی نوێت پیرۆز بێت!"
+    "minutes_left": "{} خولەک ماوە"
   },
   "player": {
     "needs_media_kit": "پێویستی بە بزوێنەری media_kit هەیە",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "ئەڵقەکانی {range} دەخرێنە ڕیز — بە گشتی {count}. بە داتای مۆبایل ئەمە دەتوانێت چەند گیگابایتێک بێت.",
     "relations": "پەیوەندییەکان",
     "no_relations": "هیچ ناونیشانێکی پەیوەندیدار بۆ ئەمە نەدۆزرایەوە.",
+    "relations_failed": "نەتوانرا ناونیشانە پەیوەندیدارەکان باربکرێن.",
+    "no_about": "هێشتا هیچ شتێک نییە دەربارەی ئەم ناونیشانە پیشان بدرێت.",
     "relation_tmdb_collection": "هەمان زنجیرە",
     "relation_tmdb_recommended": "پێشنیارکراو",
     "relation_sequel": "درێژەپێدەر",

@@ -281,9 +281,7 @@
     "airing_hint": "Lihat yang tayang minggu ini",
     "airing_loading": "Memeriksa jadwal…",
     "next_episode": "Episode berikutnya",
-    "minutes_left": "sisa {} mnt",
-    "new_year_films": "Film Tahun Baru",
-    "happy_new_year": "Selamat Tahun Baru!"
+    "minutes_left": "sisa {} mnt"
   },
   "player": {
     "needs_media_kit": "Butuh mesin media_kit",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "Episode {range} akan diantrekan — total {count}. Lewat data seluler ini bisa beberapa gigabita.",
     "relations": "Judul terkait",
     "no_relations": "Tidak ditemukan judul yang terkait dengan yang ini.",
+    "relations_failed": "Gagal memuat judul terkait.",
+    "no_about": "Belum ada yang bisa ditampilkan tentang judul ini.",
     "relation_tmdb_collection": "SERI YANG SAMA",
     "relation_tmdb_recommended": "DIREKOMENDASIKAN",
     "relation_sequel": "SEKUEL",

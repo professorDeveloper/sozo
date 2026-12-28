@@ -281,9 +281,7 @@
     "airing_hint": "Xem lịch chiếu tuần này",
     "airing_loading": "Đang kiểm tra lịch chiếu…",
     "next_episode": "Tập tiếp theo",
-    "minutes_left": "còn {} phút",
-    "new_year_films": "Phim Năm Mới",
-    "happy_new_year": "Chúc mừng năm mới!"
+    "minutes_left": "còn {} phút"
   },
   "player": {
     "needs_media_kit": "Cần công cụ media_kit",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "Các tập {range} sẽ được xếp hàng — tổng cộng {count} tập. Trên dữ liệu di động có thể tốn vài gigabyte.",
     "relations": "Liên quan",
     "no_relations": "Không tìm thấy phim liên quan.",
+    "relations_failed": "Không tải được phim liên quan.",
+    "no_about": "Chưa có thông tin nào về phim này.",
     "relation_tmdb_collection": "CÙNG LOẠT PHIM",
     "relation_tmdb_recommended": "ĐỀ XUẤT",
     "relation_sequel": "PHẦN TIẾP",

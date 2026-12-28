@@ -157,8 +157,14 @@ extension _PlayerTv on _PlayerPageState {
         : 0;
     _tvSeekLastStep = now;
 
+    // A step taken straight after a commit must carry on from the position
+    // that commit asked for, not from the playhead: between the two the
+    // engine is still on its way there, so stepping from `value.position`
+    // threw the accumulated travel away and the thumb jumped back to where
+    // the previous burst had started from.
     final base =
-        _sliderDragValue.value ?? c.value.position.inMilliseconds.toDouble();
+        _sliderDragValue.value ??
+        (c.pendingSeekTarget ?? c.value.position).inMilliseconds.toDouble();
     _sliderDragValue.value = (base + direction * _tvSeekStepSeconds * 1000)
         .clamp(0.0, durationMs.toDouble());
 
@@ -178,9 +184,13 @@ extension _PlayerTv on _PlayerPageState {
       _scheduleHide();
       return;
     }
-    final target = Duration(milliseconds: preview.toInt());
-    _seekTo(target);
-    _clearDragAfterSeek(target);
+    // As on the touch bar: the preview is released the moment the seek is
+    // issued and the engine's own pending target holds the thumb from there.
+    _issueSeek(
+      Duration(milliseconds: preview.toInt()),
+      source: _SeekSource.absolute,
+    );
+    _sliderDragValue.value = null;
     _scheduleHide();
   }
 

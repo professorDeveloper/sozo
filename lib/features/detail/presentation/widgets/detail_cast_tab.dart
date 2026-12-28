@@ -115,14 +115,38 @@ class _CastGridCard extends StatelessWidget {
   const _CastGridCard({required this.cast});
   final CastEntity cast;
 
+  /// The character, when the record names one apart from the person. Line one
+  /// of the card, because the face above it is the character's.
+  String? get _role {
+    final role = cast.role?.trim();
+    return role == null || role.isEmpty ? null : role;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final role = _role;
+    // Line one is the character where there is one, and the person otherwise;
+    // line two is then the person rather than the word "Actor", which said
+    // nothing and truncated the name above it in a ~110pt cell.
+    final primary = role ?? cast.name.trim();
+    final secondary = role == null ? 'detail.actor'.tr() : cast.name.trim();
+
     return HoverTap(
       onTap: () {
-        if (cast.name.trim().isEmpty) return;
+        // The person, never the character-and-person string this used to
+        // send: the actor page turns this straight into a search slug.
+        final query = cast.lookupName;
+        if (query.isEmpty) return;
         context.push(
           '/actor',
-          extra: ActorArgs(name: cast.name.trim(), image: cast.image),
+          extra: ActorArgs(
+            name: query,
+            // The picture is the character's face whenever a character is
+            // named, so it is not this person's portrait and must not be
+            // flown into the actor page's hero as one.
+            image: role == null ? cast.image : '',
+            role: role,
+          ),
         );
       },
       child: Container(
@@ -135,11 +159,11 @@ class _CastGridCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _CastAvatar(name: cast.name, imageUrl: cast.image),
+            _CastAvatar(name: primary, imageUrl: cast.image),
             const SizedBox(height: 8),
             Flexible(
               child: Text(
-                cast.name.trim().isNotEmpty ? cast.name : '—',
+                primary.isNotEmpty ? primary : '—',
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
@@ -153,7 +177,10 @@ class _CastGridCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              'detail.actor'.tr(),
+              secondary,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.textHint,
                 fontSize: 10,

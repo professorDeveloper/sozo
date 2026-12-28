@@ -281,9 +281,7 @@
     "airing_hint": "Sieh, was diese Woche läuft",
     "airing_loading": "Plan wird geladen…",
     "next_episode": "Nächste Folge",
-    "minutes_left": "noch {} Min.",
-    "new_year_films": "Silvesterfilme",
-    "happy_new_year": "Frohes neues Jahr!"
+    "minutes_left": "noch {} Min."
   },
   "player": {
     "needs_media_kit": "Benötigt die media_kit-Engine",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "Die Folgen {range} werden eingereiht — {count} insgesamt. Über mobile Daten können das mehrere Gigabyte sein.",
     "relations": "Verwandte Titel",
     "no_relations": "Zu diesem Titel wurden keine verwandten Titel gefunden.",
+    "relations_failed": "Verwandte Titel konnten nicht geladen werden.",
+    "no_about": "Über diesen Titel gibt es noch nichts zu zeigen.",
     "relation_tmdb_collection": "GLEICHE REIHE",
     "relation_tmdb_recommended": "EMPFOHLEN",
     "relation_sequel": "FORTSETZUNG",

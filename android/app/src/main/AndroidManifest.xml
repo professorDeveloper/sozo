@@ -24,6 +24,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <!-- The now-playing tile in the shade and on the lock screen. Android 14
+         wants the type spelled out as a permission as well as on the service,
+         and refuses the start outright when either is missing. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- open_filex merges these three in for the sake of opening files it did
          not create. Sozo only ever hands it the update APK it just downloaded
@@ -182,6 +186,19 @@
             android:name=".DownloadForegroundService"
             android:exported="false"
             android:foregroundServiceType="dataSync"/>
+        <!-- The player's now-playing tile. The MEDIA_BUTTON filter is not
+             decoration: MediaButtonReceiver resolves the pending intents
+             behind the tile's buttons by looking for a service in this package
+             that answers it, and without the filter it finds none and every
+             button on the notification is built with a null intent. -->
+        <service
+            android:name=".PlayerService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON"/>
+            </intent-filter>
+        </service>
         <!-- flutter_local_notifications: scheduled reminders fire through
              these, and a notification button that opens no screen ("Mark
              seen") is delivered to the action receiver. -->

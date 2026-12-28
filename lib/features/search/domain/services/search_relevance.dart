@@ -1,5 +1,44 @@
 import 'package:soplay/features/home/domain/entities/movie.dart';
 
+/// One query, normalised and tokenised once.
+///
+/// Everything here is derived purely from the query string, so it is the same
+/// for every title a run compares against — and it was being recomputed for
+/// each of them. [SearchRelevance.score] normalised the query, then
+/// [SearchRelevance.tokensOf] normalised it a second time and allocated a new
+/// Set, and the cross-search merge calls `score` once per hit on every flush.
+/// A sixty-leg run of twenty rows each, re-merged every 250ms for ten seconds,
+/// is on the order of a thousand items times forty flushes times six regex
+/// passes over the same handful of query characters, all on the UI isolate.
+///
+/// Build it once per run with [ScoredQuery.of] and pass it down.
+final class ScoredQuery {
+  const ScoredQuery._({
+    required this.normalized,
+    required this.tokens,
+    required this.scripts,
+  });
+
+  factory ScoredQuery.of(String query) => ScoredQuery._(
+    normalized: SearchRelevance.normalize(query),
+    tokens: SearchRelevance.tokensOf(query),
+    scripts: SearchRelevance.scriptsOf(query),
+  );
+
+  /// Lowercased, punctuation dropped, whitespace collapsed.
+  final String normalized;
+
+  /// Query words a genuine title match would plausibly contain.
+  final Set<String> tokens;
+
+  /// Which writing systems the query is made of.
+  final Set<String> scripts;
+
+  /// Nothing to compare a title against — an empty query, or one that is all
+  /// punctuation.
+  bool get isEmpty => normalized.isEmpty;
+}
+
 /// How well a catalogue result answers the query that produced it.
 ///
 /// ## Why the client has to do this at all
@@ -75,8 +114,19 @@ class SearchRelevance {
   static final RegExp _punctuation = RegExp(r'[^\p{L}\p{N} ]+', unicode: true);
   static final RegExp _spaces = RegExp(r'\s+');
 
+  /// Apostrophes and the three characters people type instead of one.
+  ///
+  /// Deleted rather than spaced, and before [_punctuation] gets to them, which
+  /// is the half of "deliberately identical" that was not true: this normaliser
+  /// turned "Bo'ri" into "bo ri" while [TitleMatch.normalise] turned it into
+  /// "bori", so typing "bori" found nothing — the title does not contain the
+  /// query as a substring and neither two-letter half is a token. The Uzbek
+  /// catalogue is full of these, and so is the romanised Japanese.
+  static final RegExp _marks = RegExp(r"['’`´]+");
+
   static String normalize(String text) => text
       .toLowerCase()
+      .replaceAll(_marks, '')
       .replaceAll(_punctuation, ' ')
       .replaceAll(_spaces, ' ')
       .trim();
@@ -122,15 +172,22 @@ class SearchRelevance {
   /// scattered words. Within the last band, a whole word counts fully and a
   /// substring counts a quarter, because "titan" inside "Attack on Titan" is
   /// evidence and "aot" inside "Bo'zqir" is a coincidence.
-  static double score(String title, String query) {
+  ///
+  /// Prefer [scoreWith] wherever more than one title is scored against the same
+  /// query; this wrapper rebuilds the query's share of the work every call.
+  static double score(String title, String query) =>
+      scoreWith(title, ScoredQuery.of(query));
+
+  /// [score] against a query whose normalisation has already been done.
+  static double scoreWith(String title, ScoredQuery query) {
     final t = normalize(title);
-    final q = normalize(query);
+    final q = query.normalized;
     if (t.isEmpty || q.isEmpty) return 0;
     if (t == q) return 1;
     if (t.startsWith('$q ')) return 0.9;
     if (t.contains(q)) return 0.8;
 
-    final tokens = tokensOf(query);
+    final tokens = query.tokens;
     if (tokens.isEmpty) return 0;
     final words = t.split(' ').toSet();
 
@@ -154,11 +211,15 @@ class SearchRelevance {
   /// Stability matters more than it looks: these lists repaint as other legs
   /// land, and a comparator that breaks ties arbitrarily moves cards under a
   /// finger that is already on the way down to one.
-  static List<MovieEntity> rank(List<MovieEntity> items, String query) {
-    if (items.length < 2 || normalize(query).isEmpty) return items;
+  static List<MovieEntity> rank(List<MovieEntity> items, String query) =>
+      rankWith(items, ScoredQuery.of(query));
+
+  /// [rank] against a query whose normalisation has already been done.
+  static List<MovieEntity> rankWith(List<MovieEntity> items, ScoredQuery query) {
+    if (items.length < 2 || query.isEmpty) return items;
     final scored = [
       for (var i = 0; i < items.length; i++)
-        (index: i, item: items[i], score: score(items[i].title, query)),
+        (index: i, item: items[i], score: scoreWith(items[i].title, query)),
     ];
     // Already in the right order — the common case for a source that searched
     // properly, and worth not allocating a new list for.
@@ -171,10 +232,14 @@ class SearchRelevance {
   }
 
   /// The best score in a batch — how well this source answered, in one number.
-  static double bestScore(List<MovieEntity> items, String query) {
+  static double bestScore(List<MovieEntity> items, String query) =>
+      bestScoreWith(items, ScoredQuery.of(query));
+
+  /// [bestScore] against a query whose normalisation has already been done.
+  static double bestScoreWith(List<MovieEntity> items, ScoredQuery query) {
     var best = 0.0;
     for (final item in items) {
-      final s = score(item.title, query);
+      final s = scoreWith(item.title, query);
       if (s > best) best = s;
     }
     return best;
@@ -192,9 +257,32 @@ class SearchRelevance {
   /// indexers needed, for the same reason — a backend that quietly ignores a
   /// parameter answers every question with the same confident list, and nothing
   /// anywhere reports a problem.
-  static bool looksUnsearched(List<MovieEntity> items, String query) {
+  static bool looksUnsearched(List<MovieEntity> items, String query) =>
+      looksUnsearchedWith(items, ScoredQuery.of(query));
+
+  /// [looksUnsearched] against a query whose normalisation has already been
+  /// done.
+  static bool looksUnsearchedWith(List<MovieEntity> items, ScoredQuery query) {
     if (items.length < _dumpSize) return false;
-    if (tokensOf(query).isEmpty) return false;
+    if (query.tokens.isEmpty) return false;
+    // An all-abbreviation query cannot produce evidence either, for exactly the
+    // reason the non-comparable scripts below cannot.
+    //
+    // [tokensOf] keeps tokens from two characters up, but [scoreWith] only
+    // credits a substring from [_minSubstringToken] — so "aot", "jjk" and "hxh"
+    // reached this method, scored zero against every Latin row no matter how
+    // well the source had answered, and had the source's ENTIRE answer deleted
+    // as a catalogue dump. A source that resolves "aot" to *Attack on Titan*
+    // returns rows that contain neither the letters a-o-t in a row nor the word
+    // "aot", so the zero says nothing about whether it searched. Abbreviations
+    // are a normal way to ask for anime, and the sources handling them properly
+    // were the ones being punished.
+    //
+    // Short NON-Latin tokens are left decisive: three kana are a whole word in
+    // a script that does not space its words and has no acronyms, so "ナルト"
+    // scoring zero across a page really is evidence that the page is not about
+    // ナルト.
+    if (!query.tokens.any(_decisive)) return false;
     // A page written in a script the query does not use tells us nothing.
     //
     // Scoring compares letters, so "naruto" against six katakana titles is
@@ -206,13 +294,22 @@ class SearchRelevance {
     // of "no shared script" is "cannot judge", and a page is only thrown away
     // on evidence.
     if (!_comparable(items, query)) return false;
-    return bestScore(items, query) == 0;
+    return bestScoreWith(items, query) == 0;
   }
+
+  /// Whether a zero score against this token is worth anything.
+  ///
+  /// See the gate in [looksUnsearchedWith]: a Latin token below
+  /// [_minSubstringToken] is almost always an abbreviation, and no scoring band
+  /// can credit it short of an exact word, so its zero is not evidence.
+  static bool _decisive(String token) =>
+      token.length >= _minSubstringToken ||
+      !scriptsOf(token).contains('latin');
 
   /// Whether the query and the batch are written in a way that can be compared
   /// at all.
-  static bool _comparable(List<MovieEntity> items, String query) {
-    final q = scriptsOf(query);
+  static bool _comparable(List<MovieEntity> items, ScoredQuery query) {
+    final q = query.scripts;
     if (q.isEmpty) return false;
     for (final item in items) {
       if (scriptsOf(item.title).intersection(q).isNotEmpty) return true;
@@ -226,5 +323,9 @@ class SearchRelevance {
   /// "nothing here matches" over correct results because the two are written in
   /// different alphabets is worse than saying nothing.
   static bool canScore(List<MovieEntity> items, String query) =>
+      canScoreWith(items, ScoredQuery.of(query));
+
+  /// [canScore] against a query whose normalisation has already been done.
+  static bool canScoreWith(List<MovieEntity> items, ScoredQuery query) =>
       _comparable(items, query);
 }

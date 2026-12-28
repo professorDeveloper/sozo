@@ -1,6 +1,44 @@
 // ignore_for_file: invalid_use_of_protected_member
 part of 'player_page.dart';
 
+/// The index in [cues] of the thumbnail covering [position], or -1 when none
+/// does.
+///
+/// A two-hour film with five-second cues is around 1440 of them, and the
+/// player looked for one on every pointer sample of a scrub by walking the
+/// whole list. [hint] — where the previous answer was found — settles the
+/// common case in a single comparison, because a finger moving across the bar
+/// stays in the same cue or steps to its neighbour.
+///
+/// The search itself assumes the cues are in time order. They come out of the
+/// track in file order and WebVTT is written chronologically, but a track that
+/// is not falls through to the old walk rather than being told there is no
+/// picture: a wrong answer here is a blank scrub card, which is worse than a
+/// slow one. The walk also covers the honest misses — a gap between cues, and
+/// anything past the end of the last one.
+int vttCueIndexAt(List<VttThumbnail> cues, Duration position, {int hint = -1}) {
+  if (cues.isEmpty) return -1;
+  if (hint >= 0 && hint < cues.length && cues[hint].contains(position)) {
+    return hint;
+  }
+  var low = 0;
+  var high = cues.length - 1;
+  while (low <= high) {
+    final mid = (low + high) >> 1;
+    if (position < cues[mid].start) {
+      high = mid - 1;
+    } else if (cues[mid].contains(position)) {
+      return mid;
+    } else {
+      low = mid + 1;
+    }
+  }
+  for (var i = 0; i < cues.length; i++) {
+    if (cues[i].contains(position)) return i;
+  }
+  return -1;
+}
+
 extension _PlayerMedia on _PlayerPageState {
   bool _isHlsType(String? type) {
     final t = type?.trim().toLowerCase();
@@ -3119,9 +3157,12 @@ extension _PlayerMedia on _PlayerPageState {
         h: cellH,
       );
     }
-    for (final t in _vttThumbnails) {
-      if (t.contains(position)) return t;
-    }
-    return null;
+    // Bounds and `contains` are both re-checked against the hint inside
+    // [vttCueIndexAt], so a stale index left over from the previous episode's
+    // track cannot return the wrong picture and the field needs no resetting.
+    final index = vttCueIndexAt(_vttThumbnails, position, hint: _lastVttIndex);
+    if (index < 0) return null;
+    _lastVttIndex = index;
+    return _vttThumbnails[index];
   }
 }

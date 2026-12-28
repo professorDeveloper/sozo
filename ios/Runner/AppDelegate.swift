@@ -87,10 +87,15 @@ import UIKit
         let generation = (args?["generation"] as? NSNumber)?.int64Value ?? 0
         switch call.method {
         case "open":
-          result(HlsFrames.shared.open(
+          // Opening builds an AVPlayerItem and can block on the playlist, so
+          // HlsFrames answers from its own queue and calls back on main; the
+          // HLS branch used to do all of this on the platform thread while the
+          // file branch below already hopped to `previewQueue`.
+          HlsFrames.shared.open(
             args?["url"] as? String ?? "",
             headers: args?["headers"] as? [String: String] ?? [:],
-            generation: generation))
+            generation: generation
+          ) { ok in result(ok) }
         case "frame":
           let at = (args?["posMs"] as? NSNumber)?.int64Value ?? 0
           HlsFrames.shared.frame(at, generation: generation) { bytes in

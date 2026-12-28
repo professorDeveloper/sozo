@@ -281,9 +281,7 @@
     "airing_hint": "Bu hafta neler yayında, gör",
     "airing_loading": "Takvim kontrol ediliyor…",
     "next_episode": "Sonraki bölüm",
-    "minutes_left": "{} dk kaldı",
-    "new_year_films": "Yılbaşı filmleri",
-    "happy_new_year": "Mutlu yıllar!"
+    "minutes_left": "{} dk kaldı"
   },
   "player": {
     "needs_media_kit": "media_kit motorunu gerektirir",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "{range} arası bölümler sıraya alınacak — toplam {count}. Mobil veride bu birkaç gigabayt olabilir.",
     "relations": "İlgili yapımlar",
     "no_relations": "Buna ilgili bir yapım bulunamadı.",
+    "relations_failed": "İlgili yapımlar yüklenemedi.",
+    "no_about": "Bu yapım hakkında henüz gösterilecek bir şey yok.",
     "relation_tmdb_collection": "AYNI SERİ",
     "relation_tmdb_recommended": "ÖNERİLENLER",
     "relation_sequel": "DEVAM",

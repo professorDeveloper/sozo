@@ -43,7 +43,6 @@ import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.da
 import 'package:soplay/features/home/presentation/widgets/home_history_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_live_tv_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
-import 'package:soplay/features/home/presentation/widgets/home_new_year_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_state_views.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 
@@ -466,9 +465,6 @@ class _HomeContentBody extends StatelessWidget {
           // hero first there was no clearance at all and the strip drew behind
           // the logo and the source chip — the one band whose whole job is to
           // be read.
-          final newYearAfter = rails.contains(HomeRail.resume)
-              ? HomeRail.resume
-              : rails.first;
           final needsTopPad =
               catalogue is CatalogueFailed ||
               rails.first != HomeRail.hero ||
@@ -484,13 +480,7 @@ class _HomeContentBody extends StatelessWidget {
               // missing. Everything below it is local and still works.
               if (catalogue case CatalogueFailed(:final message))
                 SliverToBoxAdapter(child: HomeErrorStrip(message: message)),
-              for (final rail in rails) ...[
-                ...sliversFor(rail),
-                if (showServices && rail == newYearAfter)
-                  const SliverToBoxAdapter(
-                    child: RepaintBoundary(child: HomeNewYearSection()),
-                  ),
-              ],
+              for (final rail in rails) ...sliversFor(rail),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),

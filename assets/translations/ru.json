@@ -281,9 +281,7 @@
     "airing_hint": "Что выходит на этой неделе",
     "airing_loading": "Проверяем расписание…",
     "next_episode": "Следующая серия",
-    "minutes_left": "осталось {} мин",
-    "new_year_films": "Новогодние фильмы",
-    "happy_new_year": "С Новым годом!"
+    "minutes_left": "осталось {} мин"
   },
   "player": {
     "needs_media_kit": "Нужен движок media_kit",
@@ -1542,6 +1540,8 @@
     "download_batch_body": "В очередь встанут серии {range} — всего {count}. На мобильном интернете это может быть несколько гигабайт.",
     "relations": "Связанное",
     "no_relations": "Связанных тайтлов не найдено.",
+    "relations_failed": "Не удалось загрузить связанные тайтлы.",
+    "no_about": "Пока нечего рассказать об этом тайтле.",
     "relation_tmdb_collection": "ТА ЖЕ СЕРИЯ",
     "relation_tmdb_recommended": "РЕКОМЕНДУЕМ",
     "relation_sequel": "ПРОДОЛЖЕНИЕ",

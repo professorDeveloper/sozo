@@ -137,10 +137,11 @@ extension _PlayerGestures on _PlayerPageState {
       _scheduleHide();
       return;
     }
-    final target = state.previewPosition();
-    // Route through _seekTo so the swipe-scrub honours the party control gate
-    // and broadcasts the seek, like every other seek surface.
-    _seekTo(target);
+    // Route through the one gate so the swipe-scrub honours the party control
+    // rule and broadcasts the seek, like every other seek surface — and so the
+    // bar pins its thumb to the target while the seek is outstanding, which
+    // this surface and the double tap were the two that never did.
+    _issueSeek(state.previewPosition(), source: _SeekSource.absolute);
     _scheduleHide();
   }
 
@@ -190,20 +191,16 @@ extension _PlayerGestures on _PlayerPageState {
   }
 
   void _showSeekRipple(int direction) {
-    if (_seekRippleDirection != direction) {
-      _seekRippleSeconds = _seekSeconds;
-    } else {
-      _seekRippleSeconds += _seekSeconds;
-    }
-    setState(() => _seekRippleDirection = direction);
+    final burst = _seekRipple.value;
+    _seekRipple.value = (
+      dir: direction,
+      secs: burst.dir == direction ? burst.secs + _seekSeconds : _seekSeconds,
+    );
     _seekRippleController.forward(from: 0);
     _seekRippleTimer?.cancel();
     _seekRippleTimer = Timer(_tapSeek.rippleWindow, () {
       if (!mounted) return;
-      setState(() {
-        _seekRippleDirection = 0;
-        _seekRippleSeconds = 0;
-      });
+      _seekRipple.value = (dir: 0, secs: 0);
     });
   }
 
@@ -220,7 +217,7 @@ extension _PlayerGestures on _PlayerPageState {
   // because a second finger often lands a frame or two after the first.
 
   void _onScaleStart(ScaleStartDetails d, BoxConstraints constraints) {
-    _zoomAtPinchStart = _videoZoom;
+    _zoomAtPinchStart = _videoZoom.value;
     _onPanStart(
       DragStartDetails(
         globalPosition: d.focalPoint,
@@ -242,8 +239,8 @@ extension _PlayerGestures on _PlayerPageState {
       final next = (_zoomAtPinchStart * d.scale)
           .clamp(_kMinZoom, _kMaxZoom)
           .toDouble();
-      if (next != _videoZoom) {
-        setState(() => _videoZoom = next);
+      if (next != _videoZoom.value) {
+        _videoZoom.value = next;
         _swipeIndicator.value = _SwipeIndicator(_SwipeType.zoom, next);
       }
       return;
@@ -298,8 +295,8 @@ extension _PlayerGestures on _PlayerPageState {
   /// Back to untouched. Called when a new episode loads, since a crop tuned for
   /// one aspect ratio is wrong for the next.
   void _resetZoom() {
-    if (_videoZoom == _kMinZoom) return;
-    setState(() => _videoZoom = _kMinZoom);
+    if (_videoZoom.value == _kMinZoom) return;
+    _videoZoom.value = _kMinZoom;
   }
 
   void _onPanStart(DragStartDetails d, BoxConstraints constraints) {
@@ -430,6 +427,12 @@ extension _PlayerGestures on _PlayerPageState {
         _brightness = level;
       } else {
         _volume = level;
+        // The hardware keys move the system level without telling us, so the
+        // remainder the player is holding was computed against a step that is
+        // no longer the one it is on — it would make this swipe start quieter
+        // than the overlay shows. The first push of the swipe puts a fresh one
+        // back.
+        _setPlayerGain(1.0);
       }
       if (_dragSwipeType == type) {
         _swipeIndicator.value = _SwipeIndicator(type, level);

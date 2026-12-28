@@ -57,7 +57,10 @@ class DetailTabStrip extends SliverPersistentHeaderDelegate {
   /// strip lets go shows no gap there.
   static const double _bleed = 80;
 
-  static const double _height = AppTabBar.stripHeight + AppTabBar.dividerHeight;
+  /// The strip's full height, public because the page below it has to leave
+  /// exactly this much room and used to guess with `kTextTabBarHeight` (48)
+  /// against the real 46 + 2.5 + 0.5.
+  static const double height = AppTabBar.stripHeight + AppTabBar.dividerHeight;
 
   @override
   Widget build(
@@ -104,10 +107,10 @@ class DetailTabStrip extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  double get maxExtent => _height;
+  double get maxExtent => height;
 
   @override
-  double get minExtent => _height;
+  double get minExtent => height;
 
   /// Compared on what actually changes.
   ///

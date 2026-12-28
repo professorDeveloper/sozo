@@ -1,6 +1,30 @@
 // ignore_for_file: invalid_use_of_protected_member
 part of 'player_page.dart';
 
+/// The gain the player must add on top of a system volume that came back
+/// quantised, bounded by [maxGain] — what the engine can actually do.
+///
+/// Android's AudioManager has fifteen steps on most phones and seven on some,
+/// and `setStreamVolume` takes an integer, so MainActivity rounds the swipe's
+/// continuous value to the nearest fifteenth: roughly a third of the travel
+/// produced no audible change at all while the overlay slid smoothly and said
+/// otherwise. iOS drives an MPVolumeView slider with the raw float, so it has
+/// far less to make up — and it is not asked, because its reply is the level
+/// it was at before the change rather than after; see [_setSystemVolume].
+///
+/// [applied] is where the platform says it actually landed, which is the only
+/// place the step count is known at all. Below the step this attenuates, which
+/// every backend can do. Above it the correction wants amplification, which
+/// only libmpv offers — [PlayerController.maxVolume] is 1.5 there and 1.0 on
+/// the native backends, so pass that and the half-step that cannot be
+/// recovered simply stays, which is what happens today for the whole step.
+double systemVolumeGain(double wanted, double applied, {double maxGain = 1.0}) {
+  if (!applied.isFinite || applied <= 0 || wanted <= 0) return 1.0;
+  return (wanted / applied)
+      .clamp(0.0, maxGain < 1.0 ? 1.0 : maxGain)
+      .toDouble();
+}
+
 extension _PlayerPip on _PlayerPageState {
   Future<void> _loadSystemControlValues() async {
     try {
@@ -10,6 +34,9 @@ extension _PlayerPip on _PlayerPageState {
       ]);
       _brightness = (results[0] ?? _brightness).clamp(0.0, 1.0).toDouble();
       _volume = (results[1] ?? _volume).clamp(0.0, 1.0).toDouble();
+      // Read straight from the system, so whatever remainder an earlier
+      // session's swipe left inside the player no longer belongs to it.
+      _setPlayerGain(1.0);
     } catch (_) {}
   }
 
@@ -72,18 +99,36 @@ extension _PlayerPip on _PlayerPageState {
     final c = _controller;
     if (c == null || !c.value.isInitialized) return;
     try {
-      final available = await _floating.isPipAvailable;
-      if (!available) return;
       final (w, h) = pipAspect(c.value.size);
       await _refreshPipActions();
+      if (!mounted) return;
+      // Where the video sits on screen, so the system can cut the window out
+      // of the picture itself. Read here rather than on the native side, which
+      // cannot see a Flutter layout.
+      final rect = pipSourceRect(View.of(context).physicalSize, c.value.size);
       // Marked before asking, so the lifecycle callbacks fired while the
       // window shrinks do not read as leaving the app and pause it.
       _pipTracker.beginEnter();
       _isPip = true;
-      final result = await _floating.enable(
-        ImmediatePiP(aspectRatio: Rational(w, h)),
-      );
-      if (result == PiPStatus.enabled) {
+      // The activity's own params: the transport actions and the source rect
+      // the `floating` plugin never sent, so the button's animation morphs out
+      // of the video the way pressing Home does. A device without
+      // picture-in-picture answers false, which is also what the old
+      // `isPipAvailable` check was for.
+      final entered =
+          await _pipChannel.invokeMethod<bool>('enterPip', {
+            'numerator': w,
+            'denominator': h,
+            if (rect != null)
+              'sourceRect': [
+                rect.left.round(),
+                rect.top.round(),
+                rect.right.round(),
+                rect.bottom.round(),
+              ],
+          }) ??
+          false;
+      if (entered) {
         if (!mounted) return;
         setState(() {
           _isPip = true;
@@ -150,7 +195,9 @@ extension _PlayerPip on _PlayerPageState {
     final c = _controller;
     if (!mounted || c == null) return;
     final args = (call.arguments as Map?) ?? const {};
-    final at = Duration(milliseconds: (args['positionMs'] as num?)?.toInt() ?? 0);
+    final at = Duration(
+      milliseconds: (args['positionMs'] as num?)?.toInt() ?? 0,
+    );
     switch (call.method) {
       case 'progress':
         // The player here stands still meanwhile, and the app may well be
@@ -776,10 +823,46 @@ extension _PlayerPip on _PlayerPageState {
   }
 
   Future<void> _setSystemVolume(double value) async {
+    final wanted = value.clamp(0.0, 1.0).toDouble();
     try {
-      await _systemControlsChannel.invokeMethod<double>('setVolume', {
-        'value': value,
-      });
+      // The reply is where the platform actually landed, which on Android is
+      // the swipe's value rounded to one of fifteen steps. Whatever is left
+      // over inside the step the player makes up itself; see
+      // [systemVolumeGain] for why that is the only way to find the step size
+      // from here.
+      final applied = await _systemControlsChannel.invokeMethod<double>(
+        'setVolume',
+        {'value': wanted},
+      );
+      // Android only, because only Android's reply is the truth: MainActivity
+      // calls setStreamVolume and then reads the level straight back, while
+      // SystemControls.swift moves the MPVolumeView slider a run loop turn
+      // LATER and answers with AVAudioSession.outputVolume as it was BEFORE
+      // the change. Correcting against that would attenuate the player by the
+      // size of the swipe itself.
+      if (applied == null || !isAndroidPlatform) return;
+      _setPlayerGain(
+        systemVolumeGain(
+          wanted,
+          applied,
+          maxGain: _controller?.maxVolume ?? 1.0,
+        ),
+      );
     } catch (_) {}
+  }
+
+  /// Puts [gain] on the player's own volume knob, the one the audio-focus duck
+  /// also writes.
+  ///
+  /// Kept in a field because of that: [_onAudioFocusEvent] multiplies its duck
+  /// and its release by it, so a notification arriving mid-film does not wipe
+  /// the remainder and leave the film half a step louder than the overlay
+  /// says. Only pushed when it has actually moved — a volume swipe asks for a
+  /// new level 120 times a second and most of those land in the same step.
+  void _setPlayerGain(double gain) {
+    if ((gain - _volumeGain).abs() < 0.001) return;
+    _volumeGain = gain;
+    final c = _controller;
+    if (c != null && c.value.isInitialized) unawaited(c.setVolume(gain));
   }
 }

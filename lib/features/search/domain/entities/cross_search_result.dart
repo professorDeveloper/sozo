@@ -101,10 +101,19 @@ class ProviderSearchResult {
 
 /// One source's copy of a title.
 class TitleHit {
-  const TitleHit({required this.provider, required this.item});
+  const TitleHit({required this.provider, required this.item, this.score = 0});
 
   final ProviderRef provider;
   final MovieEntity item;
+
+  /// How well this source's wording of the title answers the query, computed
+  /// once when the leg is merged.
+  ///
+  /// Carried on the hit rather than recomputed in the sort: the comparator runs
+  /// O(n log n) times over the same groups, and every one of those comparisons
+  /// used to re-normalise a title string. Zero where nothing scored it — a rail
+  /// built straight from a leg, which has no ordering to compute.
+  final double score;
 }
 
 /// The same title as carried by one or more sources.
@@ -121,6 +130,14 @@ class MergedSearchTitle {
   MovieEntity get primary => hits.first.item;
   ProviderRef get primaryProvider => hits.first.provider;
   int get sourceCount => hits.map((h) => h.provider.id).toSet().length;
+
+  /// The best any contributing source's wording scored.
+  ///
+  /// Best, not first: sources title the same show differently — "Naruto
+  /// Shippuden" on one, "Naruto: Shippuuden" on another — and the merged card
+  /// belongs where whichever of those the query actually matched puts it.
+  double get bestScore =>
+      hits.fold<double>(0, (best, h) => h.score > best ? h.score : best);
 }
 
 /// Title key used to merge hits across sources: lowercased, punctuation and a
@@ -157,12 +174,23 @@ String normalizedTitleKey(String title) {
 /// the one source holding an exact match. Relevance leads, and the source count
 /// breaks ties among titles that answer the query equally well — which is where
 /// it was always a good signal.
+///
+/// [scored] is the same query, normalised and tokenised once. The merge is
+/// rebuilt from scratch on every flush — roughly four times a second for the
+/// length of a run — and scoring each item used to re-derive the query's
+/// normalisation and token set per item, so a sixty-leg run spent thousands of
+/// regex passes on the UI isolate deriving the same six characters. Pass the
+/// run's own [ScoredQuery] where there is one; [query] alone still works and
+/// builds one here.
 List<MergedSearchTitle> mergeSearchResults(
   List<ProviderSearchResult> legs, {
   String query = '',
+  ScoredQuery? scored,
 }) {
   final groups = <String, List<MergedSearchTitle>>{};
   final ordered = <MergedSearchTitle>[];
+  final q = scored ?? ScoredQuery.of(query);
+  final rank = !q.isEmpty;
 
   for (final leg in legs) {
     for (final item in leg.items) {
@@ -175,6 +203,13 @@ List<MergedSearchTitle> mergeSearchResults(
           ? item.title.toLowerCase().trim()
           : normalised;
       if (key.isEmpty) continue;
+      // Scored here, where the item is first seen, so the comparator below
+      // compares numbers instead of re-normalising title strings.
+      final hit = TitleHit(
+        provider: leg.provider,
+        item: item,
+        score: rank ? SearchRelevance.scoreWith(item.title, q) : 0,
+      );
       final bucket = groups.putIfAbsent(key, () => <MergedSearchTitle>[]);
       final match = bucket
           .where(
@@ -182,39 +217,21 @@ List<MergedSearchTitle> mergeSearchResults(
           )
           .firstOrNull;
       if (match == null) {
-        final group = MergedSearchTitle(
-          key: key,
-          year: item.year,
-          hits: [TitleHit(provider: leg.provider, item: item)],
-        );
+        final group = MergedSearchTitle(key: key, year: item.year, hits: [hit]);
         bucket.add(group);
         ordered.add(group);
       } else {
-        match.hits.add(TitleHit(provider: leg.provider, item: item));
+        match.hits.add(hit);
       }
     }
   }
 
   // Ties keep arrival order: a rail that reorders under the user's finger is
   // how a tap lands on a different title than the one that was under it.
-  //
-  // A group is scored by its best hit, not its first. Sources title the same
-  // show differently — "Naruto Shippuden" on one, "Naruto: Shippuuden" on
-  // another — and the merged card should be ranked by whichever of those the
-  // query actually matched.
   final indexed =
       [
         for (var i = 0; i < ordered.length; i++)
-          (
-            index: i,
-            group: ordered[i],
-            score: query.isEmpty
-                ? 0.0
-                : ordered[i].hits.fold<double>(0, (best, h) {
-                    final s = SearchRelevance.score(h.item.title, query);
-                    return s > best ? s : best;
-                  }),
-          ),
+          (index: i, group: ordered[i], score: ordered[i].bestScore),
       ]..sort((a, b) {
         final byScore = b.score.compareTo(a.score);
         if (byScore != 0) return byScore;
