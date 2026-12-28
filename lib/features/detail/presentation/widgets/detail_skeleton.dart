@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 
 import 'package:soplay/core/system/responsive.dart';
-import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 
@@ -10,7 +9,7 @@ import 'package:soplay/core/widgets/app_tab_bar.dart';
 /// routes that arrive without a preview entity.
 ///
 /// The shapes below the header track the loaded page: the strip is
-/// `_TabBarDelegate` in `detail_page.dart`, and the grid under it is
+/// `DetailTabStrip` in `detail_page.dart`, and the grid under it is
 /// DetailRelatedSection in `detail_related.dart`, which is what the 'Similar'
 /// tab the page opens on draws. Change that grid and this follows it — as does
 /// `_RelatedGridSk` in `detail_preview_skeleton.dart`.
@@ -65,8 +64,8 @@ class DetailSkeleton extends StatelessWidget {
                   SizedBox(height: 18),
                   _SkBox(
                     width: double.infinity,
-                    height: 46,
-                    radius: kButtonRadius,
+                    height: 50,
+                    radius: 25,
                   ),
                 ],
               ),
@@ -131,7 +130,7 @@ class _TabStripSk extends StatelessWidget {
         SizedBox(
           height: _labelHeight,
           child: Padding(
-            // _TabBarDelegate's leading inset, then the TabBar's own 14pt
+            // DetailTabStrip's leading inset, then the TabBar's own 14pt
             // label padding.
             padding: EdgeInsetsDirectional.only(start: 8),
             child: Row(
@@ -144,11 +143,7 @@ class _TabStripSk extends StatelessWidget {
           ),
         ),
         SizedBox(height: AppTabBar.indicatorWeight),
-        _SkBox(
-          width: double.infinity,
-          height: AppTabBar.dividerHeight,
-          radius: 0,
-        ),
+        SizedBox(height: AppTabBar.dividerHeight),
       ],
     );
   }

@@ -58,6 +58,7 @@ import 'package:soplay/features/detail/presentation/widgets/source_notice_sheet.
 import 'package:soplay/features/detail/presentation/widgets/detail_cast_tab.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_comments_tab.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_panes.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_tab_strip.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_more_menu.dart';
@@ -364,6 +365,10 @@ class _DetailViewState extends State<_DetailView>
   final ValueNotifier<bool> _heroActive = ValueNotifier<bool>(true);
   final ValueNotifier<bool> _showPill = ValueNotifier<bool>(false);
 
+  /// The page is passing under the tab strip, which then carries the glass
+  /// for the bar above it too: one pane, not two with a seam.
+  final ValueNotifier<bool> _stripPinned = ValueNotifier<bool>(false);
+
   late final List<String> _tabs;
   late final bool _hasCast;
   late final bool _hasShots;
@@ -538,6 +543,7 @@ class _DetailViewState extends State<_DetailView>
     _collapse.dispose();
     _heroActive.dispose();
     _showPill.dispose();
+    _stripPinned.dispose();
     super.dispose();
   }
 
@@ -1547,7 +1553,8 @@ class _DetailViewState extends State<_DetailView>
                 expandedHeight: expandedHeight,
                 collapsedHeight: toolbarHeight,
                 pinned: true,
-                backgroundColor: AppColors.background,
+                // Clear, so the page shows through the bar's glass.
+                backgroundColor: Colors.transparent,
                 automaticallyImplyLeading: false,
                 elevation: 0,
                 scrolledUnderElevation: 0,
@@ -1617,17 +1624,20 @@ class _DetailViewState extends State<_DetailView>
                   ),
                 ),
               SliverToBoxAdapter(
-                child: DetailContentHeader(
-                  detail: detail,
-                  onPrimaryAction: _onPlayTap,
-                  onBrowseEpisodes: _onBrowseEpisodes,
-                  onDownload: _onDownloadAction,
-                  playButtonKey: _bodyPlayKey,
-                  via: widget.via,
-                  resolvingSource: widget.resolvingSource,
-                  onChangeSource: widget.via == null ? null : _changeSource,
-                  onFindSource: _onFindOtherSources,
-                  unplayable: _unplayable,
+                child: DetailGlow(
+                  thumbnail: detail.thumbnail,
+                  child: DetailContentHeader(
+                    detail: detail,
+                    onPrimaryAction: _onPlayTap,
+                    onBrowseEpisodes: _onBrowseEpisodes,
+                    onDownload: _onDownloadAction,
+                    playButtonKey: _bodyPlayKey,
+                    via: widget.via,
+                    resolvingSource: widget.resolvingSource,
+                    onChangeSource: widget.via == null ? null : _changeSource,
+                    onFindSource: _onFindOtherSources,
+                    unplayable: _unplayable,
+                  ),
                 ),
               ),
               if (widget.offline)
@@ -1657,8 +1667,10 @@ class _DetailViewState extends State<_DetailView>
               ),
               SliverPersistentHeader(
                 pinned: true,
-                delegate: _TabBarDelegate(
+                delegate: DetailTabStrip(
                   stripKey: _tabStripKey,
+                  pinned: _stripPinned,
+                  above: topPad + toolbarHeight,
                   tabBar: AppTabBar(
                     labels: _tabs.map(_tabLabel).toList(),
                     // Detail owns the controller: the horizontal swipe at
@@ -1669,6 +1681,8 @@ class _DetailViewState extends State<_DetailView>
                     // _onTabChanged, which is already listening to the
                     // controller.
                     showDivider: false,
+                    capsule: true,
+                    background: Colors.transparent,
                     padding: EdgeInsets.zero,
                   ),
                 ),
@@ -1736,6 +1750,7 @@ class _DetailViewState extends State<_DetailView>
                               (a is EpisodesLoading) != (b is EpisodesLoading),
                           builder: (context, state) => _AnimatedTopBar(
                             collapse: c,
+                            stripPinned: _stripPinned,
                             showPill: showPill,
                             title: detail.title,
                             reader: detail.provider.opensReader,
@@ -1798,6 +1813,7 @@ class _PlaybackLoadingOverlay extends StatelessWidget {
 class _AnimatedTopBar extends StatelessWidget {
   const _AnimatedTopBar({
     required this.collapse,
+    required this.stripPinned,
     required this.showPill,
     required this.title,
     required this.reader,
@@ -1816,6 +1832,7 @@ class _AnimatedTopBar extends StatelessWidget {
   });
 
   final double collapse;
+  final ValueListenable<bool> stripPinned;
   final bool showPill;
   final String title;
 
@@ -1842,31 +1859,10 @@ class _AnimatedTopBar extends StatelessWidget {
 
     return Stack(
       children: [
-        // The alpha is folded into the colours rather than wrapped in an
-        // Opacity. This Container paints a fill and a hairline border and
-        // nothing else, so an offscreen compositing pass per scroll frame
-        // bought exactly the same pixels as multiplying two alphas.
-        IgnorePointer(
-          child: Container(
-            height: topPad + kToolbarHeight,
-            decoration: BoxDecoration(
-              color: AppColors.background.withValues(
-                alpha: 0.96 * solidOpacity,
-              ),
-              border: Border(
-                bottom: BorderSide(
-                  // Squared on purpose: the border used to be inside the
-                  // Opacity too, so it faded with the fill AND with its own
-                  // alpha. Keeping that keeps the hairline from arriving
-                  // before the surface it sits on.
-                  color: AppColors.divider.withValues(
-                    alpha: solidOpacity * solidOpacity,
-                  ),
-                  width: 0.5,
-                ),
-              ),
-            ),
-          ),
+        DetailBarGlass(
+          height: topPad + kToolbarHeight,
+          visibility: solidOpacity,
+          stripPinned: stripPinned,
         ),
         Padding(
           padding: EdgeInsets.only(top: topPad + 6, left: 8, right: 8),
@@ -2017,12 +2013,12 @@ class _ActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      shape: const StadiumBorder(),
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        customBorder: const StadiumBorder(),
         onTap: isLoading ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2056,61 +2052,6 @@ class _ActionPill extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Pins the tab strip under the collapsing header.
-///
-/// The height comes from [AppTabBar]'s own constants rather than being derived
-/// here. Both detail skeletons stand in for this strip and have to match it to
-/// the pixel; when each of the three carried its own arithmetic, one of them
-/// used `kTextTabBarHeight` (48) against the real 46 + 2.5 + 0.5, and every
-/// sliver below the pinned header sat 2pt out.
-class _TabBarDelegate extends SliverPersistentHeaderDelegate {
-  const _TabBarDelegate({required this.tabBar, required this.stripKey});
-  final AppTabBar tabBar;
-  final GlobalKey stripKey;
-
-  static const double _height = AppTabBar.stripHeight + AppTabBar.dividerHeight;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return Container(
-      key: stripKey,
-      color: AppColors.background,
-      child: Column(
-        children: [
-          SizedBox(
-            height: AppTabBar.stripHeight,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 8),
-              child: tabBar,
-            ),
-          ),
-          Container(height: AppTabBar.dividerHeight, color: AppColors.divider),
-        ],
-      ),
-    );
-  }
-
-  @override
-  double get maxExtent => _height;
-
-  @override
-  double get minExtent => _height;
-
-  /// Compared on what actually changes.
-  ///
-  /// The old version compared the TabBar instances, which are freshly
-  /// allocated on every build and have no `==` — so this always returned true
-  /// and only looked like an optimisation.
-  @override
-  bool shouldRebuild(_TabBarDelegate old) =>
-      !identical(tabBar.controller, old.tabBar.controller) ||
-      tabBar.labels.length != old.tabBar.labels.length;
 }
 
 class _BackOnlyBar extends StatelessWidget {

@@ -385,3 +385,59 @@ class _BloomState extends State<_Bloom> {
     );
   }
 }
+
+/// The poster's colours, faint, behind the block under it: glass over a flat
+/// black page has nothing to show.
+///
+/// The artwork decoded a few pixels wide and stretched, which is a blur that
+/// costs nothing to scroll.
+class DetailGlow extends StatelessWidget {
+  const DetailGlow({super.key, required this.thumbnail, required this.child});
+
+  final String? thumbnail;
+  final Widget child;
+
+  static const double _height = 340;
+  static const int _pixels = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = thumbnail;
+    if (url == null || url.isEmpty) return child;
+    final page = AppColors.background;
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: _height,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [page, page.withValues(alpha: 0.58), page],
+                  stops: const [0, 0.38, 1],
+                ),
+              ),
+              child: CachedNetworkImage(
+                imageUrl: url,
+                httpHeaders: posterImageHeaders(url),
+                memCacheWidth: _pixels,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.high,
+                fadeInDuration: const Duration(milliseconds: 400),
+                placeholder: (_, _) => const SizedBox.shrink(),
+                errorWidget: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}

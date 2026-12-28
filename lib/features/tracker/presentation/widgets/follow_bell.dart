@@ -143,7 +143,7 @@ class FollowAction extends StatelessWidget {
           iconWidget: AnimatedBell(
             state: state,
             color: on ? AppColors.primary : AppColors.textPrimary,
-            size: 24,
+            size: 22,
           ),
           active: on,
           label: switch (state) {

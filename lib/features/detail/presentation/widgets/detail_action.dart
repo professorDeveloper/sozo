@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
@@ -26,6 +27,11 @@ class DetailAction extends StatelessWidget {
   final bool active;
 
   static const double _width = 84;
+  static const double _circle = 50;
+
+  /// A long pair of words takes two lines instead of shrinking to nothing.
+  static String _lines(String label) =>
+      label.length > 12 ? label.replaceFirst(' ', '\n') : label;
 
   @override
   Widget build(BuildContext context) {
@@ -39,21 +45,30 @@ class DetailAction extends StatelessWidget {
             onTap: onTap,
             onLongPress: onLongPress,
             onSecondaryTap: onLongPress,
-            borderRadius: 12,
+            borderRadius: 20,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  iconWidget ?? Icon(icon, size: 24, color: color),
+                  SizedBox.square(
+                    dimension: _circle,
+                    child: GlassSurface(
+                      compact: true,
+                      child: Center(
+                        child: iconWidget ?? Icon(icon, size: 22, color: color),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   // Shrinks rather than losing its end: "Kuzatilmoqda" and
                   // "Вы следите" are a little too long for a fifth of a phone.
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      label,
-                      maxLines: 1,
+                      _lines(label),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: active ? color : AppColors.textSecondary,
                         fontSize: 11.5,

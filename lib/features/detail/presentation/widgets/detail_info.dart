@@ -14,7 +14,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/presentation/widgets/trailer_action.dart';
-import 'package:soplay/core/theme/app_theme.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/history/data/history_service.dart';
@@ -26,6 +26,8 @@ import 'package:soplay/features/detail/presentation/widgets/detail_action.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_row.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
+
+const double _mainHeight = 50;
 
 class DetailContentHeader extends StatefulWidget {
   const DetailContentHeader({
@@ -156,7 +158,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
               index: 1,
               child: SizedBox(
                 width: isDesktopPlatform ? 360 : double.infinity,
-                height: 46,
+                height: _mainHeight,
                 child: OutlinedButton.icon(
                   onPressed: widget.resolvingSource
                       ? null
@@ -166,12 +168,11 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                     disabledForegroundColor: Colors.white.withValues(
                       alpha: 0.6,
                     ),
+                    backgroundColor: Colors.white.withValues(alpha: 0.1),
                     side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.35),
+                      color: Colors.white.withValues(alpha: 0.16),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(kButtonRadius),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   icon: widget.resolvingSource
                       ? const SizedBox(
@@ -213,36 +214,42 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                 playButtonKey: widget.playButtonKey,
               ),
             ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           ItemAppear(
             index: 2,
-            child: Row(
-              children: [
-                if (_showsEpisodes(item))
-                  DetailAction(
-                    icon: Icons.format_list_bulleted_rounded,
-                    label: reader
-                        ? 'detail.about_chapters'.tr()
-                        : 'detail.about_episodes'.tr(),
-                    onTap: widget.onBrowseEpisodes!,
-                  ),
-                if (playable && widget.onDownload != null)
-                  DetailAction(
-                    icon: Icons.download_rounded,
-                    label: 'detail.download_action'.tr(),
-                    onTap: widget.onDownload!,
-                  ),
-                TrailerAction(detail: widget.detail),
-                if (playable && recap != null)
-                  DetailAction(
-                    icon: Icons.history_edu_rounded,
-                    label: 'recap.action'.tr(),
-                    onTap: () => RecapSheet.show(context, recap),
-                  ),
-                // For things that keep coming. A film has nothing to be told
-                // about.
-                if (follows) FollowAction(detail: widget.detail),
-              ],
+            // One read of the page between the circles, not one each.
+            child: GlassGroup(
+              compact: true,
+              gathers: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_showsEpisodes(item))
+                    DetailAction(
+                      icon: Icons.format_list_bulleted_rounded,
+                      label: reader
+                          ? 'detail.about_chapters'.tr()
+                          : 'detail.about_episodes'.tr(),
+                      onTap: widget.onBrowseEpisodes!,
+                    ),
+                  if (playable && widget.onDownload != null)
+                    DetailAction(
+                      icon: Icons.download_rounded,
+                      label: 'detail.download_action'.tr(),
+                      onTap: widget.onDownload!,
+                    ),
+                  TrailerAction(detail: widget.detail),
+                  if (playable && recap != null)
+                    DetailAction(
+                      icon: Icons.history_edu_rounded,
+                      label: 'recap.action'.tr(),
+                      onTap: () => RecapSheet.show(context, recap),
+                    ),
+                  // For things that keep coming. A film has nothing to be told
+                  // about.
+                  if (follows) FollowAction(detail: widget.detail),
+                ],
+              ),
             ),
           ),
           if (follows) NextAiringLine(detail: widget.detail),
@@ -363,16 +370,14 @@ class _ContinueWatchingCard extends StatelessWidget {
                     reader: reader,
                   )
                 : SizedBox(
-                    height: 46,
+                    height: _mainHeight,
                     child: ElevatedButton.icon(
                       onPressed: onTap,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: Colors.black,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(kButtonRadius),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
                       label: Text(
@@ -581,11 +586,11 @@ class _Chip extends StatelessWidget {
     // Material owns the fill so the ink lands on top of it; on the bare
     // Container the splash painted under an opaque chip and was invisible.
     return Material(
-      color: AppColors.surfaceVariant,
-      borderRadius: BorderRadius.circular(10),
+      color: Colors.white.withValues(alpha: 0.08),
+      shape: const StadiumBorder(),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        customBorder: const StadiumBorder(),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Text(
@@ -703,16 +708,14 @@ class _PlayButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: isDesktopPlatform ? 360 : double.infinity,
-      height: 46,
+      height: _mainHeight,
       child: ElevatedButton.icon(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(kButtonRadius),
-          ),
+          shape: const StadiumBorder(),
         ),
         icon: Icon(
           reader ? Icons.menu_book_rounded : Icons.play_arrow_rounded,
@@ -934,16 +937,15 @@ class _UnplayableRow extends StatelessWidget {
         const SizedBox(height: 12),
         SizedBox(
           width: isDesktopPlatform ? 360 : double.infinity,
-          height: 46,
+          height: _mainHeight,
           child: OutlinedButton.icon(
             onPressed: onFindSource,
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.white,
               disabledForegroundColor: Colors.white.withValues(alpha: 0.6),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(kButtonRadius),
-              ),
+              backgroundColor: Colors.white.withValues(alpha: 0.1),
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+              shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.travel_explore_rounded, size: 22),
             label: Text(

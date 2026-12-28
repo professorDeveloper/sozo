@@ -19,6 +19,7 @@ class AppTabBar extends StatefulWidget implements PreferredSizeWidget {
     this.controller,
     this.isScrollable = true,
     this.showDivider = true,
+    this.capsule = false,
     this.background,
     this.padding = const EdgeInsetsDirectional.only(start: 8),
   });
@@ -29,6 +30,10 @@ class AppTabBar extends StatefulWidget implements PreferredSizeWidget {
   final TabController? controller;
   final bool isScrollable;
   final bool showDivider;
+
+  /// Marks the open tab with a capsule behind it, for a strip on glass,
+  /// rather than a line under it. The strip's height does not change.
+  final bool capsule;
 
   /// Defaults to [AppColors.background]. Nullable rather than defaulted in the
   /// constructor because the palette is a runtime value now, and a default
@@ -163,9 +168,29 @@ class _AppTabBarState extends State<AppTabBar>
                     : TabAlignment.fill,
                 indicatorColor: AppColors.primary,
                 indicatorWeight: AppTabBar.indicatorWeight,
-                indicatorSize: TabBarIndicatorSize.label,
+                indicatorSize: widget.capsule
+                    ? TabBarIndicatorSize.tab
+                    : TabBarIndicatorSize.label,
+                indicator: widget.capsule
+                    ? ShapeDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        shape: const StadiumBorder(),
+                      )
+                    : null,
+                // Centred on the label, which sits above the line's own room.
+                indicatorPadding: widget.capsule
+                    ? const EdgeInsets.fromLTRB(
+                        1,
+                        6,
+                        1,
+                        6 + AppTabBar.indicatorWeight,
+                      )
+                    : EdgeInsets.zero,
                 labelColor: AppColors.textPrimary,
-                unselectedLabelColor: AppColors.textHint,
+                // A strip on glass has artwork passing under it.
+                unselectedLabelColor: widget.capsule
+                    ? Colors.white.withValues(alpha: 0.78)
+                    : AppColors.textHint,
                 dividerColor: Colors.transparent,
                 overlayColor: WidgetStateProperty.all(Colors.transparent),
                 labelPadding: const EdgeInsets.symmetric(horizontal: 14),
