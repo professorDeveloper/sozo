@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/localization/app_language.dart';
@@ -10,11 +9,8 @@ import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/core/widgets/inline_search_field.dart';
 import 'package:soplay/features/app_lock/domain/repositories/app_lock_repository.dart';
-import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
-import 'package:soplay/features/home/presentation/bloc/home/home_event.dart';
-import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
-import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
 import 'package:soplay/features/profile/presentation/settings_index.dart';
+import 'package:soplay/features/profile/presentation/widgets/adult_opt_in.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:soplay/features/onboarding/presentation/onboarding_navigation.dart';
@@ -99,38 +95,10 @@ class _SettingsPageState extends State<SettingsPage> {
   /// rebuilt at once — the sources the picker offers, and Home, whose
   /// catalogue the backend now answers differently.
   Future<void> _setAdult(bool value) async {
-    if (value && !await _confirmAdult()) return;
-    await _hive.setShowAdultContent(value);
+    if (!await applyAdultOptIn(context, value)) return;
     if (!mounted) return;
     setState(() {});
-    try {
-      context.read<ProviderBloc>().add(const ProviderLoad());
-    } catch (_) {}
-    try {
-      context.read<HomeBloc>().add(HomeLoad(silent: true));
-    } catch (_) {}
   }
-
-  Future<bool> _confirmAdult() async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: Text('profile.adult_confirm_title'.tr()),
-          content: Text('profile.adult_confirm_body'.tr()),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text('general.cancel'.tr()),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text('profile.adult_confirm_yes'.tr()),
-            ),
-          ],
-        ),
-      ) ??
-      false;
 
   @override
   Widget build(BuildContext context) {
