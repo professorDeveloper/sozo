@@ -654,6 +654,8 @@ class TelegramPromo {
   static Future<bool> _show(BuildContext context) async {
     final hive = getIt<HiveService>();
     if (!context.mounted || hive.hasTelegramPromoSeen || _open) return false;
+    // Whoever tapped a title in the meantime had it slide up over the player.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     _open = true;
     unawaited(hive.markTelegramPromoShown());
     try {

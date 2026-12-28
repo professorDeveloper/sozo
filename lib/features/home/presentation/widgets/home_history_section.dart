@@ -6,6 +6,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/action_sheet.dart';
+import 'package:soplay/core/widgets/tinted_card.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
@@ -53,9 +54,8 @@ class HistorySection extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      (items.isNotEmpty &&
-                                  items.first.provider.contentMode !=
-                                      ContentMode.video
+                      (entries.first.item.provider.contentMode !=
+                                  ContentMode.video
                               ? 'home.continue_reading'
                               : 'home.continue_watching')
                           .tr(),
@@ -220,118 +220,163 @@ class _UpNextCard extends StatelessWidget with _ContinueActions {
     final where = [?_place, if (left != null) _left(left)].join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: HoverTap(
-        onTap: () => _openDetail(context),
-        onLongPress: () => _showActions(context),
-        onSecondaryTap: () => _showActions(context),
-        borderRadius: 16,
-        scale: 1.01,
-        haptic: true,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 76,
-                    height: 108,
-                    child: HomeNetworkImage(
-                      url: item.thumbnail,
-                      borderRadius: BorderRadius.circular(10),
-                      placeholderIcon: Icons.movie_outlined,
-                    ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Stack(
+          children: [
+            Semantics(
+              container: true,
+              button: true,
+              onTap: () => _openDetail(context),
+              onLongPress: () => _showActions(context),
+              label: [
+                entry.isUpNext
+                    ? 'home.next_episode'.tr()
+                    : 'player.resume'.tr(),
+                item.title,
+                if (where.isNotEmpty) where,
+              ].join('. '),
+              child: ExcludeSemantics(
+                child: HoverTap(
+                  onTap: () => _openDetail(context),
+                  onLongPress: () => _showActions(context),
+                  onSecondaryTap: () => _showActions(context),
+                  borderRadius: 20,
+                  scale: 1.01,
+                  haptic: true,
+                  child: TintedCard(
+                    imageUrl: item.thumbnail,
+                    child: _body(reader: reader, where: where),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (entry.isUpNext) ...[
-                          Text(
-                            'home.next_episode'.tr(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                        ],
-                        Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            height: 1.2,
-                          ),
-                        ),
-                        if (where.isNotEmpty) ...[
-                          const SizedBox(height: 5),
-                          Text(
-                            where,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                        if (entry.progress > 0) ...[
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(2),
-                            child: LinearProgressIndicator(
-                              value: entry.progress,
-                              minHeight: 4,
-                              backgroundColor: Colors.white12,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      reader
-                          ? Icons.menu_book_rounded
-                          : Icons.play_arrow_rounded,
-                      color: Colors.black,
-                      size: reader ? 22 : 28,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+            // Holding the card opens the same sheet, and nothing said so.
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: IconButton(
+                onPressed: () => _showActions(context),
+                tooltip: 'downloads.title_actions'.tr(),
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 44,
+                ),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                color: Colors.white.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  Widget _body({required bool reader, required String where}) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 76,
+          height: 108,
+          child: HomeNetworkImage(
+            url: item.thumbnail,
+            borderRadius: BorderRadius.circular(12),
+            placeholderIcon: Icons.movie_outlined,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (entry.isUpNext) ...[
+                Text(
+                  'home.next_episode'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.72),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
+              Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
+                ),
+              ),
+              if (where.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  where,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.72),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              if (entry.progress > 0) ...[
+                const SizedBox(height: 12),
+                _ProgressLine(value: entry.progress),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 14),
+        // Low in the card, clear of the button over it.
+        SizedBox(
+          height: 108,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                reader ? Icons.menu_book_rounded : Icons.play_arrow_rounded,
+                color: Colors.black,
+                size: reader ? 22 : 28,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ProgressLine extends StatelessWidget {
+  const _ProgressLine({required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(2),
+    child: LinearProgressIndicator(
+      value: value.clamp(0.02, 1),
+      minHeight: 4,
+      backgroundColor: Colors.white.withValues(alpha: 0.2),
+      valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+    ),
+  );
 }
 
 class _HistoryCard extends StatelessWidget with _ContinueActions {
@@ -364,7 +409,7 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
             children: [
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -391,59 +436,35 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
                         ),
                       ),
                       if (place != null)
-                        Positioned(
-                          top: 6,
-                          left: 6,
+                        PositionedDirectional(
+                          top: 8,
+                          start: 8,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.7),
-                              borderRadius: BorderRadius.circular(5),
+                            decoration: ShapeDecoration(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              shape: const StadiumBorder(),
                             ),
                             child: Text(
                               place,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
                                 height: 1,
                               ),
                             ),
                           ),
                         ),
-                      Positioned(
-                        right: 8,
-                        bottom: 12,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.play_arrow_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ),
-                      ),
                       if (entry.progress > 0)
                         Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: LinearProgressIndicator(
-                            value: entry.progress,
-                            minHeight: 3,
-                            backgroundColor: Colors.white24,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              AppColors.primary,
-                            ),
-                          ),
+                          left: 10,
+                          right: 10,
+                          bottom: 9,
+                          child: _ProgressLine(value: entry.progress),
                         ),
                     ],
                   ),
