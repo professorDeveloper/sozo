@@ -180,6 +180,7 @@ class _PosterGridSk extends StatelessWidget {
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
         gridDelegate: responsiveGridDelegate(
           context: context,
           mobileCrossAxisCount: 3,
