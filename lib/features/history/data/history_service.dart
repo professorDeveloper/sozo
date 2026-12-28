@@ -114,6 +114,33 @@ class HistoryService {
     return null;
   }
 
+  /// Every episode NUMBER of [contentUrl] that history holds a row for.
+  ///
+  /// The store already keeps one row per episode — the storage key is the
+  /// content url plus the episode, and [HistoryTrim] takes those rows last
+  /// precisely so a long run stays marked. [get] only ever answers with one of
+  /// them, so an episode list asking it per row could mark exactly one row out
+  /// of two thousand, and would walk the box once for each of the other 1999.
+  /// One pass, one set: the caller holds it and asks it per row in O(1).
+  ///
+  /// Numbers come from the decoded row rather than from the key's suffix,
+  /// because [HistoryItem.buildStorageKey] falls back to the episode INDEX
+  /// when no number was recorded, and an index read as a number would tick a
+  /// row the viewer has never opened. A row with neither is left out: a wrong
+  /// mark is worse than a missing one.
+  Set<int> watchedEpisodeNumbers(String contentUrl) {
+    if (contentUrl.isEmpty) return const {};
+    final prefix = '$contentUrl::episode::';
+    final numbers = <int>{};
+    final box = _box;
+    for (final key in box.keys) {
+      if (key is! String || !key.startsWith(prefix)) continue;
+      final number = _decode(key, box.get(key))?.episodeNumber;
+      if (number != null) numbers.add(number);
+    }
+    return numbers;
+  }
+
   HistoryItem? _getLatestForContent(String contentUrl) {
     final prefix = '$contentUrl::episode::';
     HistoryItem? latest;

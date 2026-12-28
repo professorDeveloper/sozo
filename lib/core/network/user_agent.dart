@@ -23,7 +23,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 ///
 /// So the value is the device's OWN WebView User-Agent, read once at startup
 /// and reused everywhere. [kSozoUserAgentFallback] only applies when that read
-/// fails (a platform with no WebView, or an early call).
+/// fails (a platform with no WebView) or has not landed yet.
 const String kSozoUserAgentFallback =
     'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36';
@@ -34,13 +34,20 @@ String _resolved = kSozoUserAgentFallback;
 ///
 /// Synchronous on purpose — it is read from header maps all over the codebase.
 /// Before [initSozoUserAgent] completes it returns the fallback, which is
-/// harmless: nothing that needs a clearance runs that early.
+/// harmless: the probe runs just after the first frame, and nothing that needs
+/// a clearance — a provider fetch, a solve, a stream — can be reached before
+/// the user has touched the app.
 String get kSozoUserAgent => _resolved;
 
 /// Whether the value in use came from the device rather than the fallback.
 bool get sozoUserAgentIsDeviceReported => _resolved != kSozoUserAgentFallback;
 
 /// Adopt the device's real WebView User-Agent. Call once, during startup.
+///
+/// Not before the first frame: asking Android for the default agent is what
+/// loads libwebviewchromium.so, and awaiting it there put a WebView start-up
+/// on the cold-start path — the same cost `main` already defers the JS runtime
+/// and the player engine past the first frame to avoid.
 ///
 /// Safe to call more than once and safe to fail: on any error the fallback
 /// stays in place and the app behaves exactly as it did before.

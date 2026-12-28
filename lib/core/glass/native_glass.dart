@@ -420,6 +420,131 @@ NativeGlassDraw nativeGlassDraw({
 /// A scope rather than a static a test sets and resets, for the reason
 /// `GlassPickScope` gives: one left set by a test that failed half way
 /// would go on into every test after it.
+/// Asks the same question [NativeGlass] asks itself, and hands the answer
+/// to a builder instead of mounting the view.
+///
+/// A bar whose hosted and shader forms are not the same widget tree needs
+/// to know which it is building before it builds it. See [GlassEdge].
+/// Asks the phone what glass it will give and hands the answer to [builder],
+/// so that a surface can build a *different subtree* per answer rather than
+/// only swap one widget for another.
+///
+/// [NativeGlass] is the simple shape of this: the hosted material, or the
+/// caller's fallback in its place. A surface whose two paths are not the
+/// same shape needs the answer itself, and a bar is the case in point.
+/// Hosted, its glass is a UIKit view with the bar's title stacked over it
+/// in Flutter; on the shader it is a `GlassGroup` with the title *inside*
+/// the group, where a nested glass can read the group it stands in. Handed
+/// only a widget to drop in a slot, a bar would have to draw its title
+/// twice, or in the wrong place.
+///
+/// The probe is [NativeGlass.capability] — one round trip per process
+/// however many of these are mounted — and the answer is overridable by
+/// [NativeGlassScope]. Reduce Transparency is read live from [GlassSense]
+/// and never from the probe, because it changes under a running app.
+class NativeGlassDecision extends StatefulWidget {
+  const NativeGlassDecision({
+    super.key,
+    this.style = NativeGlassStyle.regular,
+    this.onDraw,
+    required this.builder,
+  });
+
+  /// The style the caller means to ask for: a phone that has the glass
+  /// effect but not this style is told to use the blur material instead.
+  final NativeGlassStyle style;
+
+  /// Told what was decided, each time it changes, after the frame it was
+  /// decided in. For tests, and for logging what a device really gave.
+  final ValueChanged<NativeGlassDraw>? onDraw;
+
+  final Widget Function(BuildContext context, NativeGlassDraw draw) builder;
+
+  @override
+  State<NativeGlassDecision> createState() => _NativeGlassDecisionState();
+}
+
+class _NativeGlassDecisionState extends State<NativeGlassDecision> {
+  /// Null until the phone has answered, which is why the first frame of a
+  /// native surface is the fallback: a hosted view cannot be mounted
+  /// speculatively and taken away again without a visible flash.
+  NativeGlassCapability? _said;
+
+  NativeGlassDraw? _told;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_probe());
+  }
+
+  Future<void> _probe() async {
+    final said = await NativeGlass.capability();
+    if (!mounted) return;
+    setState(() => _said = said);
+  }
+
+  /// Reports a changed decision after the frame: [onDraw] is a listener,
+  /// and calling it from `build` would let it set state during a build.
+  void _report(NativeGlassDraw draw) {
+    if (draw == _told) return;
+    _told = draw;
+    final onDraw = widget.onDraw;
+    if (onDraw == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) onDraw(draw);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final said = _said ?? NativeGlassCapability.absent;
+    final draw = nativeGlassDraw(
+      platform: defaultTargetPlatform,
+      capability: NativeGlassScope.of(context) ?? said,
+      style: widget.style,
+      reduceTransparency: GlassSense.reduceTransparencyOf(context),
+    );
+    _report(draw);
+    return widget.builder(context, draw);
+  }
+}
+
+/// Asks the phone once, at launch, and hands the answer down.
+///
+/// Each [NativeGlass] otherwise probes on its own and shows its fallback
+/// until the answer lands, so a bar built while the page is being looked at
+/// swaps its material one frame in. [NativeGlassScope] is read first, so
+/// this only has to happen above the first one.
+class NativeGlassProbe extends StatefulWidget {
+  const NativeGlassProbe({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<NativeGlassProbe> createState() => _NativeGlassProbeState();
+}
+
+class _NativeGlassProbeState extends State<NativeGlassProbe> {
+  NativeGlassCapability _said = NativeGlassCapability.absent;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_probe());
+  }
+
+  Future<void> _probe() async {
+    final said = await NativeGlass.capability();
+    if (!mounted || said == _said) return;
+    setState(() => _said = said);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NativeGlassScope(capability: _said, child: widget.child);
+}
+
 class NativeGlassScope extends InheritedWidget {
   const NativeGlassScope({
     super.key,

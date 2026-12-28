@@ -48,7 +48,9 @@ void main() {
       expect(c['contentUrl'], 'm1');
       expect(c['title'], 'Movie m1');
       expect(c['year'], 2013);
-      expect(c['rating'], 8);
+      // Jellyfin's community rating is 7.6 and stays 7.6: it used to be
+      // rounded to 8 on the way through the bridge.
+      expect(c['rating'], 7.6);
       expect(
         c['thumbnail'],
         'http://nas:8096/Items/m1/Images/Primary?maxWidth=400&quality=90&tag=p-m1',

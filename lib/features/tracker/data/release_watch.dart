@@ -51,11 +51,14 @@ class ReleaseWatch with WidgetsBindingObserver {
   final String? Function(String profileId)? _namespaceOf;
   final Future<ReleaseInbox> Function() _openInbox;
 
-  ReleaseInbox? _inbox;
+  /// The open, not the opening: `_inbox ??= await _openInbox()` let two
+  /// callers that asked before the first answer each open a folder of
+  /// their own, and the one that answered second was the one kept.
+  Future<ReleaseInbox>? _inbox;
   Timer? _snapshotDebounce;
   bool _workmanagerReady = false;
 
-  Future<ReleaseInbox> get _box async => _inbox ??= await _openInbox();
+  Future<ReleaseInbox> get _box => _inbox ??= _openInbox();
 
   void start() {
     WidgetsBinding.instance.addObserver(this);

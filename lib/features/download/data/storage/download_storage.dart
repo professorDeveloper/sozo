@@ -304,16 +304,28 @@ class DownloadStorage {
   /// Free bytes on the volume the downloads live on, or 0 when it cannot be
   /// read.
   ///
-  /// `statSync` on a directory does not carry free space, and Dart has no
-  /// portable API for it. Android answers through the platform channel that
-  /// already exists for the downloader; everywhere else this returns 0 and the
-  /// UI omits the number rather than inventing one.
-  Future<int> freeBytes(Future<int?> Function() platformProbe) async {
+  /// Zero means two different things to a caller that only wants a number to
+  /// show — "the disk is full" and "nobody answered" — and the UI treats both
+  /// as "say nothing", which is right for a label. Anything deciding whether a
+  /// download may start has to tell them apart: see [freeBytesOrUnknown].
+  Future<int> freeBytes(Future<int?> Function() platformProbe) async =>
+      await freeBytesOrUnknown(platformProbe) ?? 0;
+
+  /// Free bytes on the volume the downloads live on, or null when this platform
+  /// cannot say.
+  ///
+  /// `statSync` on a directory does not carry free space and Dart has no
+  /// portable API for it, so the number has to come from the host. Android
+  /// answers through the platform channel the downloader already uses. **iOS
+  /// answers nothing at all** — `DownloadNativeDataSource` is Android-only —
+  /// so there the answer is null, and a caller that treats null as room is
+  /// claiming a guard it does not have.
+  Future<int?> freeBytesOrUnknown(Future<int?> Function() platformProbe) async {
     try {
-      return await platformProbe() ?? 0;
+      return await platformProbe();
     } catch (e) {
       debugPrint('[downloads] free-space probe failed: $e');
-      return 0;
+      return null;
     }
   }
 }

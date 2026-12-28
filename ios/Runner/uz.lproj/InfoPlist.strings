@@ -1,0 +1,15 @@
+/* Permission prompts for uz. iOS reads these instead of the values in
+   Info.plist when the device is set to this language; Info.plist keeps the
+   Uzbek fallback for every other one. */
+
+"NSLocalNetworkUsageDescription" = "Sozo televizorda ko'rish uchun Wi-Fi tarmog'ingizdagi Chromecast qurilmalarini qidiradi va tarmoqdagi Jellyfin kabi media serverlarga ulanadi.";
+
+"NSCameraUsageDescription" = "Kamera televizoringizdagi QR kodni o'qish va profil rasmini olish uchun ishlatiladi.";
+
+"NSPhotoLibraryUsageDescription" = "Profil rasmini tanlash uchun galereyaga ruxsat kerak.";
+
+"NSFaceIDUsageDescription" = "Face ID ilova qulfini PIN-kod kiritmasdan ochish uchun ishlatiladi.";
+
+"NSSpeechRecognitionUsageDescription" = "Nutqni aniqlash ovoz bilan qidirish uchun ishlatiladi.";
+
+"NSMicrophoneUsageDescription" = "Mikrofon ovoz bilan qidirish uchun ishlatiladi.";

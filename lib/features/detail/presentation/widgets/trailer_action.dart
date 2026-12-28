@@ -110,7 +110,7 @@ class _TrailerActionState extends State<TrailerAction> {
       child: _trailer == null
           ? const SizedBox.shrink()
           : Padding(
-              padding: const EdgeInsets.only(left: 10),
+              padding: const EdgeInsetsDirectional.only(start: 10),
               child: Tooltip(
                 message: 'detail.trailer_action'.tr(),
                 child: SizedBox(

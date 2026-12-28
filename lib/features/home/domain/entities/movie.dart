@@ -15,7 +15,9 @@ class MovieEntity {
   final String? banner;
 
   final int? year;
-  final int? rating;
+  /// Out of ten, as the source gave it. A decimal, because 8.4 and 8.0 are
+  /// different scores and an `int` made them both 8.
+  final double? rating;
   final List<String>? qualities;
   final String category;
 

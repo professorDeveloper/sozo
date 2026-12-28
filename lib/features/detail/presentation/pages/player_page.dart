@@ -960,6 +960,9 @@ class _PlayerPageState extends State<PlayerPage>
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
+        // Leaving ends a held finger with no gesture callback at all, so a
+        // hold-to-boost left on comes back at 2x. See [_releaseSpeedBoost].
+        _releaseSpeedBoost();
         // Inactive is another app in front. Hidden is Cmd-H or the window
         // gone entirely, where a floating player is the one thing not wanted.
         if (isDesktopPlatform && state == AppLifecycleState.inactive) {
@@ -1247,7 +1250,12 @@ class _PlayerPageState extends State<PlayerPage>
                         _keyFocus.requestFocus();
                       }
                     },
-                    onPointerCancel: (_) => _pointerCancelled = true,
+                    onPointerCancel: (_) {
+                      _pointerCancelled = true;
+                      // The shade coming down over a held finger ends the hold
+                      // without any gesture callback. See [_releaseSpeedBoost].
+                      _releaseSpeedBoost();
+                    },
                     child: NativeControlsScope(
                       native: _nativeBars,
                       child: PlayerControlsStyleScope(

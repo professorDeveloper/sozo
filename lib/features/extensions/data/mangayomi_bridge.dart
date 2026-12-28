@@ -590,7 +590,11 @@ class MangayomiBridge {
     if (raw is List) {
       for (final e in raw.whereType<Map>()) {
         final url = (e['url'] ?? e['originalUrl'])?.toString() ?? '';
-        if (url.isEmpty || !seen.add(url)) continue;
+        if (url.isEmpty) continue;
+        // Dropping the whole entry on a repeated URL dropped its subtitles with
+        // it, and extensions commonly list the same video once per language —
+        // which left the picker showing a single track.
+        final duplicateVideo = !seen.add(url);
         final headers = <String, String>{};
         final h = e['headers'];
         if (h is Map) {
@@ -602,31 +606,33 @@ class MangayomiBridge {
         // nameless server while its parsed HLS rows landed under another.
         final quality = (e['quality'] ?? '').toString().trim();
         final lowerUrl = url.toLowerCase();
-        videoSources.add({
-          'quality': quality.isEmpty ? 'Source' : quality,
-          'videoUrl': url,
-          // A type the rest of the app knows. `http` is not one: the download
-          // sheet labels hls / mp4 rows as "HLS" / "Direct" and an `http` row
-          // got neither, and the player's format hint had nothing to go on.
-          //
-          // HLS by more than ".m3u8" in the path: masters served as
-          // "/playlist" or ".txt" opened as a progressive file and failed.
-          'type':
-              lowerUrl.contains('m3u8') ||
-                  lowerUrl.contains('/hls/') ||
-                  RegExp(
-                    r'\b(?:hls|m3u8)\b',
-                    caseSensitive: false,
-                  ).hasMatch(quality)
-              ? 'hls'
-              : lowerUrl.contains('.mpd')
-              ? 'dash'
-              : 'mp4',
-          'host': src.name,
-          'isDefault': videoSources.isEmpty,
-          'accessible': true,
-          'headers': headers,
-        });
+        if (!duplicateVideo) {
+          videoSources.add({
+            'quality': quality.isEmpty ? 'Source' : quality,
+            'videoUrl': url,
+            // A type the rest of the app knows. `http` is not one: the download
+            // sheet labels hls / mp4 rows as "HLS" / "Direct" and an `http` row
+            // got neither, and the player's format hint had nothing to go on.
+            //
+            // HLS by more than ".m3u8" in the path: masters served as
+            // "/playlist" or ".txt" opened as a progressive file and failed.
+            'type':
+                lowerUrl.contains('m3u8') ||
+                    lowerUrl.contains('/hls/') ||
+                    RegExp(
+                      r'\b(?:hls|m3u8)\b',
+                      caseSensitive: false,
+                    ).hasMatch(quality)
+                ? 'hls'
+                : lowerUrl.contains('.mpd')
+                ? 'dash'
+                : 'mp4',
+            'host': src.name,
+            'isDefault': videoSources.isEmpty,
+            'accessible': true,
+            'headers': headers,
+          });
+        }
         final subs = e['subtitles'];
         if (subs is List) {
           for (final s in subs.whereType<Map>()) {

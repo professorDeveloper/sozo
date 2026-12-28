@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/download/data/datasources/download_native_data_source.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/presentation/bloc/downloads_state.dart';
@@ -468,8 +469,12 @@ class _DownloadRow extends StatelessWidget {
               ),
             // Only for a finished single file: a chapter is a folder of pages,
             // and a folder in Downloads is not something any gallery or player
-            // knows what to do with.
-            if (item.status == DownloadStatus.completed && !item.isManga)
+            // knows what to do with. And only where there is a Downloads
+            // folder to save into: off Android the export always fails, after
+            // building and discarding a whole EPUB for a novel.
+            if (item.status == DownloadStatus.completed &&
+                !item.isManga &&
+                DownloadNativeDataSource.isSupported)
               ListTile(
                 leading: const Icon(
                   Icons.save_alt_rounded,

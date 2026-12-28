@@ -1,7 +1,6 @@
-import 'dart:ui';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/streak/data/streak_service.dart';
@@ -75,22 +74,16 @@ class _StreakPageState extends State<StreakPage>
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
-        flexibleSpace: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.background.withValues(alpha: 0.55),
-                border: Border(
-                  bottom: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    width: 0.5,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        // The app's one bar glass: the page runs under this bar
+        // (extendBodyBehindAppBar), so it is the same surface as every
+        // other bar in the app rather than a blur and a tint of its own.
+        //
+        // `native`: this bar is simply there — it does not appear as the
+        // page scrolls and never changes its visibility — so on iOS 26 it
+        // is the system's own material in a hosted view rather than our
+        // shader's imitation of it. Everywhere else, and under Reduce
+        // Transparency, the shader draws exactly as before.
+        flexibleSpace: const GlassEdge(native: true),
         title: Text(
           'streak.section_label'.tr(),
           style: const TextStyle(

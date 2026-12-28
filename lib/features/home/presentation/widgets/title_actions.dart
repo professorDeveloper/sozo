@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:soplay/core/content/catalogue.dart';
+import 'package:soplay/core/content/rating_text.dart';
 import 'package:soplay/core/deeplink/deeplink_links.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
@@ -188,7 +189,7 @@ class _TitleHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rating = movie.rating ?? 0;
+    final rating = ratingText(movie.rating);
     final description = plainDescription(movie.description);
     const metaStyle = TextStyle(
       color: AppColors.textSecondary,
@@ -224,23 +225,23 @@ class _TitleHeader extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                if (movie.year != null || rating > 0)
+                if (movie.year != null || rating != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Row(
                       children: [
                         if (movie.year != null)
                           Text('${movie.year}', style: metaStyle),
-                        if (movie.year != null && rating > 0)
+                        if (movie.year != null && rating != null)
                           const SizedBox(width: 10),
-                        if (rating > 0) ...[
+                        if (rating != null) ...[
                           const Icon(
                             Icons.star_rounded,
                             color: AppColors.rating,
                             size: 15,
                           ),
                           const SizedBox(width: 3),
-                          Text('$rating', style: metaStyle),
+                          Text(rating, style: metaStyle),
                         ],
                       ],
                     ),

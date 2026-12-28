@@ -1,5 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
@@ -35,11 +37,41 @@ class _PinKeypadState extends State<PinKeypad> {
     LogicalKeyboardKey.numpad9: '9',
   };
 
+  // Which sensor the device actually has, once local_auth has answered. No
+  // caller passes [PinKeypad.biometricIcon], so without this a Face ID iPhone
+  // was offered a fingerprint glyph for a reader it does not have.
+  IconData? _sensorIcon;
+
   @override
   void initState() {
     super.initState();
     if (isDesktopPlatform) {
       HardwareKeyboard.instance.addHandler(_onKey);
+    }
+    _loadSensorIcon();
+  }
+
+  @override
+  void didUpdateWidget(PinKeypad oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The biometric key appears only once the lock reports it is usable, which
+    // can be after the first build.
+    if (oldWidget.onBiometric == null && widget.onBiometric != null) {
+      _loadSensorIcon();
+    }
+  }
+
+  Future<void> _loadSensorIcon() async {
+    if (widget.onBiometric == null || widget.biometricIcon != null) return;
+    // Phone only: the query is here for Face ID, and the desktop and TV builds
+    // keep the icon they shipped with.
+    if (isDesktopPlatform || isTvPlatform) return;
+    try {
+      final types = await LocalAuthentication().getAvailableBiometrics();
+      if (!mounted || !types.contains(BiometricType.face)) return;
+      setState(() => _sensorIcon = Icons.face_rounded);
+    } catch (_) {
+      // An unavailable plugin or a locked-out sensor leaves the default glyph.
     }
   }
 
@@ -84,14 +116,19 @@ class _PinKeypadState extends State<PinKeypad> {
       [
         widget.onBiometric != null
             ? _Key.action(
-                icon: widget.biometricIcon ?? Icons.fingerprint_rounded,
+                icon:
+                    widget.biometricIcon ??
+                    _sensorIcon ??
+                    Icons.fingerprint_rounded,
                 action: _KeyAction.biometric,
+                semanticLabel: 'app_lock.biometric'.tr(),
               )
             : _Key.empty(),
         _Key.digit('0'),
         _Key.action(
           icon: Icons.backspace_outlined,
           action: _KeyAction.backspace,
+          semanticLabel: 'general.delete'.tr(),
         ),
       ],
     ];
@@ -143,14 +180,21 @@ class _PinKeypadState extends State<PinKeypad> {
 enum _KeyAction { digit, backspace, biometric, none }
 
 class _Key {
-  _Key._({this.label, this.icon, required this.action});
+  _Key._({this.label, this.icon, this.semanticLabel, required this.action});
   factory _Key.digit(String d) => _Key._(label: d, action: _KeyAction.digit);
-  factory _Key.action({required IconData icon, required _KeyAction action}) =>
-      _Key._(icon: icon, action: action);
+  factory _Key.action({
+    required IconData icon,
+    required _KeyAction action,
+    String? semanticLabel,
+  }) => _Key._(icon: icon, action: action, semanticLabel: semanticLabel);
   factory _Key.empty() => _Key._(action: _KeyAction.none);
 
   final String? label;
   final IconData? icon;
+
+  /// What a screen reader announces for a key the viewer cannot read, on the
+  /// one screen that stands between them and the whole app.
+  final String? semanticLabel;
   final _KeyAction action;
 }
 
@@ -190,35 +234,47 @@ class _KeyButtonState extends State<_KeyButton> {
 
     // Sozo-Desktop: filled rounded-rect tiles with a hover lighten.
     if (isDesktopPlatform) {
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            width: 78,
-            height: 60,
-            decoration: BoxDecoration(
-              color: _hover ? AppColors.card : AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+      return _labelled(
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: 78,
+              height: 60,
+              decoration: BoxDecoration(
+                color: _hover ? AppColors.card : AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
       );
     }
 
-    return SizedBox(
-      width: 72,
-      height: 72,
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: widget.onTap, child: child),
+    return _labelled(
+      SizedBox(
+        width: 72,
+        height: 72,
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(onTap: widget.onTap, child: child),
+        ),
       ),
     );
+  }
+
+  /// A digit reads itself; an icon-only key announces nothing at all without
+  /// this.
+  Widget _labelled(Widget button) {
+    final label = widget.data.semanticLabel;
+    if (label == null) return button;
+    return Semantics(button: true, label: label, child: button);
   }
 }

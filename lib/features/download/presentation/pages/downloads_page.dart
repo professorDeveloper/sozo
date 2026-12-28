@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/platform_utils.dart' show isDesktopPlatform;
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
+import 'package:soplay/features/download/data/datasources/download_native_data_source.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/entities/downloaded_title.dart';
@@ -192,6 +194,39 @@ class _DownloadsViewState extends State<_DownloadsView> {
                       usage: state.usage,
                       busy: state.busy,
                       onSweep: () => bloc.add(const DownloadsSweepRequested()),
+                    ),
+                  ),
+
+                // Only Android has the foreground service; on iOS every
+                // transfer runs inside this process and stalls once the screen
+                // locks, so somebody who walks away comes back to a queue that
+                // did not move. Say so plainly instead of letting it look like
+                // a failure.
+                if (!DownloadNativeDataSource.isSupported && !isDesktopPlatform)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: AppColors.textHint,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'downloads.keep_app_open'.tr(),
+                              style: const TextStyle(
+                                color: AppColors.textHint,
+                                fontSize: 12,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
 

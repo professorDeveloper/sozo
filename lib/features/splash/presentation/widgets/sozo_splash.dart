@@ -387,8 +387,10 @@ class _LogoPainter extends CustomPainter {
   }
 
   /// [image] through the 512 box. The artwork and its footless ground are
-  /// both registered to the same box as the paths, at 1024, so one scale maps
-  /// either on.
+  /// both square and registered to the same box as the paths, so one scale
+  /// maps either on. The scale is computed from the image, not from the
+  /// asset's size: both are bounded on decode
+  /// ([SozoMarkGeometry.artDecodeSide]).
   static ui.ImageShader? _registered(ui.Image? image) => image == null
       ? null
       : ui.ImageShader(

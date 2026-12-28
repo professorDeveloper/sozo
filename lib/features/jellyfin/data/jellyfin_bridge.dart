@@ -173,7 +173,7 @@ class JellyfinBridge {
       'thumbnail': poster,
       'banner': backdrop,
       'year': (it['ProductionYear'] as num?)?.toInt(),
-      if (rating is num) 'rating': rating.round(),
+      if (rating is num) 'rating': rating.toDouble(),
       'type': isEpisode ? 'Series' : type,
     };
   }

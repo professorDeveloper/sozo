@@ -712,7 +712,7 @@ Future<void> configureDependencies() async {
       youtube: (id) async =>
           (await getIt<TrailerService>().resolve(id))?.streamUrl,
       torrents: () => TorrentEngine().isSupported,
-      playsMatroska: () => SourceLadder.playsMatroska,
+      playsMatroska: () => PlayableContainer.playsEbml,
       adultAllowed: () => getIt<HiveService>().showAdultContent,
       onPrivateLink: PlayerLog.hide,
     ),
