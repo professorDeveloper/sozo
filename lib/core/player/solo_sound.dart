@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:soplay/core/player/phone_audio.dart';
 import 'package:soplay/core/player/player_dock.dart';
 
 /// One video speaks at a time on a phone.
@@ -16,6 +17,7 @@ class SoloSound {
   /// [speaker] has started to play; [hush] is how it is paused when another
   /// one starts.
   static void take(Object speaker, VoidCallback hush) {
+    PhoneAudio.take();
     if (!PlayerDock.onPhone) return;
     final before = identical(_speaker, speaker) ? null : _hush;
     _speaker = speaker;
@@ -35,6 +37,7 @@ class SoloSound {
     if (!identical(_speaker, speaker)) return;
     _speaker = null;
     _hush = null;
+    PhoneAudio.give();
   }
 
   @visibleForTesting

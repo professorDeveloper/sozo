@@ -12,6 +12,10 @@ import UIKit
 /// second and speed, whose layer the system lifts into its window. When the
 /// window closes the Flutter side is told where it got to and carries on
 /// from there.
+///
+/// Said to Flutter: `started`, `progress` every five seconds, `failed`, and
+/// `stopped {positionMs, playing, restored}`; `restored` when the viewer is
+/// coming back to the app rather than closing the window.
 final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
   static let shared = NativePip()
 
@@ -20,6 +24,9 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
   private var host: UIView?
   private var controller: AVPictureInPictureController?
   private var possible: NSKeyValueObservation?
+  private var broken: NSKeyValueObservation?
+  private var rate: NSKeyValueObservation?
+  private var ticks: Any?
   private var pending: FlutterResult?
   private var timeout: DispatchWorkItem?
   private var restored = false
@@ -32,6 +39,36 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
     }
   }
 
+  /// The window is up and this is the player being watched.
+  var isUp: Bool { controller?.isPictureInPictureActive == true }
+  var isPlaying: Bool { isUp && (player?.rate ?? 0) > 0 }
+
+  func play() { player?.play() }
+
+  /// From the lock screen, Control Center or headphones.
+  func command(_ action: String, at positionMs: Int?, step: Double) -> Bool {
+    guard let player = player else { return false }
+    func jump(_ seconds: Double) {
+      player.seek(to: CMTime(seconds: max(0, seconds), preferredTimescale: 1000)) { _ in
+        DispatchQueue.main.async { self.tell() }
+      }
+    }
+    switch action {
+    case "play": player.play()
+    case "pause": player.pause()
+    case "forward": jump(CMTimeGetSeconds(player.currentTime()) + step)
+    case "rewind": jump(CMTimeGetSeconds(player.currentTime()) - step)
+    case "seek": jump(Double(positionMs ?? 0) / 1000)
+    default: return false
+    }
+    return true
+  }
+
+  private func tell() {
+    guard isUp, let player = player else { return }
+    NativePlayerSystem.shared.floating(positionMs: positionMs(), rate: player.rate)
+  }
+
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "isSupported":
@@ -41,8 +78,10 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
       DispatchQueue.main.async { self.start(args, result: result) }
     case "stop":
       DispatchQueue.main.async {
+        // The app asking for its picture back is a return to it.
+        self.restored = true
         self.controller?.stopPictureInPicture()
-        result(nil)
+        result(self.controller != nil)
       }
     default:
       result(FlutterMethodNotImplemented)
@@ -57,6 +96,7 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
       result(false)
       return
     }
+    finishPending(false)
     teardown()
     try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
     try? AVAudioSession.sharedInstance().setActive(true)
@@ -70,24 +110,24 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
     let position = (args["positionMs"] as? NSNumber)?.doubleValue ?? 0
     let rate = (args["rate"] as? NSNumber)?.floatValue ?? 1
 
-    // The layer has to be in a window for the system to take it. It sits
-    // behind the Flutter view, where nobody sees it, until the system lifts
-    // its picture into the floating window.
-    guard let root = UIApplication.shared.connectedScenes
+    // The layer has to be in a window for the system to take it. It goes
+    // under the Flutter view, not into it: a view's subviews draw over its
+    // own picture, and the video would cover the whole app.
+    guard let window = UIApplication.shared.connectedScenes
       .compactMap({ ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) })
-      .first?.rootViewController?.view
+      .first
     else {
       result(false)
       return
     }
-    let host = UIView(frame: root.bounds)
+    let host = UIView(frame: window.bounds)
     host.isUserInteractionEnabled = false
     host.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     let layer = AVPlayerLayer(player: player)
     layer.frame = host.bounds
     layer.videoGravity = .resizeAspect
     host.layer.addSublayer(layer)
-    root.insertSubview(host, at: 0)
+    window.insertSubview(host, at: 0)
 
     guard let pip = AVPictureInPictureController(playerLayer: layer) else {
       host.removeFromSuperview()
@@ -109,16 +149,40 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
       toleranceBefore: .zero,
       toleranceAfter: .zero
     )
-    player.playImmediately(atRate: rate > 0 ? rate : 1)
+    let speed = rate > 0 ? rate : 1
+    // The window's own play button starts at this one, not at `rate`.
+    if #available(iOS 16.0, *) { player.defaultRate = speed }
+    player.playImmediately(atRate: speed)
 
     // Possible once the layer has a picture; started then.
     possible = pip.observe(\.isPictureInPicturePossible, options: [.initial, .new]) {
       [weak self] pip, _ in
       guard pip.isPictureInPicturePossible else { return }
       DispatchQueue.main.async {
-        self?.possible = nil
+        guard let self = self, self.controller === pip, self.possible != nil else { return }
+        self.possible = nil
         pip.startPictureInPicture()
       }
+    }
+    // An address this player cannot open says so at once; waiting out the
+    // ten seconds left the viewer looking at a still picture.
+    broken = player.currentItem?.observe(\.status) { [weak self] item, _ in
+      guard item.status == .failed else { return }
+      DispatchQueue.main.async {
+        guard let self = self, self.pending != nil, self.player?.currentItem === item
+        else { return }
+        self.finishPending(false)
+        self.teardown()
+      }
+    }
+    ticks = player.addPeriodicTimeObserver(
+      forInterval: CMTime(value: 5, timescale: 1), queue: .main
+    ) { [weak self] _ in
+      guard let self = self, self.controller?.isPictureInPictureActive == true else { return }
+      self.channel?.invokeMethod("progress", arguments: ["positionMs": self.positionMs()])
+    }
+    self.rate = player.observe(\.rate) { [weak self] _, _ in
+      DispatchQueue.main.async { self?.tell() }
     }
     let giveUp = DispatchWorkItem { [weak self] in
       guard let self = self, self.pending != nil else { return }
@@ -143,6 +207,10 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
 
   private func teardown() {
     possible = nil
+    broken = nil
+    rate = nil
+    if let ticks = ticks { player?.removeTimeObserver(ticks) }
+    ticks = nil
     player?.pause()
     player = nil
     controller = nil
@@ -157,6 +225,7 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
   ) {
     finishPending(true)
     channel?.invokeMethod("started", arguments: nil)
+    tell()
   }
 
   func pictureInPictureController(

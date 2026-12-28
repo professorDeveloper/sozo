@@ -104,7 +104,7 @@ extension _PlayerHistory on _PlayerPageState {
     if (contentUrl == null || contentUrl.isEmpty) return;
     final c = _controller;
     final posMs = c != null && c.value.isInitialized
-        ? c.value.position.inMilliseconds
+        ? (_iosPipAt ?? c.value.position).inMilliseconds
         : 0;
     final durMs = c != null && c.value.isInitialized
         ? c.value.duration.inMilliseconds

@@ -264,6 +264,12 @@ class _PlayerPageState extends State<PlayerPage>
 
   bool _isPip = false;
 
+  /// Where iOS's floating window has got to, null while it is not up.
+  Duration? _iosPipAt;
+
+  /// The app went to the background with that window up.
+  bool _leftUnderIosPip = false;
+
   /// Desktop picture-in-picture: the window is the small always-on-top
   /// player. [_isPip] is set with it, which hides the full controls.
   bool _desktopMini = false;
@@ -935,6 +941,7 @@ class _PlayerPageState extends State<PlayerPage>
     );
     WidgetsBinding.instance.addObserver(this);
     _lockGate.addListener(_resumeOnceUnlocked);
+    PlayerDock.popups.addListener(_onPopup);
     _pipChannel.setMethodCallHandler(_onPipMethodCall);
     if (isIosPlatform) _iosPipChannel.setMethodCallHandler(_onIosPipCall);
     _attachPlayerSystem();
@@ -985,6 +992,9 @@ class _PlayerPageState extends State<PlayerPage>
           c.pause();
         }
         if (leaving) _handBackBrightness();
+        if (_iosPipUp && state != AppLifecycleState.inactive) {
+          _leftUnderIosPip = true;
+        }
         // Backgrounded is the last callback Android reliably delivers before
         // it is free to kill the process, and `dispose` is not delivered at
         // all when it does. Keeping playing in PiP or on the desktop does not
@@ -999,7 +1009,12 @@ class _PlayerPageState extends State<PlayerPage>
         // and clearing _isPip there drew the full control bar into a 426-px
         // window, under and over the mini controls.
         _pipTracker.onResumed();
-        if (_isPip && !_compact && mounted) {
+        if (_iosPipUp) {
+          // The iPhone's window outlives the return to the app, and playing
+          // here under it would be two sounds at once. Only back from the
+          // background: the notification shade also ends in "resumed".
+          if (_leftUnderIosPip) unawaited(_takeBackIosPip());
+        } else if (_isPip && !_compact && mounted) {
           setState(() => _isPip = false);
         }
         if (!_phoneDocked) _reapplyBrightness();
@@ -1009,6 +1024,17 @@ class _PlayerPageState extends State<PlayerPage>
         // The engine is going away and dispose may never run. Last chance.
         _saveHistory();
         break;
+    }
+  }
+
+  /// The native bars leave the picture while a sheet is over them, and what
+  /// Flutter draws of the controls goes and comes back with them.
+  void _onPopup() {
+    if (!mounted || !_nativeBars || !_controlsVisible) return;
+    if (PlayerDock.popups.value) {
+      _controlsAnimation.reverse();
+    } else {
+      _controlsAnimation.forward();
     }
   }
 
@@ -1035,6 +1061,7 @@ class _PlayerPageState extends State<PlayerPage>
     if (pageKey is GlobalKey) PlayerDock.instance.forget(pageKey);
     SoloSound.release(this);
     _lockGate.removeListener(_resumeOnceUnlocked);
+    PlayerDock.popups.removeListener(_onPopup);
     _keyFocus.dispose();
     _miniHover.dispose();
     // Leaving mid-play is a pause as far as Trakt's "watching now" goes.
@@ -1303,6 +1330,8 @@ class _PlayerPageState extends State<PlayerPage>
                             if (!_locked && _inParty && !_phoneDocked)
                               _buildPartyReactionsLayer(),
                             if (_compact) _buildDesktopMiniOverlay(),
+                            if (_iosPipUp)
+                              Positioned.fill(child: _buildIosPipCard()),
                             if (!_compact) _buildPlayerToast(),
                             // Last, so it covers everything: while a television is
                             // playing this episode the phone is a remote, and leaving the

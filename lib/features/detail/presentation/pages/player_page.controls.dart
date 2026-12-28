@@ -434,7 +434,6 @@ extension _PlayerControls on _PlayerPageState {
       _videoUrl != null &&
       !_isLive &&
       !_isDash &&
-      !(Platform.isIOS && _isHls) &&
       !_isEncrypted &&
       TorrentStreamUrl.parse(_videoUrl) == null;
 
@@ -593,7 +592,8 @@ extension _PlayerControls on _PlayerPageState {
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) {
-            final compact = box.maxHeight < 420;
+            // The largest phone on its side is 420 inside the safe area.
+            final compact = box.maxHeight < 500;
             final headline = Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1567,7 +1567,15 @@ extension _PlayerControls on _PlayerPageState {
     }
   }
 
-  Widget _buildCenterPlayCluster(PlayerController c) {
+  /// The middle of the picture is where the scrub preview is drawn, so the
+  /// buttons there step aside for it.
+  Widget _buildCenterPlayCluster(PlayerController c) => _Selected<bool>(
+    listenable: Listenable.merge([_seekBarDragging, _scrub]),
+    select: () => _seekBarDragging.value || _scrub.value != null,
+    builder: (_, scrubbing) => _buildTransport(c, scrubbing: scrubbing),
+  );
+
+  Widget _buildTransport(PlayerController c, {required bool scrubbing}) {
     final step = _seekSeconds;
     final centered = _layout.of(PlayerControlSlot.center);
     final previous = !_layoutDrivesBars || centered.contains('previous')
@@ -1586,24 +1594,30 @@ extension _PlayerControls on _PlayerPageState {
       _showSeekRipple(1);
     }
 
-    final flutter = MediaGlassLayer(
-      child: PlayerTransportRow(
-        previous: previous,
-        next: next,
-        rewind: _CenterIconButton(icon: _rewindIconFor(step), onTap: rewind),
-        playPause: ValueListenableBuilder<VideoPlayerValue>(
-          valueListenable: c,
-          builder: (_, value, _) => _CenterIconButton(
-            icon: value.isPlaying
-                ? Icons.pause_rounded
-                : Icons.play_arrow_rounded,
-            onTap: _togglePlay,
-            large: true,
-            busy: value.isBuffering,
-            focusNode: isTvPlatform ? _tvPlayFocus : null,
+    final flutter = Visibility.maintain(
+      visible: !scrubbing,
+      child: MediaGlassLayer(
+        child: PlayerTransportRow(
+          previous: previous,
+          next: next,
+          rewind: _CenterIconButton(icon: _rewindIconFor(step), onTap: rewind),
+          playPause: ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: c,
+            builder: (_, value, _) => _CenterIconButton(
+              icon: value.isPlaying
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
+              onTap: _togglePlay,
+              large: true,
+              busy: value.isBuffering,
+              focusNode: isTvPlatform ? _tvPlayFocus : null,
+            ),
+          ),
+          forward: _CenterIconButton(
+            icon: _forwardIconFor(step),
+            onTap: forward,
           ),
         ),
-        forward: _CenterIconButton(icon: _forwardIconFor(step), onTap: forward),
       ),
     );
     if (!_nativeBars) return flutter;
@@ -1633,7 +1647,7 @@ extension _PlayerControls on _PlayerPageState {
               // Transport has physical direction even in an RTL interface.
               direction: TextDirection.ltr,
               spread: BarSpread.even,
-              shown: _controlsVisible,
+              shown: _controlsVisible && !scrubbing,
               accent: AppColors.primary,
               items: [
                 if (episodes)
@@ -1692,6 +1706,34 @@ extension _PlayerControls on _PlayerPageState {
 
   void _nativeMenuClosed() => _scheduleHide();
 
+  /// The top bar on its side: [title] gets whatever [actions] leave, and
+  /// those at most five sevenths. Two flexible halves cut the title off after
+  /// twenty letters beside an empty third of the bar. Upright the title has a
+  /// line of its own.
+  Widget _topBarRow({
+    required List<Widget> leading,
+    required Widget title,
+    required Widget actions,
+  }) => LayoutBuilder(
+    builder: (context, box) => Row(
+      children: [
+        ...leading,
+        if (_isPortrait)
+          Expanded(
+            child: Align(alignment: Alignment.centerRight, child: actions),
+          )
+        else ...[
+          Expanded(child: title),
+          const SizedBox(width: 12),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 5 / 7),
+            child: actions,
+          ),
+        ],
+      ],
+    ),
+  );
+
   /// The phone's top bar on the native path: back and the actions as two
   /// glass bars, the title between them in Flutter. No FittedBox: a scale
   /// over a hosted view does not reach UIKit, so a bar that does not fit
@@ -1705,8 +1747,8 @@ extension _PlayerControls on _PlayerPageState {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
+          child: _topBarRow(
+            leading: [
               NativeGlassBar(
                 look: NativeBarLook.cluster,
                 shown: _controlsVisible,
@@ -1745,42 +1787,30 @@ extension _PlayerControls on _PlayerPageState {
                 ),
               ),
               const SizedBox(width: 3),
-              if (!_isPortrait)
-                Expanded(
-                  flex: 2,
-                  child: _fadeFlutter(IgnorePointer(child: _topTitle())),
-                ),
-              Expanded(
-                flex: 5,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: faces.isEmpty
-                      ? const SizedBox.shrink()
-                      : NativeGlassBar(
-                          look: NativeBarLook.capsule,
-                          shown: _controlsVisible,
-                          accent: AppColors.primary,
-                          onMenuOpen: _nativeMenuOpened,
-                          onMenuClose: _nativeMenuClosed,
-                          items: [for (final f in faces) f.toNative()],
-                          fallback: (_) => _fadeFlutter(
-                            MediaGlassLayer(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    for (final f in faces) _flutterIcon(f),
-                                  ],
-                                ),
-                              ),
-                            ),
+            ],
+            title: _fadeFlutter(IgnorePointer(child: _topTitle())),
+            actions: faces.isEmpty
+                ? const SizedBox.shrink()
+                : NativeGlassBar(
+                    look: NativeBarLook.capsule,
+                    shown: _controlsVisible,
+                    accent: AppColors.primary,
+                    onMenuOpen: _nativeMenuOpened,
+                    onMenuClose: _nativeMenuClosed,
+                    items: [for (final f in faces) f.toNative()],
+                    fallback: (_) => _fadeFlutter(
+                      MediaGlassLayer(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [for (final f in faces) _flutterIcon(f)],
                           ),
                         ),
-                ),
-              ),
-            ],
+                      ),
+                    ),
+                  ),
           ),
         ),
       ),
@@ -1891,8 +1921,7 @@ extension _PlayerControls on _PlayerPageState {
                   children: [
                     _BottomTextButton(
                       icon: Icons.speed_rounded,
-                      label:
-                          '${_playbackSpeed.toStringAsFixed(_playbackSpeed == _playbackSpeed.roundToDouble() ? 0 : 2)}x',
+                      label: _speedLabel(_playbackSpeed),
                       enabled: true,
                       onTap: _openSpeedSheet,
                     ),
@@ -2641,8 +2670,7 @@ extension _PlayerControls on _PlayerPageState {
           id: id,
           icon: Icons.speed_rounded,
           semanticLabel: name,
-          label:
-              '${_playbackSpeed.toStringAsFixed(_playbackSpeed == _playbackSpeed.roundToDouble() ? 0 : 2)}x',
+          label: _speedLabel(_playbackSpeed),
           compact: compact,
           onTap: _openSpeedSheet,
           onLongPress: _openSpeedSheet,
