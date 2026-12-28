@@ -13,6 +13,7 @@ import 'package:soplay/features/extensions/presentation/widgets/recommended_repo
 import 'package:soplay/features/manga/presentation/pages/manga_source_settings_page.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
+import 'package:soplay/features/profile/presentation/widgets/adult_opt_in.dart';
 
 class MangaSourcesPage extends StatefulWidget {
   const MangaSourcesPage({super.key});
@@ -103,7 +104,13 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
       : _sources.where((s) => s['nsfw'] != true).toList();
 
   Future<void> _setShowNsfw(bool value) async {
-    await _hive.setShowAdultContent(value);
+    // Through the shared helper, not straight into Hive: this switch used to
+    // turn adult sources on with no age confirmation at all, while the
+    // identical switch in Settings asked first — so the prompt was reachable
+    // around by opening Sources → Manga instead. The helper also refreshes
+    // Home, which this page never did, so the catalogue stopped disagreeing
+    // with the picker about what the setting means.
+    if (!await applyAdultOptIn(context, value)) return;
     if (!mounted) return;
     setState(() {});
     // The provider picker builds its manga entries from the same plugin list,

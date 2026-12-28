@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/features/home/domain/entities/home_data_entity.dart';
 import 'package:soplay/features/home/domain/usecase/home_usecase.dart';
 
@@ -41,6 +44,28 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   static const int _recentLimit = 6;
   static const Duration _recentFor = Duration(hours: 2);
 
+  /// The source id alone is not what decides which rows the backend sent.
+  ///
+  /// Home is answered differently per profile (`X-Sozo-Profile`) and per the
+  /// 18+ setting (`X-Sozo-Adult`), so an entry filed under the source id was
+  /// handed back across a profile switch: stepping into the Kids profile
+  /// painted the previous profile's rows, adult posters included, for as long
+  /// as the silent reload took. Keying by what the request actually varied on
+  /// keeps each profile's Home to itself, and costs one string.
+  String _recentKey(String provider) {
+    final scope = ProfileScope.namespace ?? '';
+    // Asked through the registry rather than injected: this bloc is built in
+    // tests with nothing else registered, and a cache key is not worth a new
+    // constructor argument on every call site. Unregistered reads as "not
+    // adult", which is the safe way round.
+    final adult =
+        getIt.isRegistered<HiveService>() &&
+            getIt<HiveService>().showAdultContent
+        ? '1'
+        : '0';
+    return '$provider|$scope|$adult';
+  }
+
   HomeBloc({required this.useCase, this.currentProvider})
     : super(HomeInitial()) {
     on<HomeLoad>(_onHomeLoad);
@@ -75,7 +100,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<void> _onHomeLoad(HomeLoad event, Emitter<HomeState> emit) async {
     final token = ++_runToken;
     final provider = currentProvider?.call() ?? '';
-    final recent = provider.isEmpty ? null : _recent[provider];
+    final recentKey = _recentKey(provider);
+    final recent = provider.isEmpty ? null : _recent[recentKey];
     var showedRecent = false;
     if (recent != null &&
         DateTime.now().difference(recent.at) < _recentFor &&
@@ -114,8 +140,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         );
         final loaded = HomeLoaded(genreResult.getOrNull() ?? [], value);
         if (provider.isNotEmpty) {
-          _recent.remove(provider);
-          _recent[provider] = (at: DateTime.now(), home: loaded);
+          _recent.remove(recentKey);
+          _recent[recentKey] = (at: DateTime.now(), home: loaded);
           if (_recent.length > _recentLimit) {
             _recent.remove(_recent.keys.first);
           }
