@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/home/domain/continue_watching.dart';
-import 'package:soplay/features/home/domain/home_rail.dart';
 import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
 import 'package:soplay/features/user_lists/domain/title_status.dart';
 
@@ -79,12 +78,6 @@ void main() {
 
   test('a short clip is not over just because little of it is left', () {
     expect(isOver(_episode('a', 1, at: 1, minutes: 4, of: 5)), isFalse);
-  });
-
-  test('coming back, Continue Watching leads and nothing is lost', () {
-    expect(HomeRail.returning.first, HomeRail.resume);
-    expect(HomeRail.returning.toSet(), HomeRail.defaults.toSet());
-    expect(HomeRail.returning, hasLength(HomeRail.defaults.length));
   });
 
   group('status', () {

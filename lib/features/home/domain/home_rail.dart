@@ -82,14 +82,6 @@ enum HomeRail {
     catalogue,
   ];
 
-  /// [defaults] for somebody with something to carry on with: that comes
-  /// first. An order the viewer chose is never replaced by this.
-  static final List<HomeRail> returning = [
-    resume,
-    for (final rail in defaults)
-      if (rail != resume) rail,
-  ];
-
   /// Bands that are in [defaults] — so they have a place in the order and a
   /// row in the customizer — but are switched OFF until asked for.
   ///

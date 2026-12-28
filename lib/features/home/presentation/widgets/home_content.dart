@@ -371,14 +371,11 @@ class _HomeContentBody extends StatelessWidget {
                 ? providerState.currentProviderId
                 : hive.getCurrentProvider(),
           );
-          final storedOrder = hive.getHomeRailOrder();
           final resuming =
               historyItems.isNotEmpty &&
               continueWatching(historyItems).isNotEmpty;
           final rails = visibleRails(
-            storedOrder.isEmpty && resuming
-                ? HomeRail.returning
-                : sanitizeRailOrder(storedOrder),
+            sanitizeRailOrder(hive.getHomeRailOrder()),
             hive.getHomeRailHidden(),
           );
 
@@ -469,8 +466,8 @@ class _HomeContentBody extends StatelessWidget {
           // hero first there was no clearance at all and the strip drew behind
           // the logo and the source chip — the one band whose whole job is to
           // be read.
-          final newYearAfter = rails.contains(HomeRail.hero)
-              ? HomeRail.hero
+          final newYearAfter = rails.contains(HomeRail.resume)
+              ? HomeRail.resume
               : rails.first;
           final needsTopPad =
               catalogue is CatalogueFailed ||
