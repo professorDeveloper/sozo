@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/format/duration_text.dart';
@@ -43,51 +44,13 @@ class HistorySection extends StatelessWidget {
         children: [
           // Whole header strip is the target, like every other rail: the old
           // "View all" TextButton was a ~26dp tap target squeezed into the row.
-          HomeSectionTapTarget(
+          HomeSectionHeader(
+            title:
+                (entries.first.item.provider.contentMode != ContentMode.video
+                        ? 'home.continue_reading'
+                        : 'home.continue_watching')
+                    .tr(),
             onTap: showViewAll ? () => context.push('/history') : null,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 20, 14),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.history_rounded,
-                    color: AppColors.textSecondary,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      (entries.first.item.provider.contentMode !=
-                                  ContentMode.video
-                              ? 'home.continue_reading'
-                              : 'home.continue_watching')
-                          .tr(),
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                  if (showViewAll) ...[
-                    Text(
-                      'home.view_all'.tr(),
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.textSecondary,
-                      size: 18,
-                    ),
-                  ],
-                ],
-              ),
-            ),
           ),
           _UpNextCard(entry: entries.first),
           if (rest.isNotEmpty) const SizedBox(height: 14),
@@ -206,10 +169,28 @@ mixin _ContinueActions {
     }
   }
 
+  /// Many sources file a film as one episode called "Play".
+  bool get _oneFilm =>
+      !reader &&
+      item.episodeNumber == 1 &&
+      item.place == null &&
+      _filmLabels.contains(item.episodeLabel?.trim().toLowerCase());
+
+  static const _filmLabels = {'play', 'movie', 'film', 'full movie', 'watch'};
+
+  String? get _left {
+    final left = reader ? null : entry.left;
+    if (left == null) return null;
+    final minutes = (left.inSeconds / 60).ceil();
+    return minutes < 60
+        ? 'home.minutes_left'.tr(args: ['$minutes'])
+        : 'detail.time_left'.tr(args: [durationText(left)]);
+  }
+
   /// "S2 · E5", "EP 5", "Chapter 5", or nothing for a film. Which chapter comes
   /// next only the list can tell.
   String? get _place {
-    if (!item.isSerial || entry.episode == null) return null;
+    if (!item.isSerial || entry.episode == null || _oneFilm) return null;
     if (reader) {
       if (entry.nextEpisode != null) return null;
       final name = item.episodeLabel?.trim() ?? '';
@@ -232,16 +213,9 @@ class _UpNextCard extends StatelessWidget with _ContinueActions {
   @override
   final ContinueEntry entry;
 
-  static String _left(Duration left) {
-    final minutes = (left.inSeconds / 60).ceil();
-    if (minutes < 60) return 'home.minutes_left'.tr(args: ['$minutes']);
-    return 'detail.time_left'.tr(args: [durationText(left)]);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final left = reader ? null : entry.left;
-    final where = [?_place, if (left != null) _left(left)].join(' · ');
+    final where = [?_place, ?_left].join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ConstrainedBox(
@@ -409,15 +383,9 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
 
   @override
   Widget build(BuildContext context) {
-    final label = item.episodeLabel?.trim();
-    final episodeLabel = !item.isSerial
-        ? null
-        : entry.nextEpisode != null
-        ? _next
-        : label != null && label.isNotEmpty
-        ? label
-        : null;
-    final place = _place;
+    final where = entry.nextEpisode != null
+        ? [_next, ?_place].join(' · ')
+        : _place ?? _left;
     return HoverTap(
       onTap: () => _openDetail(context),
       onLongPress: () => _showActions(context),
@@ -457,37 +425,6 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
                           ),
                         ),
                       ),
-                      // A chapter's name is the line under the title already.
-                      if (place != null && place != episodeLabel)
-                        PositionedDirectional(
-                          top: 8,
-                          start: 8,
-                          end: 8,
-                          child: Align(
-                            alignment: AlignmentDirectional.topStart,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: ShapeDecoration(
-                                color: Colors.black.withValues(alpha: 0.6),
-                                shape: const StadiumBorder(),
-                              ),
-                              child: Text(
-                                place,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
                       if (entry.progress > 0)
                         Positioned(
                           left: 10,
@@ -501,7 +438,7 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
               ),
               const SizedBox(height: 6),
               FixedTextLines(
-                fontSize: 11.5,
+                fontSize: homeCaptionSize,
                 lineHeight: 1.25,
                 child: Text(
                   item.title,
@@ -509,24 +446,24 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 11.5,
+                    fontSize: homeCaptionSize,
                     fontWeight: FontWeight.w600,
                     height: 1.25,
                   ),
                 ),
               ),
               FixedTextLines(
-                fontSize: 10,
+                fontSize: homeSubcaptionSize,
                 lineHeight: 1.3,
-                child: episodeLabel == null
+                child: where == null
                     ? null
                     : Text(
-                        episodeLabel,
+                        where,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 10,
+                          fontSize: homeSubcaptionSize,
                           height: 1.3,
                         ),
                       ),

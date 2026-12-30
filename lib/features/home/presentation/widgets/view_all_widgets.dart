@@ -36,7 +36,7 @@ class ViewAllAppBar extends StatelessWidget {
     // of the screen and Reduce Transparency answer as every other bar.
     final content = SizedBox(
       height: topPad + 56,
-      child: GlassEdge(
+      child: GlassEdge.frosted(
         visibility: progress,
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(4, topPad + 4, 16, 0),

@@ -20,7 +20,6 @@ import 'package:soplay/features/notifications/domain/repositories/notifications_
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/profile/presentation/widgets/provider_quick_switch.dart';
-import 'package:soplay/core/glass/native_glass.dart';
 
 class HomeTopBar extends StatelessWidget {
   const HomeTopBar({super.key, required this.blurProgress});
@@ -46,7 +45,7 @@ class HomeTopBar extends StatelessWidget {
     ];
 
     final bar = Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(20, topPad + 10, 12, 10),
+      padding: EdgeInsetsDirectional.fromSTEB(16, topPad + 10, 8, 10),
       child: Row(
         children: [
           Text(
@@ -60,10 +59,10 @@ class HomeTopBar extends StatelessWidget {
             ),
           ),
           SizedBox(width: compact ? 8 : 10),
-          const Expanded(
+          Expanded(
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: _ProviderSwitcher(),
+              child: _ProviderSwitcher(onBar: progress),
             ),
           ),
           const SizedBox(width: 4),
@@ -125,14 +124,16 @@ class _TopBarBackground extends StatelessWidget {
         // The app's one bar glass: the same recipe, the same read of the
         // screen, the same answer to Reduce Transparency and to a phone
         // that cannot spend the refraction, as the tab bar at the foot.
-        GlassEdge(visibility: progress),
+        GlassEdge.frosted(visibility: progress),
       ],
     );
   }
 }
 
 class _ProviderSwitcher extends StatelessWidget {
-  const _ProviderSwitcher();
+  const _ProviderSwitcher({required this.onBar});
+
+  final double onBar;
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +150,8 @@ class _ProviderSwitcher extends StatelessWidget {
             // Keep a 48dp touch target without making the visible pill bulky.
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: _PillGlass(
+              child: _PillPlate(
+                onBar: onBar,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -187,10 +189,12 @@ class _ProviderSwitcher extends StatelessWidget {
   }
 }
 
-/// The source pill's plate: Apple's own glass where the iPhone has it.
-class _PillGlass extends StatelessWidget {
-  const _PillGlass({required this.child});
+/// The source pill's plate: dark over the artwork and light on the bar's
+/// glass, never a glass of its own.
+class _PillPlate extends StatelessWidget {
+  const _PillPlate({required this.onBar, required this.child});
 
+  final double onBar;
   final Widget child;
 
   static const double _height = 36;
@@ -198,26 +202,24 @@ class _PillGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(minHeight: _height, maxWidth: 180),
-    child: Stack(
-      alignment: AlignmentDirectional.centerStart,
-      children: [
-        Positioned.fill(
-          child: NativeGlass(
-            borderRadius: BorderRadius.circular(_height / 2),
-            fallback: (_) => DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-              ),
-            ),
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: Color.lerp(
+          Colors.black.withValues(alpha: 0.42),
+          Colors.white.withValues(alpha: 0.1),
+          onBar,
+        ),
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: 0.14 * (1 - onBar)),
+            width: 0.5,
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          child: child,
-        ),
-      ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        child: Center(widthFactor: 1, heightFactor: 1, child: child),
+      ),
     ),
   );
 }

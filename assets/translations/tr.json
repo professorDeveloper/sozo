@@ -2379,6 +2379,17 @@
     "manga_hint": "Manga kaynakları yerleşik değildir, kurulur. Bir depo ekleyin; içindeki tüm kaynaklar burada görünür."
   },
   "home_rails": {
+    "popular_movies": "Popüler filmler",
+    "popular_series": "Popüler diziler",
+    "trending_movies": "Trend filmler",
+    "trending_series": "Trend diziler",
+    "top_movies": "En yüksek puanlı filmler",
+    "top_series": "En yüksek puanlı diziler",
+    "latest_movies": "Yeni filmler",
+    "latest_series": "Yeni diziler",
+    "now_playing": "Şu an sinemalarda",
+    "airing_today": "Bugün yayında",
+    "on_the_air": "Yayında olanlar",
     "title": "Ana sayfa düzeni",
     "entry_title": "Ana sayfayı özelleştir",
     "entry_subtitle": "Hangi satırların görüneceğini ve sırasını seç",

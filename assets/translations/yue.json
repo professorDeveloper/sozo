@@ -2379,6 +2379,17 @@
     "manga_hint": "漫畫來源係要自己安裝，唔係內置嘅。加一個儲存庫，入面所有來源就會喺呢度出現。"
   },
   "home_rails": {
+    "popular_movies": "熱門電影",
+    "popular_series": "熱門劇集",
+    "trending_movies": "趨勢電影",
+    "trending_series": "趨勢劇集",
+    "top_movies": "最高評分電影",
+    "top_series": "最高評分劇集",
+    "latest_movies": "最新電影",
+    "latest_series": "最新劇集",
+    "now_playing": "戲院上映中",
+    "airing_today": "今日播出",
+    "on_the_air": "播放中",
     "title": "主頁版面",
     "entry_title": "自訂主頁",
     "entry_subtitle": "揀邊幾行顯示同佢哋嘅次序",

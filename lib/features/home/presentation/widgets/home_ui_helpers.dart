@@ -22,9 +22,17 @@ List<String> movieMetaLabels(MovieEntity movie) {
     if (movie.year != null) movie.year.toString(),
     ?ratingOutOfTen(movie.rating),
     ?quality,
-    if (movie.category.trim().isNotEmpty) cleanLabel(movie.category),
+    if (movie.category.trim().isNotEmpty) _categoryText(movie.category),
   ]);
 }
+
+String _categoryText(String category) =>
+    switch (category.trim().toLowerCase()) {
+      'movie' || 'movies' || 'film' => 'trakt.movie'.tr(),
+      'tv' || 'series' || 'show' || 'tv series' => 'detail.format_tv'.tr(),
+      'anime' => 'ext.type_anime'.tr(),
+      _ => cleanLabel(category),
+    };
 
 String? primaryQuality(MovieEntity movie) {
   final qualities = movie.qualities;

@@ -2379,6 +2379,17 @@
     "manga_hint": "Las fuentes de manga no vienen incluidas: se instalan. Añade un repositorio y todas sus fuentes aparecerán aquí."
   },
   "home_rails": {
+    "popular_movies": "Películas populares",
+    "popular_series": "Series populares",
+    "trending_movies": "Películas en tendencia",
+    "trending_series": "Series en tendencia",
+    "top_movies": "Películas mejor valoradas",
+    "top_series": "Series mejor valoradas",
+    "latest_movies": "Películas nuevas",
+    "latest_series": "Series nuevas",
+    "now_playing": "Ahora en cines",
+    "airing_today": "Se emite hoy",
+    "on_the_air": "En emisión",
     "title": "Diseño del inicio",
     "entry_title": "Personalizar inicio",
     "entry_subtitle": "Elige qué filas aparecen y en qué orden",

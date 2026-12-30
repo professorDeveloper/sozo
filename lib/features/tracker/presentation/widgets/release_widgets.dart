@@ -3,13 +3,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:soplay/core/localization/line_height.dart';
+import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
-import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/tracker/data/release_feed_store.dart';
 import 'package:soplay/features/tracker/domain/release_entry.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_labels.dart';
@@ -43,7 +42,11 @@ class ReleasePoster extends StatelessWidget {
     final placeholder = Container(
       color: AppColors.surfaceVariant,
       alignment: Alignment.center,
-      child: Icon(Icons.movie_rounded, color: AppColors.textHint, size: iconSize),
+      child: Icon(
+        Icons.movie_rounded,
+        color: AppColors.textHint,
+        size: iconSize,
+      ),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -54,7 +57,8 @@ class ReleasePoster extends StatelessWidget {
                 imageUrl: url,
                 fit: BoxFit.cover,
                 memCacheWidth: box.maxWidth.isFinite
-                    ? (box.maxWidth * MediaQuery.devicePixelRatioOf(context)).round()
+                    ? (box.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                          .round()
                     : null,
                 placeholder: (_, _) => placeholder,
                 errorWidget: (_, _, _) => placeholder,
@@ -231,7 +235,9 @@ class ReleasesHeaderCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           count > 0
-                              ? 'release_notify.feed_card_new'.tr(args: ['$count'])
+                              ? 'release_notify.feed_card_new'.tr(
+                                  args: ['$count'],
+                                )
                               : 'release_notify.feed_card_none'.tr(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -249,7 +255,10 @@ class ReleasesHeaderCard extends StatelessWidget {
                   if (count > 0) ...[
                     Container(
                       constraints: const BoxConstraints(minWidth: 24),
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.primary,
                         borderRadius: BorderRadius.circular(12),
@@ -296,7 +305,11 @@ class _PosterFan extends StatelessWidget {
           color: AppColors.surfaceVariant,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(Icons.new_releases_rounded, color: AppColors.primary, size: 22),
+        child: Icon(
+          Icons.new_releases_rounded,
+          color: AppColors.primary,
+          size: 22,
+        ),
       );
     }
     const w = 34.0, h = 48.0, step = 14.0;
@@ -350,56 +363,14 @@ class NewReleasesRail extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              HomeSectionTapTarget(
+              HomeSectionHeader(
+                title: 'release_notify.home_rail'.tr(),
                 onTap: () => context.push('/releases'),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 20, 14),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.new_releases_rounded,
-                        color: AppColors.primary,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          'release_notify.home_rail'.tr(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            height: lineHeightFor(context, 1.1),
-                          ),
-                        ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          'home.view_all'.tr(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.textSecondary,
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                ),
               ),
               SizedBox(
                 // Poster and gaps, then the two lines of text as they scale.
-                height: 173 + MediaQuery.textScalerOf(context).scale(23.5) * 1.5,
+                height:
+                    173 + MediaQuery.textScalerOf(context).scale(23.5) * 1.5,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 12),

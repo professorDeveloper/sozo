@@ -2379,6 +2379,17 @@
     "manga_hint": "Nguồn manga cần được cài, không có sẵn. Thêm một kho là mọi nguồn trong đó sẽ hiện ở đây."
   },
   "home_rails": {
+    "popular_movies": "Phim lẻ phổ biến",
+    "popular_series": "Phim bộ phổ biến",
+    "trending_movies": "Phim lẻ thịnh hành",
+    "trending_series": "Phim bộ thịnh hành",
+    "top_movies": "Phim lẻ được đánh giá cao",
+    "top_series": "Phim bộ được đánh giá cao",
+    "latest_movies": "Phim lẻ mới",
+    "latest_series": "Phim bộ mới",
+    "now_playing": "Đang chiếu rạp",
+    "airing_today": "Phát sóng hôm nay",
+    "on_the_air": "Đang phát sóng",
     "title": "Bố cục Trang chủ",
     "entry_title": "Tùy chỉnh Trang chủ",
     "entry_subtitle": "Chọn hàng hiển thị và thứ tự của chúng",
