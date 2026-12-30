@@ -216,6 +216,24 @@ final class GlassRecipe {
   /// dark bar draws it: not glass, a fill a shade darker than the bar.
   static final Color restLens = Colors.black.withValues(alpha: 0.66);
 
+  /// A bar of words with a page running under it (`GlassEdge.frosted`): only
+  /// the page's colours come through, never its letters.
+  static final GlassRecipe frostedBar = GlassRecipe(
+    tint: const Color(0xFF1E1E20).withValues(alpha: 0.68),
+    blurTint: const Color(0xFF1E1E20).withValues(alpha: 0.68),
+    opaque: _opaque,
+    rimLit: _regular.rimLit,
+    rimShade: _regular.rimShade,
+    contrastEdge: _regular.contrastEdge,
+    thickness: _regular.thickness,
+    refraction: _regular.refraction,
+    frost: GlassBlur.panel,
+    blurFrost: GlassBlur.panel,
+    saturation: 1.7,
+    sheenTop: Colors.transparent,
+    sheenFoot: Colors.white.withValues(alpha: 0.03),
+  );
+
   /// iOS's opaque dark bar, #1C1C1E: what Reduce Transparency puts down.
   static const Color _opaque = Color(0xFF1C1C1E);
 
