@@ -1,3 +1,4 @@
+import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import '../../domain/entities/providers_snapshot.dart';
@@ -26,7 +27,7 @@ class ProviderRepositoryImpl implements ProviderRepository {
       return Success(ProvidersSnapshot(providers: providers, fromCache: false));
     } catch (e) {
       final cached = _readCache();
-      if (cached.isEmpty) return Failure(Exception(e.toString()));
+      if (cached.isEmpty) return Failure(Exception(requestErrorText(e)));
       return Success(
         ProvidersSnapshot(
           providers: cached,

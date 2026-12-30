@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -126,6 +127,57 @@ void _prefixTests() {
         SourceFailure.of('HTTP error 404'),
         isNot(SourceFailure.of('HTTP error 403')),
       );
+    });
+  });
+
+  group('a source asked through our server', () {
+    DioException failed({int? status, Object? message}) {
+      final options = RequestOptions(path: '/contents/home');
+      return DioException(
+        requestOptions: options,
+        type: status == null
+            ? DioExceptionType.connectionError
+            : DioExceptionType.badResponse,
+        response: status == null
+            ? null
+            : Response(
+                requestOptions: options,
+                statusCode: status,
+                data: {'message': message},
+              ),
+      );
+    }
+
+    test('keeps the reason the source gave', () {
+      const said = 'Request failed with status code 404';
+      final text = SourceFailure.requestText(
+        failed(status: 502, message: said),
+      );
+      expect(text, said);
+      expect(SourceFailure.of(text).kind, SourceFailureKind.gone);
+    });
+
+    test("does not show the server's own sentence, or blame the source", () {
+      for (final status in [400, 401, 403, 429, 500]) {
+        final text = SourceFailure.requestText(
+          failed(status: status, message: 'Provider topilmadi'),
+        );
+        expect(text, isNot(contains('topilmadi')));
+        expect(SourceFailure.of(text).kind, SourceFailureKind.unknown);
+      }
+    });
+
+    test('no connection keeps its picture and says it once', () {
+      final f = SourceFailure.of(SourceFailure.requestText(failed()));
+      expect(f.kind, SourceFailureKind.unreachable);
+      expect(f.headline, 'errors.network');
+      expect(f.detail, isNull);
+    });
+
+    test('a host that never answered is unreachable, not a raw line', () {
+      final f = SourceFailure.of('Exception: Aniyomi: no answer after 45s');
+      expect(f.kind, SourceFailureKind.unreachable);
+      expect(f.headline, isNot(contains('no answer')));
     });
   });
 

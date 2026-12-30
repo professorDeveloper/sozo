@@ -92,7 +92,16 @@
     "code_resent": "Kod qayta yuborildi. Emailingizni tekshiring.",
     "verify": "Tasdiqlash",
     "avatar_bad_format": "Rasm formati qabul qilinmaydi (jpg, png, webp)",
-    "verification_code": "Tasdiqlash kodi"
+    "verification_code": "Tasdiqlash kodi",
+    "error_credentials": "Email, foydalanuvchi nomi yoki parol noto'g'ri.",
+    "error_email_taken": "Bu email bilan akkaunt allaqachon bor.",
+    "error_username_taken": "Bu foydalanuvchi nomi band. Boshqasini tanlang.",
+    "error_code": "Kod noto'g'ri yoki muddati o'tgan.",
+    "error_code_tries": "Urinishlar juda ko'p. Biroz kutib, yangi kod so'rang.",
+    "error_signup_gone": "Ro'yxatdan o'tish muddati tugadi. Qaytadan ro'yxatdan o'ting.",
+    "code_sent_to": "6 xonali kod shu manzilga yuborildi:",
+    "code_not_received": "Kod kelmadimi?",
+    "sending": "Yuborilmoqda…"
   },
   "onboarding": {
     "skip": "O'tkazib yuborish",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Hisobingiz, ro'yxatlaringiz, ko'rish tarixingiz va izohlaringiz butunlay o'chiriladi. Buni ortga qaytarib bo'lmaydi.",
     "delete_account_done": "Hisobingiz o'chirildi",
     "delete_account_wrong": "Parol noto'g'ri",
-    "delete_account_failed": "Hisobni o'chirib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring."
+    "delete_account_failed": "Hisobni o'chirib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.",
+    "nav_security": "Xavfsizlik",
+    "mode_cloud": "Bulut",
+    "mode_hybrid": "Aralash",
+    "mode_local": "Lokal"
   },
   "appearance": {
     "title": "Ko'rinish",
@@ -1041,7 +1054,11 @@
     "timeout": "So'rov vaqti tugadi. Qayta urinib ko'ring.",
     "empty": "Kontent mavjud emas.",
     "source_http": "Manba serveri xatolik bilan javob berdi ({}).",
-    "no_browser": "Bu qurilmada havolani ochadigan ilova yo‘q."
+    "no_browser": "Bu qurilmada havolani ochadigan ilova yo‘q.",
+    "check_input": "Kiritganlaringizni tekshirib, qayta urinib ko'ring.",
+    "link_expired": "{} bilan ulanish tugadi. Qaytadan ulang.",
+    "link_cancelled": "{} bilan ulanish bekor qilindi.",
+    "link_failed": "{} ulanmadi. Qayta urinib ko'ring."
   },
   "navigation": {
     "home": "Asosiy",
@@ -1790,7 +1807,8 @@
     "sign_in_prompt": "Izoh qoldirish uchun tizimga kiring",
     "spoiler": "Spoyler",
     "spoiler_hidden": "Spoyler · ochish uchun bosing",
-    "unwatched_hidden": "Hali ko'rilmagan · ochish uchun bosing"
+    "unwatched_hidden": "Hali ko'rilmagan · ochish uchun bosing",
+    "not_allowed": "Bu izohni o'zgartira olmaysiz."
   },
   "downloads": {
     "view_titles": "Nomlar",
@@ -1914,7 +1932,10 @@
     "reason_copyright": "Mualliflik huquqi",
     "reason_other": "Boshqa",
     "note_hint": "Qo'shimcha izoh (ixtiyoriy)",
-    "submit": "Yuborish"
+    "submit": "Yuborish",
+    "error_new_account": "Yangi akkauntdan hali shikoyat yuborib bo'lmaydi. Keyinroq urinib ko'ring.",
+    "error_already": "Bu haqda allaqachon shikoyat yuborgansiz.",
+    "error_limit": "Hozircha shikoyatlar juda ko'p. Keyinroq urinib ko'ring."
   },
   "ios": {
     "sources_title": "Kengaytma manbalari",
@@ -2131,7 +2152,8 @@
     "pending_updates_note": "Aloqa tiklanganda o‘zi yuboriladi. Hozir yuborish uchun bosing.",
     "pending_sending": "Yuborilmoqda…",
     "pending_all_sent": "{} tasi yuborildi. Kutayotgani qolmadi.",
-    "pending_some_left": "{} tasi hali kutmoqda — o‘zi yuboriladi."
+    "pending_some_left": "{} tasi hali kutmoqda — o‘zi yuboriladi.",
+    "service_down": "AniList hozir ishlamayapti. Keyinroq urinib ko'ring."
   },
   "mal": {
     "connect": "MyAnimeList ulash",

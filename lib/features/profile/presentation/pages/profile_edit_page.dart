@@ -120,12 +120,12 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         maxHeight: 720,
         imageQuality: 85,
       );
-    } on PlatformException catch (e) {
+    } on PlatformException {
       // A denied permission and a missing plugin channel both surface here.
       // Unhandled, they leave the sheet closed with nothing said and the
       // failure only visible in Crashlytics.
       if (!mounted) return;
-      setState(() => _error = e.message ?? 'profile.photo_pick_failed'.tr());
+      setState(() => _error = 'profile.photo_pick_failed'.tr());
       return;
     }
     if (picked == null || !mounted) return;

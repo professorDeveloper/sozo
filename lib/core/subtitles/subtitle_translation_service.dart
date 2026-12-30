@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 
 /// What names a subtitle file to the server, which counts translations by it.
 /// A Jellyfin or Stremio address can hold its owner's key, so those are named
@@ -188,7 +190,7 @@ class SubtitleTranslationService {
       final data = response.data as Map<String, dynamic>;
       final out = (data['lines'] as List?)?.map((e) => e.toString()).toList();
       if (out == null || out.length != lines.length) {
-        throw Exception('Tarjima natijasi mos kelmadi');
+        throw Exception('translated line count does not match');
       }
       return out;
     } on DioException catch (e) {
@@ -198,9 +200,10 @@ class SubtitleTranslationService {
       }
       final status = e.response?.statusCode;
       if (status == 401) throw const TranslationNeedsSignIn();
-      final message = _messageFrom(e);
-      if (status == 429) throw SubtitleDailyLimitReached(message);
-      throw Exception(message);
+      if (status == 429) {
+        throw SubtitleDailyLimitReached('manga.translate_daily_limit'.tr());
+      }
+      throw Exception(requestErrorText(e));
     }
   }
 
@@ -236,17 +239,10 @@ class SubtitleTranslationService {
       );
     } on DioException catch (e) {
       final status = e.response?.statusCode;
-      final message = _messageFrom(e);
-      if (status == 429) throw SubtitleDailyLimitReached(message);
-      throw Exception(message);
+      if (status == 429) {
+        throw SubtitleDailyLimitReached('manga.translate_daily_limit'.tr());
+      }
+      throw Exception(requestErrorText(e));
     }
-  }
-
-  String _messageFrom(DioException e) {
-    final data = e.response?.data;
-    if (data is Map && data['message'] is String) {
-      return data['message'] as String;
-    }
-    return e.message ?? 'Tarjima qilib bo\'lmadi';
   }
 }

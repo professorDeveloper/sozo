@@ -92,7 +92,16 @@
     "code_resent": "Código reenviado. Revisa tu correo.",
     "verify": "Verificar",
     "avatar_bad_format": "Formato de imagen no admitido (jpg, png, webp)",
-    "verification_code": "Código de verificación"
+    "verification_code": "Código de verificación",
+    "error_credentials": "Correo, nombre de usuario o contraseña incorrectos.",
+    "error_email_taken": "Ya existe una cuenta con este correo.",
+    "error_username_taken": "Ese nombre de usuario ya está en uso. Elige otro.",
+    "error_code": "Este código es incorrecto o ha caducado.",
+    "error_code_tries": "Demasiados intentos. Espera un poco y pide un código nuevo.",
+    "error_signup_gone": "Este registro ha caducado. Regístrate de nuevo.",
+    "code_sent_to": "Enviamos un código de 6 dígitos a",
+    "code_not_received": "¿No has recibido el código?",
+    "sending": "Enviando…"
   },
   "onboarding": {
     "skip": "Omitir",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Tu cuenta, tus listas, tu historial y tus comentarios se eliminarán para siempre. No se puede deshacer.",
     "delete_account_done": "Tu cuenta se ha eliminado",
     "delete_account_wrong": "La contraseña no es correcta",
-    "delete_account_failed": "No se pudo eliminar la cuenta. Revisa tu conexión e inténtalo de nuevo."
+    "delete_account_failed": "No se pudo eliminar la cuenta. Revisa tu conexión e inténtalo de nuevo.",
+    "nav_security": "Seguridad",
+    "mode_cloud": "Nube",
+    "mode_hybrid": "Híbrido",
+    "mode_local": "Local"
   },
   "appearance": {
     "title": "Apariencia",
@@ -1041,7 +1054,11 @@
     "timeout": "Se agotó el tiempo de espera. Inténtalo de nuevo.",
     "empty": "No hay contenido disponible.",
     "source_http": "El servidor de la fuente respondió con un error ({}).",
-    "no_browser": "Ninguna app de este dispositivo puede abrir ese enlace."
+    "no_browser": "Ninguna app de este dispositivo puede abrir ese enlace.",
+    "check_input": "Revisa lo que has escrito e inténtalo de nuevo.",
+    "link_expired": "La conexión con {} ha caducado. Vuelve a conectarlo.",
+    "link_cancelled": "Se canceló la conexión con {}.",
+    "link_failed": "No se pudo conectar {}. Inténtalo de nuevo."
   },
   "navigation": {
     "home": "Inicio",
@@ -1790,7 +1807,8 @@
     "sign_in_prompt": "Inicia sesión para dejar un comentario",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · toca para ver",
-    "unwatched_hidden": "Aún no lo has visto · toca para ver"
+    "unwatched_hidden": "Aún no lo has visto · toca para ver",
+    "not_allowed": "No puedes cambiar este comentario."
   },
   "downloads": {
     "view_titles": "Títulos",
@@ -1914,7 +1932,10 @@
     "reason_copyright": "Derechos de autor",
     "reason_other": "Otro",
     "note_hint": "Nota adicional (opcional)",
-    "submit": "Enviar"
+    "submit": "Enviar",
+    "error_new_account": "Las cuentas nuevas aún no pueden enviar denuncias. Inténtalo más tarde.",
+    "error_already": "Ya has denunciado esto.",
+    "error_limit": "Demasiadas denuncias por ahora. Inténtalo más tarde."
   },
   "ios": {
     "sources_title": "Fuentes de extensión",
@@ -2131,7 +2152,8 @@
     "pending_updates_note": "Se envían solas cuando vuelva la conexión. Toca para enviarlas ya.",
     "pending_sending": "Enviando…",
     "pending_all_sent": "{} enviadas. No queda nada pendiente.",
-    "pending_some_left": "Aún esperan {}: se enviarán solas."
+    "pending_some_left": "Aún esperan {}: se enviarán solas.",
+    "service_down": "AniList no funciona ahora mismo. Inténtalo más tarde."
   },
   "mal": {
     "connect": "Conectar MyAnimeList",

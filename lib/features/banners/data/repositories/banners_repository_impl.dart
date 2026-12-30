@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/banners/data/datasources/banners_data_source.dart';
 import 'package:soplay/features/banners/domain/entities/banner_item.dart';
@@ -13,14 +13,8 @@ class BannersRepositoryImpl implements BannersRepository {
     try {
       final items = await dataSource.list(placement);
       return Success(items);
-    } on DioException catch (e) {
-      final data = e.response?.data;
-      final raw = (data is Map ? data['message'] : null)?.toString() ??
-          e.message ??
-          'Xatolik yuz berdi';
-      return Failure(Exception(raw));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 

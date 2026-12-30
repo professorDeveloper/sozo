@@ -158,11 +158,8 @@ class _LinkTvViewState extends State<_LinkTvView> {
     );
   }
 
-  String _errorText(LinkTvState state) {
-    final key = state.errorKey;
-    if (key != null) return key.tr();
-    return state.errorMessage ?? 'link_tv.error_generic'.tr();
-  }
+  String _errorText(LinkTvState state) =>
+      (state.errorKey ?? 'link_tv.error_generic').tr();
 }
 
 class _ScannerCard extends StatelessWidget {

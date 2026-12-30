@@ -92,7 +92,16 @@
     "code_resent": "Kod dîsa hat şandin. E-nameya xwe kontrol bike.",
     "verify": "Piştrast bike",
     "avatar_bad_format": "Formata wêneyê nayê piştgirtin (jpg, png, webp)",
-    "verification_code": "Koda piştrastkirinê"
+    "verification_code": "Koda piştrastkirinê",
+    "error_credentials": "E-name, navê bikarhêner an şîfre şaş e.",
+    "error_email_taken": "Bi vê e-nameyê jixwe hesabek heye.",
+    "error_username_taken": "Ev navê bikarhêner hatiye girtin. Yekî din hilbijêre.",
+    "error_code": "Ev kod şaş e an dema wê derbas bûye.",
+    "error_code_tries": "Pir hewldan. Hinekî bisekine, paşê kodeke nû bixwaze.",
+    "error_signup_gone": "Dema vê qeydkirinê derbas bû. Ji nû ve qeyd bibe.",
+    "code_sent_to": "Me kodeke 6 reqemî şand",
+    "code_not_received": "Kod negihîşt te?",
+    "sending": "Tê şandin…"
   },
   "onboarding": {
     "skip": "Derbas bike",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Hesabê te, lîsteyên te, dîroka temaşekirinê û şîroveyên te dê ji bo her tim werin jêbirin. Ev nayê vegerandin.",
     "delete_account_done": "Hesabê te hat jêbirin",
     "delete_account_wrong": "Şîfre ne rast e",
-    "delete_account_failed": "Hesab nehat jêbirin. Girêdana xwe kontrol bike û dîsa biceribîne."
+    "delete_account_failed": "Hesab nehat jêbirin. Girêdana xwe kontrol bike û dîsa biceribîne.",
+    "nav_security": "Ewlehî",
+    "mode_cloud": "Ewr",
+    "mode_hybrid": "Têkel",
+    "mode_local": "Herêmî"
   },
   "appearance": {
     "title": "Xuyang",
@@ -1041,7 +1054,11 @@
     "timeout": "Dema daxwazê derbas bû. Ji kerema xwe dîsa biceribîne.",
     "empty": "Tu naverok tune.",
     "source_http": "Serverê çavkaniyê bi çewtiyekê bersiv da ({}).",
-    "no_browser": "Li ser vê cîhazê tu sepan nikare wê girêdanê veke."
+    "no_browser": "Li ser vê cîhazê tu sepan nikare wê girêdanê veke.",
+    "check_input": "Tiştên ku te nivîsandine kontrol bike û dîsa biceribîne.",
+    "link_expired": "Girêdana bi {} re qediya. Dîsa girê bide.",
+    "link_cancelled": "Girêdana bi {} re hat betalkirin.",
+    "link_failed": "{} nehat girêdan. Dîsa biceribîne."
   },
   "navigation": {
     "home": "Serûpel",
@@ -1790,7 +1807,8 @@
     "sign_in_prompt": "Ji bo şîroveyekê têkeve",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · ji bo dîtinê bitikîne",
-    "unwatched_hidden": "Hîn nehatiye temaşekirin · ji bo dîtinê bitikîne"
+    "unwatched_hidden": "Hîn nehatiye temaşekirin · ji bo dîtinê bitikîne",
+    "not_allowed": "Tu nikarî vê şîroveyê biguherînî."
   },
   "downloads": {
     "view_titles": "Sernav",
@@ -1914,7 +1932,10 @@
     "reason_copyright": "Mafê kopiyê",
     "reason_other": "Yên din",
     "note_hint": "Nota zêde (bijarte)",
-    "submit": "Bişîne"
+    "submit": "Bişîne",
+    "error_new_account": "Hesabên nû hê nikarin raporan bişînin. Paşê biceribîne.",
+    "error_already": "Te ev jixwe rapor kiriye.",
+    "error_limit": "Ji bo niha pir rapor. Paşê biceribîne."
   },
   "ios": {
     "sources_title": "Çavkaniyên pêvekan",
@@ -2131,7 +2152,8 @@
     "pending_updates_note": "Dema girêdan vegere bixweber tên şandin. Ji bo niha şandinê bitikîne.",
     "pending_sending": "Tê şandin…",
     "pending_all_sent": "{} hatin şandin. Tiştek li bendê nîne.",
-    "pending_some_left": "{} hîn li bendê ne — ew ê bixweber werin şandin."
+    "pending_some_left": "{} hîn li bendê ne — ew ê bixweber werin şandin.",
+    "service_down": "AniList niha naxebite. Paşê biceribîne."
   },
   "mal": {
     "connect": "MyAnimeList girê bide",

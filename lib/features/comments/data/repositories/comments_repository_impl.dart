@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/comments/data/datasources/comments_data_source.dart';
 import 'package:soplay/features/comments/domain/entities/comment_entity.dart';
@@ -123,18 +123,18 @@ class CommentsRepositoryImpl
   Future<Result<T>> _wrap<T>(Future<T> Function() task) async {
     try {
       return Success(await task());
-    } on DioException catch (e) {
-      final code = e.response?.statusCode;
-      if (code == 401) return Failure(Exception('Please sign in first'));
-      if (code == 403) return Failure(Exception('Not allowed'));
-      if (code == 404) return Failure(Exception('Not found'));
-      final data = e.response?.data;
-      final raw = (data is Map ? data['message'] : null)?.toString() ??
-          e.message ??
-          'Something went wrong';
-      return Failure(Exception(raw));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(
+            e,
+            byStatus: const {
+              401: 'comments.please_sign_in',
+              403: 'comments.not_allowed',
+            },
+          ),
+        ),
+      );
     }
   }
 }

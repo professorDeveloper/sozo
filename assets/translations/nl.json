@@ -92,7 +92,16 @@
     "code_resent": "Code opnieuw verstuurd. Kijk in je mail.",
     "verify": "Bevestigen",
     "avatar_bad_format": "Beeldformaat wordt niet ondersteund (jpg, png, webp)",
-    "verification_code": "Verificatiecode"
+    "verification_code": "Verificatiecode",
+    "error_credentials": "E-mail, gebruikersnaam of wachtwoord klopt niet.",
+    "error_email_taken": "Er bestaat al een account met dit e-mailadres.",
+    "error_username_taken": "Deze gebruikersnaam is al bezet. Kies een andere.",
+    "error_code": "Deze code klopt niet of is verlopen.",
+    "error_code_tries": "Te veel pogingen. Wacht even en vraag dan een nieuwe code aan.",
+    "error_signup_gone": "Deze aanmelding is verlopen. Registreer je opnieuw.",
+    "code_sent_to": "We hebben een 6-cijferige code gestuurd naar",
+    "code_not_received": "Geen code ontvangen?",
+    "sending": "Versturen…"
   },
   "onboarding": {
     "skip": "Overslaan",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Je account, lijsten, kijkgeschiedenis en reacties worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
     "delete_account_done": "Je account is verwijderd",
     "delete_account_wrong": "Het wachtwoord klopt niet",
-    "delete_account_failed": "Het account kon niet worden verwijderd. Controleer je verbinding en probeer het opnieuw."
+    "delete_account_failed": "Het account kon niet worden verwijderd. Controleer je verbinding en probeer het opnieuw.",
+    "nav_security": "Beveiliging",
+    "mode_cloud": "Cloud",
+    "mode_hybrid": "Hybride",
+    "mode_local": "Lokaal"
   },
   "appearance": {
     "title": "Weergave",
@@ -1041,7 +1054,11 @@
     "timeout": "Time-out. Probeer het opnieuw.",
     "empty": "Geen inhoud beschikbaar.",
     "source_http": "De server van de bron gaf een fout terug ({}).",
-    "no_browser": "Geen app op dit apparaat kan die link openen."
+    "no_browser": "Geen app op dit apparaat kan die link openen.",
+    "check_input": "Controleer wat je hebt ingevuld en probeer het opnieuw.",
+    "link_expired": "De koppeling met {} is verlopen. Koppel opnieuw.",
+    "link_cancelled": "De koppeling met {} is geannuleerd.",
+    "link_failed": "{} koppelen is niet gelukt. Probeer het opnieuw."
   },
   "navigation": {
     "home": "Start",
@@ -1790,7 +1807,8 @@
     "sign_in_prompt": "Log in om een reactie te plaatsen",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · tik om te tonen",
-    "unwatched_hidden": "Nog niet gezien · tik om te tonen"
+    "unwatched_hidden": "Nog niet gezien · tik om te tonen",
+    "not_allowed": "Je kunt deze reactie niet wijzigen."
   },
   "downloads": {
     "view_titles": "Titels",
@@ -1914,7 +1932,10 @@
     "reason_copyright": "Auteursrecht",
     "reason_other": "Anders",
     "note_hint": "Extra opmerking (optioneel)",
-    "submit": "Versturen"
+    "submit": "Versturen",
+    "error_new_account": "Nieuwe accounts kunnen nog niets melden. Probeer het later opnieuw.",
+    "error_already": "Je hebt dit al gemeld.",
+    "error_limit": "Te veel meldingen voor nu. Probeer het later opnieuw."
   },
   "ios": {
     "sources_title": "Extensiebronnen",
@@ -2131,7 +2152,8 @@
     "pending_updates_note": "Worden vanzelf verstuurd zodra er weer verbinding is. Tik om nu te versturen.",
     "pending_sending": "Versturen…",
     "pending_all_sent": "{} verstuurd. Er wacht niets meer.",
-    "pending_some_left": "{} wachten nog — ze worden vanzelf verstuurd."
+    "pending_some_left": "{} wachten nog — ze worden vanzelf verstuurd.",
+    "service_down": "AniList ligt er nu uit. Probeer het later opnieuw."
   },
   "mal": {
     "connect": "MyAnimeList koppelen",

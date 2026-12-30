@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:equatable/equatable.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 
 /// What a source failure says, and what it says underneath.
 ///
@@ -70,18 +72,39 @@ class SourceFailure extends Equatable {
   @override
   List<Object?> get props => [headline, detail, kind];
 
+  /// The line for a source that was asked through our own server.
+  ///
+  /// The server passes on what the source answered it ("Request failed with
+  /// status code 403"), which [of] can read. Anything else it says is its own
+  /// and is worded by [requestErrorText].
+  static String requestText(Object error) {
+    final data = error is DioException ? error.response?.data : null;
+    final said = data is Map ? data['message'] : null;
+    if (said is String && of(said).kind != SourceFailureKind.unknown) {
+      return said;
+    }
+    return requestErrorText(error);
+  }
+
   static SourceFailure of(String? raw) {
     // "Exception: " is Dart's own toString talking, not the source. It was
     // reaching the screen twice — once in the headline and once in the line
     // under it.
     var text = (raw ?? '').trim();
-    for (final prefix in const ['Exception: ', 'PlatformException: ']) {
+    for (final prefix in const [
+      'Exception: ',
+      'PlatformException: ',
+      'Bad state: ',
+    ]) {
       while (text.startsWith(prefix)) {
         text = text.substring(prefix.length).trim();
       }
     }
     if (text.isEmpty) {
       return SourceFailure(headline: 'search.source_failed'.tr());
+    }
+    if (text == 'errors.network'.tr() || text == 'errors.timeout'.tr()) {
+      return SourceFailure(headline: text, kind: SourceFailureKind.unreachable);
     }
     final lower = text.toLowerCase();
 
@@ -137,7 +160,8 @@ class SourceFailure extends Equatable {
         lower.contains('no address associated') ||
         lower.contains('handshakeexception') ||
         lower.contains('timeout') ||
-        lower.contains('timed out')) {
+        lower.contains('timed out') ||
+        lower.contains('no answer after')) {
       return SourceFailure(
         headline: 'sources.fail_unreachable'.tr(),
         detail: text,

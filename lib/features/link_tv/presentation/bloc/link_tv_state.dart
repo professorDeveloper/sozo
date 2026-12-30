@@ -15,7 +15,8 @@ class LinkTvState extends Equatable {
   /// An easy_localization key when the reason is known, else null.
   final String? errorKey;
 
-  /// The backend's own text, shown only when no [errorKey] applies.
+  /// The backend's own text when no [errorKey] applies. Never shown: it is
+  /// written for developers, and the page says `link_tv.error_generic`.
   final String? errorMessage;
 
   const LinkTvState({

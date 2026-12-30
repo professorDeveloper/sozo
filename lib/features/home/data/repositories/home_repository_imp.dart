@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/content/catalogue.dart';
@@ -15,6 +15,7 @@ import 'package:soplay/features/home/domain/entities/view_all_paging_entity.dart
 import 'package:soplay/features/home/domain/repositories/home_repository.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 import 'package:soplay/features/search/data/model/genre_model.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 import '../../domain/entities/home_data_entity.dart';
@@ -58,7 +59,9 @@ class HomeRepositoryImp implements HomeRepository {
   ) async {
     try {
       final map = await call();
-      if (map.isEmpty) return Failure(Exception('$label: source unavailable'));
+      if (map.isEmpty) {
+        return Failure(Exception('search.source_failed'.tr()));
+      }
       final err = map['error'];
       if (err is String && err.isNotEmpty) {
         return Failure(Exception('$label: $err'));
@@ -104,12 +107,8 @@ class HomeRepositoryImp implements HomeRepository {
     if (catalogue != null) {
       try {
         return Success(await dataSource.loadCatalogueHome(catalogue.kind));
-      } on DioException catch (e) {
-        final raw = e.response?.data;
-        final message = (raw is Map ? raw['message'] : null) ?? e.message;
-        return Failure(Exception(message.toString()));
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (provider != null && provider.startsWith('cs:')) {
@@ -159,15 +158,8 @@ class HomeRepositoryImp implements HomeRepository {
     try {
       final data = await dataSource.loadHome();
       return Success(data);
-    } on DioException catch (e) {
-      final raw = e.response?.data;
-      final message =
-          (raw is Map ? raw['message'] : null) ??
-          e.message ??
-          'Xatolik yuz berdi';
-      return Failure(Exception(message.toString()));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -194,7 +186,7 @@ class HomeRepositoryImp implements HomeRepository {
             'anilist-manga',
             'anilist-novel',
           }.contains(parts.first)) {
-        return Failure(Exception('Invalid catalogue collection'));
+        return Failure(Exception('errors.not_found'.tr()));
       }
       try {
         return Success(
@@ -206,7 +198,7 @@ class HomeRepositoryImp implements HomeRepository {
           ),
         );
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (key == 'catalogue-genre') {
@@ -220,7 +212,7 @@ class HomeRepositoryImp implements HomeRepository {
             'anilist-manga',
             'anilist-novel',
           }.contains(kind)) {
-        return Failure(Exception('Invalid catalogue genre'));
+        return Failure(Exception('errors.not_found'.tr()));
       }
       try {
         return Success(
@@ -232,7 +224,7 @@ class HomeRepositoryImp implements HomeRepository {
           ),
         );
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (key == 'watch-service') {
@@ -240,12 +232,8 @@ class HomeRepositoryImp implements HomeRepository {
         return Success(
           await dataSource.loadWatchService(slug: slug, page: page),
         );
-      } on DioException catch (e) {
-        final raw = e.response?.data;
-        final message = (raw is Map ? raw['message'] : null) ?? e.message;
-        return Failure(Exception(message.toString()));
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     final catalogue = Catalogue.fromId(provider);
@@ -260,7 +248,7 @@ class HomeRepositoryImp implements HomeRepository {
           ),
         );
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (provider != null && provider.startsWith('cs:')) {
@@ -355,15 +343,8 @@ class HomeRepositoryImp implements HomeRepository {
         provider: asked,
       );
       return Success(data);
-    } on DioException catch (e) {
-      final raw = e.response?.data;
-      final message =
-          (raw is Map ? raw['message'] : null) ??
-          e.message ??
-          'Xatolik yuz berdi';
-      return Failure(Exception(message.toString()));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -436,7 +417,7 @@ class HomeRepositoryImp implements HomeRepository {
       final data = await dataSource.loadGenres();
       return Success(data);
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 }
