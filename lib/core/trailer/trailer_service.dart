@@ -10,15 +10,17 @@ class TrailerResult {
   const TrailerResult({
     required this.videoId,
     required this.title,
-    required this.author,
     required this.streamUrl,
     required this.thumbnail,
-    required this.duration,
+    this.author,
+    this.duration,
   });
 
   final String videoId;
+
+  /// The name of the film or series, as the page that asked calls it.
   final String title;
-  final String author;
+  final String? author;
 
   /// A direct, muxed (video + audio) URL. Progressive, not adaptive — the
   /// point is that the existing player can open it with no extra machinery.
@@ -61,12 +63,16 @@ class TrailerResult {
 /// still does only the id-to-stream half. [resolveFor] is the entry point that
 /// covers both.
 class TrailerService {
-  TrailerService({YoutubeExplode? client, TrailerTitleLookup? titles})
-    : _yt = client ?? YoutubeExplode(),
-      _titles = titles ?? TrailerTitleLookup();
+  TrailerService({
+    YoutubeExplode? client,
+    TrailerTitleLookup? titles,
+    @visibleForTesting this.now = DateTime.now,
+  }) : _yt = client ?? YoutubeExplode(),
+       _titles = titles ?? TrailerTitleLookup();
 
   final YoutubeExplode _yt;
   final TrailerTitleLookup _titles;
+  final DateTime Function() now;
 
   /// Resolved streams, keyed by video id.
   ///
@@ -74,6 +80,16 @@ class TrailerService {
   /// what stops the cache growing with the session.
   static const int _maxCacheEntries = 40;
   final Map<String, _CacheEntry> _cache = {};
+
+  /// Asked for and not answered yet. The button and the header preview want
+  /// the same video a couple of seconds apart.
+  final Map<String, Future<TrailerResult?>> _inFlight = {};
+
+  /// How long a failure that says nothing about the video is remembered: long
+  /// enough that a rebuild does not ask again.
+  static const Duration retryAfter = Duration(seconds: 30);
+
+  static const Duration _patience = Duration(seconds: 40);
 
   /// A trailer playing at 1080p on a phone buys nothing over mobile data and
   /// starts noticeably slower than the 720p copy of the same clip.
@@ -96,47 +112,43 @@ class TrailerService {
   Future<TrailerResult?> resolveFor(TrailerQuery query) async {
     final id = query.youtubeId ?? await _titles.youtubeIdFor(query);
     if (id == null) return null;
-    return resolve(id);
+    return resolve(id, title: query.title);
   }
 
   /// The playable stream for [youtubeId], or null when it cannot be resolved.
-  Future<TrailerResult?> resolve(String youtubeId) async {
+  Future<TrailerResult?> resolve(String youtubeId, {String title = ''}) {
     final id = youtubeId.trim();
-    if (id.isEmpty) return null;
+    if (id.isEmpty) return Future.value(null);
 
     final cached = _cache[id];
     if (cached != null) {
-      if (DateTime.now().difference(cached.at) < TrailerResult.freshness) {
-        return cached.result;
-      }
+      if (now().isBefore(cached.until)) return Future.value(cached.result);
       _cache.remove(id);
     }
+    return _inFlight[id] ??= _ask(id, title).whenComplete(() {
+      _inFlight.remove(id);
+    });
+  }
 
+  Future<TrailerResult?> _ask(String id, String title) async {
     try {
-      final result = await _resolve(id);
-      _remember(id, result);
+      final result = await _resolve(id, title).timeout(_patience);
+      _remember(id, result, TrailerResult.freshness);
       return result;
     } catch (e) {
       // A failed lookup is not an error worth surfacing: the button simply
-      // does not appear. Caching the null matters more than the log — without
-      // it, every rebuild of the detail page tries again.
+      // does not appear.
       debugPrint('TrailerService: could not resolve $id ($e)');
-      _remember(id, null);
+      final gone = e is VideoUnplayableException || e is ArgumentError;
+      _remember(id, null, gone ? TrailerResult.freshness : retryAfter);
       return null;
     }
   }
 
-  Future<TrailerResult?> _resolve(String id) async {
-    final videoId = VideoId(id);
-
-    // Metadata and streams in parallel: they are independent requests and the
-    // button is waiting on both.
-    final results = await Future.wait([
-      _yt.videos.get(videoId),
-      _yt.videos.streamsClient.getManifest(videoId),
-    ]);
-    final video = results[0] as Video;
-    final manifest = results[1] as StreamManifest;
+  /// One request to YouTube, not two: the video's own page is fetched by the
+  /// manifest already, and all it would add is a title the caller has.
+  Future<TrailerResult?> _resolve(String id, String title) async {
+    final manifest = await _yt.videos.streamsClient.getManifest(VideoId(id));
 
     // Muxed, because it is a single URL carrying both tracks. The adaptive
     // streams are higher quality but arrive as separate video and audio, and
@@ -154,19 +166,17 @@ class TrailerService {
 
     return TrailerResult(
       videoId: id,
-      title: video.title,
-      author: video.author,
+      title: title,
       streamUrl: stream.url.toString(),
-      thumbnail: video.thumbnails.highResUrl,
-      duration: video.duration,
+      thumbnail: 'https://img.youtube.com/vi/$id/hqdefault.jpg',
     );
   }
 
-  void _remember(String id, TrailerResult? result) {
+  void _remember(String id, TrailerResult? result, Duration life) {
     if (_cache.length >= _maxCacheEntries) {
       _cache.remove(_cache.keys.first);
     }
-    _cache[id] = _CacheEntry(result, DateTime.now());
+    _cache[id] = _CacheEntry(result, now().add(life));
   }
 
   void dispose() {
@@ -177,7 +187,7 @@ class TrailerService {
 }
 
 class _CacheEntry {
-  const _CacheEntry(this.result, this.at);
+  const _CacheEntry(this.result, this.until);
   final TrailerResult? result;
-  final DateTime at;
+  final DateTime until;
 }

@@ -27,6 +27,9 @@ class TrailerAction extends StatefulWidget {
 
   final DetailEntity detail;
 
+  /// Leaves the first moments of the page to its poster and its data.
+  static const Duration startDelay = Duration(milliseconds: 400);
+
   @override
   State<TrailerAction> createState() => _TrailerActionState();
 }
@@ -34,11 +37,20 @@ class TrailerAction extends StatefulWidget {
 class _TrailerActionState extends State<TrailerAction> {
   TrailerResult? _trailer;
   bool _opening = false;
+  Timer? _start;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_lookup());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _start = Timer(TrailerAction.startDelay, _lookup);
+    });
+  }
+
+  @override
+  void dispose() {
+    _start?.cancel();
+    super.dispose();
   }
 
   Future<void> _lookup() async {
