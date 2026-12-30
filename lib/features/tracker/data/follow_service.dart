@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
@@ -106,6 +107,7 @@ class FollowService {
       ..remove('lastEpisodeLabel')
       ..remove('lastCheckedAt')
       ..remove('autoDownloadFrom')
+      ..remove('sourceCount')
       ..addAll({
         'contentUrl': contentUrl,
         'provider': provider,
@@ -167,6 +169,12 @@ class FollowService {
       final t = FollowedTitle.fromJson(e);
       final next = byKey[t.key];
       if (next == null || next.count <= t.lastEpisodeCount) continue;
+      if (t.countedAsRun) {
+        // The server's number is the source's own, not a place in the run.
+        if (FollowCoverage.serverCovers(t)) continue;
+      } else if (t.sourceCount != null) {
+        e['sourceCount'] = next.count;
+      }
       e['lastEpisodeCount'] = next.count;
       if (next.label != null) e['lastEpisodeLabel'] = next.label;
       raised.add(FollowedTitle.fromJson(e));
@@ -175,7 +183,7 @@ class FollowService {
     await _save(items);
     if (!tellServer) return;
     for (final t in raised) {
-      sink?.patched(t, lastEpisodeCount: t.lastEpisodeCount);
+      sink?.patched(t, lastEpisodeCount: t.serverCount);
     }
   }
 
@@ -194,14 +202,19 @@ class FollowService {
     for (final r in remote) {
       if (!seen.add(r.key)) continue;
       final l = local[r.key];
+      final count = l == null || l.countedAsRun
+          ? l?.lastEpisodeCount ?? 0
+          : max(r.lastEpisodeCount, l.lastEpisodeCount);
       merged.add(
         l == null
             ? r
             : r.copyWith(
-                lastEpisodeCount: r.lastEpisodeCount > l.lastEpisodeCount
-                    ? r.lastEpisodeCount
-                    : l.lastEpisodeCount,
-                lastEpisodeLabel: r.lastEpisodeCount >= l.lastEpisodeCount
+                lastEpisodeCount: count,
+                sourceCount: l.countedAsRun || l.sourceCount == null
+                    ? l.sourceCount
+                    : count,
+                lastEpisodeLabel:
+                    !l.countedAsRun && r.lastEpisodeCount >= l.lastEpisodeCount
                     ? r.lastEpisodeLabel
                     : l.lastEpisodeLabel,
                 lastCheckedAt: l.lastCheckedAt,
@@ -253,6 +266,8 @@ class FollowService {
     bool switched() => ProfileScope.namespace != scope;
 
     final newCounts = <String, int>{};
+    final sourceCounts = <String, int>{};
+    final recounted = <String>{};
     final newLabels = <String, String>{};
     final autoFloors = <String, int>{};
     var index = 0;
@@ -289,11 +304,23 @@ class FollowService {
           final count = newest?.episode ?? 0;
           if (count <= 0) continue;
           newCounts[t.contentUrl] = count;
+          final listed = _listedCount(pb.episodes);
+          if (listed != null) sourceCounts[t.contentUrl] = listed;
+          // Counted before its seasons were one run: the old number means
+          // something else, so what is there now is not news.
+          final recount =
+              listed != null &&
+              t.sourceCount == null &&
+              t.lastEpisodeCount > 0 &&
+              t.lastEpisodeCount <= listed;
+          if (recount) recounted.add(t.contentUrl);
           final label = newest?.label.trim();
           if (label != null && label.isNotEmpty) newLabels[t.contentUrl] = label;
           var checked = t;
-          if (t.autoDownload && t.autoDownloadFrom <= 0) {
-            final floor = t.lastEpisodeCount > 0 ? t.lastEpisodeCount : count;
+          if (t.autoDownload && (recount || t.autoDownloadFrom <= 0)) {
+            final floor = t.lastEpisodeCount > 0 && !recount
+                ? t.lastEpisodeCount
+                : count;
             autoFloors[t.contentUrl] = floor;
             checked = t.copyWith(autoDownloadFrom: floor);
           }
@@ -302,9 +329,11 @@ class FollowService {
               onChecked(checked, pb.episodes);
             } catch (_) {}
           }
-          if (t.lastEpisodeCount > 0 && count > t.lastEpisodeCount) {
+          if (!recount &&
+              t.lastEpisodeCount > 0 &&
+              count > t.lastEpisodeCount) {
             final delta = pb.episodes
-                .where((e) => e.episode > t.lastEpisodeCount)
+                .where((e) => e.season != 0 && e.episode > t.lastEpisodeCount)
                 .length;
             grown++;
             final shout = notify && t.notify && (announce?.call(t) ?? true);
@@ -355,12 +384,14 @@ class FollowService {
           final before = (e['lastEpisodeCount'] as num?)?.toInt() ?? 0;
           final after = newCounts[url]!;
           // Never lowered: a push may have raised it while this ran.
-          if (after > before) {
+          final raised = after > before;
+          if (raised || recounted.contains(url)) {
             e['lastEpisodeCount'] = after;
             final label = newLabels[url];
             if (label != null) e['lastEpisodeLabel'] = label;
-            raisedForServer.add(FollowedTitle.fromJson(e));
           }
+          e['sourceCount'] = sourceCounts[url] ?? e['lastEpisodeCount'];
+          if (raised) raisedForServer.add(FollowedTitle.fromJson(e));
           e['lastCheckedAt'] = now;
           final floor = autoFloors[url];
           if (floor != null && e['autoDownload'] == true) {
@@ -370,7 +401,7 @@ class FollowService {
       }
       await _save(raw);
       for (final t in raisedForServer) {
-        sink?.patched(t, lastEpisodeCount: t.lastEpisodeCount);
+        sink?.patched(t, lastEpisodeCount: t.serverCount);
       }
     }
     return grown;
@@ -388,8 +419,22 @@ class FollowService {
   static EpisodeEntity? newestOf(List<EpisodeEntity> episodes) {
     EpisodeEntity? newest;
     for (final e in episodes) {
+      // Specials stand after the last season, and move with every new episode.
+      if (e.season == 0) continue;
       if (newest == null || e.episode > newest.episode) newest = e;
     }
     return newest;
+  }
+
+  /// The highest number the source itself gives, when its seasons were made
+  /// one run here. Null when its numbers are the ones in use.
+  static int? _listedCount(List<EpisodeEntity> episodes) {
+    int? highest;
+    for (final e in episodes) {
+      final own = e.sourceNumber;
+      if (e.season == null || own == null) continue;
+      highest = max(highest ?? 0, own.toInt());
+    }
+    return highest;
   }
 }

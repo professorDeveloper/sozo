@@ -234,7 +234,7 @@ class ReleaseWatch with WidgetsBindingObserver {
     if (t != null && entry != null && entry.episode > t.lastEpisodeCount) {
       await follows.raiseCounts({key: (count: entry.episode, label: entry.label)});
     } else if (t != null && t.lastEpisodeCount > 0 && entry != null && !entry.seen) {
-      sync.patched(t, lastEpisodeCount: t.lastEpisodeCount);
+      sync.patched(t, lastEpisodeCount: t.serverCount);
     }
   }
 

@@ -24,6 +24,7 @@ import 'package:soplay/core/network/cf_bypass_service.dart';
 import 'package:soplay/core/network/provider_interceptor.dart';
 import 'package:soplay/features/detail/data/models/playback_model.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
+import 'package:soplay/features/detail/domain/episode_seasons.dart';
 import 'package:soplay/features/notifications/data/notification_actions.dart';
 import 'package:soplay/features/notifications/data/release_notifier.dart';
 import 'package:soplay/features/profile/data/datasources/provider_data_source.dart';
@@ -247,7 +248,7 @@ class HeadlessEpisodeProbe implements EpisodeProbe {
         'an:' => await AniyomiChannel.load(id, contentUrl),
         _ => await MangaChannel.load(id, contentUrl),
       };
-      return _newest(map);
+      return _newest(map, asRun: true);
     }
 
     final js = await _jsRuntime();
@@ -323,10 +324,15 @@ class HeadlessEpisodeProbe implements EpisodeProbe {
     }
   }
 
-  static EpisodeEntity? _newest(Map<String, dynamic> map) {
+  /// [asRun] for a source only this device checks, which the app counts as one
+  /// run. The others are compared by the numbers the server uses.
+  static EpisodeEntity? _newest(Map<String, dynamic> map, {bool asRun = false}) {
     if (map.isEmpty) return null;
     try {
-      return FollowService.newestOf(PlaybackModel.fromJson(map).episodes);
+      final episodes = PlaybackModel.fromJson(map).episodes;
+      return FollowService.newestOf(
+        asRun ? EpisodeSeasons.number(episodes) : episodes,
+      );
     } catch (_) {
       return null;
     }

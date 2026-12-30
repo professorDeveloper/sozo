@@ -12,7 +12,8 @@ abstract final class EpisodeSeasons {
   ///
   /// When two seasons share a number the whole run is numbered 1, 2, 3… in
   /// season order — specials (season 0) last — and the source's own number
-  /// moves to [EpisodeEntity.numberInSeason]. Season 1 keeps its numbers, so
+  /// moves to [EpisodeEntity.numberInSeason] and [EpisodeEntity.sourceNumber]
+  /// (set only then). Season 1 keeps its numbers, so
   /// what was downloaded or watched of it before still lines up. A run whose
   /// seasons already number on (a second season starting at 13) keeps them,
   /// and only its numbers within the season are worked out.
@@ -52,6 +53,7 @@ abstract final class EpisodeSeasons {
           collide ? i + 1 : run[i].episode,
           run[i].season,
           within[i],
+          sourceNumber: collide ? run[i].episode.toDouble() : null,
         ),
     ];
   }
@@ -133,8 +135,9 @@ abstract final class EpisodeSeasons {
     EpisodeEntity e,
     int episode,
     int? season,
-    int? numberInSeason,
-  ) => EpisodeEntity(
+    int? numberInSeason, {
+    double? sourceNumber,
+  }) => EpisodeEntity(
     episode: episode,
     label: e.label,
     mediaRef: e.mediaRef,
@@ -149,6 +152,6 @@ abstract final class EpisodeSeasons {
     scanlator: e.scanlator,
     season: season,
     numberInSeason: numberInSeason,
-    sourceNumber: e.sourceNumber,
+    sourceNumber: sourceNumber ?? e.sourceNumber,
   );
 }
