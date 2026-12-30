@@ -633,6 +633,7 @@ class MangaHost(private val context: Context) {
         ordered.forEachIndexed { i, c ->
             episodes.put(JSONObject().apply {
                 put("episode", i + 1)
+                if (c.chapter_number > 0) put("number", c.chapter_number.toDouble())
                 put("label", c.name.ifEmpty { "Chapter ${i + 1}" })
                 put("mediaRef", chapterRef(c))
                 chapterWebUrl(src, c).takeIf { it.isNotEmpty() }?.let { put("webUrl", it) }

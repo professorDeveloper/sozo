@@ -76,6 +76,33 @@ void main() {
       expect([for (final e in back.episodes) e.mediaRef], ['ref1', 'ref2']);
     });
 
+    test('keeps what tells its episodes and chapters apart', () {
+      const title = OfflineTitle(
+        contentUrl: 'https://old.test/show',
+        provider: 'old',
+        title: 'Show',
+        savedAt: 1,
+        episodes: [
+          EpisodeEntity(
+            episode: 11,
+            label: 'Return',
+            mediaRef: '',
+            season: 2,
+            numberInSeason: 1,
+            sourceNumber: 10.5,
+            scanlator: 'Flame',
+          ),
+        ],
+      );
+      final back = OfflineTitleModel.fromJson(
+        jsonDecode(jsonEncode(OfflineTitleModel.toJson(title)))
+            as Map<String, dynamic>,
+      )!.episodes.single;
+      expect(back.numberLabel, 'S2 E1');
+      expect(back.sourceNumber, 10.5);
+      expect(back.scanlator, 'Flame');
+    });
+
     test('an unreadable row is dropped, not thrown', () {
       expect(OfflineTitleModel.fromJson({'title': 'no url'}), isNull);
     });

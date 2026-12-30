@@ -49,10 +49,12 @@ class RelinkProgressMigrator {
     // Incognito or a private title refuses the copy; the old rows then stay.
     if (carried && rows.isNotEmpty) await _history.removeByContentUrl(from);
 
-    final read = _reads.read(plan.fromProvider, from);
-    if (read.isNotEmpty) {
-      await _reads.mark(plan.provider, to, [for (final n in read) map[n] ?? n]);
-      await _reads.clear(plan.fromProvider, from);
-    }
+    await _reads.move(
+      fromProvider: plan.fromProvider,
+      from: from,
+      provider: plan.provider,
+      to: to,
+      places: map,
+    );
   }
 }
