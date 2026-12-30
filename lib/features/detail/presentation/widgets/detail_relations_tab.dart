@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
 import 'package:soplay/core/matching/title_match.dart';
@@ -16,6 +17,7 @@ import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/detail/data/tmdb_relations.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 
 /// What comes before and after this title.
@@ -51,6 +53,7 @@ class DetailRelationsTab extends StatefulWidget {
     this.isSerial,
     this.tmdbId,
     this.anilistId,
+    this.isAnime,
   });
 
   final String provider;
@@ -63,6 +66,9 @@ class DetailRelationsTab extends StatefulWidget {
   /// is needed to know what this is.
   final int? tmdbId;
   final int? anilistId;
+
+  /// Whether [tmdbId] is Japanese animation. Null asks TMDB.
+  final bool? isAnime;
 
   @override
   State<DetailRelationsTab> createState() => _DetailRelationsTabState();
@@ -87,9 +93,9 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
   /// The lookup threw rather than answering.
   ///
   /// Without this the panel below could not tell a 429, an outage or a
-  /// timeout from a title that genuinely has no sequels — the docstring at the
-  /// top of this file admits as much — and the pane is kept offstage by
-  /// `DetailTabPanes`, so switching away and back does not retry either.
+  /// timeout from a title that genuinely has no sequels, and the pane is kept
+  /// offstage by `DetailTabPanes`, so switching away and back does not retry
+  /// either.
   bool _failed = false;
 
   /// The last title this tab resolved, and what it resolved to.
@@ -115,14 +121,7 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
     _load();
   }
 
-  /// Only a real answer is remembered.
-  ///
-  /// `AnilistApi.relations` is documented "empty on any failure" — it cannot
-  /// tell "this title has no relations" from a 429, an outage or a timeout.
-  /// Caching an empty list therefore turned one transient failure into a
-  /// permanent wrong answer for the rest of the process, on a tab with no
-  /// pull-to-refresh and no retry. An empty result is cheap to ask for again;
-  /// a wrong one displayed forever is not.
+  /// Only a list worth keeping: an empty one is cheap to ask for again.
   void _remember(List<AnilistRelation> relations) {
     if (relations.isEmpty) return;
     _cachedKey = _key;
@@ -139,14 +138,6 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
   }
 
   Future<void> _load() async {
-    // Wrapped, because `searchMedia` THROWS where `relations` swallows.
-    // `AnilistApi._run` raises AnilistException on the rate-limit guard, on
-    // the outage guard and on every DioException — and searchMedia is the
-    // majority path here, since most titles are not hand-linked. Uncaught,
-    // `_loading` was never cleared: the shimmer ran forever and an unhandled
-    // async error reached the zone. A spinner that never stops at least reads
-    // as "still waiting"; a skeleton of two cards reads as "content is
-    // landing", and it never did.
     try {
       // The existing link first, then a title match — the same order the
       // tracker resolves in, so a title linked by hand for tracking is already
@@ -154,82 +145,101 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
       var mediaId =
           _links.mediaIdFor(widget.provider, widget.contentUrl) ??
           widget.anilistId;
+      TmdbTitle? tmdb;
+      var tmdbFailed = false;
       if (mediaId == null && !widget.provider.opensReader) {
         // Films and series that are not anime: TMDB. AniList knows only
         // anime and manga, and its search answered "Grey's Anatomy" with
         // whatever anime shared a word with it.
-        final fromTmdb = await _tmdbRelations();
-        if (fromTmdb != null) {
-          _remember(fromTmdb);
-          if (!mounted) return;
-          setState(() {
-            _relations = fromTmdb;
-            _loading = false;
-          });
-          return;
+        try {
+          tmdb = await _tmdbTitle();
+          if (tmdb != null && !tmdb.isAnime) {
+            final related = await _tmdb.relationsOf(tmdb);
+            if (related.isNotEmpty) return _show(related);
+          }
+        } catch (e) {
+          debugPrint('[relations] tmdb lookup failed: $e');
+          tmdbFailed = true;
         }
       }
-      if (mediaId == null) {
-        final matches = await _api.searchMedia(widget.title, perPage: 5);
-        mediaId = _confidentMatch(matches)?.id;
+      mediaId ??= await _anilistIdOf(widget.title);
+      // A translated title finds nothing there; TMDB's own name may.
+      final tmdbName = tmdb?.title ?? '';
+      if (mediaId == null && tmdbName.isNotEmpty && tmdbName != widget.title) {
+        mediaId = await _anilistIdOf(tmdbName);
       }
-      if (mediaId == null) {
-        if (mounted) setState(() => _loading = false);
-        return;
+      var relations = mediaId == null
+          ? const <AnilistRelation>[]
+          : await _api.relations(mediaId);
+      if (relations.isEmpty && tmdb != null && tmdb.isAnime) {
+        relations = await _tmdb.relationsOf(tmdb);
       }
-      final relations = await _api.relations(mediaId);
-      _remember(relations);
-      if (!mounted) return;
-      setState(() {
-        _relations = relations;
-        _loading = false;
-      });
+      _show(relations, failed: relations.isEmpty && tmdbFailed);
     } catch (e) {
-      // Nothing surfaced to the viewer beyond the empty state: a relations
-      // tab is a convenience, and an error banner for a catalogue lookup
-      // nobody asked for is noise. It is not remembered, so opening the tab
-      // again retries.
+      // Said quietly, in the tab itself: an error banner for a lookup nobody
+      // asked for is noise.
       debugPrint('[relations] lookup failed: $e');
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _failed = true;
-        });
-      }
+      _show(const [], failed: true);
     }
   }
 
-  /// TMDB's relations for this title, or null when it is anime or TMDB has
-  /// no confident match — AniList is asked then.
-  Future<List<AnilistRelation>?> _tmdbRelations() async {
-    try {
-      final id = widget.tmdbId;
-      final title = id != null
-          ? TmdbTitle(id: id, isTv: widget.isSerial ?? false, title: '')
-          : await _tmdb.find(
-              widget.title,
-              year: widget.year,
-              isSerial: widget.isSerial,
-            );
-      if (title == null || title.isAnime) return null;
-      final relations = await _tmdb.relationsOf(title);
-      return relations.isEmpty ? null : relations;
-    } catch (e) {
-      debugPrint('[relations] tmdb lookup failed: $e');
-      return null;
+  void _show(List<AnilistRelation> relations, {bool failed = false}) {
+    _remember(relations);
+    if (!mounted) return;
+    setState(() {
+      _relations = relations;
+      _failed = failed;
+      _loading = false;
+    });
+  }
+
+  ContentMode get _mode => widget.provider.contentMode;
+
+  Future<int?> _anilistIdOf(String title) async {
+    final matches = await _api.searchMedia(
+      title,
+      perPage: 5,
+      type: _mode == ContentMode.video ? 'ANIME' : 'MANGA',
+    );
+    return _confidentMatch(matches, title)?.id;
+  }
+
+  /// The TMDB title this page is, or null when nothing matches well enough.
+  Future<TmdbTitle?> _tmdbTitle() async {
+    final id = widget.tmdbId;
+    if (id == null) {
+      return _tmdb.find(
+        widget.title,
+        year: widget.year,
+        isSerial: widget.isSerial,
+      );
     }
+    final isTv = widget.isSerial ?? false;
+    final isAnime = widget.isAnime;
+    return isAnime == null
+        ? _tmdb.byId(id, isTv: isTv)
+        : TmdbTitle(id: id, isTv: isTv, title: widget.title, isAnime: isAnime);
   }
 
   /// The search hit that is this title, not merely one sharing a word with
   /// it: the tab used to take AniList's first hit whatever it was.
-  AnilistMedia? _confidentMatch(List<AnilistMedia> matches) {
+  ///
+  /// AniList files a novel and the manga drawn from it under one name and one
+  /// type, so the format this source reads is tried first.
+  AnilistMedia? _confidentMatch(List<AnilistMedia> matches, String query) {
+    bool sameKind(AnilistMedia m) =>
+        (m.format == 'NOVEL') == (_mode == ContentMode.novel);
+    return _bestOf(matches.where(sameKind), query) ?? _bestOf(matches, query);
+  }
+
+  AnilistMedia? _bestOf(Iterable<AnilistMedia> matches, String query) {
     AnilistMedia? best;
     var bestScore = 0.0;
     for (final m in matches) {
       for (final name in [m.englishTitle, m.romajiTitle]) {
         if (name == null || name.isEmpty) continue;
         final match = TitleMatch.of(
-          query: widget.title,
+          query: query,
           candidate: name,
           queryYear: widget.year,
           candidateYear: m.seasonYear,
@@ -298,7 +308,7 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
               ),
             ),
             SizedBox(
-              height: 204,
+              height: _stripHeight(context),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsetsDirectional.only(start: 16, end: 16),
@@ -329,6 +339,13 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
   }
 }
 
+/// A cover, two lines of title and the format line, at the viewer's text size.
+double _stripHeight(BuildContext context) {
+  final text = MediaQuery.textScalerOf(context);
+  return (156 + text.scale(12) * 1.25 * 2 + text.scale(10.5) * 1.4 + 2)
+      .ceilToDouble();
+}
+
 /// This tab while AniList is being asked.
 ///
 /// It used to be a bare 22px spinner — the only one of the five tabs that spun,
@@ -341,19 +358,19 @@ class _RelationsPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ShimmerWrapper(
+    return ShimmerWrapper(
       child: Padding(
-        padding: EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
+            const Padding(
               padding: EdgeInsets.fromLTRB(16, 18, 16, 10),
               child: HomeSkeletonBox(width: 96, height: 13, radius: 4),
             ),
             SizedBox(
-              height: 204,
-              child: Padding(
+              height: _stripHeight(context),
+              child: const Padding(
                 padding: EdgeInsetsDirectional.only(start: 16, end: 16),
                 child: Row(
                   children: [
@@ -404,7 +421,7 @@ class _RelationCard extends StatelessWidget {
     // never shows a stray separator.
     final meta = [
       if (relation.format != null && relation.format!.isNotEmpty)
-        relation.format!,
+        titleFormatText(relation.format!),
       if (relation.year != null) '${relation.year}',
     ].join(' · ');
 
@@ -465,6 +482,7 @@ class _RelationCard extends StatelessWidget {
                 style: const TextStyle(
                   color: AppColors.textHint,
                   fontSize: 10.5,
+                  height: 1.4,
                 ),
               ),
           ],
