@@ -1,9 +1,10 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 
-import 'package:soplay/features/mal/data/mal_constants.dart';
 import 'package:soplay/features/mal/data/mal_tracker.dart';
 import 'package:soplay/features/mal/data/mal_service.dart';
 import 'package:soplay/features/mal/domain/entities/mal_entities.dart';
+import 'package:soplay/features/mal/domain/mal_error_text.dart';
 
 /// The viewer's MyAnimeList, and every edit made to it from this app.
 ///
@@ -73,7 +74,7 @@ class MalLibraryController extends ChangeNotifier {
     try {
       _entries = await _service.api.animeList(token);
     } catch (e) {
-      _error = e is MalException ? e.message : 'Could not reach MyAnimeList';
+      _error = malErrorText(e, 'mal.search_failed');
     } finally {
       _loading = false;
       notifyListeners();
@@ -134,7 +135,7 @@ class MalLibraryController extends ChangeNotifier {
 
   Future<String?> remove(MalListEntry entry) async {
     final token = _service.token;
-    if (token == null) return 'MyAnimeList is not connected';
+    if (token == null) return 'mal.connect_first'.tr();
     if (!_busy.add(entry.anime.id)) return null;
     notifyListeners();
 
@@ -146,7 +147,7 @@ class MalLibraryController extends ChangeNotifier {
       ];
       return null;
     } catch (e) {
-      return e is MalException ? e.message : 'Could not update MyAnimeList';
+      return malErrorText(e, 'mal.save_failed');
     } finally {
       _busy.remove(entry.anime.id);
       notifyListeners();
@@ -161,7 +162,7 @@ class MalLibraryController extends ChangeNotifier {
     int? score,
   }) async {
     final token = _service.token;
-    if (token == null) return 'MyAnimeList is not connected';
+    if (token == null) return 'mal.connect_first'.tr();
     if (!_busy.add(entry.anime.id)) return null;
     notifyListeners();
 
@@ -176,7 +177,7 @@ class MalLibraryController extends ChangeNotifier {
       if (updated != null) _replace(updated);
       return null;
     } catch (e) {
-      return e is MalException ? e.message : 'Could not update MyAnimeList';
+      return malErrorText(e, 'mal.save_failed');
     } finally {
       _busy.remove(entry.anime.id);
       notifyListeners();

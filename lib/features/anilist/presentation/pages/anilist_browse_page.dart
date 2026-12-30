@@ -10,8 +10,8 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
-import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
+import 'package:soplay/features/anilist/domain/anilist_error_text.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_logo.dart';
@@ -93,9 +93,7 @@ class _AnilistBrowsePageState extends State<AnilistBrowsePage> {
     } catch (e) {
       if (!mounted) return;
       if (shelf != _shelf) return;
-      final message = e is AnilistException
-          ? e.message
-          : 'anilist.browse_failed'.tr();
+      final message = anilistErrorText(e, 'anilist.browse_failed');
       setState(() {
         _loading = false;
         _error = message;

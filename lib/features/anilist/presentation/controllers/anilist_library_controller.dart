@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
+import 'package:soplay/features/anilist/domain/anilist_error_text.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 
 /// Loads and mutates the viewer's AniList library.
@@ -199,9 +200,7 @@ class AnilistLibraryController extends ChangeNotifier {
       if (_includeReading) await _loadReading();
       _settleKind();
     } catch (e) {
-      _error = e is AnilistException
-          ? e.message
-          : 'anilist.calendar_list_error'.tr();
+      _error = anilistErrorText(e, 'anilist.calendar_list_error');
       final wait = e is AnilistException ? e.retryAfter : null;
       _retryAt = wait == null ? null : DateTime.now().add(wait);
     } finally {
@@ -242,7 +241,7 @@ class AnilistLibraryController extends ChangeNotifier {
       return null;
     } catch (e) {
       _replace(previous);
-      return e is AnilistException ? e.message : 'anilist.save_failed'.tr();
+      return anilistErrorText(e, 'anilist.save_failed');
     } finally {
       _busy.remove(entry.id);
       notifyListeners();
@@ -274,7 +273,7 @@ class AnilistLibraryController extends ChangeNotifier {
       return null;
     } catch (e) {
       _replace(previous);
-      return e is AnilistException ? e.message : 'anilist.save_failed'.tr();
+      return anilistErrorText(e, 'anilist.save_failed');
     } finally {
       _busy.remove(entry.id);
       notifyListeners();
@@ -301,7 +300,7 @@ class AnilistLibraryController extends ChangeNotifier {
       return null;
     } catch (e) {
       _entries = previous;
-      return e is AnilistException ? e.message : 'anilist.save_failed'.tr();
+      return anilistErrorText(e, 'anilist.save_failed');
     } finally {
       _busy.remove(entry.id);
       notifyListeners();

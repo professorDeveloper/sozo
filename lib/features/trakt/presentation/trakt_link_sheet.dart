@@ -12,6 +12,7 @@ import 'package:soplay/features/trakt/data/trakt_link_store.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
 import 'package:soplay/features/trakt/data/trakt_tracker.dart';
 import 'package:soplay/features/trakt/presentation/trakt_brand.dart';
+import 'package:soplay/features/trakt/presentation/trakt_hub_controller.dart';
 
 /// Ties a title on a source to the right film or show on Trakt, by hand.
 ///
@@ -109,7 +110,7 @@ class _TraktLinkSheetState extends State<TraktLinkSheet> {
       setState(() => _results = found);
     } catch (e) {
       if (!mounted || gen != _generation) return;
-      setState(() => _error = e is TraktException ? e.message : '$e');
+      setState(() => _error = TraktHubController.describe(e));
     } finally {
       if (mounted && gen == _generation) setState(() => _loading = false);
     }

@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
-import 'package:soplay/features/mal/data/mal_constants.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
 import 'package:soplay/features/mal/data/mal_service.dart';
+import 'package:soplay/features/mal/domain/mal_error_text.dart';
 import 'package:soplay/features/mal/domain/entities/mal_entities.dart';
 import 'package:soplay/features/mal/presentation/widgets/mal_brand.dart';
 
@@ -124,7 +124,7 @@ class _MalLinkSheetState extends State<MalLinkSheet> {
       if (!mounted || ticket != _token) return;
       setState(() {
         _searching = false;
-        _error = e is MalException ? e.message : 'mal.search_failed'.tr();
+        _error = malErrorText(e, 'mal.search_failed');
       });
     }
   }
