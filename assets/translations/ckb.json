@@ -1486,6 +1486,7 @@
     "similar": "هاوشێوە",
     "comments": "لێدوانەکان",
     "screenshots": "وێنەی شاشە",
+    "screenshot_of": "وێنەی شاشە {} لە {}",
     "play": "لێدان",
     "no_episodes": "هیچ ئەڵقەیەک بەردەست نییە",
     "no_playable_source": "هیچ سەرچاوەیەکی لێدراو نییە",

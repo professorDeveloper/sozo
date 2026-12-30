@@ -178,6 +178,23 @@ void main() {
     expect(args.provider, 'cat:tmdb');
   });
 
+  testWidgets('the way back has a name and a full-size target', (tester) async {
+    final semantics = tester.ensureSemantics();
+    backend.routes['/tmdb/person/1'] = _person([_credit(1, 'Film')]);
+    await pump(
+      tester,
+      const ActorArgs(
+        name: 'Pedro Pascal',
+        provider: 'cat:tmdb',
+        tmdbPersonId: 1,
+      ),
+    );
+    final back = find.bySemanticsLabel('general.back');
+    expect(back, findsOneWidget);
+    expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(44));
+    semantics.dispose();
+  });
+
   testWidgets('says who they are, a few lines at a time', (tester) async {
     backend.routes['/tmdb/person/1'] = _person([_credit(1, 'Film')])
       ..['biography'] = 'A long life in pictures. ' * 40;

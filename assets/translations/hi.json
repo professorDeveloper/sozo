@@ -1486,6 +1486,7 @@
     "similar": "मिलते-जुलते",
     "comments": "कमेंट",
     "screenshots": "स्क्रीनशॉट",
+    "screenshot_of": "स्क्रीनशॉट {} / {}",
     "play": "चलाएँ",
     "no_episodes": "कोई एपिसोड उपलब्ध नहीं",
     "no_playable_source": "चलाने लायक कोई सोर्स नहीं",

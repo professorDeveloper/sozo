@@ -1486,6 +1486,7 @@
     "similar": "相似",
     "comments": "留言",
     "screenshots": "截圖",
+    "screenshot_of": "截圖 {} / {}",
     "play": "播放",
     "no_episodes": "冇集數可以睇",
     "no_playable_source": "冇可以播嘅來源",

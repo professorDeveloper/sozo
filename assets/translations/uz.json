@@ -1486,6 +1486,7 @@
     "similar": "O'xshash",
     "comments": "Izohlar",
     "screenshots": "Skrinshotlar",
+    "screenshot_of": "Skrinshot {} / {}",
     "play": "Ko'rish",
     "no_episodes": "Epizodlar mavjud emas",
     "no_playable_source": "Ijro etib bo'ladigan manba yo'q",

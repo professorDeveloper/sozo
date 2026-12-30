@@ -1486,6 +1486,7 @@
     "similar": "Vergelijkbaar",
     "comments": "Reacties",
     "screenshots": "Schermafbeeldingen",
+    "screenshot_of": "Schermafbeelding {} van {}",
     "play": "Afspelen",
     "no_episodes": "Geen afleveringen beschikbaar",
     "no_playable_source": "Geen afspeelbare bron",

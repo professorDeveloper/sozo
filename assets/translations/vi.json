@@ -1486,6 +1486,7 @@
     "similar": "Tương tự",
     "comments": "Bình luận",
     "screenshots": "Ảnh chụp",
+    "screenshot_of": "Ảnh chụp {} / {}",
     "play": "Phát",
     "no_episodes": "Không có tập nào",
     "no_playable_source": "Không có nguồn phát được",

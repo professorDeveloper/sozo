@@ -1486,6 +1486,7 @@
     "similar": "أعمال مشابهة",
     "comments": "التعليقات",
     "screenshots": "لقطات",
+    "screenshot_of": "اللقطة {} من {}",
     "play": "تشغيل",
     "no_episodes": "لا توجد حلقات متاحة",
     "no_playable_source": "لا يوجد مصدر قابل للتشغيل",

@@ -1486,6 +1486,7 @@
     "similar": "Benzerler",
     "comments": "Yorumlar",
     "screenshots": "Ekran görüntüleri",
+    "screenshot_of": "Ekran görüntüsü {} / {}",
     "play": "Oynat",
     "no_episodes": "Bölüm yok",
     "no_playable_source": "Oynatılabilir kaynak yok",

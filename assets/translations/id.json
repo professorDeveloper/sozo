@@ -1486,6 +1486,7 @@
     "similar": "Serupa",
     "comments": "Komentar",
     "screenshots": "Tangkapan layar",
+    "screenshot_of": "Tangkapan layar {} dari {}",
     "play": "Putar",
     "no_episodes": "Tidak ada episode tersedia",
     "no_playable_source": "Tidak ada sumber yang bisa diputar",

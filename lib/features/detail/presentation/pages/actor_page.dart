@@ -14,6 +14,7 @@ import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/data/actor_data_source.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_circle_button.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
@@ -820,28 +821,12 @@ class _ActorTopBar extends StatelessWidget {
             height: kToolbarHeight - 12,
             child: Row(
               children: [
-                // The hero behind this bar is tinted from the actor's photo and
-                // can come out pale, which left a bare white glyph with nothing
-                // to sit on. The disc keeps it readable whatever the palette.
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 4),
-                  child: Material(
-                    color: Colors.black.withValues(alpha: 0.42 * (1 - solid)),
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: onBack,
-                      customBorder: const CircleBorder(),
-                      child: const SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                    ),
+                  child: DetailCircleButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    semanticLabel: 'general.back'.tr(),
+                    onTap: onBack,
                   ),
                 ),
                 const SizedBox(width: 10),

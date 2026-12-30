@@ -1486,6 +1486,7 @@
     "similar": "Similar",
     "comments": "Comments",
     "screenshots": "Screenshots",
+    "screenshot_of": "Screenshot {} of {}",
     "play": "Play",
     "no_episodes": "No episodes available",
     "no_playable_source": "No playable source",

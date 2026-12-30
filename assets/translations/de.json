@@ -1486,6 +1486,7 @@
     "similar": "Ähnlich",
     "comments": "Kommentare",
     "screenshots": "Screenshots",
+    "screenshot_of": "Screenshot {} von {}",
     "play": "Abspielen",
     "no_episodes": "Keine Folgen verfügbar",
     "no_playable_source": "Keine abspielbare Quelle",

@@ -1486,6 +1486,7 @@
     "similar": "Parecidos",
     "comments": "Comentários",
     "screenshots": "Capturas",
+    "screenshot_of": "Captura {} de {}",
     "play": "Reproduzir",
     "no_episodes": "Nenhum episódio disponível",
     "no_playable_source": "Nenhuma fonte reproduzível",
