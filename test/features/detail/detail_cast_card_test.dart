@@ -14,14 +14,20 @@ import 'package:soplay/features/detail/presentation/widgets/detail_cast_tab.dart
 void main() {
   late Object? pushedExtra;
 
-  Future<void> pumpCast(WidgetTester tester, List<CastEntity> cast) async {
+  Future<void> pumpCast(
+    WidgetTester tester,
+    List<CastEntity> cast, {
+    String? provider,
+  }) async {
     pushedExtra = null;
     final router = GoRouter(
       initialLocation: '/',
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, _) => Scaffold(body: DetailCastTab(cast: cast)),
+          builder: (_, _) => Scaffold(
+            body: DetailCastTab(cast: cast, provider: provider),
+          ),
         ),
         GoRoute(
           path: '/actor',
@@ -88,5 +94,38 @@ void main() {
     expect(args.name, 'Pedro Pascal');
     expect(args.role, isNull);
     expect(args.image, 'p.png');
+  });
+
+  testWidgets('the TMDB id and the source go along with the person', (
+    tester,
+  ) async {
+    await pumpCast(tester, const [
+      CastEntity(
+        id: '1253360',
+        name: 'Pedro Pascal',
+        image: '',
+        tmdbPersonId: 1253360,
+      ),
+    ], provider: 'cat:tmdb');
+    await tester.tap(find.text('Pedro Pascal'));
+    await tester.pumpAndSettle();
+    final args = pushedExtra! as ActorArgs;
+    expect(args.tmdbPersonId, 1253360);
+    expect(args.provider, 'cat:tmdb');
+  });
+
+  testWidgets('a character nobody voices is called one and opens nothing', (
+    tester,
+  ) async {
+    await pumpCast(tester, const [
+      CastEntity(id: 'Guts', name: 'Guts', image: '', isCharacter: true),
+    ]);
+    expect(find.text('detail.character'), findsOneWidget);
+    expect(find.text('detail.actor'), findsNothing);
+
+    await tester.tap(find.text('Guts'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(pushedExtra, isNull);
+    expect(find.text('actor page'), findsNothing);
   });
 }
