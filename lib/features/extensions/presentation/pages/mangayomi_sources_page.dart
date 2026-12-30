@@ -16,6 +16,7 @@ import 'package:soplay/features/extensions/presentation/widgets/source_filter_ch
 import 'package:soplay/features/extensions/presentation/widgets/source_settings_sheet.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 
 /// Sources page for Mangayomi JavaScript extensions.
 ///
@@ -86,7 +87,8 @@ class _MangayomiSourcesPageState extends State<MangayomiSourcesPage> {
       } catch (e) {
         // A repo publishing only some of the three sibling indexes is normal —
         // record the miss and keep going rather than failing the whole install.
-        failures.add('${url.split('/').last}: $e');
+        final why = SourceFailure.of('$e').headline;
+        failures.add('${url.split('/').last}: $why');
       }
     }
     if (!mounted) return;
@@ -130,7 +132,7 @@ class _MangayomiSourcesPageState extends State<MangayomiSourcesPage> {
         added += res['added'] ?? 0;
       }
     } catch (e) {
-      error = '$e';
+      error = SourceFailure.of('$e').headline;
     }
 
     if (!mounted) return;
@@ -241,7 +243,7 @@ class _MangayomiSourcesPageState extends State<MangayomiSourcesPage> {
       if (!mounted) return;
       setState(() {
         _statusError = true;
-        _status = 'ext.update_check_failed'.tr(args: ['$e']);
+        _status = 'ext.update_check_failed'.tr(args: [SourceFailure.of('$e').headline]);
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -273,7 +275,7 @@ class _MangayomiSourcesPageState extends State<MangayomiSourcesPage> {
       if (!mounted) return;
       setState(() {
         _statusError = true;
-        _status = 'ext.update_check_failed'.tr(args: ['$e']);
+        _status = 'ext.update_check_failed'.tr(args: [SourceFailure.of('$e').headline]);
       });
     } finally {
       if (mounted) setState(() => _busy = false);
