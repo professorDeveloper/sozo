@@ -45,17 +45,23 @@ BoxDecoration detailRowDecoration() => BoxDecoration(
 /// source row is not; without it this is a plain box and no ink is wasted on
 /// it.
 class DetailRowShell extends StatelessWidget {
-  const DetailRowShell({super.key, required this.child, this.onTap});
+  const DetailRowShell({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = kDetailRowPadding,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     if (onTap == null) {
       return DecoratedBox(
         decoration: detailRowDecoration(),
-        child: Padding(padding: kDetailRowPadding, child: child),
+        child: Padding(padding: padding, child: child),
       );
     }
     return Material(
@@ -69,7 +75,7 @@ class DetailRowShell extends StatelessWidget {
         ),
         child: InkWell(
           onTap: onTap,
-          child: Padding(padding: kDetailRowPadding, child: child),
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );

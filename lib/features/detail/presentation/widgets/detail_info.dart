@@ -14,11 +14,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
-import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/format/film_length.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/presentation/widgets/trailer_action.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/tv/tv.dart';
+import 'package:soplay/core/widgets/tap_area.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/history/data/chapter_read.dart';
 import 'package:soplay/features/history/data/history_service.dart';
@@ -29,11 +30,35 @@ import 'package:soplay/features/detail/domain/main_action.dart';
 import 'package:soplay/features/detail/presentation/widgets/film_download_action.dart';
 import 'package:soplay/features/detail/presentation/widgets/main_action_text.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_action.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_header_layout.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_row.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
 
-const double _mainHeight = 50;
+/// A ring clear of the button while a key or a remote is on it: the usual
+/// tint hardly shows on white.
+WidgetStateProperty<BorderSide?> _ringOnFocus([BorderSide? atRest]) =>
+    WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? const BorderSide(
+              color: AppColors.textPrimary,
+              width: 2,
+              strokeAlign: 3,
+            )
+          : atRest,
+    );
+
+ButtonStyle _searchButtonStyle() =>
+    OutlinedButton.styleFrom(
+      foregroundColor: Colors.white,
+      disabledForegroundColor: Colors.white.withValues(alpha: 0.6),
+      backgroundColor: Colors.white.withValues(alpha: 0.1),
+      shape: const StadiumBorder(),
+    ).copyWith(
+      side: _ringOnFocus(
+        BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+      ),
+    );
 
 class DetailContentHeader extends StatefulWidget {
   const DetailContentHeader({
@@ -186,6 +211,11 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
     final follows = widget.detail.isSerial || reader;
     final filed = widget.filedAs ?? widget.detail;
     final miss = widget.resolvingSource ? null : widget.miss;
+    final film =
+        !reader &&
+        !_hasEpisodes(item) &&
+        (playable || widget.resolvingSource) &&
+        widget.unplayable == null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       // Each block lands a beat after the one above it, top to bottom, so
@@ -193,7 +223,15 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ItemAppear(index: 0, child: _MetaLine(detail: widget.detail)),
+          ItemAppear(
+            index: 0,
+            child: _MetaLine(
+              detail: widget.detail,
+              ahead: film
+                  ? action.left ?? filmLength(widget.detail.duration ?? '')
+                  : null,
+            ),
+          ),
           const SizedBox(height: 14),
           if (Catalogue.isId(widget.detail.provider)) ...[
             if (miss != null) ...[
@@ -216,23 +254,13 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
             ItemAppear(
               index: 1,
               child: SizedBox(
-                width: isDesktopPlatform ? 360 : double.infinity,
-                height: _mainHeight,
+                width: detailButtonWidth(context),
+                height: kDetailMainHeight,
                 child: OutlinedButton.icon(
                   onPressed: widget.resolvingSource
                       ? null
                       : widget.onFindSource,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    disabledForegroundColor: Colors.white.withValues(
-                      alpha: 0.6,
-                    ),
-                    backgroundColor: Colors.white.withValues(alpha: 0.1),
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.16),
-                    ),
-                    shape: const StadiumBorder(),
-                  ),
+                  style: _searchButtonStyle(),
                   icon: widget.resolvingSource
                       ? const SizedBox(
                           width: 18,
@@ -303,7 +331,6 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                             preparing: widget.preparingDownload,
                             onCancel: widget.onCancelDownload,
                           ),
-                  TrailerAction(detail: widget.detail),
                   if (playable && recap != null)
                     DetailAction(
                       icon: Icons.history_edu_rounded,
@@ -313,6 +340,8 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                   // For things that keep coming. A film has nothing to be told
                   // about.
                   if (follows) FollowAction(detail: filed),
+                  // Last, because it comes late: nothing moves aside for it.
+                  TrailerAction(detail: widget.detail),
                 ],
               ),
             ),
@@ -323,9 +352,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
             ItemAppear(
               index: 3,
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: isDesktopPlatform ? 900 : double.infinity,
-                ),
+                constraints: const BoxConstraints(maxWidth: kDetailTextWidth),
                 child: _ExpandableDescription(
                   text: widget.detail.description.trim(),
                 ),
@@ -374,14 +401,14 @@ class _MainActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final caption = action.caption;
     return SizedBox(
-      width: isDesktopPlatform ? 460 : double.infinity,
+      width: detailButtonWidth(context, wide: kDetailPlayWidth),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
             key: playButtonKey,
             width: double.infinity,
-            height: _mainHeight,
+            height: kDetailMainHeight,
             child: ElevatedButton.icon(
               onPressed: onTap,
               style: ElevatedButton.styleFrom(
@@ -389,7 +416,7 @@ class _MainActionCard extends StatelessWidget {
                 foregroundColor: Colors.black,
                 elevation: 0,
                 shape: const StadiumBorder(),
-              ),
+              ).copyWith(side: _ringOnFocus()),
               icon: Icon(action.icon, size: action.reader ? 22 : 26),
               label: Text(
                 action.label,
@@ -434,20 +461,18 @@ class _MainActionCard extends StatelessWidget {
 }
 
 class _MetaLine extends StatelessWidget {
-  const _MetaLine({required this.detail});
+  const _MetaLine({required this.detail, this.ahead});
   final DetailEntity detail;
+
+  /// How much of a film is still to watch, when that is known.
+  final Duration? ahead;
 
   @override
   Widget build(BuildContext context) {
-    final parts = <String>[
-      if (detail.record?.score != null)
-        '\u2605 ${detail.record!.score!.toStringAsFixed(1)}',
-      if (detail.year != null) detail.year.toString(),
-      if (detail.duration != null && detail.duration!.trim().isNotEmpty)
-        detail.duration!.trim(),
-      if (detail.country != null && detail.country!.trim().isNotEmpty)
-        detail.country!.trim(),
-    ];
+    final score = detail.record?.score;
+    final duration = detail.duration?.trim() ?? '';
+    final country = detail.country?.trim() ?? '';
+    final ahead = this.ahead;
 
     // Votes were parsed on every detail request and then dropped on the floor.
     // A ratio is what a viewer actually asks of them ("is this any good?"), and
@@ -455,34 +480,85 @@ class _MetaLine extends StatelessWidget {
     final votes = detail.likes + detail.dislikes;
     final rating = votes >= 5 ? (detail.likes * 100 / votes).round() : null;
 
-    if (parts.isEmpty && rating == null) return const SizedBox.shrink();
+    final parts = <Widget>[
+      if (score != null && score > 0)
+        _MetaText('\u2605 ${score.toStringAsFixed(1)}'),
+      if (detail.year != null) _MetaText('${detail.year}'),
+      if (duration.isNotEmpty) _MetaText(duration),
+      if (ahead != null) _EndsAt(ahead: ahead),
+      if (country.isNotEmpty) _MetaText(country),
+      if (rating != null) _LikeRatio(percent: rating, votes: votes),
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
 
-    final widgets = <Widget>[];
-    for (var i = 0; i < parts.length; i++) {
-      widgets.add(
-        Text(
-          parts[i],
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      );
-      if (i != parts.length - 1) {
-        widgets.add(const _Dot());
-      }
-    }
-    if (rating != null) {
-      if (widgets.isNotEmpty) widgets.add(const _Dot());
-      widgets.add(_LikeRatio(percent: rating, votes: votes));
-    }
     // Wrap, not Row: a long country or runtime string overflowed the line on
     // narrow phones.
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       runSpacing: 4,
-      children: widgets,
+      children: [
+        for (final (i, part) in parts.indexed) ...[
+          if (i > 0) const _Dot(),
+          part,
+        ],
+      ],
+    );
+  }
+}
+
+class _MetaText extends StatelessWidget {
+  const _MetaText(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: kDetailMetaStyle.copyWith(color: AppColors.textSecondary),
+  );
+}
+
+/// When a film started now would be over, kept true while the page is open.
+class _EndsAt extends StatefulWidget {
+  const _EndsAt({required this.ahead});
+  final Duration ahead;
+
+  @override
+  State<_EndsAt> createState() => _EndsAtState();
+}
+
+class _EndsAtState extends State<_EndsAt> {
+  Timer? _minute;
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  void _schedule() {
+    _minute = Timer(Duration(seconds: 60 - DateTime.now().second), () {
+      setState(_schedule);
+    });
+  }
+
+  @override
+  void dispose() {
+    _minute?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final end = DateTime.now().add(widget.ahead);
+    return _MetaText(
+      'detail.ends_at'.tr(
+        args: [
+          MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay.fromDateTime(end),
+            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -589,20 +665,22 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     // Material owns the fill so the ink lands on top of it; on the bare
     // Container the splash painted under an opaque chip and was invisible.
-    return Material(
-      color: Colors.white.withValues(alpha: 0.08),
-      shape: const StadiumBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+    return TapArea(
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.08),
+        shape: const StadiumBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),
@@ -683,7 +761,7 @@ class _ExpandableDescriptionState extends State<_ExpandableDescription> {
     // Android TV: the synopsis is clamped to three lines and tapping is the
     // only way to expand it, so without a focus stop the plot is unreadable on
     // a television. No scale — growing a paragraph under the ring looks wrong;
-    // the ring alone marks it. Off TV: the original GestureDetector.
+    // the ring alone marks it.
     if (isTvPlatform) {
       return TvFocusable(
         onPressed: () => setState(() => _expanded = !_expanded),
@@ -693,9 +771,21 @@ class _ExpandableDescriptionState extends State<_ExpandableDescription> {
       );
     }
 
-    return GestureDetector(
-      onTap: () => setState(() => _expanded = !_expanded),
-      child: body,
+    if (!clamped && !_expanded) return body;
+    return Semantics(
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => setState(() => _expanded = !_expanded),
+          borderRadius: BorderRadius.circular(8),
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          focusColor: Colors.white.withValues(alpha: 0.14),
+          child: body,
+        ),
+      ),
     );
   }
 }
@@ -725,6 +815,8 @@ class _ViaRow extends StatelessWidget {
     // Same shell as the tracker rows below Play — see [DetailRowShell] for
     // what the two used to disagree about and why it showed.
     return DetailRowShell(
+      // The button brings the rest of the row's height with it.
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 3, 8, 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -771,11 +863,13 @@ class _ViaRow extends StatelessWidget {
                 // The same control the tracker rows end in. This was a bare
                 // TextButton: accent words with no box, directly above two
                 // rows that ended in filled pills.
-                DetailRowAction(
-                  label: 'catalogue.change_source'.tr(),
-                  onTap: onChange!,
-                  // Opens the alternate-source sheet, like the tracker rows
-                  // open theirs.
+                TapArea(
+                  child: DetailRowAction(
+                    label: 'catalogue.change_source'.tr(),
+                    // Opens the alternate-source sheet, like the tracker rows
+                    // open theirs.
+                    onTap: onChange!,
+                  ),
                 ),
               ],
             ],
@@ -788,10 +882,10 @@ class _ViaRow extends StatelessWidget {
           // this exact sentence as its label, and hearing it twice in a row is
           // worse than hearing it once.
           if (via.approximate) ...[
-            const SizedBox(height: 7),
+            const SizedBox(height: 2),
             ExcludeSemantics(
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 4),
+                padding: const EdgeInsetsDirectional.only(end: 4, bottom: 5),
                 child: Text(
                   'catalogue.approximate_source_hint'.tr(),
                   style: const TextStyle(
@@ -883,17 +977,11 @@ class _UnplayableRow extends StatelessWidget {
         _ReasonLine(text: notice.messageKey.tr()),
         const SizedBox(height: 12),
         SizedBox(
-          width: isDesktopPlatform ? 360 : double.infinity,
-          height: _mainHeight,
+          width: detailButtonWidth(context),
+          height: kDetailMainHeight,
           child: OutlinedButton.icon(
             onPressed: onFindSource,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              disabledForegroundColor: Colors.white.withValues(alpha: 0.6),
-              backgroundColor: Colors.white.withValues(alpha: 0.1),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
-              shape: const StadiumBorder(),
-            ),
+            style: _searchButtonStyle(),
             icon: const Icon(Icons.travel_explore_rounded, size: 22),
             label: Text(
               'detail.find_other_sources'.tr(),

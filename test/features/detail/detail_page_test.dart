@@ -3,15 +3,17 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:ui' show CheckedState;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -27,6 +29,7 @@ import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/banners/domain/entities/banner_item.dart';
 import 'package:soplay/features/banners/domain/repositories/banners_repository.dart';
 import 'package:soplay/features/banners/presentation/bloc/banners_bloc.dart';
+import 'package:soplay/features/detail/domain/entities/cast_entity.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
@@ -34,6 +37,7 @@ import 'package:soplay/features/detail/domain/entities/episodes_args.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
+import 'package:soplay/features/detail/domain/entities/related_entity.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
@@ -45,6 +49,8 @@ import 'package:soplay/features/detail/presentation/blocs/detail_bloc/detail_blo
 import 'package:soplay/features/detail/presentation/blocs/episodes_bloc/episodes_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
 import 'package:soplay/features/detail/presentation/pages/detail_page.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_circle_button.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
 import 'package:soplay/features/download/domain/repositories/download_repository.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/history/data/history_service.dart';
@@ -81,6 +87,9 @@ const _link = CatalogueLink(
   contentUrl: _src,
   catalogueId: 'cat:anilist',
 );
+
+/// CLDR puts a narrow no-break space before AM and PM; Material does not.
+String _plainSpaces(String text) => text.replaceAll('\u202F', ' ');
 
 Finder _playsFrom(String source) => find.text(source, findRichText: true);
 
@@ -319,6 +328,11 @@ class _Source implements DetailRepository {
   String? error;
   bool empty = false;
   bool film = false;
+  String? duration;
+  String description = '';
+  List<RelatedEntity> related = const [];
+  List<CastEntity> cast = const [];
+  Completer<void>? loading;
   int count = 1;
   Completer<void>? resolving;
   final asked = <String>[];
@@ -330,6 +344,7 @@ class _Source implements DetailRepository {
     String? provider,
   }) async {
     asked.add('detail $provider $contentUrl');
+    await loading?.future;
     if (error != null) return Failure(Exception(error));
     return Success(
       DetailEntity(
@@ -337,20 +352,20 @@ class _Source implements DetailRepository {
         contentId: '1',
         contentUrl: contentUrl,
         title: 'Plain title',
-        description: '',
+        description: description,
         thumbnail: null,
-        year: null,
-        duration: null,
+        year: 2024,
+        duration: duration,
         country: null,
         director: null,
         genres: const ['Sci-Fi & Fantasy'],
-        cast: const [],
+        cast: cast,
         likes: 0,
         dislikes: 0,
         isSerial: !film,
         isFavorited: null,
         screenshots: const [],
-        related: const [],
+        related: related,
       ),
     );
   }
@@ -509,8 +524,13 @@ void main() {
     }
   }
 
-  Future<GoRouter> open(WidgetTester tester, DetailArgs args) async {
-    tester.view.physicalSize = const Size(390, 844);
+  Future<GoRouter> open(
+    WidgetTester tester,
+    DetailArgs args, {
+    Size size = const Size(390, 844),
+    String language = 'en',
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(
@@ -546,8 +566,8 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       EasyLocalization(
-        supportedLocales: const [Locale('en')],
-        startLocale: const Locale('en'),
+        supportedLocales: [Locale(language)],
+        startLocale: Locale(language),
         path: 'assets/translations',
         assetLoader: const _Translations(),
         saveLocale: false,
@@ -968,16 +988,257 @@ void main() {
       of: find.widgetWithText(ListTile, 'My List'),
       matching: find.byIcon(Icons.check_circle_rounded),
     );
+    CheckedState spoken() => tester
+        .getSemantics(find.widgetWithText(ListTile, 'My List'))
+        .getSemanticsData()
+        .flagsCollection
+        .isChecked;
     expect(ticked(), findsNothing);
+    expect(spoken(), CheckedState.isFalse);
     await tester.tap(find.widgetWithText(ListTile, 'My List'));
     await settle(tester);
     expect(ticked(), findsOneWidget);
+    expect(spoken(), CheckedState.isTrue);
     expect(local.isFavoriteByUrl(_src), isTrue);
     await tester.tap(find.widgetWithText(ListTile, 'My List'));
     await settle(tester);
     expect(ticked(), findsNothing);
     expect(local.getAll(), isEmpty);
     expect(find.text('Removed from My List'), findsOneWidget);
+  });
+
+  DetailArgs card({String title = 'Plain title'}) => DetailArgs(
+    contentUrl: _src,
+    provider: 'src',
+    preview: MovieEntity.brief(title: title, url: _src, provider: 'src'),
+  );
+
+  testWidgets('what was tapped stays put from the first frame to the page', (
+    tester,
+  ) async {
+    source.loading = Completer<void>();
+    await open(tester, card());
+    final header = find.byType(DetailHeroBackground);
+    final title = find.descendant(
+      of: header,
+      matching: find.text('Plain title'),
+    );
+    final back = find.byType(DetailCircleButton).first;
+    expect(title, findsOneWidget);
+    expect(
+      find.ancestor(of: header, matching: find.byType(Shimmer)),
+      findsNothing,
+    );
+    expect(find.byType(Shimmer), findsOneWidget);
+    final before = [
+      tester.getRect(header),
+      tester.getRect(title),
+      tester.getRect(back),
+      tester.getRect(find.byKey(const ValueKey('play-placeholder'))),
+    ];
+
+    source.loading!.complete();
+    await settle(tester);
+    expect(find.byType(Shimmer), findsNothing);
+    final after = [
+      tester.getRect(header),
+      tester.getRect(title),
+      tester.getRect(back),
+      tester.getRect(find.widgetWithText(ElevatedButton, 'Play').first),
+    ];
+    for (final (i, rect) in before.indexed) {
+      expect(after[i], rectMoreOrLessEquals(rect, epsilon: 0.01), reason: '$i');
+    }
+  });
+
+  testWidgets('with nothing known, Play still loads where it will be', (
+    tester,
+  ) async {
+    source.loading = Completer<void>();
+    await open(tester, plain);
+    final before = tester.getRect(
+      find.byKey(const ValueKey('play-placeholder')),
+    );
+    source.loading!.complete();
+    await settle(tester);
+    final play = tester.getRect(find.widgetWithText(ElevatedButton, 'Play'));
+    final header = tester.getRect(find.byType(DetailHeroBackground));
+    // Under the header, whose height depends on a poster not known yet.
+    expect(before.top - 440, moreOrLessEquals(play.top - header.bottom));
+    expect(before.size, play.size);
+  });
+
+  testWidgets('on a tablet Play and its placeholder are as wide', (
+    tester,
+  ) async {
+    source.loading = Completer<void>();
+    await open(tester, card(), size: const Size(1194, 834));
+    final before = tester.getRect(
+      find.byKey(const ValueKey('play-placeholder')),
+    );
+    source.loading!.complete();
+    await settle(tester);
+    final play = tester.getRect(find.widgetWithText(ElevatedButton, 'Play'));
+    expect(play.width, 460);
+    expect(before, rectMoreOrLessEquals(play, epsilon: 0.01));
+  });
+
+  testWidgets('a slow source is named, with a way out', (tester) async {
+    source.loading = Completer<void>();
+    await open(tester, card());
+    final play = find.byKey(const ValueKey('play-placeholder'));
+    final before = tester.getRect(play);
+    expect(find.text('Find other sources'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 8));
+    expect(find.text('Other has not answered yet'), findsOneWidget);
+    expect(tester.getRect(play), rectMoreOrLessEquals(before, epsilon: 0.01));
+
+    await tester.tap(find.text('Find other sources'));
+    await settle(tester);
+    await tester.tap(
+      find.byIcon(Icons.play_circle_fill_rounded),
+      warnIfMissed: false,
+    );
+    await settle(tester);
+    expect(played.single.provider, 'other');
+
+    source.loading!.complete();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('without a name there is nothing to look for elsewhere', (
+    tester,
+  ) async {
+    source.loading = Completer<void>();
+    await open(tester, card(title: ''));
+    await tester.pump(const Duration(seconds: 9));
+    expect(find.text('Find other sources'), findsNothing);
+    source.loading!.complete();
+    await settle(tester);
+  });
+
+  List<String> tabs(WidgetTester tester) => [
+    for (final tab in tester.widgetList<Tab>(find.byType(Tab))) tab.text!,
+  ];
+  const similar = RelatedEntity(
+    provider: 'src',
+    externalId: '2',
+    title: 'Alike',
+    description: '',
+    slug: '',
+    contentUrl: 'https://src.test/alike',
+    thumbnail: null,
+    year: null,
+    rating: 0,
+    qualities: [],
+    category: '',
+  );
+
+  testWidgets('the page opens on a tab with something in it', (tester) async {
+    source.cast = const [CastEntity(id: '1', name: 'Someone', image: '')];
+    await open(tester, plain);
+    expect(tabs(tester), ['Cast', 'Relations', 'Comments']);
+    expect(find.text('Someone', skipOffstage: false), findsOneWidget);
+
+    // A refresh can bring what was not there.
+    source.related = const [similar];
+    await pull(tester);
+    expect(tabs(tester), ['Similar', 'Relations', 'Cast', 'Comments']);
+    expect(find.text('Someone', skipOffstage: false), findsOneWidget);
+  });
+
+  for (final (language, towards) in const [('en', -1.0), ('ar', 1.0)]) {
+    testWidgets('a swipe brings in the tab beside it, in $language', (
+      tester,
+    ) async {
+      source
+        ..related = const [similar]
+        ..cast = const [CastEntity(id: '1', name: 'Someone', image: '')];
+      await open(
+        tester,
+        plain,
+        language: language,
+        size: const Size(390, 1600),
+      );
+      expect(find.text('Alike'), findsOneWidget);
+      final next = tester.getCenter(find.text('Relations')).dx;
+      final open_ = tester.getCenter(find.text('Similar')).dx;
+      expect((next - open_).sign, -towards);
+
+      final pane = find.text('Alike');
+      TabController strip() =>
+          tester.widget<TabBar>(find.byType(TabBar)).controller!;
+      await tester.dragFrom(tester.getCenter(pane), Offset(-towards * 90, 0));
+      await settle(tester);
+      expect(strip().index, 0);
+      await tester.dragFrom(tester.getCenter(pane), Offset(towards * 90, 0));
+      await settle(tester);
+      expect(strip().index, 1);
+    });
+  }
+
+  testWidgets('a film says when it would end', (tester) async {
+    source
+      ..film = true
+      ..duration = '2h 28m';
+    await open(tester, plain);
+    expect(find.textContaining('Ends at '), findsOneWidget);
+  });
+
+  testWidgets('a started film ends when what is left of it does', (
+    tester,
+  ) async {
+    source
+      ..film = true
+      ..duration = '2h 28m';
+    await watched(minutes: 10);
+    final before = DateTime.now();
+    await open(tester, plain);
+    const left = Duration(minutes: 14);
+    String at(DateTime now) =>
+        'Ends at ${DateFormat.jm('en').format(now.add(left))}';
+    final shown = tester.widget<Text>(find.textContaining('Ends at ')).data;
+    expect(
+      [at(before), at(DateTime.now())].map(_plainSpaces),
+      contains(_plainSpaces(shown!)),
+    );
+  });
+
+  testWidgets('a key opens the synopsis, and shows where it is', (
+    tester,
+  ) async {
+    source.description = 'Long enough to need more than three lines. ' * 12;
+    await open(tester, plain);
+    Focus.of(tester.element(find.text('Show more'))).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.text('Show less'), findsOneWidget);
+
+    final play = tester
+        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Play'))
+        .style!
+        .side!;
+    expect(play.resolve({WidgetState.focused})!.width, greaterThan(1));
+    expect(play.resolve({}), isNull);
+  });
+
+  testWidgets('a length nobody can read is left at that', (tester) async {
+    source
+      ..film = true
+      ..duration = 'long';
+    await open(tester, plain);
+    expect(find.text('long'), findsOneWidget);
+    expect(find.textContaining('Ends at '), findsNothing);
+  });
+
+  testWidgets('a series says nothing about an end', (tester) async {
+    source.duration = '24 min';
+    await open(tester, plain);
+    expect(find.text('24 min'), findsOneWidget);
+    expect(find.textContaining('Ends at '), findsNothing);
   });
 
   testWidgets('a problem with playing goes to support, with the title', (

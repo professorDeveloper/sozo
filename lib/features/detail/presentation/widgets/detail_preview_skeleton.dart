@@ -5,46 +5,31 @@ import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
+import 'detail_header_skeleton.dart';
 import 'detail_hero.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 
-/// The detail page while it is still loading, drawn from what the caller
-/// already knew.
+/// The detail page while it loads, for a title somebody tapped: its poster and
+/// its name exactly where the loaded page draws them, over placeholders for
+/// what is not known yet.
 ///
-/// ## Why this replaces the shimmer
-///
-/// Tapping a poster hands the detail page a [MovieEntity]: the artwork, the
-/// title, the year, the rating. All of it is correct and none of it needs a
-/// request. The page nevertheless drew a full grey skeleton over the lot,
-/// which had two costs.
-///
-/// The obvious one is that it looks like nothing is there when in fact most
-/// of the header is known. The subtler one is that it broke the transition:
-/// a Hero flight needs something to land ON, and a shimmering rectangle is
-/// not the poster, so the image flew out of the grid and dissolved into a
-/// placeholder — the exact opposite of the continuity the flight exists to
-/// create.
-///
-/// So the parts that are known are drawn for real, and only what is genuinely
-/// unknown — the meta line, the genres, the synopsis, the grid under the tabs
-/// — shimmers. When the response lands, the header does not change at all; the
-/// grey blocks below it fill in. Nothing jumps, because nothing that was
-/// already correct is redrawn.
-///
-/// ## What the blocks below the header track
-///
-/// The page opens on the 'Similar' tab, so the first thing the response paints
-/// under the tab strip is DetailRelatedSection — see
-/// `detail_related.dart`. The placeholders here copy that grid's delegate,
-/// padding and cell shape, and the strip above it copies `DetailTabStrip` in
-/// `detail_page.dart`. Change the real grid and this follows it (so does
-/// `_PosterGridSk` in `detail_skeleton.dart`), or the placeholder stops being
-/// a placeholder and becomes a different layout that gets replaced.
+/// The strip copies `DetailTabStrip`, and the grid under it copies
+/// DetailRelatedSection in `detail_related.dart`: its delegate, padding and
+/// cell shape. Change that grid and this follows it, as does `_PosterGridSk`
+/// in `detail_skeleton.dart`.
 class DetailPreviewSkeleton extends StatelessWidget {
-  const DetailPreviewSkeleton({super.key, required this.preview, this.heroTag});
+  const DetailPreviewSkeleton({
+    super.key,
+    required this.preview,
+    this.heroTag,
+    this.waiting,
+  });
 
   final MovieEntity preview;
   final String? heroTag;
+
+  /// Stands in the meta line's place once the source is taking long.
+  final Widget? waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -55,109 +40,52 @@ class DetailPreviewSkeleton extends StatelessWidget {
       context,
       poster: preview.thumbnail?.isNotEmpty ?? false,
     );
-    final flying = heroTag != null;
 
-    // ONE shimmer for the whole tree, not one per block, and the app's own —
-    // see ShimmerWrapper. Each placeholder used to carry its own
-    // Shimmer.fromColors with a highlight DARKER than its base, so thirty
-    // controllers ran out of phase and each swept a dark notch backwards
-    // across its own rectangle.
-    return ShimmerWrapper(
-      child: CustomScrollView(
-        // The list underneath is placeholder content; letting somebody fling it
-        // and then swapping in the real page mid-scroll is disorienting.
-        physics: const NeverScrollableScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: height,
-              // Identical to the loaded page's header, deliberately: this widget
-              // exists to be indistinguishable from what replaces it.
-              child: DetailHeroBackground(
-                thumbnail: preview.thumbnail,
-                title: preview.title,
-                heroTag: heroTag,
-              ),
+    return CustomScrollView(
+      // The list underneath is placeholder content; letting somebody fling it
+      // and then swapping in the real page mid-scroll is disorienting.
+      physics: const NeverScrollableScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: height,
+            child: DetailHeroBackground(
+              thumbnail: preview.thumbnail,
+              banner: preview.banner,
+              title: preview.title,
+              heroTag: heroTag,
             ),
           ),
-          SliverToBoxAdapter(
-            // The placeholders arrive after the poster, not with it. Painted
-            // from the first frame they are grey bars sitting under an image
-            // that is still crossing the screen, which is exactly the
-            // "something is covering it" the flight was meant to avoid.
-            child: _LateFade(hasFlight: flying, child: const _HeaderSk()),
-          ),
-          SliverToBoxAdapter(
-            child: _LateFade(hasFlight: flying, child: const _TabStripSk()),
-          ),
-          SliverPadding(
-            // The loaded page's own padding around the tab body.
-            padding: EdgeInsets.only(
-              top: 4,
-              bottom: MediaQuery.paddingOf(context).bottom + 32,
+        ),
+        SliverToBoxAdapter(
+          // The placeholders arrive after the poster, not with it. Painted
+          // from the first frame they are grey bars sitting under an image
+          // that is still crossing the screen.
+          child: _LateFade(
+            hasFlight: heroTag != null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                waiting ?? const SizedBox.shrink(),
+                // One sweep for all of them, and nothing real inside it: it
+                // paints over whatever it wraps.
+                ShimmerWrapper(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DetailHeaderSkeleton(meta: waiting == null),
+                      const _TabStripSk(),
+                      const SizedBox(height: 4),
+                      const _RelatedGridSk(),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            sliver: SliverToBoxAdapter(
-              child: _LateFade(
-                hasFlight: flying,
-                child: const _RelatedGridSk(),
-              ),
-            ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The block DetailContentHeader occupies, in the order it lays it out: meta
-/// line, Play, actions, synopsis, genres. Out of that order the Play button
-/// moves when the real header arrives — the one shape on this screen the eye is already aiming at.
-class _HeaderSk extends StatelessWidget {
-  const _HeaderSk();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          _Block(width: 160, height: 13),
-          SizedBox(height: 14),
-          // A real, correctly sized shape rather than a bar: the Play button
-          // appears in this exact rectangle a moment later, radius included.
-          _Block(height: 50, radius: 25),
-          SizedBox(height: 16),
-          Row(
-            children: [
-              SizedBox(width: 17),
-              _Block(width: 50, height: 50, radius: 25),
-              SizedBox(width: 34),
-              _Block(width: 50, height: 50, radius: 25),
-              SizedBox(width: 34),
-              _Block(width: 50, height: 50, radius: 25),
-            ],
-          ),
-          SizedBox(height: 38),
-          // Three bars over the synopsis' three collapsed line boxes: 13pt at
-          // height 1.5, so ~19.5pt of line per bar-and-gap.
-          _Block(height: 12),
-          SizedBox(height: 11),
-          _Block(height: 12),
-          SizedBox(height: 11),
-          _Block(width: 220, height: 12),
-          SizedBox(height: 14),
-          Row(
-            children: [
-              _Block(width: 62, height: 40, radius: 20),
-              SizedBox(width: 6),
-              _Block(width: 84, height: 40, radius: 20),
-              SizedBox(width: 6),
-              _Block(width: 70, height: 40, radius: 20),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -221,7 +149,7 @@ class _TabLabelSk extends StatelessWidget {
   }
 }
 
-/// The 'Similar' grid the page opens on — same delegate, padding and cell
+/// The 'Similar' grid most pages open on — same delegate, padding and cell
 /// shape as DetailRelatedSection in `detail_related.dart`.
 class _RelatedGridSk extends StatelessWidget {
   const _RelatedGridSk();
@@ -304,8 +232,7 @@ class _Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A plain box. The sweep comes from the single Shimmer at the root of
-    // this widget — see the note there.
+    // A plain box. The sweep comes from the one ShimmerWrapper around them all.
     return Container(
       width: width,
       height: height,

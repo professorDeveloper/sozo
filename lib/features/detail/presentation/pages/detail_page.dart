@@ -77,8 +77,10 @@ import 'package:soplay/features/detail/presentation/widgets/detail_screenshots.d
 import 'package:soplay/features/detail/presentation/widgets/detail_skeleton.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_circle_button.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_preview_skeleton.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_waiting_line.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
+import 'package:soplay/core/widgets/tap_area.dart';
 import 'package:soplay/features/detail/domain/entities/external_links.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
@@ -97,6 +99,10 @@ import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.d
 import 'package:soplay/features/download/presentation/widgets/offline_copy_banner.dart';
 import 'package:soplay/features/support/presentation/widgets/support_suggestion.dart';
 import 'package:soplay/features/support/data/support_models.dart';
+
+/// From the status bar to the back button. It is on screen from the first
+/// frame to the last, whatever is under it, and stays put.
+const double _barInset = 6;
 
 class DetailPage extends StatelessWidget {
   const DetailPage({super.key, required this.args});
@@ -289,9 +295,11 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
                   DetailInitial() || DetailLoading() => Stack(
                     children: [
                       if (preview != null)
-                        DetailPreviewSkeleton(
+                        _LoadingPreview(
                           preview: preview,
                           heroTag: widget.heroTag,
+                          source: _awaitedName,
+                          onFindOther: () => _findOther(context, _awaited),
                         )
                       else
                         const DetailSkeleton(),
@@ -317,6 +325,7 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
                       return _DetailView(
                         detail: state.detail,
                         previewPoster: preview?.thumbnail,
+                        previewBanner: preview?.banner,
                         // A catalogue title was loaded from the source found
                         // for it, and everything downstream — episodes, play,
                         // download — must ask that source, not the catalogue.
@@ -351,6 +360,39 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
     );
   }
 
+  /// The source a slow load is waiting for: the one a catalogue title is
+  /// known to play from, once there is one.
+  CatalogueLink? get _awaitedLink {
+    final catalogue = _catalogue;
+    return catalogue == null
+        ? null
+        : getIt<CatalogueResolver>().remembered(
+            catalogue.id,
+            widget.contentUrl,
+          );
+  }
+
+  String get _awaited =>
+      _awaitedLink?.providerId ??
+      widget.provider ??
+      getIt<HiveService>().getCurrentProvider();
+
+  String _awaitedName() {
+    final link = _awaitedLink;
+    if (link != null) return link.providerName;
+    final id = _awaited;
+    return getIt<ProviderManager>().getProvider(id)?.name ??
+        Catalogue.displayName(id);
+  }
+
+  Future<void> _findOther(BuildContext context, String provider) =>
+      _findOtherSources(
+        context,
+        title: widget.preview?.title.trim() ?? '',
+        provider: provider,
+        onPicked: _onSourcePicked,
+      );
+
   Widget _buildError(BuildContext context, String message, String? failed) {
     final preview = widget.preview;
     final title = preview?.title.trim() ?? '';
@@ -363,14 +405,7 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
       provider: widget.provider,
       content: widget.contentUrl,
       onRetry: _reload,
-      onFindOther: title.isEmpty
-          ? null
-          : () => _findOtherSources(
-              context,
-              title: title,
-              provider: provider,
-              onPicked: _onSourcePicked,
-            ),
+      onFindOther: title.isEmpty ? null : () => _findOther(context, provider),
       onSolveCloudflare: _canSolve(message, provider)
           ? () async {
               final ok = await requestCloudflareSolve(context, provider);
@@ -488,6 +523,7 @@ class _DetailView extends StatefulWidget {
   const _DetailView({
     required this.detail,
     this.previewPoster,
+    this.previewBanner,
     this.provider,
     this.via,
     this.resolvingSource = false,
@@ -509,6 +545,7 @@ class _DetailView extends StatefulWidget {
 
   /// The poster this page was opened from, for a source that sends none.
   final String? previewPoster;
+  final String? previewBanner;
 
   /// Opened from the copy saved with the downloads. See [DetailLoaded.offline].
   final bool offline;
@@ -701,12 +738,16 @@ class _DetailViewState extends State<_DetailView>
     // First for a title that came with a record: the record is the point
     // of a catalogue page. A source's page has no such tab.
     if (_hasAbout(detail)) 'About',
-    'Similar',
+    if (detail.related.isNotEmpty)
+      'Similar'
+    // The page opens on the first tab, and Relations may turn out empty.
+    else if (_hasCast(detail))
+      'Cast',
     // Always offered, because whether there is anything to show cannot be
     // known without asking AniList — and asking on every detail load would
     // pay for it on every title nobody opens the tab for.
     'Relations',
-    if (_hasCast(detail)) 'Cast',
+    if (detail.related.isNotEmpty && _hasCast(detail)) 'Cast',
     'Comments',
     if (detail.screenshots.isNotEmpty) 'Screenshots',
   ];
@@ -836,8 +877,12 @@ class _DetailViewState extends State<_DetailView>
   }
 
   void _onSwipeEnd(DragEndDetails details) {
-    final velocity = details.primaryVelocity ?? 0;
-    final distance = _swipeAccum;
+    // The next tab is on the left where the strip runs right to left.
+    final forward = Directionality.of(context) == ui.TextDirection.rtl
+        ? -1.0
+        : 1.0;
+    final velocity = (details.primaryVelocity ?? 0) * forward;
+    final distance = _swipeAccum * forward;
     final i = _tabController.index;
     final goNext = (velocity < -80) || (distance < -40);
     final goPrev = (velocity > 80) || (distance > 40);
@@ -1943,6 +1988,7 @@ class _DetailViewState extends State<_DetailView>
                         child: DetailHeroBackground(
                           thumbnail: poster,
                           preview: widget.previewPoster,
+                          banner: widget.previewBanner,
                           title: detail.title,
                           heroTag: heroActive ? widget.heroTag : null,
                           trailerQuery: widget.offline
@@ -2306,7 +2352,7 @@ class _AnimatedTopBar extends StatelessWidget {
           stripPinned: stripPinned,
         ),
         Padding(
-          padding: EdgeInsets.only(top: topPad + 6, left: 8, right: 8),
+          padding: EdgeInsets.only(top: topPad + _barInset, left: 8, right: 8),
           child: SizedBox(
             height: kToolbarHeight - 12,
             child: Row(
@@ -2449,50 +2495,104 @@ class _ActionPill extends StatelessWidget {
   );
 
   Widget _build(MainAction action) {
-    return Material(
-      color: Colors.white,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: isLoading ? null : onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isLoading)
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
+    return TapArea(
+      child: Material(
+        color: Colors.white,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          focusColor: Colors.black.withValues(alpha: 0.24),
+          onTap: isLoading ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isLoading)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.black,
+                    ),
+                  )
+                else
+                  Icon(
+                    action.icon,
+                    size: action.reader ? 16 : 18,
                     color: Colors.black,
                   ),
-                )
-              else
-                Icon(
-                  action.icon,
-                  size: action.reader ? 16 : 18,
-                  color: Colors.black,
-                ),
-              const SizedBox(width: 4),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 130),
-                child: Text(
-                  action.shortLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                const SizedBox(width: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 130),
+                  child: Text(
+                    action.shortLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The page while it loads. After a while it says what it is waiting for.
+class _LoadingPreview extends StatefulWidget {
+  const _LoadingPreview({
+    required this.preview,
+    required this.source,
+    required this.onFindOther,
+    this.heroTag,
+  });
+
+  final MovieEntity preview;
+  final String? heroTag;
+  final String Function() source;
+  final VoidCallback onFindOther;
+
+  static const Duration patience = Duration(seconds: 8);
+
+  @override
+  State<_LoadingPreview> createState() => _LoadingPreviewState();
+}
+
+class _LoadingPreviewState extends State<_LoadingPreview> {
+  late final Timer _slow;
+  String? _source;
+
+  @override
+  void initState() {
+    super.initState();
+    _slow = Timer(_LoadingPreview.patience, () {
+      setState(() => _source = widget.source());
+    });
+  }
+
+  @override
+  void dispose() {
+    _slow.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final source = _source;
+    return DetailPreviewSkeleton(
+      preview: widget.preview,
+      heroTag: widget.heroTag,
+      waiting: source == null || widget.preview.title.trim().isEmpty
+          ? null
+          : DetailWaitingLine(source: source, onFindOther: widget.onFindOther),
     );
   }
 }
@@ -2508,7 +2608,7 @@ class _BackOnlyBar extends StatelessWidget {
     // directional row and mirrors in RTL, so a hard left here moved the one
     // control on screen across the whole load.
     return PositionedDirectional(
-      top: topPad + 8,
+      top: topPad + _barInset,
       start: 8,
       // The same button the loaded page shows. This is the one control on
       // screen across the whole load, so any difference between the two is a
@@ -2546,7 +2646,6 @@ class _ErrorBackButton extends StatelessWidget {
       ),
     );
 
-    // Off TV this returns exactly the GestureDetector that was here before.
     if (isTvPlatform) {
       return TvFocusable(
         onPressed: onBack,
@@ -2556,7 +2655,11 @@ class _ErrorBackButton extends StatelessWidget {
       );
     }
 
-    return GestureDetector(onTap: onBack, child: button);
+    return Semantics(
+      button: true,
+      label: 'general.back'.tr(),
+      child: GestureDetector(onTap: onBack, child: button),
+    );
   }
 }
 
@@ -2592,7 +2695,7 @@ class _ErrorView extends StatelessWidget {
     final topPad = MediaQuery.paddingOf(context).top;
     final poster = this.poster ?? '';
     return Padding(
-      padding: EdgeInsets.only(top: topPad + 8),
+      padding: EdgeInsets.only(top: topPad + _barInset),
       child: Column(
         children: [
           Align(

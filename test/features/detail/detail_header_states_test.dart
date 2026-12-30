@@ -98,6 +98,7 @@ void main() {
     String title = 'Fixture',
     String? thumbnail,
     String? preview,
+    String? banner,
     bool active = true,
     bool trailer = false,
   }) => MaterialApp(
@@ -111,6 +112,7 @@ void main() {
               background: DetailHeroBackground(
                 thumbnail: thumbnail,
                 preview: preview,
+                banner: banner,
                 title: title,
                 trailerActive: active,
                 trailerQuery: trailer
@@ -215,6 +217,32 @@ void main() {
         opened,
       );
     }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a wide header shows the wide still, a phone the poster', (
+    tester,
+  ) async {
+    const banner = 'https://example.test/wide.jpg';
+    Future<List<String>> pictures(Size size) async {
+      phone(tester, size);
+      await tester.pumpWidget(
+        page(thumbnail: 'https://example.test/poster.jpg', banner: banner),
+      );
+      return [
+        for (final image in tester.widgetList<CachedNetworkImage>(
+          find.byType(CachedNetworkImage),
+        ))
+          image.imageUrl,
+      ];
+    }
+
+    expect(await pictures(const Size(390, 844)), isNot(contains(banner)));
+    // The poster stays under it, for a still that does not load.
+    expect(await pictures(const Size(1194, 834)), [
+      'https://example.test/poster.jpg',
+      banner,
+    ]);
     await tester.pumpWidget(const SizedBox());
   });
 
