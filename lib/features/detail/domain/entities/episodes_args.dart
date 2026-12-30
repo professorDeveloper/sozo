@@ -2,6 +2,7 @@ import 'episode_entity.dart';
 
 class EpisodesArgs {
   final String title;
+  final int? year;
   final String contentUrl;
   final String provider;
   final String? thumbnail;
@@ -42,6 +43,7 @@ class EpisodesArgs {
 
   const EpisodesArgs({
     required this.title,
+    this.year,
     required this.episodes,
     this.contentUrl = '',
     this.provider = '',

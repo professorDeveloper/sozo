@@ -274,7 +274,8 @@ class TitleMatch {
   /// often enough that it must not delete the right answer, and right often
   /// enough that it must not be ignored.
   TitleMatch withYear({int? queryYear, int? candidateYear}) {
-    if (queryYear == null || candidateYear == null) return this;
+    // Zero is how some sources say they do not know.
+    if ((queryYear ?? 0) <= 0 || (candidateYear ?? 0) <= 0) return this;
     if (queryYear == candidateYear) {
       return TitleMatch(
         score: math.min(1, score + 0.05),

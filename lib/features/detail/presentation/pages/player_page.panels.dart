@@ -781,7 +781,7 @@ extension _PlayerPanels on _PlayerPageState {
   /// Referer/Origin, so those sources 403 in the external app and present as a
   /// black screen. Better to say so than to launch into one.
   Future<void> _handOffToExternalPlayer() async {
-    final url = _videoUrl;
+    final url = _publicUrl;
     if (url == null || url.isEmpty) return;
     final headers = _headers;
     if (!ExternalPlayer.canHandOff(url, headers)) {

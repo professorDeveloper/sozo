@@ -115,8 +115,9 @@ abstract final class DownloadChoices {
     return true;
   }
 
-  /// Whether [url] is the player's own local HLS proxy
-  /// (`http://127.0.0.1:<port>/hls/<id>/…`, see `LocalHlsProxy.register`).
+  /// Whether [url] is one of the player's own local proxies
+  /// (`http://127.0.0.1:<port>/hls/<id>/…`, see `LocalHlsProxy.register`, or
+  /// `/file/<id>/…`, see `RangeRelay.register`).
   ///
   /// Such a url only answers while that registration lives in this app, and
   /// a download outlives the player that registered it. The torrent engine's
@@ -125,7 +126,7 @@ abstract final class DownloadChoices {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme != 'http') return false;
     if (uri.host != '127.0.0.1' && uri.host != 'localhost') return false;
-    return uri.path.startsWith('/hls/');
+    return uri.path.startsWith('/hls/') || uri.path.startsWith('/file/');
   }
 
   /// The offers, best first, current stream included.

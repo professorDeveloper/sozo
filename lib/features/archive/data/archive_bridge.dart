@@ -74,6 +74,16 @@ class ArchiveBridge {
     pathSegments: ['download', identifier, ...name.split('/')],
   ).toString();
 
+  /// Whether [url] is a film of this source: too slow over the one connection
+  /// a player opens, and moved to another server by a redirect every time.
+  static bool isFilm(String provider, String url) {
+    final uri = Uri.tryParse(url);
+    return provider == providerId &&
+        uri != null &&
+        uri.host == 'archive.org' &&
+        uri.path.startsWith('/download/');
+  }
+
   static Map<String, dynamic> _card(ArchiveItem item) => {
     'provider': providerId,
     'externalId': item.identifier,

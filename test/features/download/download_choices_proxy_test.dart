@@ -44,6 +44,29 @@ void main() {
     expect(offers.single.isCurrent, isTrue);
   });
 
+  test('a film read in pieces is downloaded from its own address', () {
+    const film = 'https://archive.org/download/x/film.mp4';
+    const local = 'http://127.0.0.1:40123/file/ab12/film.mp4';
+    expect(DownloadChoices.isLocalProxyUrl(local), isTrue);
+    final offers = DownloadChoices.from(
+      sources: const [
+        VideoSourceEntity(
+          quality: '480p',
+          videoUrl: film,
+          isDefault: true,
+          accessible: true,
+          type: 'mp4',
+        ),
+      ],
+      currentIndex: 0,
+      currentUrl: local,
+      currentHeaders: const {},
+      hasDirective: false,
+      currentUpstreamUrl: film,
+    );
+    expect(offers.map((o) => o.url), [film]);
+  });
+
   test('without an upstream url, or when not proxied, nothing changes', () {
     final bare = DownloadChoices.from(
       sources: const [source],

@@ -123,8 +123,13 @@ class AlternateSourceService {
   /// film providers returns near-misses that all have to be read and rejected
   /// by hand, and the viewer is already one failure deep — the list has to be
   /// short and plausible or it is just more work.
+  ///
+  /// [year] is the title's own. A row whose year is another one is still
+  /// found, as a guess: it may be a remake, or a series filed under the year
+  /// of a later season.
   Stream<AlternateSource> find({
     required String title,
+    int? year,
     required String excludeProvider,
 
     /// The provider the title is being read on. Its id, not its category:
@@ -143,6 +148,7 @@ class AlternateSourceService {
   }) {
     final found = _search(
       title: title,
+      year: year,
       excludeProvider: excludeProvider,
       titleProvider: titleProvider,
       candidates: candidates,
@@ -201,6 +207,7 @@ class AlternateSourceService {
 
   Stream<AlternateSource> _search({
     required String title,
+    required int? year,
     required String excludeProvider,
     required String titleProvider,
     List<ProviderEntity>? candidates,
@@ -266,7 +273,7 @@ class AlternateSourceService {
         if (result.status != ProviderSearchStatus.ok) failed++;
         continue;
       }
-      final best = rank(result.items, title);
+      final best = rank(result.items, title, year: year);
       if (best == null) continue;
       yield AlternateSource(
         provider: result.provider,
@@ -374,9 +381,31 @@ class AlternateSourceService {
   /// list is shown to somebody who explicitly asked what else has the title,
   /// and they can read a row and reject it. The band comes back with the match
   /// so the sheet can say which is which.
+  ///
+  /// Rows with the very title come first and [year] decides between them. Over
+  /// all rows at once, a special from the right year would beat the series it
+  /// belongs to on a source that files the series under another season's year.
   @visibleForTesting
-  (MovieEntity, TitleMatch)? rank(List<MovieEntity> items, String title) =>
-      TitleMatch.best(items, query: title, titleOf: (it) => it.title);
+  (MovieEntity, TitleMatch)? rank(
+    List<MovieEntity> items,
+    String title, {
+    int? year,
+  }) {
+    (MovieEntity, TitleMatch)? best(Iterable<MovieEntity> rows) =>
+        TitleMatch.best(
+          rows,
+          query: title,
+          titleOf: (it) => it.title,
+          queryYear: year,
+          yearOf: (it) => it.year,
+        );
+    final same = items.where(
+      (it) =>
+          TitleMatch.of(query: title, candidate: it.title).confidence ==
+          TitleConfidence.exact,
+    );
+    return best(same) ?? best(items);
+  }
 
   /// Turn a chosen alternate into something the player can be handed.
   ///
@@ -389,9 +418,13 @@ class AlternateSourceService {
   /// list, so index 12 is routinely a different episode on each — and landing
   /// someone on the wrong episode of the right show is worse than telling them
   /// this source cannot continue from here.
+  ///
+  /// [year] is the year of the title being left, for a source that names none:
+  /// the search after this one still has to know which film it is about.
   Future<PlayerArgs?> buildArgs({
     required AlternateSource source,
     required int? episodeNumber,
+    int? year,
     SeasonEpisode? seasonEpisode,
     Duration resumeAt = Duration.zero,
   }) async => (await resolveArgs(
@@ -399,12 +432,14 @@ class AlternateSourceService {
     episodeNumber: episodeNumber,
     seasonEpisode: seasonEpisode,
     resumeAt: resumeAt,
+    year: year,
   )).args;
 
   /// [buildArgs], with the reason when there is nothing to play.
   Future<AlternateArgs> resolveArgs({
     required AlternateSource source,
     required int? episodeNumber,
+    int? year,
     SeasonEpisode? seasonEpisode,
     Duration resumeAt = Duration.zero,
   }) async {
@@ -445,6 +480,7 @@ class AlternateSourceService {
       final size = playback.size > 0 ? playback.size : episodes.length;
       return AlternateArgs(PlayerArgs(
         title: source.item.title,
+        year: source.item.year ?? year,
         provider: source.provider.id,
         // The NEW provider's headers. The caller used to pass the ones the
         // failing source was played with — its Referer, its cookies — which
@@ -473,6 +509,7 @@ class AlternateSourceService {
     }
     return AlternateArgs(PlayerArgs(
       title: source.item.title,
+      year: source.item.year ?? year,
       provider: source.provider.id,
       headers: playback.headers,
       contentUrl: source.item.url,

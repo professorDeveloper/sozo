@@ -228,6 +228,7 @@ class _Providers extends Fake implements ProviderBloc {
 
 /// One other source has the title.
 class _Elsewhere implements AlternateSourceService {
+  int? year;
   int? episode;
   SeasonEpisode? place;
   Duration? at;
@@ -235,6 +236,7 @@ class _Elsewhere implements AlternateSourceService {
   @override
   Stream<AlternateSource> find({
     required String title,
+    int? year,
     required String excludeProvider,
     String titleProvider = '',
     List<ProviderEntity>? candidates,
@@ -242,6 +244,7 @@ class _Elsewhere implements AlternateSourceService {
     void Function(AlternateSearchOutcome outcome)? onOutcome,
     void Function(int answered, int total)? onProgress,
   }) async* {
+    this.year = year;
     yield AlternateSource(
       provider: const ProviderRef(
         id: 'other',
@@ -258,6 +261,7 @@ class _Elsewhere implements AlternateSourceService {
   Future<PlayerArgs?> buildArgs({
     required AlternateSource source,
     required int? episodeNumber,
+    int? year,
     SeasonEpisode? seasonEpisode,
     Duration resumeAt = Duration.zero,
   }) async {
@@ -1844,6 +1848,25 @@ void main() {
       expect(strip().index, 1);
     });
   }
+
+  testWidgets('a film with nothing to play is looked for with its year', (
+    tester,
+  ) async {
+    source
+      ..film = true
+      ..empty = true;
+    await open(tester, plain);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Play'));
+    await settle(tester);
+    expect(elsewhere.year, 2024);
+  });
+
+  testWidgets('the episode list knows the year of its series', (tester) async {
+    await open(tester, plain);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Play'));
+    await settle(tester);
+    expect(lists.single.year, 2024);
+  });
 
   testWidgets('a film says when it would end', (tester) async {
     source

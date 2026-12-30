@@ -227,6 +227,10 @@ void main() {
         startupBudget(local: false, live: true),
         const Duration(seconds: 30),
       );
+      expect(
+        startupBudget(local: false, relayed: true),
+        const Duration(seconds: 60),
+      );
     });
 
     test('the plain budget leaves room for the slowest healthy start', () {

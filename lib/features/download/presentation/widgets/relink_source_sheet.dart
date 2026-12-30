@@ -62,6 +62,7 @@ class _RelinkSourceSheetState extends State<RelinkSourceSheet> {
     _sub = getIt<AlternateSourceService>()
         .find(
           title: title.title,
+          year: title.snapshot?.year,
           excludeProvider: title.provider,
           titleProvider: title.provider,
           candidates: candidates.isEmpty ? null : candidates,

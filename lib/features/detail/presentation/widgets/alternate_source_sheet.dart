@@ -64,6 +64,7 @@ import 'package:soplay/features/search/domain/entities/cross_search_result.dart'
 class AlternateSourceSheet extends StatefulWidget {
   const AlternateSourceSheet._({
     required this.title,
+    required this.year,
     required this.provider,
     required this.category,
     required this.episodeNumber,
@@ -84,6 +85,7 @@ class AlternateSourceSheet extends StatefulWidget {
   const AlternateSourceSheet.withDependencies({
     super.key,
     required this.title,
+    this.year,
     required this.provider,
     required this.category,
     required this.episodeNumber,
@@ -96,6 +98,7 @@ class AlternateSourceSheet extends StatefulWidget {
   });
 
   final String title;
+  final int? year;
   final String provider;
   final String category;
   final int? episodeNumber;
@@ -126,6 +129,7 @@ class AlternateSourceSheet extends StatefulWidget {
   static Future<PlayerArgs?> show(
     BuildContext context, {
     required String title,
+    required int? year,
     required String provider,
     required String category,
     required int? episodeNumber,
@@ -139,6 +143,7 @@ class AlternateSourceSheet extends StatefulWidget {
         : await _open(
             context,
             title: title,
+            year: year,
             provider: provider,
             category: category,
             episodeNumber: episodeNumber,
@@ -157,6 +162,7 @@ class AlternateSourceSheet extends StatefulWidget {
   static Future<AlternateSource?> pickToRead(
     BuildContext context, {
     required String title,
+    required int? year,
     required String provider,
     required String category,
   }) async {
@@ -165,6 +171,7 @@ class AlternateSourceSheet extends StatefulWidget {
         : await _open(
             context,
             title: title,
+            year: year,
             provider: provider,
             category: category,
             episodeNumber: null,
@@ -175,6 +182,7 @@ class AlternateSourceSheet extends StatefulWidget {
   static Future<Object?> _open(
     BuildContext context, {
     required String title,
+    required int? year,
     required String provider,
     required String category,
     required int? episodeNumber,
@@ -192,6 +200,7 @@ class AlternateSourceSheet extends StatefulWidget {
       ),
       builder: (_) => AlternateSourceSheet._(
         title: title,
+        year: year,
         provider: provider,
         category: category,
         episodeNumber: episodeNumber,
@@ -292,6 +301,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
     _sub = getIt<AlternateSourceService>()
         .find(
           title: widget.title,
+          year: widget.year,
           excludeProvider: widget.provider,
           titleProvider: widget.provider,
           candidates: _candidates.isEmpty ? null : _candidates,
@@ -451,6 +461,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
     });
     final args = await getIt<AlternateSourceService>().buildArgs(
       source: source,
+      year: widget.year,
       episodeNumber: widget.episodeNumber,
       seasonEpisode: widget.seasonEpisode,
       resumeAt: widget.resumeAt,
@@ -494,6 +505,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
       attempt: (r) async {
         final result = await service.resolveArgs(
           source: r.source,
+          year: widget.year,
           episodeNumber: widget.episodeNumber,
           seasonEpisode: widget.seasonEpisode,
           resumeAt: widget.resumeAt,

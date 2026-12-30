@@ -20,13 +20,13 @@ extension _PlayerCast on _PlayerPageState {
   /// likely to be worth the battery and the wait, and a slow offer is worse
   /// than none.
   bool get _canCast {
-    final url = _videoUrl;
+    final url = _publicUrl;
     if (url == null || url.isEmpty) return false;
     return castTypeFor(url, hint: _mediaType) != null;
   }
 
   CastMedia? _buildCastMedia() {
-    final url = _videoUrl;
+    final url = _publicUrl;
     if (url == null) return null;
     final type = castTypeFor(url, hint: _mediaType);
     if (type == null) return null;

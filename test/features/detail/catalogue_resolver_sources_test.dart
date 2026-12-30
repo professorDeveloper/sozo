@@ -70,6 +70,7 @@ class _Search implements AlternateSourceService {
   @override
   Stream<AlternateSource> find({
     required String title,
+    int? year,
     required String excludeProvider,
     String titleProvider = '',
     List<ProviderEntity>? candidates,

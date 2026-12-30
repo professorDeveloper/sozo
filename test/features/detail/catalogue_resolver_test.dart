@@ -96,7 +96,7 @@ void main() {
       final resolver = CatalogueResolver(
         hive: hive,
         providers: () async => [_provider('an:x')],
-        finder: ({required title, required candidates, onOutcome}) =>
+        finder: ({required title, required candidates, year, onOutcome}) =>
             Stream.fromIterable([
               _found('an:weak', 'Frieren Season 9', 0.62),
               _found('an:best', 'Frieren', 0.97),
@@ -123,7 +123,7 @@ void main() {
       final resolver = CatalogueResolver(
         hive: hive,
         providers: () async => [_provider('an:x')],
-        finder: ({required title, required candidates, onOutcome}) {
+        finder: ({required title, required candidates, year, onOutcome}) {
           searched = true;
           return const Stream.empty();
         },
@@ -160,7 +160,7 @@ void main() {
             category: 'tmdb',
           ),
         ],
-        finder: ({required title, required candidates, onOutcome}) =>
+        finder: ({required title, required candidates, year, onOutcome}) =>
             const Stream.empty(),
       );
       await hive.setCatalogueLink(
@@ -190,7 +190,7 @@ void main() {
         final resolver = CatalogueResolver(
           hive: hive,
           providers: () async => const [],
-          finder: ({required title, required candidates, onOutcome}) =>
+          finder: ({required title, required candidates, year, onOutcome}) =>
               const Stream.empty(),
         );
         await hive.setCatalogueLink(
@@ -214,7 +214,7 @@ void main() {
       final resolver = CatalogueResolver(
         hive: _Hive(),
         providers: () async => [_provider('an:x')],
-        finder: ({required title, required candidates, onOutcome}) =>
+        finder: ({required title, required candidates, year, onOutcome}) =>
             Stream.fromIterable([
               _found('an:remake', 'Hunter x Hunter', 0.9, year: 2011),
               _found('an:original', 'Hunter x Hunter', 0.9, year: 1999),
@@ -235,7 +235,7 @@ void main() {
           _provider('vidapi', category: 'tmdb'),
           _provider('an:anime'),
         ],
-        finder: ({required title, required candidates, onOutcome}) =>
+        finder: ({required title, required candidates, year, onOutcome}) =>
             Stream.fromIterable([
               _found('vidapi', 'One Piece', 1.0, year: 2023),
               _found('an:anime', 'One Piece', 0.95, year: 1999),
@@ -256,7 +256,7 @@ void main() {
           _provider('an:anime'),
           _provider('asilmedia', category: 'movies'),
         ],
-        finder: ({required title, required candidates, onOutcome}) =>
+        finder: ({required title, required candidates, year, onOutcome}) =>
             Stream.fromIterable([
               _found('an:anime', 'Dune', 0.9),
               _found('asilmedia', 'Dune', 0.9),
@@ -280,7 +280,7 @@ void main() {
               _provider('vidapi', category: 'tmdb'),
               _provider('ia:archive', category: 'archive'),
             ],
-            finder: ({required title, required candidates, onOutcome}) {
+            finder: ({required title, required candidates, year, onOutcome}) {
               asked.addAll(candidates.map((p) => p.id));
               return Stream.fromIterable(answers);
             },
@@ -316,7 +316,7 @@ void main() {
       final resolver = CatalogueResolver(
         hive: hive,
         providers: () async => [_provider('an:x')],
-        finder: ({required title, required candidates, onOutcome}) =>
+        finder: ({required title, required candidates, year, onOutcome}) =>
             Stream.fromIterable([_found('an:meh', 'Something Else', 0.4)]),
       );
       final link = await resolver.resolve(
@@ -334,7 +334,7 @@ void main() {
         final resolver = CatalogueResolver(
           hive: _Hive(),
           providers: () async => [_provider('an:x')],
-          finder: ({required title, required candidates, onOutcome}) =>
+          finder: ({required title, required candidates, year, onOutcome}) =>
               Stream<AlternateSource>.error(StateError('boom')),
         );
         expect(
@@ -357,7 +357,7 @@ void main() {
           _provider('mn:manga'),
           _provider('cs:cloud'),
         ],
-        finder: ({required title, required candidates, onOutcome}) {
+        finder: ({required title, required candidates, year, onOutcome}) {
           asked = candidates;
           return const Stream.empty();
         },
@@ -379,7 +379,7 @@ void main() {
           _provider('mn:manga'),
           _provider('cs:cloud'),
         ],
-        finder: ({required title, required candidates, onOutcome}) {
+        finder: ({required title, required candidates, year, onOutcome}) {
           asked = candidates;
           return const Stream.empty();
         },
@@ -417,7 +417,7 @@ void main() {
     }) => CatalogueResolver(
       hive: _Hive(),
       providers: () async => installed,
-      finder: ({required title, required candidates, onOutcome}) {
+      finder: ({required title, required candidates, year, onOutcome}) {
         if (outcome != null) onOutcome?.call(outcome);
         return const Stream.empty();
       },
@@ -477,7 +477,7 @@ void main() {
       final resolver = CatalogueResolver(
         hive: _Hive(),
         providers: () async => [_provider('an:x')],
-        finder: ({required title, required candidates, onOutcome}) =>
+        finder: ({required title, required candidates, year, onOutcome}) =>
             Stream.fromIterable([_found('an:x', 'Frieren', 1.0)]),
       );
       final out = await resolver.locate(
@@ -500,7 +500,7 @@ void main() {
       hive: hive ?? _Hive(),
       providers: () async => installed,
       providerKind: _kind,
-      finder: ({required title, required candidates, onOutcome}) {
+      finder: ({required title, required candidates, year, onOutcome}) {
         onAsk?.call(candidates);
         return Stream.fromIterable(answers);
       },
@@ -599,7 +599,7 @@ void main() {
           await CatalogueResolver(
             hive: _Hive(),
             providers: () async => [_provider('an:x')],
-            finder: ({required title, required candidates, onOutcome}) =>
+            finder: ({required title, required candidates, year, onOutcome}) =>
                 Stream.fromIterable([_found('an:x', 'Frieren', 1.0)]),
           ).locate(
             catalogueId: 'cat:anilist',
@@ -646,7 +646,7 @@ void main() {
 
     /// A finder that answers once, [after] the run starts.
     AlternateFinder answersAt(Duration after, AlternateSource result) =>
-        ({required title, required candidates, onOutcome}) {
+        ({required title, required candidates, year, onOutcome}) {
           final controller = StreamController<AlternateSource>();
           Timer(after, () {
             if (controller.isClosed) return;
@@ -696,7 +696,7 @@ void main() {
           providerKind: _kind,
           // A plausible answer early, and a leg that never reports — a source
           // whose own timeout outlasts this search.
-          finder: ({required title, required candidates, onOutcome}) {
+          finder: ({required title, required candidates, year, onOutcome}) {
             final controller = StreamController<AlternateSource>();
             Timer(const Duration(seconds: 2), () {
               // Weak on purpose: an exact match completes early on its own, so
@@ -728,7 +728,7 @@ void main() {
           hive: hive,
           providers: () async => [anime('an:empty')],
           providerKind: _kind,
-          finder: ({required title, required candidates, onOutcome}) {
+          finder: ({required title, required candidates, year, onOutcome}) {
             onOutcome?.call(const AlternateSearchOutcome(asked: 1));
             return const Stream.empty();
           },
@@ -758,7 +758,7 @@ void main() {
   group('the other name', () {
     /// A source that only answers to [knownAs].
     AlternateFinder onlyAnswersTo(String knownAs, String provider) =>
-        ({required title, required candidates, onOutcome}) {
+        ({required title, required candidates, year, onOutcome}) {
           onOutcome?.call(const AlternateSearchOutcome(asked: 1));
           if (title != knownAs) return const Stream.empty();
           return Stream.fromIterable([_found(provider, knownAs, 0.98)]);
@@ -771,7 +771,7 @@ void main() {
         hive: hive,
         providers: () async => [_provider('an:cube')],
         providerKind: _kind,
-        finder: ({required title, required candidates, onOutcome}) {
+        finder: ({required title, required candidates, year, onOutcome}) {
           asked.add(title);
           return onlyAnswersTo('Kaiju Girl Caramelise', 'an:cube')(
             title: title,
@@ -803,7 +803,7 @@ void main() {
         hive: hive,
         providers: () async => [_provider('an:x')],
         providerKind: _kind,
-        finder: ({required title, required candidates, onOutcome}) {
+        finder: ({required title, required candidates, year, onOutcome}) {
           asked.add(title);
           return Stream.fromIterable([_found('an:x', 'Frieren', 0.99)]);
         },
@@ -830,7 +830,7 @@ void main() {
         hive: hive,
         providers: () async => [_provider('an:x')],
         providerKind: _kind,
-        finder: ({required title, required candidates, onOutcome}) {
+        finder: ({required title, required candidates, year, onOutcome}) {
           onOutcome?.call(const AlternateSearchOutcome(asked: 1));
           if (title != 'Frieren') return const Stream.empty();
           // Weak, so the second name is asked at all: [TitleMatch.strongAt] is
@@ -866,7 +866,7 @@ void main() {
         hive: hive,
         providers: () async => [_provider('an:x')],
         providerKind: _kind,
-        finder: ({required title, required candidates, onOutcome}) {
+        finder: ({required title, required candidates, year, onOutcome}) {
           asked.add(title);
           onOutcome?.call(const AlternateSearchOutcome(asked: 1));
           return const Stream.empty();
@@ -892,7 +892,7 @@ void main() {
         hive: hive,
         providers: () async => [_provider('an:x')],
         providerKind: _kind,
-        finder: ({required title, required candidates, onOutcome}) {
+        finder: ({required title, required candidates, year, onOutcome}) {
           asked.add(title);
           onOutcome?.call(const AlternateSearchOutcome(asked: 1));
           return const Stream.empty();

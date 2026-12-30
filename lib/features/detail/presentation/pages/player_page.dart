@@ -8,6 +8,7 @@ import 'package:soplay/core/system/share_sheet.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:soplay/core/player/hls_variants.dart';
 import 'package:soplay/core/player/quality_preference.dart';
+import 'package:soplay/core/player/range_relay.dart';
 import 'package:soplay/core/player/stream_cloudflare.dart';
 import 'package:soplay/core/player/url_signer.dart';
 import 'package:soplay/features/support/data/support_models.dart';
@@ -96,6 +97,7 @@ import 'package:soplay/features/detail/presentation/widgets/player_control_face.
 import 'package:soplay/features/detail/presentation/widgets/player_menus.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_sheet_look.dart';
 import 'package:soplay/features/anilist/data/anilist_tracker.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/mal/data/mal_tracker.dart';
 import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
 import 'package:soplay/features/cloudflare/cloudflare_solver_page.dart';
@@ -326,6 +328,11 @@ class _PlayerPageState extends State<PlayerPage>
   /// the upstream needs no rewriting to play (the media-segment relay): a
   /// signed or transformed CDN refuses it without the proxy.
   ({String url, Map<String, String> headers})? _downloadUpstream;
+
+  /// The film's own address while [_videoUrl] is [RangeRelay]'s, which only
+  /// this device can open and only while the app runs.
+  String? _relayedUrl;
+  String? get _publicUrl => _relayedUrl ?? _videoUrl;
 
   /// The url as it was handed to `_initializeWith`, before the WebView sniff
   /// and before the local proxy rewrote it.

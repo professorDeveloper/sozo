@@ -122,15 +122,19 @@ Future<void> awaitPlaybackReadiness({
 /// log_045e01). A torrent has to find peers and fetch the first pieces before
 /// there is anything to decode. A live channel that will not open is
 /// reconnected rather than abandoned, so a few seconds more costs nothing.
-/// A file on disk has nothing remote to wait for.
+/// A file on disk has nothing remote to wait for. A relayed one has 3 to 5 MB
+/// of index to read first, and `RangeRelay` gives up by itself on a server that
+/// sends nothing, so its minute is spent on bytes that do arrive.
 Duration? startupBudget({
   required bool local,
   bool torrent = false,
   bool sniffed = false,
   bool live = false,
+  bool relayed = false,
 }) {
   if (local) return null;
   if (torrent) return const Duration(seconds: 90);
+  if (relayed) return const Duration(seconds: 60);
   if (sniffed) return const Duration(seconds: 35);
   if (live) return const Duration(seconds: 30);
   return const Duration(seconds: 25);
