@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart' as mk;
@@ -567,7 +566,7 @@ class PlayerAudioTrack {
     }
     if (t != null && t.isNotEmpty) return t;
     if (lang != null) return lang;
-    return 'player.audio_track_numbered'.tr(args: ['$ordinal']);
+    return 'Audio $ordinal';
   }
 }
 
@@ -587,8 +586,7 @@ class PlayerSubtitleTrack extends PlayerAudioTrack {
   static const String off = 'no';
 
   @override
-  String get label =>
-      hasMetadata ? super.label : 'player.subtitle_n'.tr(args: ['$ordinal']);
+  String get label => hasMetadata ? super.label : 'Subtitle $ordinal';
 }
 
 /// Whether a controller built right now should use the libmpv backend.
