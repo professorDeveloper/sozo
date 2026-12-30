@@ -412,12 +412,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
   /// Sources that were in the run and produced no row.
   ///
   /// Only once the search is over: a source that has not answered yet has not
-  /// found nothing, it is still looking.
-  ///
-  /// The category rule below is a copy of [AlternateSourceService]'s own, which
-  /// is private to it. That is a duplicate worth removing — see the note in the
-  /// service — but the alternative today is a section that either hides sources
-  /// that were asked or invents ones that never were.
+  /// found nothing, it is still looking. Nor has one the search never asked.
   List<ProviderEntity> get _silent {
     if (_searching) return const [];
     final answered = {
@@ -429,30 +424,11 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
         if (p.id != widget.provider &&
             !p.browseOnly &&
             !answered.contains(p.id) &&
-            _sameKind(widget.category, p.category) &&
-            (!_reads || p.id.contentMode == widget.provider.contentMode))
+            AlternateSourceService.kindAllows(widget.provider, p.id))
           p,
     ];
     out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return out;
-  }
-
-  /// Extension providers are stamped with their ECOSYSTEM rather than a content
-  /// category, and an ecosystem says nothing about what a source carries — so
-  /// it is never grounds for hiding one. Mirrors the service's rule exactly.
-  static const Set<String> _ecosystems = {
-    'cloudstream',
-    'aniyomi',
-    'manga',
-    'mangayomi',
-    'jellyfin',
-    'stremio',
-  };
-
-  static bool _sameKind(String want, String have) {
-    if (want.isEmpty || have.isEmpty) return true;
-    if (_ecosystems.contains(want) || _ecosystems.contains(have)) return true;
-    return want == have;
   }
 
   /// Manga and novels are read, not played: the pick is the source itself.
