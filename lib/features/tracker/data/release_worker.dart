@@ -236,6 +236,7 @@ class HeadlessEpisodeProbe implements EpisodeProbe {
     if (provider.startsWith('my:') ||
         provider.startsWith('jf:') ||
         provider.startsWith('st:') ||
+        provider.startsWith('ia:') ||
         provider.startsWith('cat:')) {
       return null;
     }

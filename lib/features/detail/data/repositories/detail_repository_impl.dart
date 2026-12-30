@@ -5,6 +5,7 @@ import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
@@ -34,6 +35,7 @@ class DetailRepositoryImpl implements DetailRepository {
     required this.mangayomi,
     this.jellyfin,
     this.stremio,
+    this.archive,
     this.jsRuntime,
     this.hive,
   });
@@ -41,6 +43,7 @@ class DetailRepositoryImpl implements DetailRepository {
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
 
   static const Duration _keepLoads = Duration(minutes: 5);
   static const int _maxLoads = 20;
@@ -192,6 +195,10 @@ class DetailRepositoryImpl implements DetailRepository {
       );
       return _detailOf(map, 'Stremio');
     }
+    final ia = archive;
+    if (ia != null && effective != null && effective.startsWith('ia:')) {
+      return _detailOf(await ia.load(contentUrl), ArchiveBridge.name);
+    }
     if (js != null && effective != null) {
       try {
         final map = await js.tryGetDetail(effective, contentUrl);
@@ -316,6 +323,10 @@ class DetailRepositoryImpl implements DetailRepository {
         fresh: fresh,
       );
       return _playbackFrom(map, 'Stremio', sort);
+    }
+    final ia = archive;
+    if (ia != null && effective != null && effective.startsWith('ia:')) {
+      return _playbackFrom(await ia.load(contentUrl), ArchiveBridge.name, sort);
     }
     if (js != null && effective != null) {
       try {
@@ -451,6 +462,17 @@ class DetailRepositoryImpl implements DetailRepository {
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
       }
+    }
+    final ia = archive;
+    if (ia != null && provider.startsWith('ia:')) {
+      final map = await ia.loadLinks(ref);
+      final sources = map['videoSources'];
+      if (sources is List && sources.isNotEmpty) {
+        return await _postProcess(MediaResolveModel.fromJson(map));
+      }
+      return Failure(
+        Exception(_hostError(map) ?? '${ArchiveBridge.name}: stream not found'),
+      );
     }
     final js = jsRuntime;
     if (js != null) {

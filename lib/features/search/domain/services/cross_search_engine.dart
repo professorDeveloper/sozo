@@ -8,6 +8,7 @@ import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/search/data/datasources/search_data_source.dart';
@@ -73,6 +74,7 @@ class CrossSearchEngine implements SearchFanOut {
     required this.mangayomi,
     this.jellyfin,
     this.stremio,
+    this.archive,
     SourceHealthStore? health,
   }) : health = health ?? SourceHealthStore();
 
@@ -81,6 +83,7 @@ class CrossSearchEngine implements SearchFanOut {
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
 
   /// What each source did last time. Decides who is asked first and for how
   /// long — see [SourceHealthStore].
@@ -342,6 +345,10 @@ class CrossSearchEngine implements SearchFanOut {
     final st = stremio;
     if (st != null && id.startsWith('st:')) {
       return _unwrap(await st.search(id, query, page: page), ref.name);
+    }
+    final ia = archive;
+    if (ia != null && id.startsWith('ia:')) {
+      return _unwrap(await ia.search(query, page: page), ref.name);
     }
     if (ref.kind == ProviderKind.js) {
       final map = await jsRuntime.trySearch(id, query, page);

@@ -311,6 +311,11 @@ class SearchRelevance {
   static bool _comparable(List<MovieEntity> items, ScoredQuery query) {
     final q = query.scripts;
     if (q.isEmpty) return false;
+    // The Archive also finds a film by who made it, so "buster keaton" is
+    // rightly answered with The General.
+    if (items.isNotEmpty && items.every((i) => i.provider.startsWith('ia:'))) {
+      return false;
+    }
     for (final item in items) {
       if (scriptsOf(item.title).intersection(q).isNotEmpty) return true;
     }

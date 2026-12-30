@@ -3,6 +3,7 @@ import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/features/home/data/models/home_data_model.dart';
 import 'package:soplay/features/home/domain/entities/home_data_entity.dart';
@@ -31,12 +32,14 @@ class SourceBrowseRepository {
     required this.bridge,
     this.jellyfin,
     this.stremio,
+    this.archive,
   });
 
   final Dio dio;
   final MangayomiBridge bridge;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
 
   Future<HomeDataEntity> load(String providerId) async {
     final bare = providerId.length > 3 ? providerId.substring(3) : providerId;
@@ -61,6 +64,10 @@ class SourceBrowseRepository {
     if (st != null && providerId.startsWith('st:')) {
       return _fromHost(() => st.getMainPage(providerId), 'Stremio');
     }
+    final ia = archive;
+    if (ia != null && providerId.startsWith('ia:')) {
+      return _fromHost(ia.getMainPage, ArchiveBridge.name);
+    }
 
     final res = await dio.get<Map<String, dynamic>>(
       '/contents/home',
@@ -70,13 +77,24 @@ class SourceBrowseRepository {
   }
 
   /// The cheapest call that shows whether [providerId] works: the same as
-  /// [load], except that a Mangayomi source stops after its first list.
+  /// [load], except that Mangayomi and the Internet Archive stop after their
+  /// first list.
   Future<HomeDataEntity> probe(String providerId) {
     if (providerId.startsWith('my:')) {
       return _fromHost(
         () => bridge.getMainPage(providerId.substring(3), popularOnly: true),
         'Mangayomi',
       );
+    }
+    final ia = archive;
+    if (ia != null && providerId.startsWith('ia:')) {
+      return _fromHost(() async {
+        try {
+          return await ia.probe();
+        } catch (e) {
+          return {'error': ia.describe(e)};
+        }
+      }, ArchiveBridge.name);
     }
     return load(providerId);
   }

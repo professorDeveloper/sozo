@@ -106,6 +106,7 @@ import 'package:soplay/features/profile/data/backup_service.dart';
 import 'package:soplay/features/profile/data/contributors_service.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
 import 'package:soplay/features/profile/domain/services/provider_probe.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/auth/data/services/google_auth_service.dart';
 import 'package:soplay/features/auth/domain/usecases/forgot_password_usecase.dart';
 import 'package:soplay/features/auth/domain/usecases/google_login_usecase.dart';
@@ -722,6 +723,7 @@ Future<void> configureDependencies() async {
       onPrivateLink: PlayerLog.hide,
     ),
   );
+  getIt.registerLazySingleton<ArchiveBridge>(ArchiveBridge.new);
   PlayerLog.privateParts = () => [
     for (final a in getIt<StremioAddonStore>().addons())
       ...StremioUrls.privateParts(a.manifestUrl),
@@ -735,6 +737,7 @@ Future<void> configureDependencies() async {
       bridge: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
       stremio: getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
     ),
   );
   getIt.registerSingleton<SourceCheckStore>(SourceCheckStore.shared);
@@ -762,6 +765,7 @@ Future<void> configureDependencies() async {
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
       stremio: getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
       onOutcome: (id, ok, error) =>
@@ -801,6 +805,7 @@ Future<void> configureDependencies() async {
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
       stremio: getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
     ),
@@ -834,6 +839,7 @@ Future<void> configureDependencies() async {
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
       stremio: getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
       health: getIt<SourceHealthStore>(),
     ),
   );
@@ -844,6 +850,7 @@ Future<void> configureDependencies() async {
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
       stremio: getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
     ),
