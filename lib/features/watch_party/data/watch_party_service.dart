@@ -44,6 +44,7 @@ class WatchPartyService with WidgetsBindingObserver {
   final ValueNotifier<List<PartyChatMessage>> chatLog =
       ValueNotifier<List<PartyChatMessage>>(const <PartyChatMessage>[]);
   static const int _chatLogMax = 200;
+  final Set<String> _hidden = <String>{};
 
   final PartyClock clock = PartyClock();
   final PartyWaitPolicy waitPolicy = PartyWaitPolicy();
@@ -454,6 +455,17 @@ class WatchPartyService with WidgetsBindingObserver {
     });
   }
 
+  /// Takes what [userId] wrote out of the chat, and what they write next.
+  void hideMessagesOf(String userId) {
+    _hidden.add(userId);
+    chatLog.value = _shown(chatLog.value);
+  }
+
+  List<PartyChatMessage> _shown(List<PartyChatMessage> log) => [
+        for (final m in log)
+          if (m.isSystem || !_hidden.contains(m.userId)) m,
+      ];
+
   void _appendLog(PartyChatMessage msg) {
     final next = <PartyChatMessage>[...chatLog.value, msg];
     chatLog.value = next.length > _chatLogMax
@@ -539,7 +551,7 @@ class WatchPartyService with WidgetsBindingObserver {
       room = room.copyWith(playback: _aligned(room.playback, pbJson));
     }
     if (j.containsKey('chat')) {
-      final history = PartyChatMessage.listFrom(j['chat']);
+      final history = _shown(PartyChatMessage.listFrom(j['chat']));
       chatLog.value = history.length > _chatLogMax
           ? history.sublist(history.length - _chatLogMax)
           : history;
@@ -622,6 +634,7 @@ class WatchPartyService with WidgetsBindingObserver {
       // Legacy fallback for a server that doesn't echo the clientId.
       return;
     }
+    if (_hidden.contains(msg.userId)) return;
     _appendLog(msg);
     if (!_chatCtrl.isClosed) _chatCtrl.add(msg);
   }

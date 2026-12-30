@@ -1,8 +1,16 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/comments/domain/entities/comment_author.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_avatar.dart';
+import 'package:soplay/features/reports/domain/entities/report_payload.dart';
+import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
+import 'package:soplay/features/social/data/social_service.dart';
+import 'package:soplay/features/social/domain/social_models.dart';
+import 'package:soplay/features/social/presentation/pages/friends_page.dart';
+import 'package:soplay/features/social/presentation/widgets/social_widgets.dart';
 import 'package:soplay/features/watch_party/data/watch_party_service.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_chat_message.dart';
 
@@ -66,6 +74,54 @@ class _PartyChatPanelState extends State<PartyChatPanel> {
     _controller.clear();
   }
 
+  Future<void> _openActions(PartyChatMessage message) async {
+    final person = SocialUser(
+      id: message.userId,
+      username: message.username ?? '',
+      photoURL: message.photoURL,
+    );
+    final block = await showActionSheet<bool>(
+      context,
+      title: person.name,
+      actions: [
+        SheetAction(
+          value: false,
+          icon: Icons.flag_rounded,
+          label: 'comments.report'.tr(),
+        ),
+        SheetAction(
+          value: true,
+          icon: Icons.block_rounded,
+          label: 'social.action_block'.tr(),
+          iconColor: Colors.redAccent,
+        ),
+      ],
+    );
+    if (block == null || !mounted) return;
+    if (!block) {
+      final sent = await showReportSheet(
+        context,
+        targetType: ReportTargetType.user,
+        targetId: person.id,
+        quote: message.text,
+      );
+      if (sent && mounted) {
+        showSocialSnack(context, 'comments.report_submitted'.tr());
+      }
+      return;
+    }
+    if (!await confirmBlock(context, person)) return;
+    try {
+      await getIt<SocialService>().block(person.id);
+      widget.service.hideMessagesOf(person.id);
+      if (mounted) {
+        showSocialSnack(context, 'social.blocked_snack'.tr(args: [person.name]));
+      }
+    } catch (e) {
+      if (mounted) showSocialSnack(context, socialErrorText(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final messages = widget.service.chatLog.value;
@@ -91,6 +147,7 @@ class _PartyChatPanelState extends State<PartyChatPanel> {
                       message: m,
                       isMe: widget.myUserId != null &&
                           m.userId == widget.myUserId,
+                      onActions: () => _openActions(m),
                     );
                   },
                 ),
@@ -165,10 +222,15 @@ class _SystemRow extends StatelessWidget {
 }
 
 class _ChatRow extends StatelessWidget {
-  const _ChatRow({required this.message, required this.isMe});
+  const _ChatRow({
+    required this.message,
+    required this.isMe,
+    required this.onActions,
+  });
 
   final PartyChatMessage message;
   final bool isMe;
+  final VoidCallback onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +246,7 @@ class _ChatRow extends StatelessWidget {
             : '—';
 
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 12, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 0, 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -216,6 +278,16 @@ class _ChatRow extends StatelessWidget {
               ],
             ),
           ),
+          if (!isMe && message.userId.isNotEmpty)
+            IconButton(
+              tooltip: 'detail.more_options'.tr(),
+              onPressed: onActions,
+              icon: const Icon(
+                Icons.more_horiz_rounded,
+                color: AppColors.textHint,
+                size: 18,
+              ),
+            ),
         ],
       ),
     );
