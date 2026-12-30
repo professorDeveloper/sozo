@@ -1,0 +1,19 @@
+/* Why the App Store edition uses the camera, per language. The full app also
+   reads a television's QR code with it; this edition only takes a picture. */
+"Base" = "Kamera profil rasmini olish uchun ishlatiladi.";
+"ar" = "تُستخدم الكاميرا لالتقاط صورة الملف الشخصي.";
+"ckb" = "کامێرا بۆ گرتنی وێنەی پرۆفایل بەکاردێت.";
+"de" = "Die Kamera wird genutzt, um ein Profilbild aufzunehmen.";
+"en" = "The camera is used to take a profile picture.";
+"es" = "La cámara se usa para hacer una foto de perfil.";
+"fr" = "L’appareil photo sert à prendre une photo de profil.";
+"hi" = "कैमरा प्रोफ़ाइल फ़ोटो लेने के लिए इस्तेमाल होता है।";
+"id" = "Kamera dipakai untuk mengambil foto profil.";
+"ku" = "Kamera ji bo kişandina wêneyê profîlê tê bikaranîn.";
+"nl" = "De camera wordt gebruikt om een profielfoto te maken.";
+"pt" = "A câmara é usada para tirar uma foto de perfil.";
+"ru" = "Камера нужна, чтобы снять фото профиля.";
+"tr" = "Kamera, profil fotoğrafı çekmek için kullanılır.";
+"uz" = "Kamera profil rasmini olish uchun ishlatiladi.";
+"vi" = "Máy ảnh dùng để chụp ảnh đại diện.";
+"zh-HK" = "相機用嚟影個人頭像。";

@@ -1,3 +1,4 @@
+#if !SOZO_STORE
 import Flutter
 import Foundation
 
@@ -141,3 +142,4 @@ enum RepoFileImport {
     return String(data: data, encoding: .utf8)
   }
 }
+#endif

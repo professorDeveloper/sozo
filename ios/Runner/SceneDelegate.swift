@@ -2,7 +2,8 @@ import Flutter
 import UIKit
 
 class SceneDelegate: FlutterSceneDelegate {
-
+  // The App Store edition opens no repository files.
+  #if !SOZO_STORE
   /// A file opened while the app is already running ("Open in Sozo" from Files,
   /// Safari, Telegram…). Parked for Flutter to pull over `soplay/repo_file`;
   /// see `RepoFileImport`.
@@ -33,4 +34,5 @@ class SceneDelegate: FlutterSceneDelegate {
     }
     super.scene(scene, willConnectTo: session, options: connectionOptions)
   }
+  #endif
 }
