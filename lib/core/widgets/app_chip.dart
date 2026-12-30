@@ -1,115 +1,163 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/tv/tv.dart';
 
-/// Canonical selectable chip: tint fill + tinted border when selected,
-/// lifted from the player page's quality/track chips.
+/// The app's one chip: a grey capsule, white while it is the choice made.
 ///
-/// Selection crossfades rather than cutting. A chip row is the one place in the
-/// app where the thing the user just touched and the thing that changed are two
-/// different widgets — you tap "1080p" and "720p" has to let go — and a hard
-/// swap of both makes it ambiguous which of them moved.
+/// Selection crossfades rather than cutting: what was touched and what let go
+/// are two different chips, and a hard swap leaves it unclear which moved.
 class AppChip extends StatelessWidget {
   const AppChip({
     super.key,
     required this.label,
-    required this.selected,
     required this.onTap,
+    this.selected = false,
     this.icon,
-    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    this.onRemove,
   });
 
   final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final EdgeInsets padding;
 
-  /// Long enough to be seen as a transition, short enough that a chip row does
-  /// not feel like it lags behind the finger.
+  /// Null draws the chip dim: a choice with nothing behind it.
+  final VoidCallback? onTap;
+  final bool selected;
+  final IconData? icon;
+
+  /// Draws a × that takes the chip away.
+  final VoidCallback? onRemove;
+
+  static const double _height = 40;
   static const Duration _duration = Duration(milliseconds: 150);
 
   void _handleTap() {
-    // Chips are a picker, not a command: selectionClick is the detent, not the
-    // thud of a confirmed action. Mobile only — on desktop it is a no-op
-    // channel message, and a TV remote should not buzz for a menu move.
     if (isMobilePlatform) HapticFeedback.selectionClick();
-    onTap();
+    onTap?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(10);
-    final foreground = selected ? Colors.white : Colors.white70;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: _duration,
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary.withValues(alpha: 0.18)
-              : Colors.white10,
-          borderRadius: radius,
-        ),
-        // The border rides on the foreground so the ink splash, which paints on
-        // the Material above the fill, cannot wash over it.
-        foregroundDecoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(
-            color: selected ? AppColors.primary : Colors.white12,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: Material(
-          // Transparent because the fill is the AnimatedContainer's now; the
-          // Material is here for the ink and for the tap target's clip.
-          color: Colors.transparent,
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _handleTap,
-            child: Padding(
-              padding: padding,
-              child: AnimatedDefaultTextStyle(
-                duration: _duration,
-                curve: Curves.easeOut,
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                ),
-                child: Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (icon != null) ...[
-                        // Reads the colour back out of the animated style so
-                        // the icon interpolates with the label instead of
-                        // snapping a frame ahead of it.
-                        Builder(
-                          builder: (ctx) => Icon(
-                            icon,
-                            size: 15,
-                            color: DefaultTextStyle.of(ctx).style.color,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Flexible(
-                        child: Text(label, overflow: TextOverflow.ellipsis),
+    final remove = onRemove;
+    final chip = AnimatedContainer(
+      duration: _duration,
+      curve: Curves.easeOut,
+      decoration: BoxDecoration(
+        color: selected ? Colors.white : Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(_height / 2),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: isTvPlatform || onTap == null ? null : _handleTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _height),
+            child: AnimatedDefaultTextStyle(
+              duration: _duration,
+              curve: Curves.easeOut,
+              style: TextStyle(
+                color: selected
+                    ? Colors.black
+                    : onTap == null
+                    ? AppColors.textHint
+                    : AppColors.textPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(width: 16),
+                  if (icon != null) ...[
+                    Builder(
+                      builder: (context) => Icon(
+                        icon,
+                        size: 16,
+                        color: DefaultTextStyle.of(context).style.color,
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
+                  if (remove == null)
+                    const SizedBox(width: 16)
+                  else
+                    _Remove(label: label, onTap: remove),
+                ],
               ),
             ),
           ),
         ),
       ),
     );
+    if (isTvPlatform && onTap != null) {
+      return TvFocusable(
+        onPressed: _handleTap,
+        borderRadius: _height / 2,
+        child: chip,
+      );
+    }
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      selected: selected,
+      child: chip,
+    );
   }
+}
+
+class _Remove extends StatelessWidget {
+  const _Remove({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      label: '${'general.remove'.tr()} $label',
+      child: InkResponse(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        radius: 20,
+        child: const SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(
+            Icons.close_rounded,
+            size: 16,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Chips in one line that scrolls sideways.
+class AppChipRow extends StatelessWidget {
+  const AppChipRow({super.key, required this.chips, this.bottom = 0});
+
+  final List<Widget> chips;
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),
+    child: Row(spacing: 8, children: chips),
+  );
 }

@@ -48,7 +48,7 @@ class MyListHeader extends StatelessWidget {
     // as the page comes up, rather than a tint and a blur of its own: the
     // same recipe, read of the screen, Reduce Transparency answer and
     // frame budget as the tab bar at the foot of the same screen.
-    final content = GlassEdge(
+    final content = GlassEdge.frosted(
       visibility: progress,
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(20, topPad + 14, 16, 14),

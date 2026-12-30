@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/sources/presentation/widgets/source_verdict.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/app_dates.dart';
@@ -313,33 +314,11 @@ class HideDownChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilterChip(
-      avatar: Icon(
-        hidden ? Icons.visibility_off_rounded : Icons.cloud_off_rounded,
-        size: 16,
-        color: hidden ? AppColors.primary : AppColors.textSecondary,
-      ),
-      label: Text('sources.hide_down'.tr(args: ['$count'])),
+    return AppChip(
+      icon: hidden ? Icons.visibility_off_rounded : Icons.cloud_off_rounded,
+      label: 'sources.hide_down'.tr(args: ['$count']),
       selected: hidden,
-      showCheckmark: false,
-      labelStyle: TextStyle(
-        fontSize: 12.5,
-        color: hidden ? AppColors.textPrimary : AppColors.textSecondary,
-        fontWeight: hidden ? FontWeight.w600 : FontWeight.w500,
-      ),
-      selectedColor: AppColors.primary.withValues(alpha: 0.18),
-      backgroundColor: AppColors.card,
-      side: BorderSide(
-        color: hidden
-            ? AppColors.primary.withValues(alpha: 0.5)
-            : Colors.transparent,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      visualDensity: VisualDensity.compact,
-      onSelected: (v) {
-        HapticFeedback.selectionClick();
-        onChanged(v);
-      },
+      onTap: () => onChanged(!hidden),
     );
   }
 }

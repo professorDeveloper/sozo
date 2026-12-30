@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -207,18 +208,12 @@ class _TraktLinkSheetState extends State<TraktLinkSheet> {
                 child: Row(
                   children: [
                     for (final k in ['show', 'movie']) ...[
-                      ChoiceChip(
-                        label: Text(
-                          k == 'show' ? 'trakt.show'.tr() : 'trakt.movie'.tr(),
-                        ),
+                      AppChip(
+                        label: k == 'show'
+                            ? 'trakt.show'.tr()
+                            : 'trakt.movie'.tr(),
                         selected: _kind == k,
-                        showCheckmark: false,
-                        selectedColor: kTraktRed.withValues(alpha: 0.22),
-                        side: BorderSide(
-                          color: _kind == k ? kTraktRed : AppColors.border,
-                          width: 0.8,
-                        ),
-                        onSelected: (_) {
+                        onTap: () {
                           setState(() => _kind = k);
                           _search();
                         },

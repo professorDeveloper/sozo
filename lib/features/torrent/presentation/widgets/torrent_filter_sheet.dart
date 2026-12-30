@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/torrent/data/indexers/torrent_indexer.dart';
 import 'package:soplay/features/torrent/data/torrent_search_repository.dart';
@@ -83,12 +84,12 @@ class _TorrentFilterSheetState extends State<TorrentFilterSheet> {
                   spacing: 8,
                   children: [
                     for (final height in _resolutions)
-                      ChoiceChip(
-                        label: Text(height == null
+                      AppChip(
+                        label: height == null
                             ? 'torrent.any_quality'.tr()
-                            : '${height}p+'),
+                            : '${height}p+',
                         selected: _filters.minResolution == height,
-                        onSelected: (_) => _update(_copy(minResolution: height)),
+                        onTap: () => _update(_copy(minResolution: height)),
                       ),
                   ],
                 ),

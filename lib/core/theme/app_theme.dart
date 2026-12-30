@@ -250,12 +250,17 @@ class AppTheme {
       height: 64,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
     ),
+    // The shape of AppChip, for the Material chips that are left.
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.surfaceVariant,
+      backgroundColor: Colors.white.withValues(alpha: 0.08),
+      disabledColor: Colors.white.withValues(alpha: 0.04),
       selectedColor: AppColors.primary,
-      disabledColor: AppColors.surfaceVariant,
-      labelStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      labelStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
+      shape: const StadiumBorder(),
       side: BorderSide.none,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(

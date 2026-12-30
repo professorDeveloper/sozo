@@ -401,25 +401,21 @@ class _StatusBar extends StatelessWidget {
   final ValueChanged<UserListKind?> onPick;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-    child: Row(
-      spacing: 8,
-      children: [
+  Widget build(BuildContext context) => AppChipRow(
+    bottom: 16,
+    chips: [
+      AppChip(
+        label: 'my_list.status_all'.tr(),
+        selected: status == null,
+        onTap: () => onPick(null),
+      ),
+      for (final kind in UserListKind.shown)
         AppChip(
-          label: 'my_list.status_all'.tr(),
-          selected: status == null,
-          onTap: () => onPick(null),
+          label: kind.labelKey.tr(),
+          selected: status == kind,
+          onTap: () => onPick(kind),
         ),
-        for (final kind in UserListKind.shown)
-          AppChip(
-            label: kind.labelKey.tr(),
-            selected: status == kind,
-            onTap: () => onPick(kind),
-          ),
-      ],
-    ),
+    ],
   );
 }
 
