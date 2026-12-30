@@ -118,6 +118,7 @@ class _TraktHubPageState extends State<TraktHubPage>
           busy: false,
           onConnect: () => TraktConnectSheet.show(context),
           accent: kTraktRed,
+          logo: const TraktLogo(size: 68),
         ),
       );
     }

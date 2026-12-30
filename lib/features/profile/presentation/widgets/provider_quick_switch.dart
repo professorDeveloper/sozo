@@ -799,9 +799,9 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
                             SliverToBoxAdapter(
                               child: Padding(
                                 padding: const EdgeInsets.fromLTRB(
-                                  12,
+                                  16,
                                   0,
-                                  12,
+                                  16,
                                   8,
                                 ),
                                 child: Align(
@@ -1794,12 +1794,12 @@ class _LanguageRow extends StatelessWidget {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(
             children: [
               const Icon(Icons.translate_rounded, size: 18),
               const SizedBox(width: 8),
@@ -1809,22 +1809,16 @@ class _LanguageRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                chip(null, 'sources.eco_all'.tr()),
-                for (final e in languages) ...[
-                  const SizedBox(width: 8),
-                  chip(e.key, '${labelFor(e.key)} · ${e.value}'),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+        AppChipRow(
+          bottom: 8,
+          chips: [
+            chip(null, 'sources.eco_all'.tr()),
+            for (final e in languages)
+              chip(e.key, '${labelFor(e.key)} · ${e.value}'),
+          ],
+        ),
+      ],
     );
   }
 }
