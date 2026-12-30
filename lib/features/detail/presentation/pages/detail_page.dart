@@ -1330,11 +1330,15 @@ class _DetailViewState extends State<_DetailView>
     _loadEpisodes();
   }
 
-  /// The part of a run that [episode] is in.
-  Future<List<EpisodeEntity>> _runAround(
+  int _runsAsked = 0;
+
+  /// The part of a run that [episode] is in. Null when the viewer has gone on
+  /// to something else before it came.
+  Future<List<EpisodeEntity>?> _runAround(
     PlaybackEntity playback,
     int? episode,
   ) async {
+    final asked = ++_runsAsked;
     final near = episode == null
         ? null
         : await episodesAround(
@@ -1344,6 +1348,8 @@ class _DetailViewState extends State<_DetailView>
             contentUrl: widget.detail.contentUrl,
             provider: playback.provider,
           );
+    if (!mounted || asked != _runsAsked) return null;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return null;
     return near ?? playback.episodes;
   }
 
@@ -1352,18 +1358,21 @@ class _DetailViewState extends State<_DetailView>
       _onSourceNotice(playback.notice ?? SourceNotice.noPlayer, playback);
       return;
     }
+    final url = widget.detail.contentUrl;
     final wanted = _mainAction.episode;
     final episodes = await _runAround(playback, wanted);
-    if (!mounted) return;
-    final episode =
-        episodes.where((e) => e.episode == wanted).firstOrNull ??
-        episodes.firstOrNull;
+    if (!mounted || episodes == null) return;
+    final found = episodes.where((e) => e.episode == wanted).firstOrNull;
+    if (found == null && wanted != null && episodes.length < playback.total) {
+      _showSnack('player.episode_page_failed'.tr());
+      return;
+    }
+    final episode = found ?? episodes.firstOrNull;
     final ref = episode?.mediaRef ?? '';
     if (ref.isEmpty) {
       _showSnack('watch_party.not_available'.tr());
       return;
     }
-    final url = widget.detail.contentUrl;
     await showCreatePartySheet(
       context,
       content: PartyContent(
@@ -1389,7 +1398,7 @@ class _DetailViewState extends State<_DetailView>
     final url = widget.detail.contentUrl;
     final current = _mainAction.episode;
     final run = await _runAround(playback, current);
-    if (!mounted) return;
+    if (!mounted || run == null) return;
     final downloads = getIt<GetDownloadsUseCase>();
     final picks = DownloadPicks.of(
       run,

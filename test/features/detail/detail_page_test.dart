@@ -1424,6 +1424,66 @@ void main() {
     });
   });
 
+  group('the part of a long run being watched', () {
+    setUp(
+      () => source
+        ..count = 100
+        ..total = 1000,
+    );
+
+    Future<void> download(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Download'));
+      await settle(tester);
+      await tester.tap(find.text('Download'));
+      await settle(tester);
+    }
+
+    testWidgets('is offered for download once, however often asked', (
+      tester,
+    ) async {
+      await watched(episode: 733, minutes: 24);
+      await open(tester, plain);
+      source.holdPart = Completer<void>();
+      await download(tester);
+      await download(tester);
+      source.holdPart!.complete();
+      await settle(tester);
+      expect(find.text('Next episodes'), findsOneWidget);
+      expect(find.text('734–738 · 5 episodes'), findsOneWidget);
+    });
+
+    testWidgets('and not over the player', (tester) async {
+      await watched(episode: 733, minutes: 24);
+      final router = await open(tester, plain);
+      source.holdPart = Completer<void>();
+      await download(tester);
+      unawaited(
+        router.push(
+          '/player',
+          extra: const PlayerArgs(title: '', provider: 'src', headers: {}),
+        ),
+      );
+      await settle(tester);
+      source.holdPart!.complete();
+      await settle(tester);
+      expect(find.text('Next episodes'), findsNothing);
+    });
+
+    testWidgets('a party does not start at the first episode instead', (
+      tester,
+    ) async {
+      source.partFails = true;
+      await watched(episode: 733, minutes: 24);
+      await open(tester, plain);
+      await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+      await settle(tester);
+      await tester.tap(find.text('Watch Party'));
+      await settle(tester);
+      expect(opened, isEmpty);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+  });
+
   group('the stream, looked up before Continue', () {
     testWidgets('of an episode already begun', (tester) async {
       source.count = 12;
