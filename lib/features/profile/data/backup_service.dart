@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
+import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/profile/data/extension_backup.dart';
 import 'package:soplay/features/profiles/data/profile_session.dart';
 
@@ -140,9 +141,13 @@ class BackupService {
       if (!Hive.isBoxOpen(actual)) continue;
       final box = Hive.box(actual);
       final out = <String, dynamic>{};
-      final keys = name == AppConstants.settingsBox
+      final Iterable<(String, dynamic)> keys = name == AppConstants.settingsBox
           ? _settingsKeys(box)
-          : box.keys.map((k) => ('$k', k));
+          : [
+              // Changes due from this device alone, like the outbox above.
+              for (final k in box.keys)
+                if (k != MyListLocalDataSource.changesKey) ('$k', k),
+            ];
       for (final (key, stored) in keys) {
         final value = box.get(stored);
         // Hive holds whatever it was given. Anything that will not survive a

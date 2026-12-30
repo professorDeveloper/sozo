@@ -239,6 +239,7 @@ import 'package:soplay/features/user_lists/data/datasources/user_lists_remote_da
 import 'package:soplay/features/user_lists/data/repositories/user_lists_repository_impl.dart';
 import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
+import 'package:soplay/features/private_list/data/private_mover.dart';
 import 'package:soplay/features/my_list/data/repositories/my_list_repository_impl.dart';
 import 'package:soplay/features/my_list/domain/repositories/my_list_repository.dart';
 import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dart';
@@ -923,6 +924,9 @@ Future<void> configureDependencies() async {
       getIt<MyListRemoteDataSource>(),
       getIt<MyListLocalDataSource>(),
       getIt<HiveService>(),
+      reconnects: Connectivity().onConnectivityChanged.where(
+        (r) => r.any((c) => c != ConnectivityResult.none),
+      ),
     ),
   );
   // User-curated lists (Watch Later / Watched). One repository serves both —
@@ -1236,6 +1240,16 @@ Future<void> configureDependencies() async {
     () => SavedTitleMover(
       myList: getIt<MyListRepository>(),
       private: getIt<PrivateListService>(),
+      follows: getIt<FollowService>(),
+      lists: getIt<UserListsRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => PrivateMover(
+      private: getIt<PrivateListService>(),
+      addFavorite: getIt<AddFavoriteUseCase>(),
+      removeFavorite: getIt<RemoveFavoriteUseCase>(),
+      history: getIt<HistoryService>(),
       follows: getIt<FollowService>(),
       lists: getIt<UserListsRepository>(),
     ),

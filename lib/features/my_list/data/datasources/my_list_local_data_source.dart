@@ -7,12 +7,75 @@ import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/features/my_list/data/models/favorite_model.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 
+/// A change the account has not been told of yet.
+class MyListChange {
+  const MyListChange({
+    required this.saved,
+    required this.entity,
+    required this.at,
+  });
+
+  final bool saved;
+  final FavoriteEntity entity;
+  final int at;
+
+  Map<String, dynamic> toJson() => {
+    'saved': saved,
+    'at': at,
+    'provider': entity.provider,
+    'contentUrl': entity.contentUrl,
+    'title': entity.title,
+    'thumbnail': entity.thumbnail,
+  };
+
+  factory MyListChange.fromJson(Map json) => MyListChange(
+    saved: json['saved'] == true,
+    at: (json['at'] as num?)?.toInt() ?? 0,
+    entity: FavoriteEntity(
+      provider: '${json['provider'] ?? ''}',
+      contentUrl: '${json['contentUrl'] ?? ''}',
+      title: '${json['title'] ?? ''}',
+      thumbnail: '${json['thumbnail'] ?? ''}',
+    ),
+  );
+}
+
 class MyListLocalDataSource {
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   Box get _box => Hive.box(ProfileScope.box(AppConstants.favoritesBox));
 
   String _key(String provider, String contentUrl) => '$provider::$contentUrl';
+
+  /// A list among the titles, which are strings.
+  static const String changesKey = '__changes__';
+
+  /// What the account has yet to hear, oldest first.
+  List<MyListChange> changes() {
+    final raw = _box.get(changesKey);
+    if (raw is! List) return const [];
+    return [
+      for (final e in raw)
+        if (e is Map) MyListChange.fromJson(e),
+    ];
+  }
+
+  /// Only the last word on a title is kept.
+  Future<void> addChange(MyListChange change) => _putChanges([
+    ...changes().where((c) => c.entity.contentUrl != change.entity.contentUrl),
+    change,
+  ]);
+
+  Future<void> dropChange(MyListChange change) => _putChanges([
+    ...changes().where(
+      (c) =>
+          c.entity.contentUrl != change.entity.contentUrl || c.at != change.at,
+    ),
+  ]);
+
+  Future<void> _putChanges(List<MyListChange> changes) => changes.isEmpty
+      ? _box.delete(changesKey)
+      : _box.put(changesKey, [for (final c in changes) c.toJson()]);
 
   List<FavoriteModel> getAll() {
     final items = <FavoriteModel>[];

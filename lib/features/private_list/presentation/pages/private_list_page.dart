@@ -5,10 +5,10 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
-import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/presentation/widgets/favorite_card.dart';
+import 'package:soplay/features/private_list/data/private_mover.dart';
 
 class PrivateListPage extends StatelessWidget {
   const PrivateListPage({super.key});
@@ -141,21 +141,20 @@ class PrivateListPage extends StatelessWidget {
                 ),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  await getIt<MyListLocalDataSource>().add(item);
-                  await getIt<PrivateListService>().remove(item.contentUrl);
+                  await getIt<PrivateMover>().moveOut(item, {item.contentUrl});
                   messenger.showSnackBar(
-                    SnackBar(content: Text('app_lock.move_to_my_list'.tr())),
+                    SnackBar(content: Text('detail.added_to_my_list'.tr())),
                   );
                 },
               ),
               ListTile(
                 leading: const Icon(
                   Icons.delete_outline_rounded,
-                  color: AppColors.error,
+                  color: AppColors.errorLight,
                 ),
                 title: Text(
-                  'app_lock.removed_from_private'.tr(),
-                  style: const TextStyle(color: AppColors.error),
+                  'app_lock.remove_from_private'.tr(),
+                  style: const TextStyle(color: AppColors.errorLight),
                 ),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();

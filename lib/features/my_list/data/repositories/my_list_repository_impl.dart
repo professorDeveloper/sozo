@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
@@ -8,12 +9,25 @@ import 'package:soplay/features/my_list/data/models/favorite_model.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/domain/repositories/my_list_repository.dart';
 
+/// Saves here first. The account hears of it afterwards, one change at a time
+/// and only the last word on each title, so that a slow add cannot land after
+/// the remove that undid it. What it could not be told is kept and tried again.
 class MyListRepositoryImpl implements MyListRepository {
-  const MyListRepositoryImpl(this.remote, this.local, this.hive);
+  MyListRepositoryImpl(
+    this.remote,
+    this.local,
+    this.hive, {
+    Stream<void>? reconnects,
+  }) {
+    reconnects?.listen((_) => unawaited(_tellAccount()));
+  }
 
   final MyListRemoteDataSource remote;
   final MyListLocalDataSource local;
   final HiveService hive;
+
+  Future<void>? _telling;
+  int _edits = 0;
 
   @override
   Future<Result<List<FavoriteEntity>>> getFavorites() async {
@@ -21,8 +35,15 @@ class MyListRepositoryImpl implements MyListRepository {
       return Success(local.getAll());
     }
     try {
-      final server = await remote.getFavorites();
-      await local.upsertAll(server);
+      for (var tries = 0; tries < 3; tries++) {
+        await _tellAccount();
+        final before = _edits;
+        final server = await remote.getFavorites();
+        // Something was saved or removed while this was on its way.
+        if (before != _edits) continue;
+        await _takeOver(server);
+        break;
+      }
       return Success(local.getAll());
     } catch (_) {
       return Success(local.getAll());
@@ -31,62 +52,106 @@ class MyListRepositoryImpl implements MyListRepository {
 
   @override
   Future<Result<void>> addFavorite(FavoriteEntity entity) async {
+    await _noteChange(entity, saved: true);
     await local.add(entity, synced: false);
-    if (hive.isLoggedIn) {
-      try {
-        await remote.addFavorite(
-          provider: entity.provider,
-          contentUrl: entity.contentUrl,
-          title: entity.title,
-          thumbnail: entity.thumbnail,
-        );
-        await local.markSynced(entity.contentUrl);
-      } catch (_) {}
-    }
+    unawaited(_tellAccount());
     return Success<void>(null);
   }
 
   @override
   Future<Result<void>> removeFavorite(String contentUrl) async {
+    await _noteChange(_bare(contentUrl), saved: false);
     await local.removeByUrl(contentUrl);
-    if (hive.isLoggedIn) {
-      try {
-        await remote.removeFavorite(contentUrl);
-      } catch (_) {}
-    }
+    unawaited(_tellAccount());
     return Success<void>(null);
   }
 
   @override
   Future<void> moveFavorite(String fromUrl, FavoriteEntity to) async {
     final alreadyThere = local.isFavoriteByUrl(to.contentUrl);
-    if (!await local.move(fromUrl, to)) return;
-    if (hive.isLoggedIn) unawaited(_moveOnServer(fromUrl, to, alreadyThere));
+    if (!local.isFavoriteByUrl(fromUrl) || fromUrl == to.contentUrl) return;
+    if (!alreadyThere) await _noteChange(to, saved: true);
+    await _noteChange(_bare(fromUrl), saved: false);
+    await local.move(fromUrl, to);
+    unawaited(_tellAccount());
   }
 
-  Future<void> _moveOnServer(
-    String fromUrl,
-    FavoriteEntity to,
-    bool alreadyThere,
-  ) async {
+  static FavoriteEntity _bare(String contentUrl) => FavoriteEntity(
+    provider: '',
+    contentUrl: contentUrl,
+    title: '',
+    thumbnail: '',
+  );
+
+  /// Before the list itself changes: My List asks the account again whenever
+  /// it does, and would bring back what was just removed.
+  Future<void> _noteChange(FavoriteEntity entity, {required bool saved}) async {
+    if (!hive.isLoggedIn) return;
+    _edits++;
+    await local.addChange(
+      MyListChange(
+        saved: saved,
+        entity: entity,
+        at: DateTime.now().microsecondsSinceEpoch,
+      ),
+    );
+  }
+
+  Future<void> _tellAccount() {
+    if (!hive.isLoggedIn) return Future.value();
+    return _telling ??= Future.microtask(_tell);
+  }
+
+  Future<void> _tell() async {
     try {
-      if (!alreadyThere) {
-        await remote.addFavorite(
-          provider: to.provider,
-          contentUrl: to.contentUrl,
-          title: to.title,
-          thumbnail: to.thumbnail,
-        );
-        await local.markSynced(to.contentUrl);
+      while (hive.isLoggedIn) {
+        final change = local.changes().firstOrNull;
+        if (change == null) return;
+        final entity = change.entity;
+        try {
+          if (change.saved) {
+            await remote.addFavorite(
+              provider: entity.provider,
+              contentUrl: entity.contentUrl,
+              title: entity.title,
+              thumbnail: entity.thumbnail,
+            );
+            await local.markSynced(entity.contentUrl);
+          } else {
+            await remote.removeFavorite(entity.contentUrl);
+          }
+        } catch (e) {
+          if (!_refused(e)) return;
+        }
+        await local.dropChange(change);
       }
-      await remote.removeFavorite(fromUrl);
-    } catch (_) {}
+    } catch (_) {
+      // The box was closed under it: a change of profile.
+    } finally {
+      _telling = null;
+    }
+  }
+
+  /// Asking again would get the same answer.
+  static bool _refused(Object error) =>
+      error is DioException &&
+      const {400, 404, 409, 422}.contains(error.response?.statusCode);
+
+  Future<void> _takeOver(List<FavoriteModel> server) {
+    final removed = {
+      for (final c in local.changes())
+        if (!c.saved) c.entity.contentUrl,
+    };
+    return local.upsertAll(
+      server.where((e) => !removed.contains(e.contentUrl)),
+    );
   }
 
   @override
   Future<void> syncAfterLogin() async {
     if (!hive.isLoggedIn) return;
     try {
+      await _tellAccount();
       final server = await remote.getFavorites();
       bool existsOnServer(FavoriteModel candidate) {
         for (final s in server) {
@@ -113,7 +178,7 @@ class MyListRepositoryImpl implements MyListRepository {
           await local.markSynced(item.contentUrl);
         } catch (_) {}
       }
-      await local.upsertAll(server);
+      await _takeOver(server);
     } catch (_) {}
   }
 }
