@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Erweiterungs-Repository in Sozo installieren</string>
+    <string name="widget_small_label">Weiterschauen</string>
+    <string name="widget_small_description">Was du gerade schaust, wo du aufgehört hast, und dein Streak.</string>
+    <string name="widget_medium_label">Weiterschauen und nächste Folge</string>
+    <string name="widget_medium_description">Mach da weiter, wo du aufgehört hast, mit Countdown bis zur nächsten Folge.</string>
+    <string name="widget_streak_title">Streak</string>
+    <string name="widget_streak_description">Dein Streak, diese Woche auf einen Blick und eine Warnung an dem Abend, an dem er enden würde.</string>
+    <string name="widget_streak_label">Tage Streak</string>
+</resources>

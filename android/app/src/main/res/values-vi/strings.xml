@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Cài kho tiện ích vào Sozo</string>
+    <string name="widget_small_label">Xem tiếp</string>
+    <string name="widget_small_description">Phim bạn đang xem, chỗ bạn dừng lại và chuỗi ngày của bạn.</string>
+    <string name="widget_medium_label">Xem tiếp và tập tiếp theo</string>
+    <string name="widget_medium_description">Xem tiếp từ chỗ đã dừng và đếm ngược đến tập tiếp theo.</string>
+    <string name="widget_streak_title">Chuỗi ngày</string>
+    <string name="widget_streak_description">Chuỗi ngày của bạn, tuần này trong một cái nhìn và lời nhắc vào tối mà chuỗi sắp kết thúc.</string>
+    <string name="widget_streak_label">ngày liên tiếp</string>
+</resources>

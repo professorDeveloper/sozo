@@ -6,7 +6,7 @@
     <string name="download_done">Yuklab olindi</string>
     <string name="download_paused">To‘xtatilgan</string>
     <string name="download_paused_at">%1$d%% da to‘xtatilgan</string>
-    <string name="download_pause">To\'xtatib turish</string>
+    <string name="download_pause">To‘xtatib turish</string>
     <string name="download_cancel">Bekor qilish</string>
     <string name="now_playing_channel">Hozir ijro etilmoqda</string>
     <string name="open_in_player">Tashqi pleyerda ochish</string>

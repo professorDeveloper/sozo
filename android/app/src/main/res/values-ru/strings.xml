@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="open_repo_file">Установить репозиторий расширений в Sozo</string>
     <string name="widget_small_label">Продолжить просмотр</string>
     <string name="widget_small_description">Что вы смотрели, где остановились, и ваша серия.</string>
     <string name="widget_medium_label">Продолжить и следующая серия</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Instalar repositorio de extensiones en Sozo</string>
+    <string name="widget_small_label">Seguir viendo</string>
+    <string name="widget_small_description">Lo que estabas viendo, dónde lo dejaste y tu racha.</string>
+    <string name="widget_medium_label">Seguir viendo y próximo episodio</string>
+    <string name="widget_medium_description">Sigue donde lo dejaste y mira cuánto falta para el próximo episodio.</string>
+    <string name="widget_streak_title">Racha</string>
+    <string name="widget_streak_description">Tu racha, la semana de un vistazo y un aviso la noche en que terminaría.</string>
+    <string name="widget_streak_label">días de racha</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">एक्सटेंशन रिपॉज़िटरी Sozo में इंस्टॉल करें</string>
+    <string name="widget_small_label">देखना जारी रखें</string>
+    <string name="widget_small_description">आप क्या देख रहे थे, कहाँ रुके थे, और आपकी स्ट्रीक।</string>
+    <string name="widget_medium_label">जारी रखें और अगला एपिसोड</string>
+    <string name="widget_medium_description">जहाँ रुके थे वहीं से देखें, और अगले एपिसोड का काउंटडाउन देखें।</string>
+    <string name="widget_streak_title">स्ट्रीक</string>
+    <string name="widget_streak_description">आपकी स्ट्रीक, इस हफ़्ते की एक झलक, और जिस शाम वह टूटने वाली हो, उस शाम चेतावनी।</string>
+    <string name="widget_streak_label">दिन की स्ट्रीक</string>
+</resources>

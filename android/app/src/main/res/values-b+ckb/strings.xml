@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">دامەزراندنی کۆگای پێوەکراو لە Sozo</string>
+    <string name="widget_small_label">بەردەوامبوون لە سەیرکردن</string>
+    <string name="widget_small_description">ئەوەی سەیرت دەکرد، لە کوێ وەستایت، و بەردەوامییەکەت.</string>
+    <string name="widget_medium_label">بەردەوامبوون و ئەڵقەی دواتر</string>
+    <string name="widget_medium_description">لەو شوێنەوە بەردەوام بە کە وەستایت، و ژمارەی ماوە بۆ ئەڵقەی دواتر ببینە.</string>
+    <string name="widget_streak_title">بەردەوامی</string>
+    <string name="widget_streak_description">بەردەوامییەکەت، ئەم هەفتەیە بە یەک سەیرکردن، و ئاگادارییەک لەو ئێوارەیەی کە دەپچڕێت.</string>
+    <string name="widget_streak_label">ڕۆژی بەردەوامی</string>
+</resources>

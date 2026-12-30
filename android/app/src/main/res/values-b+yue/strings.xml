@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="open_repo_file">喺 Sozo 安裝擴充功能儲存庫</string>
     <string name="widget_small_label">繼續睇</string>
     <string name="widget_small_description">你睇緊嘅嘢、停喺邊，同埋連續紀錄。</string>
     <string name="widget_medium_label">繼續睇同下一集</string>

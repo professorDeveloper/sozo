@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Extensierepository installeren in Sozo</string>
+    <string name="widget_small_label">Verder kijken</string>
+    <string name="widget_small_description">Wat je aan het kijken was, waar je stopte, en je streak.</string>
+    <string name="widget_medium_label">Verder kijken en volgende aflevering</string>
+    <string name="widget_medium_description">Ga verder waar je stopte en tel af naar de volgende aflevering.</string>
+    <string name="widget_streak_title">Streak</string>
+    <string name="widget_streak_description">Je streak, deze week in één oogopslag en een waarschuwing op de avond dat hij zou stoppen.</string>
+    <string name="widget_streak_label">dagen streak</string>
+</resources>
