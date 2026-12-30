@@ -174,7 +174,12 @@ class PageCurlViewState extends State<PageCurlView>
       _dragForward = forward;
       final target = _current + (forward ? 1 : -1);
       if (target < 0 || target >= widget.pageCount) return;
-      if (!_begin(forward)) return;
+      if (!_begin(forward)) {
+        // Turned without the animation: the rest of the swipe is spent.
+        _dragStart = null;
+        _dragForward = null;
+        return;
+      }
       _cornerY = start.dy > _size.height / 2 ? _size.height : 0;
     }
     if (!isTurning) return;

@@ -70,7 +70,7 @@ class _UseCase implements GetProvidersUseCase {
 
 class _Manager implements ProviderManager {
   @override
-  void updateProviders(List<ProviderEntity> providers) {}
+  void updateProviders(List<ProviderEntity> providers, {bool offline = false}) {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

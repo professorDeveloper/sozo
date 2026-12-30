@@ -1,3 +1,5 @@
+import 'package:soplay/features/home/domain/entities/movie.dart';
+
 class FavoriteEntity {
   final String provider;
   final String contentUrl;
@@ -12,4 +14,11 @@ class FavoriteEntity {
     required this.thumbnail,
     this.description = '',
   });
+
+  MovieEntity get preview => MovieEntity.brief(
+    title: title,
+    url: contentUrl,
+    provider: provider,
+    thumbnail: thumbnail,
+  );
 }

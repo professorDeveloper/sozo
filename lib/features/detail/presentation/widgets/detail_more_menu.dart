@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/app_glass.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:soplay/features/remote/data/remote_control_service.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
+import 'package:soplay/features/support/data/support_models.dart';
 import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
 import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
 
@@ -137,6 +140,8 @@ class _AnchoredMenu extends StatelessWidget {
     );
   }
 }
+
+enum _Problem { playback, content }
 
 class _DetailMoreMenu extends StatefulWidget {
   const _DetailMoreMenu({
@@ -332,15 +337,54 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
   }
 
   Future<void> _report() async {
+    // This menu's own context is gone once it closes.
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
     final entity = widget.entity;
     navigator.pop();
-    await showReportSheet(
-      context,
+    final what = await showActionSheet<_Problem>(
+      navigator.context,
+      title: 'detail.report_problem'.tr(),
+      actions: [
+        SheetAction(
+          value: _Problem.playback,
+          icon: Icons.play_disabled_rounded,
+          label: 'detail.report_playback'.tr(),
+        ),
+        SheetAction(
+          value: _Problem.content,
+          icon: Icons.flag_outlined,
+          label: 'detail.report_content'.tr(),
+        ),
+      ],
+    );
+    if (what == null || !navigator.mounted) return;
+    if (what == _Problem.playback) {
+      await router.push(
+        '/support/new',
+        extra: SupportRequestArgs(
+          category: SupportCategory.playback,
+          provider: entity.provider,
+          content: '${entity.title}\n${entity.contentUrl}',
+          screen: 'detail',
+        ),
+      );
+      return;
+    }
+    final sent = await showReportSheet(
+      navigator.context,
       targetType: 'content',
       targetId: entity.contentUrl,
       provider: entity.provider,
       contentUrl: entity.contentUrl,
+    );
+    if (!sent || !messenger.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('comments.report_submitted'.tr()),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 

@@ -141,9 +141,12 @@ class _TvFocusableState extends State<TvFocusable> {
       // Without a long press the down already fired; firing again here made
       // every toggle switch on and straight back off.
       if (widget.onLongPressed == null) return KeyEventResult.handled;
+      // No timer: the key went down elsewhere, on the dialog that has just
+      // closed over this.
+      final pressed = _longPressTimer != null && !_longPressFired;
       _longPressTimer?.cancel();
       _longPressTimer = null;
-      if (!_longPressFired) widget.onPressed?.call();
+      if (pressed) widget.onPressed?.call();
       _longPressFired = false;
       return KeyEventResult.handled;
     }

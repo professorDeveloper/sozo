@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
+import 'package:soplay/features/detail/data/models/detail_model.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_detail.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
 import 'package:soplay/features/detail/presentation/widgets/tracking_row.dart';
@@ -56,6 +57,7 @@ void main() {
       expect(c.lookupName, 'Tanezaki Atsumi');
       expect(c.lookupName, isNot(contains('·')));
       expect(c.role, 'Frieren');
+      expect(c.isCharacter, isFalse);
       // The picture is still the character's face.
       expect(c.image, 'f.png');
     });
@@ -70,6 +72,7 @@ void main() {
       expect(d.cast.single.name, 'Fern');
       expect(d.cast.single.role, isNull);
       expect(d.cast.single.lookupName, 'Fern');
+      expect(d.cast.single.isCharacter, isTrue);
     });
 
     test('reads as an AniList page with the record in facts', () {
@@ -115,6 +118,9 @@ void main() {
       expect(d.contentUrl, 'https://allanime.to/frieren');
       // The record still says where the page came from.
       expect(d.record!.anilistId, 154587);
+      final unresolved = detailFromAnilist(detail);
+      expect(d.record!.catalogueId, unresolved.provider);
+      expect(d.record!.contentUrl, unresolved.contentUrl);
     });
   });
 
@@ -157,9 +163,13 @@ void main() {
 
       final r = d.record!;
       expect(r.tmdbId, 1399);
+      expect(r.catalogueId, 'cat:tmdb');
+      expect(r.contentUrl, '/tv/1399');
       expect(r.score, 8.45);
       expect(r.nextEpisode, 1);
       expect(r.nextAiringAt, DateTime(2030, 1, 5));
+      expect(r.nextAiringIsDateOnly, isTrue);
+      expect(r.nextSeason, 9);
       expect(
         {for (final f in r.facts) f.labelKey: f.value},
         {
@@ -170,6 +180,38 @@ void main() {
           'detail.about_status': 'Ended',
         },
       );
+    });
+
+    test('the cast can be looked up by their TMDB ids', () {
+      final d = detailFromTmdb({
+        ...json,
+        'cast': [
+          {'id': '1223786', 'name': 'Emilia Clarke'},
+        ],
+      });
+      expect(d.cast.single.tmdbPersonId, 1223786);
+    });
+
+    test('a title nobody has rated has no score', () {
+      final d = detailFromTmdb({
+        ...json,
+        'extra': {'voteAverage': 0},
+      });
+      expect(d.record!.score, isNull);
+    });
+
+    test('Japanese animation is known from the record itself', () {
+      bool? anime(String? language, List<String> genres) => detailFromTmdb({
+        ...json,
+        'genres': genres,
+        'extra': {
+          'about': {'originalLanguage': language},
+        },
+      }).isAnime;
+      expect(anime('ja', ['Animation', 'Drama']), isTrue);
+      expect(anime('ja', ['Drama']), isFalse);
+      expect(anime('en', ['Animation']), isFalse);
+      expect(anime(null, ['Animation']), isNull);
     });
 
     test('money is shortened and only shown when it is known', () {
@@ -281,5 +323,17 @@ void main() {
       expect(anilistIdFrom('https://anilist.co/manga/30002'), 30002);
       expect(anilistIdFrom('/tv/1399'), isNull);
     });
+  });
+
+  test('the wide picture survives, from a source and from TMDB', () {
+    const banner = 'https://image.tmdb.org/t/p/w1280/wide.jpg';
+    final json = {
+      'contentUrl': 'https://www.themoviedb.org/movie/1',
+      'title': 'T',
+      'banner': banner,
+    };
+    expect(DetailModel.fromJson(json).banner, banner);
+    expect(detailFromTmdb(json).banner, banner);
+    expect(DetailModel.fromJson({...json, 'banner': ''}).banner, isNull);
   });
 }

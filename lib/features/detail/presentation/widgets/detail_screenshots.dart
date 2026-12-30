@@ -1,6 +1,9 @@
+import 'dart:ui' as ui;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/screenshot_entity.dart';
@@ -39,6 +42,9 @@ class DetailScreenshotsSection extends StatelessWidget {
         itemCount: valid.length,
         itemBuilder: (context, i) => _ScreenshotCard(
           screenshot: valid[i],
+          label: 'detail.screenshot_of'.tr(
+            args: ['${i + 1}', '${valid.length}'],
+          ),
           onTap: () => _showFullscreen(context, valid, i),
         ),
       ),
@@ -65,8 +71,13 @@ class DetailScreenshotsSection extends StatelessWidget {
 }
 
 class _ScreenshotCard extends StatelessWidget {
-  const _ScreenshotCard({required this.screenshot, required this.onTap});
+  const _ScreenshotCard({
+    required this.screenshot,
+    required this.label,
+    required this.onTap,
+  });
   final ScreenshotEntity screenshot;
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -74,50 +85,54 @@ class _ScreenshotCard extends StatelessWidget {
     final url = screenshot.thumb.isNotEmpty
         ? screenshot.thumb
         : screenshot.full;
-    return HoverTap(
-      onTap: onTap,
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CachedNetworkImage(
-              imageUrl: url,
-              fit: BoxFit.cover,
-              // A tile is at most 320 wide; a still decoded at its full
-              // 1920 held ~15 MB each for a card a sixth of that.
-              memCacheWidth: 720,
-              fadeInDuration: const Duration(milliseconds: 180),
-              placeholder: (_, _) =>
-                  ColoredBox(color: AppColors.surfaceVariant),
-              errorWidget: (_, _, _) => const Center(
+    return Semantics(
+      button: true,
+      label: label,
+      child: HoverTap(
+        onTap: onTap,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.cover,
+                // A tile is at most 320 wide; a still decoded at its full
+                // 1920 held ~15 MB each for a card a sixth of that.
+                memCacheWidth: 720,
+                fadeInDuration: const Duration(milliseconds: 180),
+                placeholder: (_, _) =>
+                    ColoredBox(color: AppColors.surfaceVariant),
+                errorWidget: (_, _, _) => const Center(
+                  child: Icon(
+                    Icons.broken_image_outlined,
+                    color: AppColors.textHint,
+                  ),
+                ),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.center,
+                    colors: [Color(0x66000000), Color(0x00000000)],
+                  ),
+                ),
+              ),
+              const Center(
                 child: Icon(
-                  Icons.broken_image_outlined,
-                  color: AppColors.textHint,
+                  Icons.zoom_in_rounded,
+                  color: Colors.white70,
+                  size: 32,
                 ),
               ),
-            ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.center,
-                  colors: [Color(0x66000000), Color(0x00000000)],
-                ),
-              ),
-            ),
-            const Center(
-              child: Icon(
-                Icons.zoom_in_rounded,
-                color: Colors.white70,
-                size: 32,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -141,6 +156,11 @@ class _FullscreenGalleryState extends State<_FullscreenGallery> {
   late int _index;
   bool _chromeVisible = true;
 
+  /// While a picture is zoomed the drag is the picture's, not the page's.
+  bool _zoomed = false;
+  final FocusNode _photoFocus = FocusNode(debugLabel: 'gallery photo');
+  final FocusNode _closeFocus = FocusNode(debugLabel: 'gallery close');
+
   @override
   void initState() {
     super.initState();
@@ -151,100 +171,166 @@ class _FullscreenGalleryState extends State<_FullscreenGallery> {
   @override
   void dispose() {
     _ctrl.dispose();
+    _photoFocus.dispose();
+    _closeFocus.dispose();
     super.dispose();
   }
 
   void _onPageChanged(int i) {
-    setState(() => _index = i);
+    setState(() {
+      _index = i;
+      _zoomed = false;
+    });
+  }
+
+  void _turn(int by) {
+    final next = _index + by;
+    if (next < 0 || next >= widget.screenshots.length) return;
+    _ctrl.animateToPage(
+      next,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _toggleChrome() {
+    setState(() => _chromeVisible = !_chromeVisible);
+    if (!_chromeVisible) _photoFocus.requestFocus();
+  }
+
+  void _focusButtons() {
+    if (!_chromeVisible) setState(() => _chromeVisible = true);
+    // After the frame that lets the buttons take focus again.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _closeFocus.requestFocus();
+    });
   }
 
   void _close() => Navigator.of(context).pop();
 
   @override
   Widget build(BuildContext context) {
+    final count = widget.screenshots.length;
+    final ahead = Directionality.of(context) == ui.TextDirection.rtl ? -1 : 1;
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          PageView.builder(
-            controller: _ctrl,
-            itemCount: widget.screenshots.length,
-            onPageChanged: _onPageChanged,
-            itemBuilder: (_, i) {
-              final url = widget.screenshots[i].full.isNotEmpty
-                  ? widget.screenshots[i].full
-                  : widget.screenshots[i].thumb;
-              return _ZoomablePhoto(
-                url: url,
-                onChromeToggle: () =>
-                    setState(() => _chromeVisible = !_chromeVisible),
-              );
-            },
-          ),
-          AnimatedOpacity(
-            duration: const Duration(milliseconds: 180),
-            opacity: _chromeVisible ? 1 : 0,
-            child: IgnorePointer(
-              ignoring: !_chromeVisible,
-              child: SafeArea(
-                child: Stack(
-                  children: [
-                    Positioned(
-                      top: 8,
-                      left: 12,
-                      child: _CircleButton(
-                        icon: Icons.arrow_back_ios_new_rounded,
-                        onTap: _close,
-                      ),
+      body: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+              _turn(ahead),
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+              _turn(-ahead),
+          // The photo fills the screen, so no button is above it for the
+          // focus to find on its own.
+          const SingleActivator(LogicalKeyboardKey.arrowUp): _focusButtons,
+          const SingleActivator(LogicalKeyboardKey.arrowDown):
+              _photoFocus.requestFocus,
+        },
+        child: Stack(
+          children: [
+            Focus(
+              focusNode: _photoFocus,
+              autofocus: true,
+              child: PageView.builder(
+                controller: _ctrl,
+                physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+                itemCount: count,
+                onPageChanged: _onPageChanged,
+                itemBuilder: (_, i) {
+                  final url = widget.screenshots[i].full.isNotEmpty
+                      ? widget.screenshots[i].full
+                      : widget.screenshots[i].thumb;
+                  return _ZoomablePhoto(
+                    url: url,
+                    label: 'detail.screenshot_of'.tr(
+                      args: ['${i + 1}', '$count'],
                     ),
-                    Positioned(
-                      top: 8,
-                      right: 12,
-                      child: _CircleButton(
-                        icon: Icons.close_rounded,
-                        onTap: _close,
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 16,
-                      left: 0,
-                      right: 0,
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
+                    onChromeToggle: _toggleChrome,
+                    onZoomed: (zoomed) {
+                      if (i == _index) setState(() => _zoomed = zoomed);
+                    },
+                  );
+                },
+              ),
+            ),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: _chromeVisible ? 1 : 0,
+              child: IgnorePointer(
+                ignoring: !_chromeVisible,
+                child: ExcludeFocus(
+                  excluding: !_chromeVisible,
+                  child: SafeArea(
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          top: 5,
+                          left: 9,
+                          child: _CircleButton(
+                            icon: Icons.arrow_back_ios_new_rounded,
+                            label: 'general.back'.tr(),
+                            onTap: _close,
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.black54,
-                            borderRadius: BorderRadius.circular(20),
+                        ),
+                        Positioned(
+                          top: 5,
+                          right: 9,
+                          child: _CircleButton(
+                            icon: Icons.close_rounded,
+                            label: 'general.close'.tr(),
+                            focusNode: _closeFocus,
+                            onTap: _close,
                           ),
-                          child: Text(
-                            '${_index + 1} / ${widget.screenshots.length}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        ),
+                        Positioned(
+                          bottom: 16,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '${_index + 1} / $count',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _ZoomablePhoto extends StatefulWidget {
-  const _ZoomablePhoto({required this.url, required this.onChromeToggle});
+  const _ZoomablePhoto({
+    required this.url,
+    required this.label,
+    required this.onChromeToggle,
+    required this.onZoomed,
+  });
   final String url;
+  final String label;
   final VoidCallback onChromeToggle;
+  final ValueChanged<bool> onZoomed;
 
   @override
   State<_ZoomablePhoto> createState() => _ZoomablePhotoState();
@@ -259,15 +345,23 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto>
   late final AnimationController _animator;
   Animation<Matrix4>? _animation;
   TapDownDetails? _lastTap;
+  bool _zoomed = false;
 
   @override
   void initState() {
     super.initState();
-    _transform = TransformationController();
+    _transform = TransformationController()..addListener(_onTransform);
     _animator = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 220),
     )..addListener(_onAnimate);
+  }
+
+  void _onTransform() {
+    final zoomed = _transform.value.getMaxScaleOnAxis() > 1.01;
+    if (zoomed == _zoomed) return;
+    _zoomed = zoomed;
+    widget.onZoomed(zoomed);
   }
 
   void _onAnimate() {
@@ -332,27 +426,31 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto>
         minScale: 1,
         maxScale: _maxScale,
         child: Center(
-          child: CachedNetworkImage(
-            imageUrl: widget.url,
-            fit: BoxFit.contain,
-            // The full-screen view opens on a thumbnail the grid already
-            // cached, so the large copy is usually a decode away rather than a
-            // download — the spinner is for the first open only.
-            errorWidget: (_, _, _) => const Icon(
-              Icons.broken_image_outlined,
-              color: AppColors.textHint,
-              size: 48,
+          child: Semantics(
+            image: true,
+            label: widget.label,
+            child: CachedNetworkImage(
+              imageUrl: widget.url,
+              fit: BoxFit.contain,
+              // The full-screen view opens on a thumbnail the grid already
+              // cached, so the large copy is usually a decode away rather than a
+              // download — the spinner is for the first open only.
+              errorWidget: (_, _, _) => const Icon(
+                Icons.broken_image_outlined,
+                color: AppColors.textHint,
+                size: 48,
+              ),
+              progressIndicatorBuilder: (_, _, _) {
+                return const SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                );
+              },
             ),
-            progressIndicatorBuilder: (_, _, _) {
-              return const SizedBox(
-                width: 38,
-                height: 38,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
-                ),
-              );
-            },
           ),
         ),
       ),
@@ -361,22 +459,34 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto>
 }
 
 class _CircleButton extends StatelessWidget {
-  const _CircleButton({required this.icon, required this.onTap});
+  const _CircleButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.focusNode,
+  });
   final IconData icon;
+  final String label;
   final VoidCallback onTap;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.black54,
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 38,
-          height: 38,
-          child: Icon(icon, color: Colors.white, size: 18),
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: Colors.black54,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          focusNode: focusNode,
+          focusColor: Colors.white38,
+          customBorder: const CircleBorder(),
+          child: SizedBox.square(
+            dimension: 44,
+            child: Icon(icon, color: Colors.white, size: 18),
+          ),
         ),
       ),
     );

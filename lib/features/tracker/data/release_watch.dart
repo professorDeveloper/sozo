@@ -94,6 +94,10 @@ class ReleaseWatch with WidgetsBindingObserver {
     pendingUpload: sync.isPending(t.key),
   );
 
+  /// Whether the server looks for new episodes of [t] and pushes them.
+  bool serverWatches(FollowedTitle t) =>
+      signedIn && sync.serverLive && FollowCoverage.serverCovers(t);
+
   // ─── the foreground check ────────────────────────────────────────────────
 
   Future<int>? _checking;
@@ -144,6 +148,7 @@ class ReleaseWatch with WidgetsBindingObserver {
         episodeNumber: g.episode,
         episodeLabel: g.label,
         count: g.episode - g.fromEpisode + 1,
+        inRun: true,
       ),
     );
   }
@@ -191,14 +196,15 @@ class ReleaseWatch with WidgetsBindingObserver {
       final scope = _targetScope(e);
       if (scope == null) continue;
       if (e.episode <= 0) continue;
+      final known = scope == active ? follows.get(e.contentUrl) : null;
+      final episode = FollowCoverage.runNumber(known, e.episode);
       if (scope == active) {
         final prev = counts[e.key];
-        if (prev == null || e.episode > prev.count) {
-          counts[e.key] = (count: e.episode, label: e.label);
+        if (prev == null || episode > prev.count) {
+          counts[e.key] = (count: episode, label: e.label);
         }
       }
       if (e.seedOnly) continue;
-      final known = scope == active ? follows.get(e.contentUrl) : null;
       await feed.add(
         ReleaseEntry(
           provider: e.provider,
@@ -206,8 +212,10 @@ class ReleaseWatch with WidgetsBindingObserver {
           title: e.title.isNotEmpty ? e.title : (known?.title ?? ''),
           thumbnail: e.thumbnail.isNotEmpty ? e.thumbnail : (known?.thumbnail ?? ''),
           mode: e.mode,
-          episode: e.episode,
-          fromEpisode: e.fromEpisode > 0 ? e.fromEpisode : e.episode,
+          episode: episode,
+          fromEpisode: e.fromEpisode > 0
+              ? FollowCoverage.runNumber(known, e.fromEpisode)
+              : episode,
           label: e.label,
           at: e.at > 0 ? e.at : DateTime.now().millisecondsSinceEpoch,
         ),
@@ -234,7 +242,7 @@ class ReleaseWatch with WidgetsBindingObserver {
     if (t != null && entry != null && entry.episode > t.lastEpisodeCount) {
       await follows.raiseCounts({key: (count: entry.episode, label: entry.label)});
     } else if (t != null && t.lastEpisodeCount > 0 && entry != null && !entry.seen) {
-      sync.patched(t, lastEpisodeCount: t.lastEpisodeCount);
+      sync.patched(t, lastEpisodeCount: t.serverCount);
     }
   }
 

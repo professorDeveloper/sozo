@@ -12,6 +12,7 @@ class FollowedTitle {
     required this.thumbnail,
     this.year,
     this.lastEpisodeCount = 0,
+    this.sourceCount,
     this.lastEpisodeLabel,
     this.addedAt = 0,
     this.updatedAt = 0,
@@ -37,6 +38,12 @@ class FollowedTitle {
   /// Episode count at the last successful check. 0 = not yet checked (a first
   /// check only seeds this, it never notifies).
   final int lastEpisodeCount;
+
+  /// The same count in the source's own numbers, which the server goes by.
+  /// They differ when every season starts at 1 again: the app counts such a
+  /// title as one run. Null until a check has seen the list.
+  final int? sourceCount;
+
   final String? lastEpisodeLabel;
   final int addedAt;
 
@@ -69,6 +76,11 @@ class FollowedTitle {
   final int? nextAiringAt;
   final int? nextAiringEpisode;
 
+  bool get countedAsRun =>
+      sourceCount != null && sourceCount != lastEpisodeCount;
+
+  int get serverCount => sourceCount ?? lastEpisodeCount;
+
   bool get isReading => mode == 'manga' || mode == 'novel';
 
   String get key => keyOf(provider, contentUrl);
@@ -80,6 +92,7 @@ class FollowedTitle {
     String? title,
     String? thumbnail,
     int? lastEpisodeCount,
+    int? sourceCount,
     String? lastEpisodeLabel,
     int? updatedAt,
     int? lastCheckedAt,
@@ -100,6 +113,7 @@ class FollowedTitle {
     thumbnail: thumbnail ?? this.thumbnail,
     year: year,
     lastEpisodeCount: lastEpisodeCount ?? this.lastEpisodeCount,
+    sourceCount: sourceCount ?? this.sourceCount,
     lastEpisodeLabel: lastEpisodeLabel ?? this.lastEpisodeLabel,
     addedAt: addedAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -125,6 +139,7 @@ class FollowedTitle {
     'thumbnail': thumbnail,
     if (year != null) 'year': year,
     'lastEpisodeCount': lastEpisodeCount,
+    'sourceCount': ?sourceCount,
     if (lastEpisodeLabel != null) 'lastEpisodeLabel': lastEpisodeLabel,
     'addedAt': addedAt,
     if (updatedAt > 0) 'updatedAt': updatedAt,
@@ -150,7 +165,7 @@ class FollowedTitle {
     'thumbnail': thumbnail.startsWith('http') ? thumbnail : null,
     'year': year,
     'mode': mode,
-    'lastEpisodeCount': lastEpisodeCount,
+    'lastEpisodeCount': serverCount,
     'lastEpisodeLabel': lastEpisodeLabel,
     'notify': notify,
     'anilistId': anilistId,
@@ -176,6 +191,7 @@ class FollowedTitle {
       thumbnail: (j['thumbnail'] ?? '').toString(),
       year: _int(j['year']),
       lastEpisodeCount: _int(j['lastEpisodeCount']) ?? 0,
+      sourceCount: _int(j['sourceCount']),
       lastEpisodeLabel: _string(j['lastEpisodeLabel']),
       addedAt: _time(j['addedAt']) ?? 0,
       updatedAt: _time(j['updatedAt']) ?? 0,

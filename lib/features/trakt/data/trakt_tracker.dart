@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:soplay/features/tracker/data/tracker_outbox.dart';
 import 'package:soplay/features/trakt/data/trakt_api.dart';
 import 'package:soplay/features/trakt/data/trakt_link_store.dart';
@@ -31,6 +33,9 @@ class TraktTracker {
   static const String outboxName = 'trakt';
 
   bool get isConnected => service.isConnected;
+
+  /// Moves with every watched mark that landed, sent late ones included.
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   TraktLinkStore get _links => service.links;
   TraktApi get _api => service.api;
@@ -254,6 +259,7 @@ class TraktTracker {
         clientId: clientId,
         token: token,
       );
+      revision.value++;
       return true;
     } catch (_) {
       await outbox.queue(
@@ -296,6 +302,7 @@ class TraktTracker {
       final body = await _historyBody(link, episodes, now);
       if (body == null) return false;
       await _api.addHistory(body, clientId: clientId, token: token);
+      revision.value++;
       return true;
     } catch (_) {
       await outbox.queue(
@@ -365,6 +372,7 @@ class TraktTracker {
       ], DateTime.fromMillisecondsSinceEpoch(w.queuedAt));
       if (body == null) return TrackerWriteResult.skipped;
       await _api.addHistory(body, clientId: clientId, token: token);
+      revision.value++;
       return TrackerWriteResult.written;
     } on TraktException catch (e) {
       return e.status == 404

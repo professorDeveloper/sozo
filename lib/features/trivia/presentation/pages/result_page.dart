@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/trivia/domain/entities/actor_ref_entity.dart';
@@ -59,6 +59,7 @@ class _ResultPageState extends State<ResultPage> {
 
   Future<void> _shareCard() async {
     if (_sharing) return;
+    final sheet = ShareSheet.of(context);
     setState(() => _sharing = true);
     try {
       final boundary = _cardKey.currentContext?.findRenderObject()
@@ -73,10 +74,7 @@ class _ResultPageState extends State<ResultPage> {
         '${dir.path}/buff_${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await file.writeAsBytes(bytes.buffer.asUint8List());
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: 'trivia.share_text'.tr(),
-      );
+      await sheet.files([XFile(file.path)], text: 'trivia.share_text'.tr());
     } catch (_) {
       // Sharing is best-effort; swallow capture/IO failures.
     } finally {
@@ -94,7 +92,7 @@ class _ResultPageState extends State<ResultPage> {
   }
 
   void _challengeFriend() {
-    Share.share('trivia.challenge_text'.tr());
+    ShareSheet.of(context).text('trivia.challenge_text'.tr());
   }
 
   @override

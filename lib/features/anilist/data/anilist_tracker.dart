@@ -68,6 +68,9 @@ class AnilistTracker {
 
   bool get isConnected => _service.isConnected;
 
+  /// Moves with every write that landed, sent late ones included.
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
   /// Records that [episodeNumber] of a local title has been watched.
   ///
   /// Returns the media id it wrote to, or null when nothing was written — which
@@ -297,6 +300,7 @@ class AnilistTracker {
       debugPrint(
         '$_tag media $mediaId → episode ${result.progress} (${result.status})',
       );
+      revision.value++;
       return TrackerWriteResult.written;
     } catch (e) {
       // Playback must not be disturbed by a tracker outage — it is queued

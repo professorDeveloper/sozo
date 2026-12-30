@@ -20,19 +20,33 @@ class FavoriteBloc extends Bloc<FavoriteEvent, FavoriteState> {
        _local = local,
        super(const FavoriteInitial()) {
     on<FavoriteLoad>(_onLoad);
-    on<FavoriteToggle>(_onToggle);
+    // One after the other: undoing an add has to find it done.
+    on<FavoriteToggle>(
+      _onToggle,
+      transformer: (events, run) => events.asyncExpand(run),
+    );
   }
 
   final AddFavoriteUseCase _addFavorite;
   final RemoveFavoriteUseCase _removeFavorite;
   final MyListLocalDataSource _local;
+  Set<String> _aliases = const {};
+  int _toggles = 0;
 
   Future<void> _onLoad(FavoriteLoad event, Emitter<FavoriteState> emit) async {
+    _aliases = event.aliases.difference({event.contentUrl});
     final inPrivate = getIt<PrivateListService>().contains(event.contentUrl);
     final isIn =
         _local.isFavorite(event.provider, event.contentUrl) ||
+        event.aliases.any(_local.isFavoriteByUrl) ||
         (event.isFavorited ?? false);
-    emit(FavoriteReady(isInList: isIn || inPrivate, inPrivate: inPrivate));
+    emit(
+      FavoriteReady(
+        isInList: isIn || inPrivate,
+        inPrivate: inPrivate,
+        toggles: _toggles,
+      ),
+    );
   }
 
   Future<void> _onToggle(
@@ -40,26 +54,21 @@ class FavoriteBloc extends Bloc<FavoriteEvent, FavoriteState> {
     Emitter<FavoriteState> emit,
   ) async {
     final current = state;
-    if (current is! FavoriteReady || current.isLoading) return;
+    if (current is! FavoriteReady) return;
     // A title in the private list reads as "in the list" (see _onLoad), and
     // toggling it used to call removeFavorite — which removes from My List,
     // where it is not — then report it as in no list at all while it sat in
     // the private one. The private list has its own actions, behind the PIN.
     if (current.inPrivate) return;
 
-    final nextIsInList = !current.isInList;
-    emit(current.copyWith(isInList: nextIsInList, isLoading: true));
-
+    final Result<void> result;
     if (current.isInList) {
-      final result = await _removeFavorite(event.contentUrl);
-      switch (result) {
-        case Success():
-          emit(current.copyWith(isInList: nextIsInList, isLoading: false));
-        case Failure():
-          emit(current.copyWith(isLoading: false));
+      for (final url in _aliases.where(_local.isFavoriteByUrl).toList()) {
+        await _removeFavorite(url);
       }
+      result = await _removeFavorite(event.contentUrl);
     } else {
-      final result = await _addFavorite(
+      result = await _addFavorite(
         FavoriteEntity(
           contentUrl: event.contentUrl,
           provider: event.provider,
@@ -67,12 +76,8 @@ class FavoriteBloc extends Bloc<FavoriteEvent, FavoriteState> {
           thumbnail: event.thumbnail,
         ),
       );
-      switch (result) {
-        case Success():
-          emit(current.copyWith(isInList: nextIsInList, isLoading: false));
-        case Failure():
-          emit(current.copyWith(isLoading: false));
-      }
     }
+    if (result is Failure) return;
+    emit(FavoriteReady(isInList: !current.isInList, toggles: ++_toggles));
   }
 }

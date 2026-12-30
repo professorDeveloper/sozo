@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:soplay/features/notifications/data/notification_prefs.dart';
 import 'package:soplay/features/notifications/data/release_notifier.dart';
 import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
+import 'package:soplay/features/tracker/domain/follow_coverage.dart';
 
 /// Files the app and its background isolates talk through.
 ///
@@ -263,7 +264,9 @@ class WatchedTitle {
     title: t.title,
     thumbnail: t.thumbnail,
     mode: t.mode,
-    count: t.lastEpisodeCount,
+    count: FollowCoverage.isExtension(t.provider)
+        ? t.lastEpisodeCount
+        : t.serverCount,
     notify: notify,
   );
 

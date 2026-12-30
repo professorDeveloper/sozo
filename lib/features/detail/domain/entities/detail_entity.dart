@@ -37,6 +37,14 @@ class DetailEntity {
   /// See [RecordInfo]. Null unless the page was built from a catalogue.
   final RecordInfo? record;
 
+  /// The score out of ten and the TMDB id a source's own page came with. A
+  /// catalogue page has both in [record].
+  final double? score;
+  final int? tmdbId;
+
+  /// A wide picture of the title, for headers wider than a poster.
+  final String? banner;
+
   const DetailEntity({
     required this.provider,
     required this.contentId,
@@ -58,7 +66,17 @@ class DetailEntity {
     required this.related,
     this.trailerYoutubeId,
     this.record,
+    this.score,
+    this.tmdbId,
+    this.banner,
   });
+
+  /// Japanese animation, or null when nothing here says either way.
+  bool? get isAnime {
+    final language = record?.originalLanguage;
+    if (language == null) return null;
+    return language == 'ja' && genres.contains('Animation');
+  }
 
   /// What the trailer lookup has to go on for this title.
   ///

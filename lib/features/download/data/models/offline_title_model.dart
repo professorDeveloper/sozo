@@ -28,6 +28,10 @@ abstract final class OfflineTitleModel {
           if (e.image != null) 'i': e.image,
           if (e.runtime != null) 't': e.runtime,
           if (e.availableLangs.isNotEmpty) 'g': e.availableLangs,
+          if (e.season != null) 's': e.season,
+          if (e.numberInSeason != null) 'e': e.numberInSeason,
+          if (e.sourceNumber != null) 'c': e.sourceNumber,
+          if (e.scanlator != null) 'a': e.scanlator,
         },
     ],
   };
@@ -60,6 +64,10 @@ abstract final class OfflineTitleModel {
               image: _stringOrNull(raw['i']),
               runtime: _stringOrNull(raw['t']),
               availableLangs: _strings(raw['g']),
+              season: (raw['s'] as num?)?.toInt(),
+              numberInSeason: (raw['e'] as num?)?.toInt(),
+              sourceNumber: (raw['c'] as num?)?.toDouble(),
+              scanlator: _stringOrNull(raw['a']),
             ),
       ],
     );

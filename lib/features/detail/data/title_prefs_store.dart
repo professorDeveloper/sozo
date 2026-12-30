@@ -110,6 +110,16 @@ class TitlePrefsStore {
     String? group,
   ) => _write(provider, contentUrl, 'scanlator', group ?? _allGroups);
 
+  /// Whether the episode list of this title was left on Newest: 'desc', 'asc',
+  /// or null when it was never turned.
+  String? sortFor(String provider, String contentUrl) {
+    final value = _entry(provider, contentUrl)?['sort'];
+    return value == 'asc' || value == 'desc' ? value as String : null;
+  }
+
+  Future<void> rememberSort(String provider, String contentUrl, String sort) =>
+      _write(provider, contentUrl, 'sort', sort);
+
   /// The picture height last picked for this title, or null.
   ///
   /// Beside the label because a height outlives it: "Server · 720p" from a

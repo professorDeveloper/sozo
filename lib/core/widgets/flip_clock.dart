@@ -29,7 +29,8 @@ class FlipClock extends StatefulWidget {
   /// The moment being counted down to.
   final DateTime target;
 
-  /// Called once, when the clock reaches zero. The caller decides what a
+  /// Called once, when the clock reaches zero, or after the first frame when
+  /// the target is already behind. The caller decides what a
   /// finished countdown becomes — usually a reload, since the thing being
   /// waited for has just happened.
   final VoidCallback? onFinished;
@@ -58,15 +59,18 @@ class _FlipClockState extends State<FlipClock> {
   void initState() {
     super.initState();
     _left = _remaining();
+    _finishIfPast();
     // Aligned to the second boundary rather than to whenever the page opened,
     // so two clocks on one screen flip together instead of a fifth of a second
     // apart.
     _tick = Timer.periodic(const Duration(milliseconds: 200), (_) {
       final next = _remaining();
-      if (next.inSeconds == _left.inSeconds) return;
+      // The last second reads 00 before it is over.
+      final ends = next == Duration.zero && !_finished;
+      if (next.inSeconds == _left.inSeconds && !ends) return;
       if (!mounted) return;
       setState(() => _left = next);
-      if (next == Duration.zero && !_finished) {
+      if (ends) {
         _finished = true;
         widget.onFinished?.call();
       }
@@ -79,7 +83,16 @@ class _FlipClockState extends State<FlipClock> {
     if (old.target != widget.target) {
       _finished = false;
       setState(() => _left = _remaining());
+      _finishIfPast();
     }
+  }
+
+  void _finishIfPast() {
+    if (_left > Duration.zero) return;
+    _finished = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onFinished?.call();
+    });
   }
 
   @override
@@ -100,7 +113,7 @@ class _FlipClockState extends State<FlipClock> {
     final minutes = _left.inMinutes % 60;
     final seconds = _left.inSeconds % 60;
 
-    return Row(
+    final clock = Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -144,6 +157,16 @@ class _FlipClockState extends State<FlipClock> {
           compact: widget.compact,
         ),
       ],
+    );
+    // One sentence to a screen reader, and it changes once a minute.
+    return Semantics(
+      label: [
+        if (days > 0) '$days ${'detail.cd_days'.tr()}',
+        '$hours ${'detail.cd_hours'.tr()}',
+        '$minutes ${'detail.cd_minutes'.tr()}',
+      ].join(' '),
+      excludeSemantics: true,
+      child: clock,
     );
   }
 }
@@ -326,9 +349,10 @@ class _FlipDigitState extends State<FlipDigit>
     // late — the leaf would otherwise carry a digit two steps old. The turn in
     // flight is abandoned and the new one starts from the digit that was
     // actually on screen.
-    _outgoing = _shown;
+    final still = MediaQuery.disableAnimationsOf(context);
+    _outgoing = still ? null : _shown;
     _shown = widget.digit;
-    _c.forward(from: 0);
+    if (!still) _c.forward(from: 0);
   }
 
   @override

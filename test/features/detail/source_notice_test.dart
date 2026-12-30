@@ -86,6 +86,8 @@ class _Trailer implements TrailerService {
   @override
   Future<TrailerResult?> resolveFor(TrailerQuery query) async => null;
   @override
+  Future<Uri?> pageFor(TrailerQuery query) async => null;
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

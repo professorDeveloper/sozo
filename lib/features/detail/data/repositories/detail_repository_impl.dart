@@ -29,7 +29,7 @@ class DetailRepositoryImpl implements DetailRepository {
   final JsRuntimeService? jsRuntime;
   final HiveService? hive;
 
-  const DetailRepositoryImpl(
+  DetailRepositoryImpl(
     this.dataSource, {
     required this.mangayomi,
     this.jellyfin,
@@ -41,6 +41,46 @@ class DetailRepositoryImpl implements DetailRepository {
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+
+  static const Duration _keepLoads = Duration(minutes: 5);
+  static const int _maxLoads = 20;
+
+  /// What the extension hosts answered lately. One `load()` holds both the
+  /// details and the episodes, and the page asks for each in turn.
+  final Map<String, _HostLoad> _loads = {};
+
+  Future<Map<String, dynamic>> _load(
+    String provider,
+    String contentUrl,
+    Future<Map<String, dynamic>> Function() ask, {
+    required bool fresh,
+  }) {
+    final key = '$provider|$contentUrl';
+    final kept = _loads[key];
+    if (kept != null) {
+      final at = kept.answeredAt;
+      if (at == null ||
+          (!fresh && DateTime.now().difference(at) < _keepLoads)) {
+        return kept.answer;
+      }
+      _loads.remove(key);
+    }
+    final load = _HostLoad(ask());
+    _loads[key] = load;
+    if (_loads.length > _maxLoads) _loads.remove(_loads.keys.first);
+
+    void drop() {
+      if (identical(_loads[key], load)) _loads.remove(key);
+    }
+
+    load.answer.then((map) {
+      load.answeredAt = DateTime.now();
+      final episodes = map['episodes'];
+      final complete = episodes is List && episodes.isNotEmpty;
+      if (!complete || _hostError(map) != null) drop();
+    }, onError: (Object _) => drop());
+    return load.answer;
+  }
 
   /// The reason the host gave, when it gave one.
   ///
@@ -80,14 +120,17 @@ class DetailRepositoryImpl implements DetailRepository {
   Future<Result<DetailEntity>> getDetail(
     String contentUrl, {
     String? provider,
+    bool fresh = false,
   }) async {
     final js = jsRuntime;
     final effective = _resolveProvider(provider);
     if (effective != null && effective.startsWith('cs:')) {
       try {
-        final map = await CloudStreamChannel.load(
-          effective.substring(3),
+        final map = await _load(
+          effective,
           contentUrl,
+          () => CloudStreamChannel.load(effective.substring(3), contentUrl),
+          fresh: fresh,
         );
         return _detailOf(map, 'CloudStream');
       } catch (e) {
@@ -96,9 +139,11 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     if (effective != null && effective.startsWith('an:')) {
       try {
-        final map = await AniyomiChannel.load(
-          effective.substring(3),
+        final map = await _load(
+          effective,
           contentUrl,
+          () => AniyomiChannel.load(effective.substring(3), contentUrl),
+          fresh: fresh,
         );
         return _detailOf(map, 'Aniyomi');
       } catch (e) {
@@ -115,7 +160,12 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     if (effective != null && effective.startsWith('my:')) {
       try {
-        final map = await mangayomi.load(effective.substring(3), contentUrl);
+        final map = await _load(
+          effective,
+          contentUrl,
+          () => mangayomi.load(effective.substring(3), contentUrl),
+          fresh: fresh,
+        );
         return _detailOf(map, 'Mangayomi');
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
@@ -134,7 +184,13 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     final st = stremio;
     if (st != null && effective != null && effective.startsWith('st:')) {
-      return _detailOf(await st.load(effective, contentUrl), 'Stremio');
+      final map = await _load(
+        effective,
+        contentUrl,
+        () => st.load(effective, contentUrl),
+        fresh: fresh,
+      );
+      return _detailOf(map, 'Stremio');
     }
     if (js != null && effective != null) {
       try {
@@ -191,14 +247,17 @@ class DetailRepositoryImpl implements DetailRepository {
     int size = 100,
     String sort = 'asc',
     String? provider,
+    bool fresh = false,
   }) async {
     final js = jsRuntime;
     final effective = _resolveProvider(provider);
     if (effective != null && effective.startsWith('cs:')) {
       try {
-        final map = await CloudStreamChannel.load(
-          effective.substring(3),
+        final map = await _load(
+          effective,
           contentUrl,
+          () => CloudStreamChannel.load(effective.substring(3), contentUrl),
+          fresh: fresh,
         );
         return _playbackFrom(map, 'CloudStream', sort);
       } catch (e) {
@@ -207,9 +266,11 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     if (effective != null && effective.startsWith('an:')) {
       try {
-        final map = await AniyomiChannel.load(
-          effective.substring(3),
+        final map = await _load(
+          effective,
           contentUrl,
+          () => AniyomiChannel.load(effective.substring(3), contentUrl),
+          fresh: fresh,
         );
         return _playbackFrom(map, 'Aniyomi', sort);
       } catch (e) {
@@ -226,7 +287,12 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     if (effective != null && effective.startsWith('my:')) {
       try {
-        final map = await mangayomi.load(effective.substring(3), contentUrl);
+        final map = await _load(
+          effective,
+          contentUrl,
+          () => mangayomi.load(effective.substring(3), contentUrl),
+          fresh: fresh,
+        );
         return _playbackFrom(map, 'Mangayomi', sort);
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
@@ -243,11 +309,13 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     final st = stremio;
     if (st != null && effective != null && effective.startsWith('st:')) {
-      return _playbackFrom(
-        await st.load(effective, contentUrl),
-        'Stremio',
-        sort,
+      final map = await _load(
+        effective,
+        contentUrl,
+        () => st.load(effective, contentUrl),
+        fresh: fresh,
       );
+      return _playbackFrom(map, 'Stremio', sort);
     }
     if (js != null && effective != null) {
       try {
@@ -260,8 +328,19 @@ class DetailRepositoryImpl implements DetailRepository {
       }
     }
     try {
+      final answer = await dataSource.getEpisodes(
+        contentUrl,
+        page: page,
+        size: size,
+        sort: sort,
+        provider: effective,
+      );
+      if (answer.episodes.every((e) => e.season == null)) {
+        return Success(answer);
+      }
       return Success(
-        await dataSource.getEpisodes(
+        await _wholeRun(
+          answer,
           contentUrl,
           page: page,
           size: size,
@@ -271,9 +350,7 @@ class DetailRepositoryImpl implements DetailRepository {
       );
     } on DioException catch (e) {
       if (e.response?.statusCode == 501) {
-        return Failure(
-          Exception('Provider epizodlarni qo\'llab-quvvatlamaydi'),
-        );
+        return Failure(Exception('detail.no_episodes'.tr()));
       }
       return Failure(Exception(_messageFrom(e)));
     } catch (e) {
@@ -417,12 +494,10 @@ class DetailRepositoryImpl implements DetailRepository {
             ),
           );
         }
-        return Failure(Exception('Video URL aniqlanmadi'));
+        return Failure(Exception('player.fault.resolve_failed'.tr()));
       }
       if (code == 501) {
-        return Failure(
-          Exception('Provider media yechishni qo\'llab-quvvatlamaydi'),
-        );
+        return Failure(Exception('detail.no_playable_source'.tr()));
       }
       return Failure(Exception(_messageFrom(e)));
     } catch (e) {
@@ -441,7 +516,7 @@ class DetailRepositoryImpl implements DetailRepository {
         if (_hasReadableContent(map)) {
           return Success(MangaPagesModel.fromJson(map));
         }
-        return Failure(Exception('Manga: sahifalar topilmadi'));
+        return Failure(Exception('manga.no_pages'.tr()));
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
       }
@@ -452,12 +527,12 @@ class DetailRepositoryImpl implements DetailRepository {
         if (_hasReadableContent(map)) {
           return Success(MangaPagesModel.fromJson(map));
         }
-        return Failure(Exception('Mangayomi: sahifalar topilmadi'));
+        return Failure(Exception('manga.no_pages'.tr()));
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
       }
     }
-    return Failure(Exception('Sahifalar faqat manga manbalari uchun'));
+    return Failure(Exception('detail.failed_resolve_pages'.tr()));
   }
 
   /// Whether a host's chapter payload has anything the reader can show.
@@ -488,6 +563,49 @@ class DetailRepositoryImpl implements DetailRepository {
     MediaResolveEntity media,
   ) async {
     return Success(media);
+  }
+
+  /// The most episodes the server hands over at once.
+  static const int _fullPage = 500;
+
+  /// Every page of a run with seasons, as one. The server numbers episodes
+  /// within their season, and only the whole run tells how to number it on.
+  Future<PlaybackModel> _wholeRun(
+    PlaybackModel answer,
+    String contentUrl, {
+    required int page,
+    required int size,
+    required String sort,
+    String? provider,
+  }) async {
+    var episodes = answer.episodes;
+    if (page != 1 || answer.totalPages > 1) {
+      episodes = [];
+      var last = 1;
+      for (var at = 1; at <= last; at++) {
+        final next = await dataSource.getEpisodes(
+          contentUrl,
+          page: at,
+          size: _fullPage,
+          sort: 'asc',
+          provider: provider,
+        );
+        if (next.episodes.isEmpty) break;
+        episodes.addAll(next.episodes);
+        last = next.totalPages;
+      }
+    }
+    return _applySort(
+      answer.copyWithEpisodes(
+        episodes,
+        page: 1,
+        size: size,
+        total: episodes.length,
+        totalPages: 1,
+        sort: sort,
+      ),
+      sort,
+    );
   }
 
   PlaybackModel _applySort(PlaybackModel model, String sort) {
@@ -564,6 +682,15 @@ class DetailRepositoryImpl implements DetailRepository {
     final msg = data is Map ? data['message'] : null;
     return (msg is String && msg.isNotEmpty)
         ? msg
-        : (e.message ?? 'Xatolik yuz berdi');
+        : (e.message ?? 'errors.unknown'.tr());
   }
+}
+
+class _HostLoad {
+  _HostLoad(this.answer);
+
+  final Future<Map<String, dynamic>> answer;
+
+  /// Null while the host is still working on it.
+  DateTime? answeredAt;
 }

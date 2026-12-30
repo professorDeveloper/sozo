@@ -192,7 +192,14 @@ class _AppTabBarState extends State<AppTabBar>
                     ? Colors.white.withValues(alpha: 0.78)
                     : AppColors.textHint,
                 dividerColor: Colors.transparent,
-                overlayColor: WidgetStateProperty.all(Colors.transparent),
+                overlayColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.focused)
+                      ? Colors.white.withValues(alpha: 0.24)
+                      : Colors.transparent,
+                ),
+                splashBorderRadius: BorderRadius.circular(
+                  AppTabBar.stripHeight / 2,
+                ),
                 labelPadding: const EdgeInsets.symmetric(horizontal: 14),
                 padding: EdgeInsets.zero,
                 labelStyle: const TextStyle(

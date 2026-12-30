@@ -21,18 +21,27 @@ class HomeViewAllPage extends StatelessWidget {
     required this.keyCat,
     required this.title,
     this.slug = '',
+    this.provider,
   });
 
   final String keyCat;
   final String? slug;
   final String title;
 
+  /// The source to ask, when it is not the one chosen on Home.
+  final String? provider;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider<ViewAllBloc>(
       create: (_) => getIt<ViewAllBloc>()
-        ..add(ViewAllLoad(key: keyCat, slug: slug)),
-      child: _HomeViewAllView(keyCat: keyCat, slug: slug, title: title),
+        ..add(ViewAllLoad(key: keyCat, slug: slug, provider: provider)),
+      child: _HomeViewAllView(
+        keyCat: keyCat,
+        slug: slug,
+        title: title,
+        provider: provider,
+      ),
     );
   }
 }
@@ -42,11 +51,13 @@ class _HomeViewAllView extends StatefulWidget {
     required this.keyCat,
     required this.title,
     this.slug = '',
+    this.provider,
   });
 
   final String keyCat;
   final String? slug;
   final String title;
+  final String? provider;
 
   @override
   State<_HomeViewAllView> createState() => _HomeViewAllViewState();
@@ -110,7 +121,11 @@ class _HomeViewAllViewState extends State<_HomeViewAllView> {
                 return ViewAllErrorView(
                   message: state.mesage,
                   onRetry: () => context.read<ViewAllBloc>().add(
-                    ViewAllLoad(key: widget.keyCat, slug: widget.slug),
+                    ViewAllLoad(
+                      key: widget.keyCat,
+                      slug: widget.slug,
+                      provider: widget.provider,
+                    ),
                   ),
                 );
               }
@@ -119,6 +134,7 @@ class _HomeViewAllViewState extends State<_HomeViewAllView> {
                   state: state,
                   scroll: _scroll,
                   appBarH: appBarH,
+                  provider: widget.provider,
                 );
               }
               return const SizedBox.shrink();

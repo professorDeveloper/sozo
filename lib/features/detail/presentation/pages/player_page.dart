@@ -3,7 +3,7 @@ import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/features/search/data/source_health_store.dart';
 import 'package:soplay/features/download/presentation/widgets/download_choice_sheet.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:soplay/core/player/hls_variants.dart';
 import 'package:soplay/core/player/quality_preference.dart';

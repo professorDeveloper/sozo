@@ -265,12 +265,16 @@ class HiveService {
     return v is String && v.isNotEmpty ? v : null;
   }
 
-  Future<void> setCatalogueLink(String key, String? value) async {
+  Map<String, String> get catalogueLinks {
     final raw = _settingsBox.get('catalogue_links');
-    final map = <String, String>{
+    return {
       if (raw is Map)
         for (final e in raw.entries) e.key.toString(): e.value.toString(),
     };
+  }
+
+  Future<void> setCatalogueLink(String key, String? value) async {
+    final map = catalogueLinks;
     if (value == null) {
       map.remove(key);
     } else {

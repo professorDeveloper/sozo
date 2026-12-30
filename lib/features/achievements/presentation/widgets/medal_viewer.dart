@@ -5,7 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:sensors_plus/sensors_plus.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
@@ -392,7 +392,7 @@ class _MedalViewerState extends State<_MedalViewer>
                     if (_earned) ...[
                       const SizedBox(height: 20),
                       TextButton.icon(
-                        onPressed: () => Share.share(
+                        onPressed: () => ShareSheet.of(context).text(
                           'achievements.share_text'.tr(
                             args: [
                               _family == null

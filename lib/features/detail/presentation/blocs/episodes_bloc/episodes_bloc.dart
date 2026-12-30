@@ -15,28 +15,39 @@ class EpisodesBloc extends Bloc<EpisodesEvent, EpisodesState> {
   EpisodesBloc({required this.useCase, this.offline, this.isOffline})
     : super(const EpisodesInitial()) {
     on<EpisodesLoad>(_onLoad);
-    on<EpisodesReset>((_, emit) => emit(const EpisodesInitial()));
+    on<EpisodesReset>((_, emit) {
+      _run++;
+      emit(const EpisodesInitial());
+    });
   }
 
+  int _run = 0;
+
   Future<void> _onLoad(EpisodesLoad event, Emitter<EpisodesState> emit) async {
-    emit(const EpisodesLoading());
+    // A load that was cancelled, or overtaken by the next one, says nothing.
+    final run = ++_run;
+    void send(EpisodesState next) {
+      if (run == _run) emit(next);
+    }
+
+    send(const EpisodesLoading());
     final saved = offline?.get(event.contentUrl);
     final usable = saved != null && saved.episodes.isNotEmpty ? saved : null;
     if (usable != null && await (isOffline?.call() ?? Future.value(false))) {
-      emit(EpisodesLoaded(usable.toPlayback(), offline: true));
+      send(EpisodesLoaded(usable.toPlayback(), offline: true));
       return;
     }
     final result = await useCase(event.contentUrl, provider: event.provider);
     switch (result) {
       case Success(:final value):
-        emit(EpisodesLoaded(value));
+        send(EpisodesLoaded(value));
         await offline?.noteEpisodes(value, contentUrl: event.contentUrl);
       case Failure(:final error):
         if (usable != null) {
-          emit(EpisodesLoaded(usable.toPlayback(), offline: true));
+          send(EpisodesLoaded(usable.toPlayback(), offline: true));
           return;
         }
-        emit(EpisodesError(error.toString().replaceFirst('Exception: ', '')));
+        send(EpisodesError(error.toString().replaceFirst('Exception: ', '')));
     }
   }
 }

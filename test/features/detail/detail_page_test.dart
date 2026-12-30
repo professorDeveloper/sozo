@@ -1,0 +1,1340 @@
+// The title page as a whole: what Play, a failure, a refresh and a source
+// that arrives late do to what is on screen.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' show CheckedState;
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:soplay/core/constants/app_constants.dart';
+import 'package:soplay/core/content/catalogue.dart';
+import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/extractor/provider_manager.dart';
+import 'package:soplay/core/matching/title_match.dart';
+import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/trailer/trailer_query.dart';
+import 'package:soplay/core/trailer/trailer_service.dart';
+import 'package:soplay/features/anilist/data/anilist_api.dart';
+import 'package:soplay/features/anilist/data/anilist_service.dart';
+import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
+import 'package:soplay/features/banners/domain/entities/banner_item.dart';
+import 'package:soplay/features/banners/domain/repositories/banners_repository.dart';
+import 'package:soplay/features/banners/presentation/bloc/banners_bloc.dart';
+import 'package:soplay/features/detail/domain/entities/cast_entity.dart';
+import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
+import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
+import 'package:soplay/features/detail/domain/entities/episodes_args.dart';
+import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
+import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
+import 'package:soplay/features/detail/domain/entities/player_args.dart';
+import 'package:soplay/features/detail/domain/entities/related_entity.dart';
+import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
+import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
+import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
+import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
+import 'package:soplay/features/detail/domain/usecases/get_detail_usecase.dart';
+import 'package:soplay/features/detail/domain/usecases/get_episodes_usecase.dart';
+import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dart';
+import 'package:soplay/features/detail/presentation/blocs/detail_bloc/detail_bloc.dart';
+import 'package:soplay/features/detail/presentation/blocs/episodes_bloc/episodes_bloc.dart';
+import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
+import 'package:soplay/features/detail/presentation/pages/detail_page.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_circle_button.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
+import 'package:soplay/features/download/domain/repositories/download_repository.dart';
+import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
+import 'package:soplay/features/history/data/history_service.dart';
+import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/home/domain/entities/movie.dart';
+import 'package:soplay/features/home/domain/entities/view_all.dart';
+import 'package:soplay/features/mal/data/mal_service.dart';
+import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
+import 'package:soplay/features/my_list/data/datasources/my_list_remote_data_source.dart';
+import 'package:soplay/features/my_list/data/private_list_service.dart';
+import 'package:soplay/features/my_list/data/repositories/my_list_repository_impl.dart';
+import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
+import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dart';
+import 'package:soplay/features/my_list/domain/usecases/remove_favorite_usecase.dart';
+import 'package:soplay/features/notifications/data/services/notification_service.dart';
+import 'package:soplay/features/private_list/data/private_mover.dart';
+import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
+import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
+import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
+import 'package:soplay/features/search/domain/entities/cross_search_result.dart';
+import 'package:soplay/features/support/data/support_models.dart';
+import 'package:soplay/features/tracker/data/follow_service.dart';
+import 'package:soplay/features/tracker/data/release_watch.dart';
+import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
+import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
+import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
+
+const _cat = 'https://anilist.co/anime/1';
+const _src = 'https://src.test/frieren';
+const _other = 'https://other.test/frieren';
+const _link = CatalogueLink(
+  providerId: 'src',
+  providerName: 'Source',
+  contentUrl: _src,
+  catalogueId: 'cat:anilist',
+);
+
+/// CLDR puts a narrow no-break space before AM and PM; Material does not.
+String _plainSpaces(String text) => text.replaceAll('\u202F', ' ');
+
+Finder _playsFrom(String source) => find.text(source, findRichText: true);
+
+class _Translations extends AssetLoader {
+  const _Translations();
+  @override
+  Future<Map<String, dynamic>> load(String path, Locale locale) async =>
+      jsonDecode(File('assets/translations/en.json').readAsStringSync())
+          as Map<String, dynamic>;
+}
+
+class _Hive implements HiveService {
+  List<Map<String, dynamic>> follows = [];
+  @override
+  String getCurrentProvider() => 'src';
+  @override
+  bool get isLoggedIn => false;
+  @override
+  bool get isIncognito => false;
+  @override
+  bool get askEngineOnPlay => false;
+  @override
+  String providerCategory(String providerId) => '';
+  @override
+  bool get heroTrailerAutoplay => false;
+  @override
+  final heroTrailerAutoplayChanged = ValueNotifier<bool>(false);
+  @override
+  List<Map<String, dynamic>> getFollowedRaw() => [
+    for (final e in follows) {...e},
+  ];
+  @override
+  Future<void> setFollowedRaw(List<Map<String, dynamic>> items) async =>
+      follows = items;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Anilist implements AnilistService {
+  @override
+  bool get isConnected => false;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Mal implements MalService {
+  @override
+  bool get isConnected => false;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Trailers implements TrailerService {
+  Uri? page;
+  Completer<TrailerResult?>? slow;
+  @override
+  Future<TrailerResult?> resolveFor(TrailerQuery query) async => slow?.future;
+  @override
+  Future<Uri?> pageFor(TrailerQuery query) async => page;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Banners implements BannersRepository {
+  @override
+  Future<Result<List<BannerItem>>> list(String placement) async =>
+      const Success([]);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Watch implements ReleaseWatch {
+  final opened = <String>{};
+  @override
+  Future<void> markOpened(String contentUrl) async => opened.add(contentUrl);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Downloads implements DownloadRepository {
+  @override
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+}
+
+class _Lists implements UserListsRepository {
+  @override
+  bool contains(UserListKind kind, String contentUrl) => false;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Manager implements ProviderManager {
+  @override
+  ProviderEntity? getProvider(String id) => ProviderEntity(
+    id: id,
+    name: 'Other',
+    image: '',
+    url: '',
+    description: '',
+    domains: const [],
+  );
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Unused implements MyListRemoteDataSource, NotificationService {
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Providers extends Fake implements ProviderBloc {
+  @override
+  ProviderState get state =>
+      ProviderLoaded(providers: const [], currentProviderId: 'src');
+  @override
+  Stream<ProviderState> get stream => const Stream.empty();
+}
+
+/// One other source has the title.
+class _Elsewhere implements AlternateSourceService {
+  int? episode;
+  SeasonEpisode? place;
+  Duration? at;
+
+  @override
+  Stream<AlternateSource> find({
+    required String title,
+    required String excludeProvider,
+    String titleProvider = '',
+    List<ProviderEntity>? candidates,
+    SeasonEpisode? seasonEpisode,
+    void Function(AlternateSearchOutcome outcome)? onOutcome,
+    void Function(int answered, int total)? onProgress,
+  }) async* {
+    yield AlternateSource(
+      provider: const ProviderRef(
+        id: 'other',
+        name: 'Other',
+        kind: ProviderKind.js,
+      ),
+      item: MovieEntity.brief(title: title, url: _other, provider: 'other'),
+      match: TitleMatch.of(query: title, candidate: title),
+    );
+    onOutcome?.call(const AlternateSearchOutcome(asked: 1));
+  }
+
+  @override
+  Future<PlayerArgs?> buildArgs({
+    required AlternateSource source,
+    required int? episodeNumber,
+    SeasonEpisode? seasonEpisode,
+    Duration resumeAt = Duration.zero,
+  }) async {
+    episode = episodeNumber;
+    place = seasonEpisode;
+    at = resumeAt;
+    return PlayerArgs(
+      title: source.item.title,
+      provider: source.provider.id,
+      contentUrl: source.item.url,
+      headers: const {},
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Api implements AnilistApi {
+  int calls = 0;
+  bool up = true;
+  @override
+  Future<AnilistMediaDetail?> mediaDetail(int id, {String? type}) async {
+    calls++;
+    if (!up) return null;
+    return AnilistMediaDetail(
+      media: AnilistMedia(
+        id: id,
+        type: 'ANIME',
+        englishTitle: 'Frieren',
+        episodes: 28,
+        averageScore: 90,
+        siteUrl: _cat,
+      ),
+      genres: const [],
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Resolver implements CatalogueResolver {
+  CatalogueLink? kept;
+  CatalogueMiss miss = CatalogueMiss.notCarried;
+  Completer<void>? hold;
+  int searches = 0;
+
+  @override
+  CatalogueLink? remembered(String catalogueId, String contentUrl) => kept;
+
+  @override
+  Future<CatalogueResolution> locate({
+    required String catalogueId,
+    required String contentUrl,
+    required MovieEntity? hint,
+  }) async {
+    expect(contentUrl, _cat);
+    if (hint != null) searches++;
+    await hold?.future;
+    return CatalogueResolution(
+      catalogue: Catalogue.fromId(catalogueId),
+      link: kept,
+      miss: kept == null ? miss : null,
+      settled: kept != null,
+    );
+  }
+
+  @override
+  Future<void> choose(
+    String catalogueId,
+    String contentUrl,
+    CatalogueLink link,
+  ) async {
+    expect((catalogueId, contentUrl), ('cat:anilist', _cat));
+    kept = link.withCatalogue(catalogueId);
+  }
+
+  @override
+  Future<void> forget(String catalogueId, String contentUrl) async =>
+      kept = null;
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Source implements DetailRepository {
+  String? error;
+  bool empty = false;
+  bool film = false;
+  String? duration;
+  String description = '';
+  List<RelatedEntity> related = const [];
+  List<CastEntity> cast = const [];
+  Completer<void>? loading;
+  int count = 1;
+  Completer<void>? resolving;
+  final asked = <String>[];
+  Completer<void>? hold;
+
+  @override
+  Future<Result<DetailEntity>> getDetail(
+    String contentUrl, {
+    String? provider,
+    bool fresh = false,
+  }) async {
+    asked.add('detail $provider $contentUrl');
+    await loading?.future;
+    if (error != null) return Failure(Exception(error));
+    return Success(
+      DetailEntity(
+        provider: provider ?? '',
+        contentId: '1',
+        contentUrl: contentUrl,
+        title: 'Plain title',
+        description: description,
+        thumbnail: null,
+        year: 2024,
+        duration: duration,
+        country: null,
+        director: null,
+        genres: const ['Sci-Fi & Fantasy'],
+        cast: cast,
+        likes: 0,
+        dislikes: 0,
+        isSerial: !film,
+        isFavorited: null,
+        screenshots: const [],
+        related: related,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<PlaybackEntity>> getEpisodes(
+    String contentUrl, {
+    int page = 1,
+    int size = 100,
+    String sort = 'asc',
+    String? provider,
+    bool fresh = false,
+  }) async {
+    asked.add('episodes $provider $contentUrl');
+    await hold?.future;
+    if (error != null) return Failure(Exception(error));
+    return Success(
+      PlaybackEntity(
+        provider: provider ?? '',
+        contentUrl: contentUrl,
+        isSerial: !film,
+        episodes: [
+          for (var i = 1; i <= (empty ? 0 : count); i++)
+            EpisodeEntity(episode: i, label: '$i', mediaRef: 'a$i'),
+        ],
+        videoSources: const [],
+        playerSrc: null,
+        headers: const {},
+      ),
+    );
+  }
+
+  @override
+  Future<Result<MediaResolveEntity>> resolveMedia({
+    required String ref,
+    required String provider,
+    String? lang,
+  }) async {
+    asked.add('resolve $provider $ref');
+    await resolving?.future;
+    return Failure(Exception('nothing'));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _Hive hive;
+  late _Api api;
+  late _Resolver resolver;
+  late _Source source;
+  late _Watch watch;
+  late MyListLocalDataSource local;
+  late FollowService follows;
+  late _Elsewhere elsewhere;
+  late List<EpisodesArgs> lists;
+  late List<Object?> opened;
+  late List<PlayerArgs> played;
+  late _Trailers trailers;
+  var serverWatches = false;
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await EasyLocalization.ensureInitialized();
+  });
+
+  setUp(() async {
+    await getIt.reset();
+    for (final box in [
+      AppConstants.historyBox,
+      AppConstants.favoritesBox,
+      AppConstants.privateFavoritesBox,
+    ]) {
+      await Hive.openBox(box, bytes: Uint8List(0));
+    }
+    hive = _Hive();
+    api = _Api();
+    resolver = _Resolver();
+    source = _Source();
+    watch = _Watch();
+    trailers = _Trailers();
+    serverWatches = false;
+    elsewhere = _Elsewhere();
+    lists = [];
+    opened = [];
+    played = [];
+    local = MyListLocalDataSource();
+    follows = FollowService(
+      hive: hive,
+      getEpisodes: GetEpisodesUseCase(source),
+      notifications: _Unused(),
+    );
+    final repository = MyListRepositoryImpl(_Unused(), local, hive);
+    final history = HistoryService();
+    final private = PrivateListService();
+    final userLists = _Lists();
+    getIt
+      ..registerSingleton<HiveService>(hive)
+      ..registerSingleton<HistoryService>(history)
+      ..registerSingleton<UserListsRepository>(userLists)
+      ..registerSingleton<ResolveMediaUseCase>(ResolveMediaUseCase(source))
+      ..registerSingleton<PrivateMover>(
+        PrivateMover(
+          private: private,
+          addFavorite: AddFavoriteUseCase(repository),
+          removeFavorite: RemoveFavoriteUseCase(repository),
+          history: history,
+          follows: follows,
+          lists: userLists,
+        ),
+      )
+      ..registerSingleton<AnilistService>(_Anilist())
+      ..registerSingleton<MalService>(_Mal())
+      ..registerSingleton<TrailerService>(trailers)
+      ..registerSingleton<ReleaseWatch>(watch)
+      ..registerSingleton<FollowService>(follows)
+      ..registerSingleton<CatalogueResolver>(resolver)
+      ..registerSingleton<ProviderManager>(_Manager())
+      ..registerSingleton<AlternateSourceService>(elsewhere)
+      ..registerSingleton<PrivateListService>(private)
+      ..registerSingleton<GetDownloadsUseCase>(
+        GetDownloadsUseCase(_Downloads()),
+      )
+      ..registerSingleton<SavedTitleMover>(
+        SavedTitleMover(
+          myList: repository,
+          private: private,
+          follows: follows,
+          lists: userLists,
+          serverWatches: (_) => serverWatches,
+        ),
+      )
+      ..registerFactory(() => BannersBloc(repository: _Banners()))
+      ..registerFactory(
+        () => DetailBloc(
+          useCase: GetDetailUseCase(source),
+          resolver: resolver,
+          anilist: api,
+        ),
+      )
+      ..registerFactory(() => EpisodesBloc(useCase: GetEpisodesUseCase(source)))
+      ..registerFactory(
+        () => FavoriteBloc(
+          addFavorite: AddFavoriteUseCase(repository),
+          removeFavorite: RemoveFavoriteUseCase(repository),
+          local: local,
+        ),
+      );
+  });
+
+  tearDown(() async {
+    await getIt.reset();
+    await Hive.close();
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<GoRouter> open(
+    WidgetTester tester,
+    DetailArgs args, {
+    Size size = const Size(390, 844),
+    String language = 'en',
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => DetailPage(args: args),
+        ),
+        GoRoute(
+          path: '/episodes',
+          builder: (_, state) {
+            lists.add(state.extra! as EpisodesArgs);
+            return const Scaffold(body: Text('episode list'));
+          },
+        ),
+        GoRoute(
+          path: '/player',
+          builder: (_, state) {
+            played.add(state.extra! as PlayerArgs);
+            return const Scaffold(body: Text('player'));
+          },
+        ),
+        for (final path in ['/view-all', '/support/new'])
+          GoRoute(
+            path: path,
+            builder: (_, state) {
+              opened.add(state.extra);
+              return Scaffold(body: Text(path));
+            },
+          ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: [Locale(language)],
+        startLocale: Locale(language),
+        path: 'assets/translations',
+        assetLoader: const _Translations(),
+        saveLocale: false,
+        child: Builder(
+          builder: (context) => BlocProvider<ProviderBloc>.value(
+            value: _Providers(),
+            child: MaterialApp.router(
+              locale: context.locale,
+              supportedLocales: context.supportedLocales,
+              localizationsDelegates: context.localizationDelegates,
+              routerConfig: router,
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    return router;
+  }
+
+  final hint = MovieEntity.brief(
+    title: 'Frieren',
+    url: _cat,
+    provider: 'cat:anilist',
+    year: 2023,
+  );
+  final catalogue = DetailArgs(
+    contentUrl: _cat,
+    provider: 'cat:anilist',
+    preview: hint,
+  );
+  const plain = DetailArgs(contentUrl: _src, provider: 'src');
+
+  Future<void> pull(WidgetTester tester) async {
+    await tester.fling(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 400),
+      1200,
+    );
+    await settle(tester);
+    await settle(tester);
+  }
+
+  testWidgets('a refresh leaves a catalogue title playing from its source', (
+    tester,
+  ) async {
+    resolver.kept = _link;
+    await open(tester, catalogue);
+    expect(_playsFrom('Source'), findsOneWidget);
+
+    await pull(tester);
+    expect(api.calls, 2);
+    expect(tester.takeException(), isNull);
+    expect(_playsFrom('Source'), findsOneWidget);
+
+    await tester.tap(find.text('Play').first);
+    await settle(tester);
+    expect(source.asked, ['episodes src $_src']);
+    expect(find.text('episode list'), findsOneWidget);
+  });
+
+  testWidgets('a refresh that fails keeps the page and says so', (
+    tester,
+  ) async {
+    await open(tester, plain);
+    source.error = 'The site is closed today';
+    await pull(tester);
+    expect(find.text('Plain title'), findsWidgets);
+    expect(find.text('The site is closed today'), findsOneWidget);
+  });
+
+  testWidgets('Play that fails offers to try again, for the same episode', (
+    tester,
+  ) async {
+    await open(tester, plain);
+    source.error = 'SocketException: Failed host lookup';
+    await tester.tap(find.text('Play').first);
+    await settle(tester);
+    expect(find.text('Network error. Check your connection.'), findsOneWidget);
+    expect(find.text('Find other sources'), findsOneWidget);
+    expect(find.text('Solve Cloudflare'), findsNothing);
+
+    source.error = null;
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+    expect(lists.single.playEpisode, 1);
+  });
+
+  testWidgets('a Play given up on does not decide what opens next', (
+    tester,
+  ) async {
+    await open(tester, plain);
+    source.error = 'down';
+    await tester.tap(find.text('Play').first);
+    await settle(tester);
+    await tester.tapAt(const Offset(195, 40));
+    await settle(tester);
+
+    source.error = null;
+    await tester.tap(find.text('Episodes').first);
+    await settle(tester);
+    expect(lists.single.playEpisode, isNull);
+    expect(lists.single.resumeFromHistory, isFalse);
+  });
+
+  testWidgets('an empty episode list is not a two-second message', (
+    tester,
+  ) async {
+    source.empty = true;
+    await open(tester, plain);
+    await tester.tap(find.text('Play').first);
+    await settle(tester);
+    expect(find.text('No episodes available'), findsOneWidget);
+    expect(find.text('Find other sources'), findsOneWidget);
+  });
+
+  testWidgets('saved and followed while searching, kept when it is found', (
+    tester,
+  ) async {
+    resolver.hold = Completer<void>();
+    await open(tester, catalogue);
+    await local.add(
+      const FavoriteEntity(
+        provider: 'cat:anilist',
+        contentUrl: _cat,
+        title: 'Frieren',
+        thumbnail: '',
+      ),
+    );
+    await follows.follow(
+      const FollowedTitle(
+        contentUrl: _cat,
+        provider: 'cat:anilist',
+        title: 'Frieren',
+        thumbnail: '',
+      ),
+    );
+    resolver.kept = _link;
+    resolver.hold!.complete();
+    await settle(tester);
+
+    expect(local.getAll().single.contentUrl, _src);
+    expect(follows.list().single.contentUrl, _src);
+    expect(follows.list().single.provider, 'src');
+    expect(find.byIcon(Icons.check_rounded), findsWidgets);
+    expect(find.text('Following'), findsOneWidget);
+    expect(watch.opened, containsAll([_cat, _src]));
+  });
+
+  testWidgets('a follow the server pushes for stays, and the bell knows it', (
+    tester,
+  ) async {
+    serverWatches = true;
+    resolver.kept = const CatalogueLink(
+      providerId: 'cs:ext',
+      providerName: 'Extension',
+      contentUrl: _src,
+      catalogueId: 'cat:anilist',
+    );
+    await follows.follow(
+      const FollowedTitle(
+        contentUrl: _cat,
+        provider: 'cat:anilist',
+        title: 'Frieren',
+        thumbnail: '',
+      ),
+    );
+    await open(tester, catalogue);
+    expect(_playsFrom('Extension'), findsOneWidget);
+    expect(follows.list().single.contentUrl, _cat);
+    expect(find.text('Following'), findsOneWidget);
+
+    await tester.tap(find.text('Following'));
+    await settle(tester);
+    await tester.tap(find.text('Unfollow'));
+    await settle(tester);
+    expect(follows.list(), isEmpty);
+    expect(find.text('Follow'), findsOneWidget);
+  });
+
+  testWidgets('a trailer that does not play here is offered on YouTube', (
+    tester,
+  ) async {
+    await open(tester, plain);
+    expect(find.text('Trailer'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    trailers.page = Uri.parse('https://www.youtube.com/watch?v=x');
+    await open(tester, plain);
+    await settle(tester);
+    expect(find.text('Trailer'), findsOneWidget);
+    expect(find.byIcon(Icons.smart_display_outlined), findsOneWidget);
+  });
+
+  testWidgets('a slow one is on YouTube until it can play here', (
+    tester,
+  ) async {
+    trailers
+      ..page = Uri.parse('https://www.youtube.com/watch?v=x')
+      ..slow = Completer<TrailerResult?>();
+    await open(tester, plain);
+    await tester.pump(const Duration(seconds: 4));
+    await settle(tester);
+    expect(find.byIcon(Icons.smart_display_outlined), findsOneWidget);
+
+    trailers.slow!.complete(
+      const TrailerResult(
+        videoId: 'x',
+        title: 't',
+        streamUrl: 'https://example.test/trailer.mp4',
+        thumbnail: '',
+      ),
+    );
+    await settle(tester);
+    expect(find.byIcon(Icons.smart_display_outlined), findsNothing);
+    expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
+  });
+
+  testWidgets('no source: the page says why, and can ask again', (
+    tester,
+  ) async {
+    resolver.miss = CatalogueMiss.sourcesUnreachable;
+    await open(tester, catalogue);
+    expect(find.textContaining('did not answer in time'), findsOneWidget);
+
+    resolver.kept = _link;
+    await tester.tap(find.text('Retry'));
+    await settle(tester);
+    expect(find.textContaining('did not answer in time'), findsNothing);
+    expect(_playsFrom('Source'), findsOneWidget);
+  });
+
+  testWidgets('a page opened to play does so once', (tester) async {
+    resolver.kept = _link;
+    final router = await open(
+      tester,
+      DetailArgs(
+        contentUrl: _cat,
+        provider: 'cat:anilist',
+        preview: hint,
+        autoPlay: true,
+      ),
+    );
+    expect(lists, hasLength(1));
+    router.pop();
+    await settle(tester);
+    await pull(tester);
+    expect(api.calls, 2);
+    expect(lists, hasLength(1));
+  });
+
+  testWidgets('a page that failed still says which title it was', (
+    tester,
+  ) async {
+    source.error = 'The site is closed today';
+    await open(
+      tester,
+      DetailArgs(
+        contentUrl: _src,
+        provider: 'src',
+        preview: MovieEntity.brief(title: 'Tapped', url: _src, provider: 'src'),
+      ),
+    );
+    expect(find.text('Tapped'), findsOneWidget);
+    expect(find.text('The site is closed today'), findsOneWidget);
+    expect(find.text('Find other sources'), findsOneWidget);
+
+    source.error = null;
+    await tester.tap(find.text('Retry'));
+    await settle(tester);
+    expect(find.text('Plain title'), findsWidgets);
+  });
+
+  testWidgets('Change moves the page to the source that was picked', (
+    tester,
+  ) async {
+    resolver.kept = _link;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await getIt<HistoryService>().save(
+      HistoryItem(
+        contentUrl: _src,
+        provider: 'src',
+        title: 'Frieren',
+        isSerial: true,
+        episodeNumber: 17,
+        place: 'S2 E5',
+        positionMs: 9 * 60000,
+        durationMs: 24 * 60000,
+        watchedAt: now,
+      ),
+    );
+    await follows.follow(
+      const FollowedTitle(
+        contentUrl: _src,
+        provider: 'src',
+        title: 'Frieren',
+        thumbnail: '',
+      ),
+    );
+    final router = await open(tester, catalogue);
+    expect(find.text('Continue · S2 · E5'), findsOneWidget);
+
+    await tester.tap(find.text('Change'));
+    await settle(tester);
+    await tester.tap(
+      find.byIcon(Icons.play_circle_fill_rounded),
+      warnIfMissed: false,
+    );
+    await settle(tester);
+
+    expect(played.single.provider, 'other');
+    expect(elsewhere.episode, 17);
+    expect(elsewhere.place, (season: 2, number: 5));
+    expect(elsewhere.at, const Duration(minutes: 9));
+
+    router.pop();
+    await settle(tester);
+    expect(_playsFrom('Other'), findsOneWidget);
+    expect(_playsFrom('Source'), findsNothing);
+    expect(follows.list().single.contentUrl, _other);
+    expect(played, hasLength(1));
+  });
+
+  testWidgets('a source sheet that is closed changes nothing', (tester) async {
+    resolver.kept = _link;
+    await open(tester, catalogue);
+    await tester.tap(find.text('Change'));
+    await settle(tester);
+    await tester.tapAt(const Offset(195, 20));
+    await settle(tester);
+    expect(resolver.kept?.providerId, 'src');
+    expect(_playsFrom('Source'), findsOneWidget);
+    expect(played, isEmpty);
+  });
+
+  testWidgets('a refresh brings the record a slow catalogue left out', (
+    tester,
+  ) async {
+    resolver.kept = _link;
+    api.up = false;
+    await open(tester, catalogue);
+    expect(find.text('Plain title'), findsWidgets);
+    expect(find.text('About'), findsNothing);
+
+    api.up = true;
+    await pull(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Frieren'), findsWidgets);
+    expect(_playsFrom('Source'), findsOneWidget);
+  });
+
+  testWidgets('a challenge can be solved from where Play failed', (
+    tester,
+  ) async {
+    resolver.kept = const CatalogueLink(
+      providerId: 'an:x',
+      providerName: 'Source',
+      contentUrl: _src,
+    );
+    await open(tester, catalogue);
+    source.error = 'Failed to bypass Cloudflare';
+    await tester.tap(find.text('Play').first);
+    await settle(tester);
+    expect(find.text('Solve Cloudflare'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
+  Future<void> watched({
+    int? episode,
+    required int minutes,
+    bool finale = false,
+  }) => getIt<HistoryService>().save(
+    HistoryItem(
+      contentUrl: _src,
+      provider: 'src',
+      title: 'Frieren',
+      isSerial: episode != null,
+      episodeNumber: episode,
+      positionMs: minutes * 60000,
+      durationMs: 24 * 60000,
+      watchedAt: DateTime.now().millisecondsSinceEpoch,
+      isFinale: finale,
+    ),
+  );
+
+  testWidgets('the place is on the page once the source is found', (
+    tester,
+  ) async {
+    await watched(episode: 7, minutes: 12);
+    resolver.hold = Completer<void>();
+    await open(tester, catalogue);
+    expect(find.textContaining('EP 7'), findsNothing);
+
+    resolver.kept = _link;
+    resolver.hold!.complete();
+    await settle(tester);
+    expect(find.text('Continue · EP 7'), findsOneWidget);
+    expect(find.text('12m left'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('a series that ended says so, and starts again', (tester) async {
+    source.count = 11;
+    await watched(episode: 11, minutes: 24, finale: true);
+    await open(tester, plain);
+    expect(find.textContaining('EP 11'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.tap(find.text('Watch again'));
+    await settle(tester);
+    expect(lists.single.playEpisode, 1);
+    expect(lists.single.startPositionMs, 0);
+    expect(lists.single.resumeFromHistory, isFalse);
+  });
+
+  testWidgets('one more came: it plays, and the button offers it', (
+    tester,
+  ) async {
+    source.count = 12;
+    await watched(episode: 11, minutes: 24, finale: true);
+    await open(tester, plain);
+    await tester.tap(find.text('Watch again'));
+    await settle(tester);
+    expect(lists.single.playEpisode, 12);
+    expect(lists.single.resumeFromHistory, isFalse);
+    expect(find.text('Continue · EP 12', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('a next episode nobody has yet leaves the list open', (
+    tester,
+  ) async {
+    source.count = 5;
+    await watched(episode: 5, minutes: 23);
+    await open(tester, plain);
+    await tester.tap(find.text('Continue · EP 6'));
+    await settle(tester);
+    expect(lists.single.playEpisode, isNull);
+    expect(lists.single.resumeFromHistory, isFalse);
+  });
+
+  testWidgets('a genre opens on the source the title is from', (tester) async {
+    await open(tester, plain);
+    await tester.ensureVisible(find.text('Sci-Fi & Fantasy'));
+    await tester.tap(find.text('Sci-Fi & Fantasy'));
+    await settle(tester);
+    final page = opened.single! as ViewAllEntity;
+    expect(
+      (page.type, page.slug, page.provider),
+      ('genre', 'sci-fi-fantasy', 'src'),
+    );
+  });
+
+  testWidgets('Download of a film shows it is busy, once, and can be let go', (
+    tester,
+  ) async {
+    source
+      ..film = true
+      ..resolving = Completer<void>();
+    await open(tester, plain);
+    await tester.ensureVisible(find.text('Download'));
+    await tester.tap(find.text('Download'));
+    await settle(tester);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Download'));
+    await settle(tester);
+    expect(source.asked.where((a) => a.startsWith('resolve')), hasLength(1));
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    source.resolving!.complete();
+    await settle(tester);
+    expect(find.byType(SnackBar), findsNothing);
+
+    await tester.tap(find.text('Download'));
+    await settle(tester);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('the ticks in Save show what is saved', (tester) async {
+    await open(tester, plain);
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await settle(tester);
+    Finder ticked() => find.descendant(
+      of: find.widgetWithText(ListTile, 'My List'),
+      matching: find.byIcon(Icons.check_circle_rounded),
+    );
+    CheckedState spoken() => tester
+        .getSemantics(find.widgetWithText(ListTile, 'My List'))
+        .getSemanticsData()
+        .flagsCollection
+        .isChecked;
+    expect(ticked(), findsNothing);
+    expect(spoken(), CheckedState.isFalse);
+    await tester.tap(find.widgetWithText(ListTile, 'My List'));
+    await settle(tester);
+    expect(ticked(), findsOneWidget);
+    expect(spoken(), CheckedState.isTrue);
+    expect(local.isFavoriteByUrl(_src), isTrue);
+    await tester.tap(find.widgetWithText(ListTile, 'My List'));
+    await settle(tester);
+    expect(ticked(), findsNothing);
+    expect(local.getAll(), isEmpty);
+    expect(find.text('Removed from My List'), findsOneWidget);
+  });
+
+  DetailArgs card({String title = 'Plain title'}) => DetailArgs(
+    contentUrl: _src,
+    provider: 'src',
+    preview: MovieEntity.brief(title: title, url: _src, provider: 'src'),
+  );
+
+  testWidgets('what was tapped stays put from the first frame to the page', (
+    tester,
+  ) async {
+    source.loading = Completer<void>();
+    await open(tester, card());
+    final header = find.byType(DetailHeroBackground);
+    final title = find.descendant(
+      of: header,
+      matching: find.text('Plain title'),
+    );
+    final back = find.byType(DetailCircleButton).first;
+    expect(title, findsOneWidget);
+    expect(
+      find.ancestor(of: header, matching: find.byType(Shimmer)),
+      findsNothing,
+    );
+    expect(find.byType(Shimmer), findsOneWidget);
+    final before = [
+      tester.getRect(header),
+      tester.getRect(title),
+      tester.getRect(back),
+      tester.getRect(find.byKey(const ValueKey('play-placeholder'))),
+    ];
+
+    source.loading!.complete();
+    await settle(tester);
+    expect(find.byType(Shimmer), findsNothing);
+    final after = [
+      tester.getRect(header),
+      tester.getRect(title),
+      tester.getRect(back),
+      tester.getRect(find.widgetWithText(ElevatedButton, 'Play').first),
+    ];
+    for (final (i, rect) in before.indexed) {
+      expect(after[i], rectMoreOrLessEquals(rect, epsilon: 0.01), reason: '$i');
+    }
+  });
+
+  testWidgets('with nothing known, Play still loads where it will be', (
+    tester,
+  ) async {
+    source.loading = Completer<void>();
+    await open(tester, plain);
+    final before = tester.getRect(
+      find.byKey(const ValueKey('play-placeholder')),
+    );
+    source.loading!.complete();
+    await settle(tester);
+    final play = tester.getRect(find.widgetWithText(ElevatedButton, 'Play'));
+    final header = tester.getRect(find.byType(DetailHeroBackground));
+    // Under the header, whose height depends on a poster not known yet.
+    expect(before.top - 440, moreOrLessEquals(play.top - header.bottom));
+    expect(before.size, play.size);
+  });
+
+  testWidgets('on a tablet Play and its placeholder are as wide', (
+    tester,
+  ) async {
+    source.loading = Completer<void>();
+    await open(tester, card(), size: const Size(1194, 834));
+    final before = tester.getRect(
+      find.byKey(const ValueKey('play-placeholder')),
+    );
+    source.loading!.complete();
+    await settle(tester);
+    final play = tester.getRect(find.widgetWithText(ElevatedButton, 'Play'));
+    expect(play.width, 460);
+    expect(before, rectMoreOrLessEquals(play, epsilon: 0.01));
+  });
+
+  testWidgets('a slow source is named, with a way out', (tester) async {
+    source.loading = Completer<void>();
+    await open(tester, card());
+    final play = find.byKey(const ValueKey('play-placeholder'));
+    final before = tester.getRect(play);
+    expect(find.text('Find other sources'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 8));
+    expect(find.text('Other has not answered yet'), findsOneWidget);
+    expect(tester.getRect(play), rectMoreOrLessEquals(before, epsilon: 0.01));
+
+    await tester.tap(find.text('Find other sources'));
+    await settle(tester);
+    await tester.tap(
+      find.byIcon(Icons.play_circle_fill_rounded),
+      warnIfMissed: false,
+    );
+    await settle(tester);
+    expect(played.single.provider, 'other');
+
+    source.loading!.complete();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('without a name there is nothing to look for elsewhere', (
+    tester,
+  ) async {
+    source.loading = Completer<void>();
+    await open(tester, card(title: ''));
+    await tester.pump(const Duration(seconds: 9));
+    expect(find.text('Find other sources'), findsNothing);
+    source.loading!.complete();
+    await settle(tester);
+  });
+
+  List<String> tabs(WidgetTester tester) => [
+    for (final tab in tester.widgetList<Tab>(find.byType(Tab))) tab.text!,
+  ];
+  const similar = RelatedEntity(
+    provider: 'src',
+    externalId: '2',
+    title: 'Alike',
+    description: '',
+    slug: '',
+    contentUrl: 'https://src.test/alike',
+    thumbnail: null,
+    year: null,
+    rating: 0,
+    qualities: [],
+    category: '',
+  );
+
+  testWidgets('the page opens on a tab with something in it', (tester) async {
+    source.cast = const [CastEntity(id: '1', name: 'Someone', image: '')];
+    await open(tester, plain);
+    expect(tabs(tester), ['Cast', 'Relations', 'Comments']);
+    expect(find.text('Someone', skipOffstage: false), findsOneWidget);
+
+    // A refresh can bring what was not there.
+    source.related = const [similar];
+    await pull(tester);
+    expect(tabs(tester), ['Similar', 'Relations', 'Cast', 'Comments']);
+    expect(find.text('Someone', skipOffstage: false), findsOneWidget);
+  });
+
+  for (final (language, towards) in const [('en', -1.0), ('ar', 1.0)]) {
+    testWidgets('a swipe brings in the tab beside it, in $language', (
+      tester,
+    ) async {
+      source
+        ..related = const [similar]
+        ..cast = const [CastEntity(id: '1', name: 'Someone', image: '')];
+      await open(
+        tester,
+        plain,
+        language: language,
+        size: const Size(390, 1600),
+      );
+      expect(find.text('Alike'), findsOneWidget);
+      final next = tester.getCenter(find.text('Relations')).dx;
+      final open_ = tester.getCenter(find.text('Similar')).dx;
+      expect((next - open_).sign, -towards);
+
+      final pane = find.text('Alike');
+      TabController strip() =>
+          tester.widget<TabBar>(find.byType(TabBar)).controller!;
+      await tester.dragFrom(tester.getCenter(pane), Offset(-towards * 90, 0));
+      await settle(tester);
+      expect(strip().index, 0);
+      await tester.dragFrom(tester.getCenter(pane), Offset(towards * 90, 0));
+      await settle(tester);
+      expect(strip().index, 1);
+    });
+  }
+
+  testWidgets('a film says when it would end', (tester) async {
+    source
+      ..film = true
+      ..duration = '2h 28m';
+    await open(tester, plain);
+    expect(find.textContaining('Ends at '), findsOneWidget);
+  });
+
+  testWidgets('a started film ends when what is left of it does', (
+    tester,
+  ) async {
+    source
+      ..film = true
+      ..duration = '2h 28m';
+    await watched(minutes: 10);
+    final before = DateTime.now();
+    await open(tester, plain);
+    const left = Duration(minutes: 14);
+    String at(DateTime now) =>
+        'Ends at ${DateFormat.jm('en').format(now.add(left))}';
+    final shown = tester.widget<Text>(find.textContaining('Ends at ')).data;
+    expect(
+      [at(before), at(DateTime.now())].map(_plainSpaces),
+      contains(_plainSpaces(shown!)),
+    );
+  });
+
+  testWidgets('a key opens the synopsis, and shows where it is', (
+    tester,
+  ) async {
+    source.description = 'Long enough to need more than three lines. ' * 12;
+    await open(tester, plain);
+    Focus.of(tester.element(find.text('Show more'))).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.text('Show less'), findsOneWidget);
+
+    final play = tester
+        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Play'))
+        .style!
+        .side!;
+    expect(play.resolve({WidgetState.focused})!.width, greaterThan(1));
+    expect(play.resolve({}), isNull);
+  });
+
+  testWidgets('a length nobody can read is left at that', (tester) async {
+    source
+      ..film = true
+      ..duration = 'long';
+    await open(tester, plain);
+    expect(find.text('long'), findsOneWidget);
+    expect(find.textContaining('Ends at '), findsNothing);
+  });
+
+  testWidgets('a series says nothing about an end', (tester) async {
+    source.duration = '24 min';
+    await open(tester, plain);
+    expect(find.text('24 min'), findsOneWidget);
+    expect(find.textContaining('Ends at '), findsNothing);
+  });
+
+  testWidgets('a problem with playing goes to support, with the title', (
+    tester,
+  ) async {
+    await open(tester, plain);
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await settle(tester);
+    await tester.tap(find.text('Report a problem'));
+    await settle(tester);
+    expect(find.text('Inappropriate content or copyright'), findsOneWidget);
+    await tester.tap(find.text('It does not play, or something is wrong'));
+    await settle(tester);
+    final request = opened.single! as SupportRequestArgs;
+    expect(request.category, SupportCategory.playback);
+    expect(request.provider, 'src');
+    expect(request.content, 'Plain title\n$_src');
+  });
+}

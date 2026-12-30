@@ -19,9 +19,10 @@ class ViewAllLoadMore extends ViewAllEvent {
 class ViewAllLoad extends ViewAllEvent {
   final String? slug;
   final String key;
+  final String? provider;
 
-  ViewAllLoad({this.slug, required this.key});
+  ViewAllLoad({this.slug, required this.key, this.provider});
 
   @override
-  List<Object?> get props => [slug, key];
+  List<Object?> get props => [slug, key, provider];
 }

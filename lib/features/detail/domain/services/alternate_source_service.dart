@@ -129,7 +129,7 @@ class AlternateSourceService {
 
     /// The provider the title is being read on. Its id, not its category:
     /// the kind is derived from the id because that is the only value that is
-    /// unambiguous for catalogues and extensions alike — see [_kindAllows].
+    /// unambiguous for catalogues and extensions alike — see [kindAllows].
     ///
     /// Empty means "do not filter": the catalogue resolver has already chosen
     /// its candidates by [ContentMode] before calling, and filtering a second
@@ -230,7 +230,7 @@ class AlternateSourceService {
         .where((p) {
           if (p.id == excludeProvider) return false;
           if (p.browseOnly) return false;
-          if (!_kindAllows(titleProvider, p.id)) return false;
+          if (!kindAllows(titleProvider, p.id)) return false;
           return true;
         })
         .map(ProviderRef.fromEntity)
@@ -350,7 +350,7 @@ class AlternateSourceService {
   ///
   /// Manga and novel are kept apart: a novel is looked for on novel sources
   /// only, and a manga on manga sources only.
-  static bool _kindAllows(String wantId, String haveId) {
+  static bool kindAllows(String wantId, String haveId) {
     if (wantId.isEmpty || haveId.isEmpty) return true;
     return wantId.contentMode == haveId.contentMode;
   }

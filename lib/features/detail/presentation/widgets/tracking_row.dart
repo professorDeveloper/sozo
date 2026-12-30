@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -9,6 +12,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
+import 'package:soplay/features/anilist/data/anilist_tracker.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_link_sheet.dart';
@@ -18,6 +22,7 @@ import 'package:soplay/features/detail/presentation/widgets/detail_row.dart';
 import 'package:soplay/features/detail/presentation/widgets/tracking_sheet.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
 import 'package:soplay/features/mal/data/mal_service.dart';
+import 'package:soplay/features/mal/data/mal_tracker.dart';
 import 'package:soplay/features/mal/domain/entities/mal_entities.dart';
 import 'package:soplay/features/mal/presentation/widgets/mal_brand.dart';
 import 'package:soplay/features/mal/presentation/widgets/mal_link_sheet.dart';
@@ -130,6 +135,78 @@ class _TrackingRowState extends State<TrackingRow> {
   }
 }
 
+/// Reads a tracker's line again when the page is back in view, and when a write
+/// from elsewhere lands, such as the player's. Never under a write of the
+/// line's own, and one read for however many reasons there were.
+mixin _ReadAgain<T extends StatefulWidget> on State<T> {
+  /// The tracker's revision, null where there is no tracker.
+  Listenable? get writes;
+
+  /// A write of this line's own is out.
+  bool get writing => false;
+
+  Future<void> read();
+
+  late final Listenable? _writes = writes;
+  bool _inView = true;
+  bool _due = false;
+  bool _reading = false;
+
+  /// The number on screen may be behind the account's.
+  bool get unsure => _due || _reading;
+
+  @override
+  void initState() {
+    super.initState();
+    _writes?.addListener(refresh);
+    refresh();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Off while another page covers this one; a sheet does not.
+    final inView = TickerMode.valuesOf(context).enabled;
+    if (inView == _inView) return;
+    _inView = inView;
+    if (inView) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    _writes?.removeListener(refresh);
+    super.dispose();
+  }
+
+  void refresh() {
+    _due = true;
+    unawaited(settle());
+  }
+
+  Future<void> settle() async {
+    while (_due && _inView && !_reading && !writing && mounted) {
+      _due = false;
+      _reading = true;
+      try {
+        await read();
+      } finally {
+        _reading = false;
+      }
+    }
+  }
+
+  /// What a tap writes, with the account at [now] and [target] the number the
+  /// tap was after. A plus never takes the account back.
+  static int nextFor(int delta, {required int now, required int target}) =>
+      delta < 0 ? math.max(now - 1, 0) : math.max(now, target);
+
+  void say(String text) => ScaffoldMessenger.maybeOf(
+    context,
+  )?.showSnackBar(SnackBar(content: Text(text)));
+}
+
 class _AnilistLine extends StatefulWidget {
   const _AnilistLine({required this.detail});
 
@@ -139,8 +216,9 @@ class _AnilistLine extends StatefulWidget {
   State<_AnilistLine> createState() => _AnilistLineState();
 }
 
-class _AnilistLineState extends State<_AnilistLine> {
+class _AnilistLineState extends State<_AnilistLine> with _ReadAgain {
   AnilistEntryState? _state;
+  int? _readId;
   bool _busy = false;
   bool _failed = false;
 
@@ -152,31 +230,38 @@ class _AnilistLineState extends State<_AnilistLine> {
       );
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  Listenable? get writes => getIt.isRegistered<AnilistTracker>()
+      ? getIt<AnilistTracker>().revision
+      : null;
+
+  @override
+  bool get writing => _busy;
+
+  @override
+  void didUpdateWidget(_AnilistLine old) {
+    super.didUpdateWidget(old);
+    if (_mediaId == _readId) return;
+    _state = null;
+    _failed = false;
+    refresh();
   }
 
-  Future<void> _load() async {
-    final id = _mediaId;
+  @override
+  Future<void> read() async {
+    final id = _readId = _mediaId;
     final token = getIt<AnilistService>().token;
     if (id == null || token == null) return;
     // Back to the waiting state before the second attempt, so the row stops
     // offering Retry while the retry is in the air. What keeps the first call
-    // safe is `_failed`, not `mounted`: nothing has failed yet when initState
-    // runs, so this setState does not happen mid-build. (`mounted` is already
-    // true inside initState — the element is mounted before it runs — so it
-    // would guard nothing there.) It earns its keep for [_add], which awaits
-    // this method after a write and has no check of its own, so it can arrive
-    // on a page the viewer has already left; [_link] and [_edit] check
-    // `mounted` at their own call site, and the Retry tap is synchronous.
+    // safe is `_failed`: nothing has failed yet when initState runs, so this
+    // setState does not happen mid-build.
     if (_failed && mounted) setState(() => _failed = false);
     try {
       final s = await getIt<AnilistService>().api.entryState(
         token: token,
         mediaId: id,
       );
-      if (mounted) setState(() => _state = s);
+      if (mounted && !_busy && !_due) setState(() => _state = s);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -187,45 +272,55 @@ class _AnilistLineState extends State<_AnilistLine> {
     final token = getIt<AnilistService>().token;
     final s = _state;
     if (id == null || token == null || s == null || _busy) return;
-    final next = (s.progress + delta).clamp(0, s.totalEpisodes ?? 9999);
-    if (next == s.progress) return;
+    final target = (s.progress + delta).clamp(0, s.totalEpisodes ?? 9999);
+    if (target == s.progress) return;
+    final check = delta < 0 || _failed || unsure;
+    // A read that is out may answer with the number from before this write.
+    if (unsure) refresh();
     // Painted before the request: the number moves under the finger, and a
     // failed write puts it back.
     setState(() {
       _busy = true;
-      _state = AnilistEntryState(
-        onList: true,
-        progress: next,
-        status: s.status,
-        totalEpisodes: s.totalEpisodes,
-      );
+      _state = s.copyWith(progress: target);
     });
+    final api = getIt<AnilistService>().api;
     try {
-      final total = s.totalEpisodes;
-      final saved = await getIt<AnilistService>().api.saveProgress(
-        token: token,
-        mediaId: id,
-        progress: next,
-        status: total != null && next >= total
-            ? AnilistStatus.completed.value
-            : (s.status == null || s.status == AnilistStatus.planning.value
-                  ? AnilistStatus.current.value
-                  : null),
-      );
-      if (mounted) {
-        setState(
-          () => _state = AnilistEntryState(
-            onList: true,
-            progress: saved.progress,
-            status: saved.status,
-            totalEpisodes: total,
-          ),
+      var at = s;
+      var next = target;
+      if (check) {
+        final now = await api.entryState(token: token, mediaId: id);
+        at = now ?? s;
+        next = at.onList
+            ? _ReadAgain.nextFor(delta, now: at.progress, target: target)
+            : at.progress;
+      }
+      if (next != at.progress) {
+        final total = at.totalEpisodes;
+        final saved = await api.saveProgress(
+          token: token,
+          mediaId: id,
+          progress: next,
+          status: total != null && next >= total
+              ? AnilistStatus.completed.value
+              : (at.status == null || at.status == AnilistStatus.planning.value
+                    ? AnilistStatus.current.value
+                    : null),
+        );
+        at = at.copyWith(
+          progress: saved.progress,
+          status: saved.status,
+          score: saved.score,
         );
       }
+      if (mounted) setState(() => _state = at);
     } catch (_) {
-      if (mounted) setState(() => _state = s);
+      if (mounted) {
+        setState(() => _state = s);
+        say('anilist.save_failed'.tr());
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
+      unawaited(settle());
     }
   }
 
@@ -241,7 +336,7 @@ class _AnilistLineState extends State<_AnilistLine> {
       contentUrl: widget.detail.contentUrl,
       title: widget.detail.title,
     );
-    if (mounted) _load();
+    if (mounted) refresh();
   }
 
   @override
@@ -272,7 +367,7 @@ class _AnilistLineState extends State<_AnilistLine> {
           ? () => _move(1)
           : null,
       onTap: failed
-          ? _load
+          ? refresh
           : !linked
           ? _link
           : (s != null && !s.onList ? _add : _edit),
@@ -305,7 +400,7 @@ class _AnilistLineState extends State<_AnilistLine> {
         score: s.score,
       ),
     );
-    if (mounted) _load();
+    if (mounted) refresh();
   }
 
   static String _statusLabel(String? raw, {bool manga = false}) {
@@ -349,6 +444,9 @@ class _AnilistEditor implements TrackerEditor {
   Color get accent => kAnilistBlue;
   @override
   String get saveFailed => 'anilist.save_failed'.tr();
+  @override
+  String removeConfirm(String title) =>
+      'anilist.remove_confirm'.tr(args: [title]);
 
   @override
   List<TrackerStatus> get statuses => [
@@ -410,8 +508,9 @@ class _MalLine extends StatefulWidget {
   State<_MalLine> createState() => _MalLineState();
 }
 
-class _MalLineState extends State<_MalLine> {
+class _MalLineState extends State<_MalLine> with _ReadAgain {
   MalEntryState? _state;
+  int? _readId;
   bool _busy = false;
   bool _failed = false;
 
@@ -423,28 +522,34 @@ class _MalLineState extends State<_MalLine> {
       );
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  Listenable? get writes =>
+      getIt.isRegistered<MalTracker>() ? getIt<MalTracker>().revision : null;
+
+  @override
+  bool get writing => _busy;
+
+  @override
+  void didUpdateWidget(_MalLine old) {
+    super.didUpdateWidget(old);
+    if (_animeId == _readId) return;
+    _state = null;
+    _failed = false;
+    refresh();
   }
 
-  Future<void> _load() async {
-    final id = _animeId;
+  @override
+  Future<void> read() async {
+    final id = _readId = _animeId;
     final token = getIt<MalService>().token;
     if (id == null || token == null) return;
-    // See the AniList line: Retry has to stop offering itself while the retry
-    // is running, and `_failed` — false until a read has actually failed — is
-    // what keeps the call from initState from running a setState mid-build.
-    // `mounted` is belt and braces on this line: every caller here either runs
-    // synchronously or has just checked it. Kept so the two lines read the
-    // same, and because the next caller may not.
+    // See the AniList line.
     if (_failed && mounted) setState(() => _failed = false);
     try {
       final s = await getIt<MalService>().api.entryState(
         token: token,
         animeId: id,
       );
-      if (mounted) setState(() => _state = s);
+      if (mounted && !_busy && !_due) setState(() => _state = s);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -455,45 +560,60 @@ class _MalLineState extends State<_MalLine> {
     final token = getIt<MalService>().token;
     final s = _state;
     if (id == null || token == null || s == null || _busy) return;
-    final next = (s.watchedEpisodes + delta).clamp(0, s.totalEpisodes ?? 9999);
-    if (next == s.watchedEpisodes) return;
+    final target = (s.watchedEpisodes + delta).clamp(
+      0,
+      s.totalEpisodes ?? 9999,
+    );
+    if (target == s.watchedEpisodes) return;
+    final check = delta < 0 || _failed || unsure;
+    if (unsure) refresh();
     setState(() {
       _busy = true;
-      _state = MalEntryState(
-        watchedEpisodes: next,
-        status: s.status ?? MalStatus.watching,
-        totalEpisodes: s.totalEpisodes,
-      );
+      _state = s.copyWith(watchedEpisodes: target);
     });
+    final api = getIt<MalService>().api;
     try {
-      final total = s.totalEpisodes;
-      final saved = await getIt<MalService>().api.updateProgress(
-        token: token,
-        animeId: id,
-        episodes: next,
-        status: total != null && next >= total
-            ? MalStatus.completed
-            : (s.status == null || s.status == MalStatus.planToWatch
-                  ? MalStatus.watching
-                  : null),
-      );
-      // The update answers with the entry, not the anime, so the episode
-      // total is not in it; keep the one already known or "5/14" turns into
-      // "5" the moment it is touched.
-      if (mounted) {
-        setState(
-          () => _state = MalEntryState(
-            watchedEpisodes: saved.watchedEpisodes,
-            status: saved.status,
-            totalEpisodes: saved.totalEpisodes ?? total,
-            isRewatching: saved.isRewatching,
-          ),
+      var at = s;
+      var next = target;
+      if (check) {
+        final now = await api.entryState(token: token, animeId: id);
+        at = now ?? s;
+        next = at.isNew
+            ? at.watchedEpisodes
+            : _ReadAgain.nextFor(
+                delta,
+                now: at.watchedEpisodes,
+                target: target,
+              );
+      }
+      if (next != at.watchedEpisodes) {
+        final total = at.totalEpisodes;
+        final saved = await api.updateProgress(
+          token: token,
+          animeId: id,
+          episodes: next,
+          status: total != null && next >= total
+              ? MalStatus.completed
+              : (at.status == null || at.status == MalStatus.planToWatch
+                    ? MalStatus.watching
+                    : null),
+        );
+        at = at.copyWith(
+          watchedEpisodes: saved.watchedEpisodes,
+          status: saved.status,
+          isRewatching: saved.isRewatching,
+          score: saved.score,
         );
       }
+      if (mounted) setState(() => _state = at);
     } catch (_) {
-      if (mounted) setState(() => _state = s);
+      if (mounted) {
+        setState(() => _state = s);
+        say('mal.save_failed'.tr());
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
+      unawaited(settle());
     }
   }
 
@@ -504,7 +624,7 @@ class _MalLineState extends State<_MalLine> {
       contentUrl: widget.detail.contentUrl,
       title: widget.detail.title,
     );
-    if (mounted) _load();
+    if (mounted) refresh();
   }
 
   @override
@@ -549,7 +669,7 @@ class _MalLineState extends State<_MalLine> {
           ? () => _move(1)
           : null,
       onTap: failed
-          ? _load
+          ? refresh
           : !linked
           ? _link
           : _edit,
@@ -578,7 +698,7 @@ class _MalLineState extends State<_MalLine> {
         score: s.score,
       ),
     );
-    if (mounted) _load();
+    if (mounted) refresh();
   }
 
   static String _statusLabel(String raw) => _malLabel(raw);
@@ -609,6 +729,8 @@ class _MalEditor implements TrackerEditor {
   Color get accent => kMalBlue;
   @override
   String get saveFailed => 'mal.save_failed'.tr();
+  @override
+  String removeConfirm(String title) => 'mal.remove_confirm'.tr(args: [title]);
 
   @override
   List<TrackerStatus> get statuses => [
@@ -678,7 +800,7 @@ class _TraktLine extends StatefulWidget {
   State<_TraktLine> createState() => _TraktLineState();
 }
 
-class _TraktLineState extends State<_TraktLine> {
+class _TraktLineState extends State<_TraktLine> with _ReadAgain {
   final TraktService _service = getIt<TraktService>();
   TraktMedia? _media;
   TraktState? _state;
@@ -688,12 +810,27 @@ class _TraktLineState extends State<_TraktLine> {
   DetailEntity get _d => widget.detail;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  Listenable? get writes => getIt.isRegistered<TraktTracker>()
+      ? getIt<TraktTracker>().revision
+      : null;
+
+  static int? _tmdbId(DetailEntity d) => d.record?.tmdbId ?? d.tmdbId;
+
+  @override
+  void didUpdateWidget(_TraktLine old) {
+    super.didUpdateWidget(old);
+    final id = _tmdbId(_d);
+    if (id == _tmdbId(old.detail) &&
+        (id != null || _d.contentUrl == old.detail.contentUrl)) {
+      return;
+    }
+    _media = null;
+    _state = null;
+    refresh();
   }
 
-  Future<void> _load() async {
+  @override
+  Future<void> read() async {
     final clientId = _service.clientId;
     final token = _service.token;
     if (clientId == null || token == null) return;
@@ -710,11 +847,14 @@ class _TraktLineState extends State<_TraktLine> {
         title: _d.title,
         isSerial: _d.isSerial,
         year: _d.year,
-        tmdbId: _d.record?.tmdbId,
+        tmdbId: _tmdbId(_d),
       );
       if (!mounted) return;
       if (link == null) {
-        setState(() => _resolving = false);
+        setState(() {
+          _media = null;
+          _resolving = false;
+        });
         return;
       }
       final media = TraktMedia(
@@ -754,7 +894,7 @@ class _TraktLineState extends State<_TraktLine> {
     );
     if (link != null && mounted) {
       setState(() => _media = null);
-      _load();
+      refresh();
     }
   }
 
@@ -780,7 +920,7 @@ class _TraktLineState extends State<_TraktLine> {
       ],
     );
     hub.dispose();
-    if (mounted) _load();
+    if (mounted) refresh();
   }
 
   String? get _status {
@@ -821,7 +961,7 @@ class _TraktLineState extends State<_TraktLine> {
       busy: false,
       onLess: null,
       onMore: null,
-      onTap: _failed ? _load : (linked ? _open : _link),
+      onTap: _failed ? refresh : (linked ? _open : _link),
       action: _failed
           ? 'general.retry'.tr()
           : (!_resolving && !linked ? 'trakt.link_action'.tr() : null),
@@ -898,7 +1038,11 @@ class _TrackerLine extends StatelessWidget {
             // AniList's, which read as enabled.
             DetailRowAction(label: action!, onTap: onTap),
           ] else if (showsCounter) ...[
-            _Step(icon: Icons.remove_rounded, onTap: busy ? null : onLess),
+            _Step(
+              icon: Icons.remove_rounded,
+              label: 'detail.tracking_less'.tr(),
+              onTap: busy ? null : onLess,
+            ),
             SizedBox(
               width: scale.scale(total != null ? 52 : 34),
               child: Column(
@@ -935,7 +1079,11 @@ class _TrackerLine extends StatelessWidget {
                 ],
               ),
             ),
-            _Step(icon: Icons.add_rounded, onTap: busy ? null : onMore),
+            _Step(
+              icon: Icons.add_rounded,
+              label: 'detail.tracking_more'.tr(),
+              onTap: busy ? null : onMore,
+            ),
           ],
         ],
       ),
@@ -944,15 +1092,17 @@ class _TrackerLine extends StatelessWidget {
 }
 
 class _Step extends StatelessWidget {
-  const _Step({required this.icon, required this.onTap});
+  const _Step({required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
+  final String label;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onTap,
+      tooltip: label,
       icon: Icon(icon, size: 20),
       visualDensity: VisualDensity.compact,
       // 36 was under every touch-target guideline there is, on the two

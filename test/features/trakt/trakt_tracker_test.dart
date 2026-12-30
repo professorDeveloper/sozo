@@ -239,6 +239,7 @@ void main() {
       expect(action, 'stop');
       expect(body['episode'], {'season': 2, 'number': 2});
       expect(body['progress'], greaterThanOrEqualTo(80));
+      expect(tracker.revision.value, 1);
     });
 
     test('a stop that does not land is sent later as history', () async {
@@ -252,8 +253,10 @@ void main() {
       );
       expect(ok, isFalse);
       expect(outbox.pending(TraktTracker.outboxName), hasLength(1));
+      expect(tracker.revision.value, 0);
 
       await outbox.flush(force: true);
+      expect(tracker.revision.value, 1);
       final show = (api.written.single['shows'] as List).single as Map;
       expect(show['ids'], {'trakt': 7});
       final season = (show['seasons'] as List).single as Map;

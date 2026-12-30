@@ -101,7 +101,7 @@ class AutoDownloadService {
 
     final newest = <int, EpisodeEntity>{};
     for (final e in episodes) {
-      if (e.episode <= floor || e.mediaRef.isEmpty) continue;
+      if (e.season == 0 || e.episode <= floor || e.mediaRef.isEmpty) continue;
       newest.putIfAbsent(e.episode, () => e);
     }
     final wanted = newest.values.toList()

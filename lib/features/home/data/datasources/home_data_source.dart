@@ -97,17 +97,18 @@ class HomeDataSource {
     required String type,
     required String slug,
     required int page,
+    String? provider,
   }) async {
     final Response result;
     if (slug.isEmpty) {
       result = await dio.get(
         "/contents/$type",
-        queryParameters: {"page": page},
+        queryParameters: {"page": page, "provider": ?provider},
       );
     } else {
       result = await dio.get(
         "/contents/$type/$slug",
-        queryParameters: {"page": page},
+        queryParameters: {"page": page, "provider": ?provider},
       );
     }
 

@@ -65,6 +65,22 @@ class TmdbRelations {
     return _tmdbTitle(best.$1);
   }
 
+  /// The title behind a known [id], for a page that does not say whether it is
+  /// anime.
+  Future<TmdbTitle> byId(int id, {required bool isTv}) async {
+    final r = await _get('/tmdb/${isTv ? 'tv' : 'movie'}/$id', const {});
+    final genres = r['genres'];
+    final animation =
+        genres is List && genres.any((g) => g is Map && g['id'] == 16);
+    return TmdbTitle(
+      id: id,
+      isTv: isTv,
+      title: _titleOf(r),
+      year: _yearOf(r),
+      isAnime: animation && r['original_language'] == 'ja',
+    );
+  }
+
   /// The relations of [title]: its franchise first, then recommendations.
   Future<List<AnilistRelation>> relationsOf(TmdbTitle title) async {
     final kind = title.isTv ? 'tv' : 'movie';

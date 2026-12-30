@@ -1,3 +1,4 @@
+import 'package:soplay/features/detail/domain/episode_seasons.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
 
 /// What to recap: everything strictly before [episode] of one title.
@@ -12,6 +13,7 @@ class RecapRequest {
     this.tmdbId,
     this.anilistId,
     this.fallbackEpisode,
+    this.fallbackSeason,
   });
 
   final String provider;
@@ -20,7 +22,8 @@ class RecapRequest {
   /// Shown while the server's own title is not known yet.
   final String title;
 
-  /// The episode the viewer is about to start.
+  /// The episode the viewer is about to start, within [season] when that is
+  /// known.
   final int episode;
 
   /// The episode label as the source printed it; the server reads the season
@@ -34,6 +37,7 @@ class RecapRequest {
   /// finished an episode and [episode] is the next one, which may not exist
   /// yet or may open a season TMDB has not listed.
   final int? fallbackEpisode;
+  final int? fallbackSeason;
 
   /// Progress at which an episode counts as finished, so the one "about to
   /// start" is the next.
@@ -53,6 +57,24 @@ class RecapRequest {
         (item.episodeIndex == null ? null : item.episodeIndex! + 1);
     if (current == null || current < 1) return null;
     final finished = item.progress >= finishedAt;
+    final here = _placeOf(item);
+    if (here != null) {
+      final target = finished ? _after(here, item) : here;
+      if (!_hasBefore(target)) return null;
+      final falls = finished && _hasBefore(here);
+      return RecapRequest(
+        provider: item.provider,
+        contentUrl: item.contentUrl,
+        title: item.title,
+        episode: target.number,
+        label: item.episodeLabel,
+        season: target.season,
+        tmdbId: tmdbId,
+        anilistId: anilistId,
+        fallbackEpisode: falls ? here.number : null,
+        fallbackSeason: falls ? here.season : null,
+      );
+    }
     final target = finished ? current + 1 : current;
     if (target < 2) return null;
     return RecapRequest(
@@ -67,17 +89,35 @@ class RecapRequest {
     );
   }
 
-  RecapRequest withEpisode(int episode) => RecapRequest(
+  /// The label first: a row kept from before may hold a [HistoryItem.place]
+  /// that counts on through the seasons.
+  static _Place? _placeOf(HistoryItem item) =>
+      EpisodeSeasons.placeIn(item.episodeLabel) ??
+      EpisodeSeasons.placeIn(item.place);
+
+  static _Place _after(_Place here, HistoryItem item) {
+    final next = EpisodeSeasons.placeIn(item.nextPlace);
+    return next != null && EpisodeSeasons.placeIn(item.place) == here
+        ? next
+        : (season: here.season, number: here.number + 1);
+  }
+
+  static bool _hasBefore(_Place at) =>
+      at.season > 1 || (at.season == 1 && at.number > 1);
+
+  RecapRequest withEpisode(int episode, {int? season}) => RecapRequest(
     provider: provider,
     contentUrl: contentUrl,
     title: title,
     episode: episode,
     label: label,
-    season: season,
+    season: season ?? this.season,
     tmdbId: tmdbId,
     anilistId: anilistId,
   );
 }
+
+typedef _Place = ({int season, int number});
 
 class RecapItem {
   const RecapItem({this.season, this.episode, this.name, this.overview = ''});

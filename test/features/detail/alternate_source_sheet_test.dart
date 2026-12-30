@@ -454,6 +454,22 @@ void main() {
       expect(find.text('player.alt_unmatched'), findsNothing);
     });
 
+    testWidgets('a reader was never asked for a film', (tester) async {
+      await pump(
+        tester,
+        _Service(sources: [_source('an:one', 'AniOne', _title)]),
+        candidates: [
+          _provider('an:one', 'AniOne'),
+          _provider('an:two', 'AniTwo'),
+          _provider('mn:three', 'MangaThree'),
+        ],
+      );
+      await tester.tap(find.text('player.alt_unmatched'));
+      await tester.pumpAndSettle();
+      expect(find.text('AniTwo'), findsOneWidget);
+      expect(find.text('MangaThree'), findsNothing);
+    });
+
     testWidgets('a source still searching is not yet a source that found '
         'nothing', (tester) async {
       getIt.registerSingleton<AlternateSourceService>(_Slow());
@@ -560,10 +576,7 @@ void main() {
 
       expect(find.text('player.alt_auto_missed'), findsOneWidget);
       expect(find.text('player.alt_auto_tried'), findsOneWidget);
-      expect(
-        find.text('AniOne — player.alt_skip_no_episode'),
-        findsOneWidget,
-      );
+      expect(find.text('AniOne — player.alt_skip_no_episode'), findsOneWidget);
       // The weak match is never tried, but the list still says why.
       expect(find.text('AniTwo — player.alt_skip_no_match'), findsOneWidget);
       expect(find.text('general.try_again'), findsOneWidget);

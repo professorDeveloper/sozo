@@ -8,6 +8,7 @@ import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/features/detail/data/watched_episodes.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
+import 'package:soplay/features/detail/domain/episode_seasons.dart';
 import 'package:soplay/features/detail/domain/playback/next_up.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
@@ -259,6 +260,57 @@ void main() {
     test('ends with the run', () {
       expect(next(6, {6}, [5, 6]), isNull);
       expect(next(400, {400}, [301, 400], 400), isNull);
+    });
+  });
+
+  group('a run with seasons', () {
+    final episodes = EpisodeSeasons.number([
+      for (final season in const [1, 2, 0])
+        for (var n = 1; n <= 3; n++)
+          EpisodeEntity(
+            episode: n,
+            label: 'S$season E$n',
+            mediaRef: '',
+            season: season,
+          ),
+    ]);
+    final run = EpisodeRun(
+      provider: _p,
+      contentUrl: _url,
+      title: 'Show',
+      episodes: episodes,
+    );
+
+    test('a row from when both seasons said 2 counts for its own', () async {
+      await history.save(
+        const HistoryItem(
+          contentUrl: _url,
+          provider: _p,
+          title: 'Show',
+          isSerial: true,
+          episodeNumber: 2,
+          episodeLabel: 'S2 E2',
+          place: 'S2 E2',
+          positionMs: 990,
+          durationMs: 1000,
+          watchedAt: 5,
+        ),
+      );
+      expect(watched.of(_p, _url, among: episodes), {5});
+    });
+
+    test('Continue says which season it goes on to', () async {
+      await watched.mark(run, [1, 2, 3]);
+      expect(continues(), 4);
+      expect(history.get(_url)!.place, 'S2 E1');
+    });
+
+    test('trackers are not told of specials', () async {
+      await watched.mark(run, [6, 7]);
+      await watched.flush();
+      expect(sent, [
+        [6],
+      ]);
     });
   });
 }

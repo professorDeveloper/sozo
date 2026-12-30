@@ -32,6 +32,10 @@ class DetailArgs {
   final int? startEpisode;
   final int? startPositionMs;
 
+  /// [startEpisode] was counted from this viewer's own history, not named by
+  /// a link.
+  final bool startFromHistory;
+
   const DetailArgs({
     required this.contentUrl,
     this.preview,
@@ -42,5 +46,6 @@ class DetailArgs {
     this.focusEpisode,
     this.startEpisode,
     this.startPositionMs,
+    this.startFromHistory = false,
   });
 }

@@ -1,3 +1,5 @@
+import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
+
 /// One jumpable run of episodes, matching a page the server already serves.
 ///
 /// [from] and [to] are episode NUMBERS, in the order they are displayed — so a
@@ -9,6 +11,8 @@ class EpisodeBlock {
     required this.page,
     required this.from,
     required this.to,
+    this.start,
+    this.text,
   });
 
   /// The server page this block loads. The blocks ARE the pages: a jump is one
@@ -18,17 +22,24 @@ class EpisodeBlock {
   final int from;
   final int to;
 
-  String get label => from == to ? '$from' : '$from–$to';
+  /// The row the block begins at, for a run that is loaded in full: its rows
+  /// are filtered and do not number on, so there is nothing to work out.
+  final int? start;
+  final String? text;
+
+  String get label => text ?? (from == to ? '$from' : '$from–$to');
 
   @override
   bool operator ==(Object other) =>
       other is EpisodeBlock &&
       other.page == page &&
       other.from == from &&
-      other.to == to;
+      other.to == to &&
+      other.start == start &&
+      other.text == text;
 
   @override
-  int get hashCode => Object.hash(page, from, to);
+  int get hashCode => Object.hash(page, from, to, start, text);
 
   @override
   String toString() => 'EpisodeBlock($page: $label)';
@@ -79,6 +90,44 @@ List<EpisodeBlock> episodeBlocks({
           to: firstNumber + (page * size - 1).clamp(0, total - 1),
         ),
   ];
+}
+
+/// The blocks of [rows], each [size] of them long and labelled with the
+/// numbers its first and last row show.
+List<EpisodeBlock> episodeBlocksOf(
+  List<EpisodeEntity> rows, {
+  required int size,
+  required String Function(EpisodeEntity) shown,
+}) {
+  if (size < 1 || rows.length <= size) return const [];
+  return [
+    for (var start = 0; start < rows.length; start += size)
+      _blockOf(
+        start ~/ size + 1,
+        start,
+        rows[start],
+        rows[(start + size).clamp(0, rows.length) - 1],
+        shown,
+      ),
+  ];
+}
+
+EpisodeBlock _blockOf(
+  int page,
+  int start,
+  EpisodeEntity first,
+  EpisodeEntity last,
+  String Function(EpisodeEntity) shown,
+) {
+  final from = shown(first);
+  final to = shown(last);
+  return EpisodeBlock(
+    page: page,
+    from: first.episode,
+    to: last.episode,
+    start: start,
+    text: from == to ? from : '$from–$to',
+  );
 }
 
 /// The block holding [episodeNumber], or null when the run does not reach it.

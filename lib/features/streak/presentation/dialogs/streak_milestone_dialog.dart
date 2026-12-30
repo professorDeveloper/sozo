@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
@@ -82,7 +82,7 @@ class _StreakMilestoneDialogState extends State<StreakMilestoneDialog>
 
   Future<void> _share() async {
     final text = 'streak.share_text'.tr(args: ['${widget.days}']);
-    await Share.share(text);
+    await ShareSheet.of(context).text(text);
   }
 
   @override

@@ -4,14 +4,15 @@ import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
+import 'detail_header_skeleton.dart';
 
 /// The detail page with nothing known about it yet — the fallback for the
 /// routes that arrive without a preview entity.
 ///
 /// The shapes below the header track the loaded page: the strip is
 /// `DetailTabStrip` in `detail_page.dart`, and the grid under it is
-/// DetailRelatedSection in `detail_related.dart`, which is what the 'Similar'
-/// tab the page opens on draws. Change that grid and this follows it — as does
+/// DetailRelatedSection in `detail_related.dart`, the 'Similar' tab most pages
+/// open on. Change that grid and this follows it — as does
 /// `_RelatedGridSk` in `detail_preview_skeleton.dart`.
 class DetailSkeleton extends StatelessWidget {
   const DetailSkeleton({super.key});
@@ -31,46 +32,7 @@ class DetailSkeleton extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _SkBox(width: double.infinity, height: heroHeight, radius: 0),
-            const _Pad(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(height: 16),
-                  Row(
-                    children: [
-                      _SkBox(width: 50, height: 14, radius: 4),
-                      SizedBox(width: 12),
-                      _SkBox(width: 60, height: 14, radius: 4),
-                      SizedBox(width: 12),
-                      _SkBox(width: 70, height: 14, radius: 4),
-                    ],
-                  ),
-                  SizedBox(height: 14),
-                  Row(
-                    children: [
-                      _SkBox(width: 60, height: 22, radius: 6),
-                      SizedBox(width: 8),
-                      _SkBox(width: 80, height: 22, radius: 6),
-                      SizedBox(width: 8),
-                      _SkBox(width: 70, height: 22, radius: 6),
-                    ],
-                  ),
-                  SizedBox(height: 18),
-                  _SkBox(width: double.infinity, height: 13, radius: 4),
-                  SizedBox(height: 6),
-                  _SkBox(width: double.infinity, height: 13, radius: 4),
-                  SizedBox(height: 6),
-                  _SkBox(width: 200, height: 13, radius: 4),
-                  SizedBox(height: 18),
-                  _SkBox(
-                    width: double.infinity,
-                    height: 50,
-                    radius: 25,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+            const DetailHeaderSkeleton(),
             const _TabStripSk(),
             // The loaded page's padding above the tab body.
             const SizedBox(height: 4),
@@ -94,19 +56,6 @@ class _SkBox extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Container(width: width, height: height, color: Colors.white),
-    );
-  }
-}
-
-class _Pad extends StatelessWidget {
-  const _Pad({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: child,
     );
   }
 }

@@ -3,6 +3,15 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
 
+/// What is kept of one title: the names of its read chapters, and their places
+/// in the list as it last was. A title marked before names were kept, and every
+/// title that is watched rather than read, has places only.
+typedef ReadMarks = ({Set<String> names, Set<int> places});
+
+extension ReadMarksX on ReadMarks {
+  bool get isEmpty => names.isEmpty && places.isEmpty;
+}
+
 /// Which chapters of a title have been read.
 ///
 /// The app knew whether a chapter had been REPORTED to a tracker this session
@@ -18,11 +27,8 @@ import 'package:soplay/core/storage/profile_scope.dart';
 /// exactly where it was: the only two things that remove one are the reader
 /// asking to, and the title's whole record being cleared.
 ///
-/// Chapter NUMBERS rather than indices or refs. An index moves the moment a
-/// source inserts an extra, and a ref changes when a source moves domain or
-/// re-keys its chapters — either of which would silently un-read a whole
-/// library. The number is the one identity a chapter keeps, and it is what a
-/// tracker is told as well, so the two agree by construction.
+/// A chapter is kept by name, see ReadChapters. This is only where the names
+/// are written down.
 ///
 /// Episodes ticked as watched live here too, under their own source — see
 /// WatchedEpisodes for what else ticking one does.
@@ -51,13 +57,72 @@ class ChapterReadStore {
       '$_prefix$provider|$contentUrl';
 
   /// The chapter numbers marked read, or an empty set.
-  Set<int> read(String provider, String contentUrl) {
+  Set<int> read(String provider, String contentUrl) =>
+      marks(provider, contentUrl).places;
+
+  ReadMarks marks(String provider, String contentUrl) {
+    final names = <String>{};
+    final places = <int>{};
     final raw = _box?.get(keyFor(provider, contentUrl));
-    if (raw is! List) return <int>{};
-    return {
-      for (final v in raw)
-        if (v is int) v else if (v is num) v.toInt(),
-    };
+    if (raw is List) {
+      for (final v in raw) {
+        if (v is String) names.add(v);
+        if (v is num) places.add(v.toInt());
+      }
+    }
+    return (names: names, places: places);
+  }
+
+  Future<void> write(
+    String provider,
+    String contentUrl,
+    ReadMarks marks,
+  ) async {
+    final box = _box;
+    if (box == null) return;
+    final key = keyFor(provider, contentUrl);
+    try {
+      if (marks.isEmpty) {
+        await box.delete(key);
+      } else {
+        await box.put(key, [...marks.names, ...marks.places.toList()..sort()]);
+      }
+    } catch (e) {
+      debugPrint('[chapters] could not write read state: $e');
+    }
+  }
+
+  /// Carries the marks of one title over to another, with [places] giving the
+  /// new place of each old one.
+  Future<void> move({
+    required String fromProvider,
+    required String from,
+    required String provider,
+    required String to,
+    required Map<int, int> places,
+  }) async {
+    final old = marks(fromProvider, from);
+    if (old.isEmpty) return;
+    final there = marks(provider, to);
+    final moved = {for (final p in old.places) places[p] ?? p};
+    final named = old.names.isNotEmpty || there.names.isNotEmpty;
+    await write(provider, to, (
+      names: {
+        ...there.names,
+        for (final n in old.names)
+          if (int.tryParse(n.replaceFirst('#', '')) case final p?
+              when n.startsWith('#'))
+            '#${places[p] ?? p}'
+          else
+            n,
+        if (named && there.names.isEmpty)
+          for (final p in there.places) '#$p',
+        if (named && old.names.isEmpty)
+          for (final p in moved) '#$p',
+      },
+      places: {...there.places, ...moved},
+    ));
+    await clear(fromProvider, from);
   }
 
   bool isRead(String provider, String contentUrl, int chapter) =>
@@ -111,20 +176,7 @@ class ChapterReadStore {
     String contentUrl,
     bool Function(Set<int> current) edit,
   ) async {
-    final box = _box;
-    if (box == null) return;
-    final key = keyFor(provider, contentUrl);
-    final current = read(provider, contentUrl);
-    if (!edit(current)) return;
-    final sorted = current.toList()..sort();
-    try {
-      if (sorted.isEmpty) {
-        await box.delete(key);
-      } else {
-        await box.put(key, sorted);
-      }
-    } catch (e) {
-      debugPrint('[chapters] could not write read state: $e');
-    }
+    final kept = marks(provider, contentUrl);
+    if (edit(kept.places)) await write(provider, contentUrl, kept);
   }
 }

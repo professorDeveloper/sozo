@@ -1,7 +1,7 @@
 // The follow list travels to the account when there is one, survives being
 // offline, and carries on locally when the server has no /follows yet.
 import 'dart:async';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,8 +126,8 @@ void main() {
   var signedIn = true;
 
   setUpAll(() async {
-    Hive.init('${Directory.systemTemp.path}/sozo_follow_sync');
-    box = await Hive.openBox('sozo_follow_sync');
+    // In memory: written to a file, the queue goes up at the disk's own pace.
+    box = await Hive.openBox('sozo_follow_sync', bytes: Uint8List(0));
   });
   tearDownAll(() async => Hive.close());
 
@@ -206,6 +206,72 @@ void main() {
     expect(await sync.fullSync(force: true), isTrue);
     expect(remote.lastDeleted!.single.contentUrl, 'a');
     expect(sync.pendingCount, 0);
+  });
+
+  group('a follow that moves to another address', () {
+    final kept = _title('a', count: 12, provider: 'cat:anilist').copyWith(
+      notify: false,
+      autoDownload: true,
+      autoDownloadFrom: 12,
+    );
+
+    test('keeps its place, date and switches, and counts anew', () async {
+      await follows.follow(_title('first'));
+      hive.raw = [kept.toJson(), ...hive.raw];
+      await follows.move('a', contentUrl: 'b', provider: 'src');
+      await pumpEventQueue();
+
+      final moved = follows.list().first;
+      expect(moved.contentUrl, 'b');
+      expect(moved.provider, 'src');
+      expect(moved.addedAt, 1);
+      expect(moved.notify, isFalse);
+      expect(moved.autoDownload, isTrue);
+      expect(moved.lastEpisodeCount, 0);
+      expect(moved.autoDownloadFrom, 0);
+      expect(follows.isFollowed('a'), isFalse);
+    });
+
+    test('is unfollowed there before it is followed here', () async {
+      hive.raw = [kept.toJson()];
+      await follows.move('a', contentUrl: 'b', provider: 'src');
+      await pumpEventQueue();
+      expect(remote.calls.take(2), ['remove a', 'add b']);
+      expect(sync.pendingCount, 0);
+    });
+
+    test('folds into the follow that is already there', () async {
+      hive.raw = [
+        kept.toJson(),
+        _title('b', count: 5, provider: 'src').toJson(),
+      ];
+      await follows.move('a', contentUrl: 'b', provider: 'src');
+      await pumpEventQueue();
+      expect(follows.list().single.lastEpisodeCount, 5);
+      expect(remote.calls, ['remove a']);
+    });
+
+    test('is a no-op for a title nobody follows', () async {
+      await follows.move('a', contentUrl: 'b', provider: 'src');
+      await pumpEventQueue();
+      expect(follows.list(), isEmpty);
+      expect(remote.calls, isEmpty);
+    });
+
+    test('survives a sync that was already out', () async {
+      hive.raw = [kept.toJson()];
+      remote
+        ..server = [kept]
+        ..hold = Completer<void>();
+      final syncing = sync.fullSync(force: true);
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await follows.move('a', contentUrl: 'b', provider: 'src');
+      remote.hold!.complete();
+      await syncing;
+      await pumpEventQueue();
+      expect(follows.isFollowed('b'), isTrue);
+    });
   });
 
   test('the merge keeps device-only fields and never lowers a count', () async {

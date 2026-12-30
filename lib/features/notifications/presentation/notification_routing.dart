@@ -16,6 +16,8 @@ import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
 import 'package:soplay/features/profiles/data/profile_session.dart';
 import 'package:soplay/features/profiles/presentation/profile_flows.dart';
+import 'package:soplay/features/tracker/data/follow_service.dart';
+import 'package:soplay/features/tracker/domain/follow_coverage.dart';
 
 /// What a tap asks for, worked out without touching the router so it can be
 /// tested on its own.
@@ -122,6 +124,19 @@ NotificationRoute resolveNotificationRoute(
   }
 }
 
+/// [data] with the episode the server names put as the app numbers it.
+Map<String, dynamic> inAppNumbers(Map<String, dynamic> data) {
+  final type = data['type'];
+  final number = _int(data['episodeNumber']);
+  if (type != 'new_release' && type != 'library_update' ||
+      number == null ||
+      '${data['inRun']}' == 'true') {
+    return data;
+  }
+  final title = getIt<FollowService>().get('${data['contentUrl']}');
+  return {...data, 'episodeNumber': FollowCoverage.runNumber(title, number)};
+}
+
 /// Opens what a notification is about.
 ///
 /// A release push addressed to another household profile switches to that
@@ -134,7 +149,7 @@ Future<void> openNotification(
 }) async {
   await _untilPastLaunch();
   if (!await _enterProfileOf(data)) return;
-  final route = resolveNotificationRoute(data, fromList: fromList);
+  final route = resolveNotificationRoute(inAppNumbers(data), fromList: fromList);
   final router = AppRouter.router;
   switch (route.action) {
     case NotificationAction.push:

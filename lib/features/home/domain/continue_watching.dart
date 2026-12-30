@@ -33,7 +33,10 @@ class ContinueEntry {
 /// A finished episode offers the one after it. The player writes that row
 /// itself when an episode plays to its end, but most people leave during the
 /// credits, and then Continue took them back to the credits.
-List<ContinueEntry> continueWatching(Iterable<HistoryItem> items) {
+List<ContinueEntry> continueWatching(
+  Iterable<HistoryItem> items, {
+  bool Function(HistoryItem item)? read,
+}) {
   final latest = <String, HistoryItem>{};
   for (final item in items) {
     final seen = latest[item.contentUrl];
@@ -45,24 +48,39 @@ List<ContinueEntry> continueWatching(Iterable<HistoryItem> items) {
     ..sort((a, b) => b.watchedAt.compareTo(a.watchedAt));
   return [
     for (final item in sorted)
-      ?continueEntry(item),
+      ?continueEntry(item, read: read?.call(item) ?? false),
   ];
 }
 
 /// What to offer after [item], or null when there is nothing left of it.
-ContinueEntry? continueEntry(HistoryItem item) {
+/// [read] is whether its chapter is marked as read.
+ContinueEntry? continueEntry(HistoryItem item, {bool read = false}) {
   if (!item.isSerial) {
     return item.progress >= _over ? null : ContinueEntry(item);
   }
   final number = item.episodeNumber;
-  // A reader counts pages in the fields the player uses for milliseconds.
-  final video =
-      item.mediaType == null && item.provider.contentMode == ContentMode.video;
-  if (!video || number == null || !isOver(item)) return ContinueEntry(item);
+  if (number == null) return ContinueEntry(item);
   final next = item.nextEpisode;
-  if (next == null && item.isFinale) return null;
+  final last = next == null && item.isFinale;
+  if (isReading(item)) {
+    return last || !isChapterOver(item, read: read)
+        ? ContinueEntry(item)
+        : ContinueEntry(item, nextEpisode: next ?? number + 1);
+  }
+  if (!isOver(item)) return ContinueEntry(item);
+  if (last) return null;
   return ContinueEntry(item, nextEpisode: next ?? number + 1);
 }
+
+/// A reader counts pages in the fields the player uses for milliseconds.
+bool isReading(HistoryItem item) =>
+    item.mediaType != null || item.provider.contentMode != ContentMode.video;
+
+/// Whether a chapter was left at its end. The mark alone is not enough: it
+/// stays when the chapter is read again. Neither is the page alone: scrolled
+/// as one strip, the last page is never the one at the top of the screen.
+bool isChapterOver(HistoryItem item, {required bool read}) =>
+    read && (item.progress >= 0.8 || item.durationMs - item.positionMs <= 2);
 
 const double _over = 0.95;
 

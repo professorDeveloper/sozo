@@ -12,14 +12,18 @@ class FavoriteLoad extends FavoriteEvent {
     required this.contentUrl,
     required this.provider,
     required this.isFavorited,
+    this.aliases = const {},
   });
 
   final String contentUrl;
   final String provider;
   final bool? isFavorited;
 
+  /// The other addresses this title may have been saved under.
+  final Set<String> aliases;
+
   @override
-  List<Object?> get props => [contentUrl, provider, isFavorited];
+  List<Object?> get props => [contentUrl, provider, isFavorited, aliases];
 }
 
 class FavoriteToggle extends FavoriteEvent {

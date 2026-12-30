@@ -129,7 +129,11 @@ class _UserListTabState extends State<_UserListTab>
   void _open(FavoriteEntity item) {
     context.push(
       '/detail',
-      extra: DetailArgs(contentUrl: item.contentUrl, provider: item.provider),
+      extra: DetailArgs(
+        contentUrl: item.contentUrl,
+        provider: item.provider,
+        preview: item.preview,
+      ),
     );
   }
 

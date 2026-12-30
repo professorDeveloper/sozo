@@ -9,10 +9,18 @@ import 'package:soplay/features/detail/presentation/pages/actor_page.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
 
 class DetailCastTab extends StatelessWidget {
-  const DetailCastTab({super.key, required this.cast, this.director});
+  const DetailCastTab({
+    super.key,
+    required this.cast,
+    this.director,
+    this.provider,
+  });
 
   final List<CastEntity> cast;
   final String? director;
+
+  /// The title's own source: whom the actor page asks first.
+  final String? provider;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +59,8 @@ class DetailCastTab extends StatelessWidget {
                 mainAxisSpacing: 14,
                 childAspectRatio: 0.70,
               ),
-              itemBuilder: (_, i) => _CastGridCard(cast: cast[i]),
+              itemBuilder: (_, i) =>
+                  _CastGridCard(cast: cast[i], provider: provider),
             ),
         ],
       ),
@@ -112,8 +121,9 @@ class _DirectorTile extends StatelessWidget {
 }
 
 class _CastGridCard extends StatelessWidget {
-  const _CastGridCard({required this.cast});
+  const _CastGridCard({required this.cast, this.provider});
   final CastEntity cast;
+  final String? provider;
 
   /// The character, when the record names one apart from the person. Line one
   /// of the card, because the face above it is the character's.
@@ -129,7 +139,13 @@ class _CastGridCard extends StatelessWidget {
     // line two is then the person rather than the word "Actor", which said
     // nothing and truncated the name above it in a ~110pt cell.
     final primary = role ?? cast.name.trim();
-    final secondary = role == null ? 'detail.actor'.tr() : cast.name.trim();
+    final secondary = cast.isCharacter
+        ? 'detail.character'.tr()
+        : role == null
+        ? 'detail.actor'.tr()
+        : cast.name.trim();
+    final card = _card(primary, secondary);
+    if (cast.isCharacter) return card;
 
     return HoverTap(
       onTap: () {
@@ -146,52 +162,56 @@ class _CastGridCard extends StatelessWidget {
             // flown into the actor page's hero as one.
             image: role == null ? cast.image : '',
             role: role,
+            provider: provider,
+            tmdbPersonId: cast.tmdbPersonId,
           ),
         );
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border, width: 0.6),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _CastAvatar(name: primary, imageUrl: cast.image),
-            const SizedBox(height: 8),
-            Flexible(
-              child: Text(
-                primary.isNotEmpty ? primary : '—',
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  height: 1.2,
-                ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              secondary,
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textHint,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: card,
     );
   }
+
+  Widget _card(String primary, String secondary) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.border, width: 0.6),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _CastAvatar(name: primary, imageUrl: cast.image),
+        const SizedBox(height: 8),
+        Flexible(
+          child: Text(
+            primary.isNotEmpty ? primary : '—',
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          secondary,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.textHint,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _CastAvatar extends StatelessWidget {

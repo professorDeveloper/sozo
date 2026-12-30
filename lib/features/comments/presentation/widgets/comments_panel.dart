@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +7,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/comments/data/social_playback_prefs.dart';
+import 'package:soplay/features/comments/domain/comment_thread.dart';
 import 'package:soplay/features/comments/domain/entities/comment_entity.dart';
 import 'package:soplay/features/comments/domain/spoiler_rules.dart';
 import 'package:soplay/features/history/data/history_service.dart';
@@ -13,6 +15,7 @@ import 'package:soplay/features/manga/data/chapter_read_store.dart';
 import 'package:soplay/features/comments/presentation/blocs/comments_bloc/comments_bloc.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_card.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_compose.dart';
+import 'package:soplay/features/comments/presentation/widgets/page_linked_scroll.dart';
 import 'package:soplay/features/comments/presentation/widgets/spoiler_gate.dart';
 
 class CommentsPanel extends StatelessWidget {
@@ -20,12 +23,17 @@ class CommentsPanel extends StatelessWidget {
     super.key,
     required this.provider,
     required this.contentUrl,
+    this.also = const [],
     this.episodeKey,
     this.playheadSec,
   });
 
   final String provider;
   final String contentUrl;
+
+  /// Other threads about the same title, shown in the same list. A new comment
+  /// never goes there; a reply goes where its parent is.
+  final List<CommentThread> also;
 
   /// Null for the title's thread; an [EpisodeKey] for one episode's.
   final String? episodeKey;
@@ -43,10 +51,12 @@ class CommentsPanel extends StatelessWidget {
           provider: provider,
           contentUrl: contentUrl,
           episodeKey: episodeKey,
+          also: also,
         )),
       child: _CommentsView(
         provider: provider,
         contentUrl: contentUrl,
+        also: also,
         episodeKey: episodeKey,
         playheadSec: playheadSec,
       ),
@@ -58,12 +68,14 @@ class _CommentsView extends StatefulWidget {
   const _CommentsView({
     required this.provider,
     required this.contentUrl,
+    required this.also,
     this.episodeKey,
     this.playheadSec,
   });
 
   final String provider;
   final String contentUrl;
+  final List<CommentThread> also;
   final String? episodeKey;
   final int? Function()? playheadSec;
 
@@ -72,8 +84,7 @@ class _CommentsView extends StatefulWidget {
 }
 
 class _CommentsViewState extends State<_CommentsView> {
-  String? _replyTo;
-  String? _replyToName;
+  CommentEntity? _replyTo;
   String? _editId;
   String _initialText = '';
 
@@ -100,8 +111,45 @@ class _CommentsViewState extends State<_CommentsView> {
         marked: ChapterReadStore().read(widget.provider, widget.contentUrl),
       );
 
+  /// The page around the panel, when there is one.
+  ScrollableState? _page;
+  late final _scroll = PageLinkedScrollController(() => _page?.position);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _page = Scrollable.maybeOf(context, axis: Axis.vertical);
+  }
+
+  /// The source of a catalogue title is often found after the tab is opened.
+  /// The bloc stays, so a comment being written or sent does too.
+  @override
+  void didUpdateWidget(_CommentsView old) {
+    super.didUpdateWidget(old);
+    if (old.provider != widget.provider ||
+        old.contentUrl != widget.contentUrl ||
+        !listEquals(old.also, widget.also)) {
+      _load();
+    }
+  }
+
+  void _load() => context.read<CommentsBloc>().add(
+    CommentsInit(
+      provider: widget.provider,
+      contentUrl: widget.contentUrl,
+      episodeKey: widget.episodeKey,
+      also: widget.also,
+    ),
+  );
+
+  Future<void> _refresh() async {
+    final bloc = context.read<CommentsBloc>()..add(const CommentsRefresh());
+    await bloc.stream.firstWhere((s) => !s.refreshing, orElse: () => bloc.state);
+  }
+
   @override
   void dispose() {
+    _scroll.dispose();
     _spoiler.dispose();
     super.dispose();
   }
@@ -126,8 +174,7 @@ class _CommentsViewState extends State<_CommentsView> {
 
   void _startReply(CommentEntity c) {
     setState(() {
-      _replyTo = c.id;
-      _replyToName = c.user.nameOrUsername;
+      _replyTo = c;
       _editId = null;
       _initialText = '';
     });
@@ -139,14 +186,12 @@ class _CommentsViewState extends State<_CommentsView> {
       _initialText = c.text;
       _spoiler.value = c.spoiler;
       _replyTo = null;
-      _replyToName = null;
     });
   }
 
   void _cancel() {
     setState(() {
       _replyTo = null;
-      _replyToName = null;
       _editId = null;
       _initialText = '';
     });
@@ -163,7 +208,6 @@ class _CommentsViewState extends State<_CommentsView> {
       text: text,
       editId: _editId,
       replyTo: _replyTo,
-      replyToName: _replyToName,
       spoiler: _spoiler.value,
     );
     if (_editId != null) {
@@ -171,7 +215,7 @@ class _CommentsViewState extends State<_CommentsView> {
     } else {
       bloc.add(CommentsCreate(
         text: text,
-        parentId: _replyTo,
+        parent: _replyTo,
         spoiler: _spoiler.value,
         atSec: widget.playheadSec?.call(),
       ));
@@ -188,7 +232,6 @@ class _CommentsViewState extends State<_CommentsView> {
       _initialText = pending.text;
       _editId = pending.editId;
       _replyTo = pending.replyTo;
-      _replyToName = pending.replyToName;
     });
     _spoiler.value = pending.spoiler;
   }
@@ -209,35 +252,18 @@ class _CommentsViewState extends State<_CommentsView> {
       );
     }
     if (state.items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.chat_bubble_outline_rounded,
-              color: AppColors.textHint,
-              size: 48,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'comments.empty_title'.tr(),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'comments.empty_subtitle'.tr(),
-              style: const TextStyle(
-                color: AppColors.textHint,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-      );
+      return state.loadFailed
+          ? _Notice(
+              icon: Icons.cloud_off_rounded,
+              title: 'comments.load_failed'.tr(),
+              action: 'general.retry'.tr(),
+              onAction: _load,
+            )
+          : _Notice(
+              icon: Icons.chat_bubble_outline_rounded,
+              title: 'comments.empty_title'.tr(),
+              subtitle: 'comments.empty_subtitle'.tr(),
+            );
     }
     // Built on demand rather than all at once.
     //
@@ -253,7 +279,8 @@ class _CommentsViewState extends State<_CommentsView> {
     final hasMore = state.hasMore;
     final itemCount = 1 + state.items.length + (hasMore ? 1 : 0);
 
-    return ListView.builder(
+    final list = ListView.builder(
+      controller: _scroll,
       padding: const EdgeInsets.only(bottom: 8),
       itemCount: itemCount,
       itemBuilder: (context, index) {
@@ -280,16 +307,22 @@ class _CommentsViewState extends State<_CommentsView> {
         if (hasMore && index == itemCount - 1) {
           return Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 16),
-            child: TextButton(
-              onPressed: state.loadingMore
-                  ? null
-                  : () => bloc.add(const CommentsLoadMore()),
-              child: Text(
-                state.loadingMore
-                    ? 'general.loading'.tr()
-                    : 'comments.show_more'.tr(),
-              ),
-            ),
+            child: state.loadFailed
+                ? _Notice(
+                    title: 'comments.load_failed'.tr(),
+                    action: 'general.retry'.tr(),
+                    onAction: _load,
+                  )
+                : TextButton(
+                    onPressed: state.loadingMore
+                        ? null
+                        : () => bloc.add(const CommentsLoadMore()),
+                    child: Text(
+                      state.loadingMore
+                          ? 'general.loading'.tr()
+                          : 'comments.show_more'.tr(),
+                    ),
+                  ),
           );
         }
 
@@ -316,6 +349,14 @@ class _CommentsViewState extends State<_CommentsView> {
           gate: (comment, card) => _gate(comment, currentUserId, card),
         );
       },
+    );
+    // On the title page the pull belongs to the page.
+    if (_page != null) return list;
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      color: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      child: list,
     );
   }
 
@@ -360,19 +401,21 @@ class _CommentsViewState extends State<_CommentsView> {
       listenWhen: (a, b) =>
           (a.error != b.error && b.error != null) || a.submitting != b.submitting,
       listener: (context, state) {
-        if (state.error != null && state.error!.isNotEmpty) {
+        final error = state.error;
+        if (error != null && error.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(state.error!),
+              content: Text(error),
               backgroundColor: AppColors.surface,
               behavior: SnackBarBehavior.floating,
             ),
           );
-          // The snackbar is the only thing that used to happen here, over an
-          // empty box.
-          _restorePending();
-        } else if (!state.submitting) {
+        }
+        if (state.submitting) return;
+        if (error == null) {
           _pending = null;
+        } else {
+          _restorePending();
         }
       },
       builder: (context, state) {
@@ -398,7 +441,7 @@ class _CommentsViewState extends State<_CommentsView> {
                   enabled: loggedIn,
                   submitting: state.submitting,
                   onSubmit: _submit,
-                  replyTarget: _replyToName,
+                  replyTarget: _replyTo?.user.nameOrUsername,
                   editTarget: _editId,
                   initialText: _initialText,
                   onCancel: _cancel,
@@ -408,6 +451,72 @@ class _CommentsViewState extends State<_CommentsView> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Why there is nothing here, or nothing more.
+class _Notice extends StatelessWidget {
+  const _Notice({
+    this.icon,
+    required this.title,
+    this.subtitle,
+    this.action,
+    this.onAction,
+  });
+
+  final IconData? icon;
+  final String title;
+  final String? subtitle;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, color: AppColors.textHint, size: 48),
+              const SizedBox(height: 12),
+            ],
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                subtitle!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textHint, fontSize: 12),
+              ),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: onAction,
+                child: Text(
+                  action!,
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -558,13 +667,11 @@ class _PendingWrite {
     required this.text,
     required this.editId,
     required this.replyTo,
-    required this.replyToName,
     this.spoiler = false,
   });
 
   final String text;
   final String? editId;
-  final String? replyTo;
-  final String? replyToName;
+  final CommentEntity? replyTo;
   final bool spoiler;
 }

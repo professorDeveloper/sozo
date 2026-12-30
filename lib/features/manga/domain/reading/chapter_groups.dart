@@ -1,4 +1,5 @@
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
+import 'package:soplay/features/manga/domain/reading/chapter_number.dart';
 
 /// One heading in the chapter list, and the chapters under it.
 class ChapterGroup {
@@ -117,9 +118,11 @@ final RegExp _volume = RegExp(
 
 /// The chapter number as written, for a range heading.
 ///
-/// The stored number where there is one, and the first number in the label
-/// otherwise — a source that numbers nothing still labels "Chapter 12".
+/// The chapter's own number, else its place in the list, else the first number
+/// in the label.
 String _number(EpisodeEntity c) {
+  final own = chapterNumberOf(c);
+  if (own != null) return chapterNumberText(own);
   if (c.episode > 0) return '${c.episode}';
   final m = RegExp(r'\d+').firstMatch(c.label);
   return m?.group(0) ?? c.label;

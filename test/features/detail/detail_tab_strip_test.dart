@@ -105,6 +105,14 @@ void main() {
     expect(stripGlass(tester), 0);
   });
 
+  testWidgets('a tab reached with a key shows it', (tester) async {
+    await pump(tester);
+    final overlay = tester.widget<TabBar>(find.byType(TabBar)).overlayColor!;
+    expect(overlay.resolve({WidgetState.focused})!.a, greaterThan(0.2));
+    expect(overlay.resolve({WidgetState.pressed})!.a, 0);
+    expect(overlay.resolve({WidgetState.hovered})!.a, 0);
+  });
+
   testWidgets('a tap beside the tabs does not reach the page under them', (
     tester,
   ) async {

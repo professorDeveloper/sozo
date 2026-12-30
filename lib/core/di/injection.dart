@@ -22,6 +22,8 @@ import 'package:soplay/features/watch_services/domain/repositories/watch_service
 import 'package:soplay/features/watch_services/domain/usecase/watch_services_usecase.dart';
 import 'package:soplay/features/watch_services/presentation/bloc/watch_services/watch_services_bloc.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
+import 'package:soplay/features/detail/domain/services/record_memo.dart';
+import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
 import 'package:dio/dio.dart';
 import 'package:soplay/features/tracker/data/follow_sync_remote_data_source.dart';
 import 'package:soplay/features/tracker/data/follow_sync_service.dart';
@@ -68,6 +70,7 @@ import 'package:soplay/features/download/data/datasources/download_transfer_data
 import 'package:soplay/features/download/data/repositories/download_repository_impl.dart';
 import 'package:soplay/features/download/data/subtitle_sidecar.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:soplay/features/download/data/download_batch_queue.dart';
 import 'package:soplay/features/download/data/offline_title_store.dart';
 import 'package:soplay/features/download/data/relink_progress_migrator.dart';
 import 'package:soplay/features/download/data/storage/download_storage.dart';
@@ -177,6 +180,7 @@ import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/core/analytics/analytics.dart';
 import 'package:soplay/core/diagnostics/player_log.dart';
 import 'package:soplay/features/anilist/data/anilist_api.dart';
+import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/search/data/datasources/search_data_source.dart';
 import 'package:soplay/features/search/data/title_suggestion_service.dart';
 import 'package:soplay/features/search/data/repositories/search_repository_imp.dart';
@@ -236,6 +240,7 @@ import 'package:soplay/features/user_lists/data/datasources/user_lists_remote_da
 import 'package:soplay/features/user_lists/data/repositories/user_lists_repository_impl.dart';
 import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
+import 'package:soplay/features/private_list/data/private_mover.dart';
 import 'package:soplay/features/my_list/data/repositories/my_list_repository_impl.dart';
 import 'package:soplay/features/my_list/domain/repositories/my_list_repository.dart';
 import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dart';
@@ -920,6 +925,9 @@ Future<void> configureDependencies() async {
       getIt<MyListRemoteDataSource>(),
       getIt<MyListLocalDataSource>(),
       getIt<HiveService>(),
+      reconnects: Connectivity().onConnectivityChanged.where(
+        (r) => r.any((c) => c != ConnectivityResult.none),
+      ),
     ),
   );
   // User-curated lists (Watch Later / Watched). One repository serves both —
@@ -1101,6 +1109,13 @@ Future<void> configureDependencies() async {
       },
     ),
   );
+  getIt.registerSingleton<DownloadBatchQueue>(
+    DownloadBatchQueue(
+      builder: getIt<DownloadRequestBuilder>(),
+      enqueue: getIt<EnqueueDownloadUseCase>(),
+      downloads: getIt<GetDownloadsUseCase>(),
+    ),
+  );
   getIt.registerSingleton<AutomationSettings>(AutomationSettings());
   getIt.registerSingleton<AutoDownloadService>(
     AutoDownloadService(
@@ -1225,6 +1240,27 @@ Future<void> configureDependencies() async {
       getIt<AlternateSourceService>(),
       getIt<HiveService>(),
       getIt<GetProvidersUseCase>(),
+      getIt<ProviderManager>(),
+    ),
+  );
+  getIt.registerLazySingleton(RecordMemo<AnilistMediaDetail>.new);
+  getIt.registerLazySingleton(
+    () => SavedTitleMover(
+      myList: getIt<MyListRepository>(),
+      private: getIt<PrivateListService>(),
+      follows: getIt<FollowService>(),
+      lists: getIt<UserListsRepository>(),
+      serverWatches: (title) => getIt<ReleaseWatch>().serverWatches(title),
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => PrivateMover(
+      private: getIt<PrivateListService>(),
+      addFavorite: getIt<AddFavoriteUseCase>(),
+      removeFavorite: getIt<RemoveFavoriteUseCase>(),
+      history: getIt<HistoryService>(),
+      follows: getIt<FollowService>(),
+      lists: getIt<UserListsRepository>(),
     ),
   );
   getIt.registerFactory(
@@ -1232,6 +1268,7 @@ Future<void> configureDependencies() async {
       useCase: getIt<GetDetailUseCase>(),
       resolver: getIt<CatalogueResolver>(),
       anilist: getIt<AnilistService>().api,
+      records: getIt<RecordMemo<AnilistMediaDetail>>(),
       tmdbDetail: (url) =>
           getIt<DetailDataSource>().getCatalogueDetail('tmdb', url),
       offline: getIt<OfflineTitleRepository>(),

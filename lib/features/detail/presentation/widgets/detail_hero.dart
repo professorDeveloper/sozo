@@ -17,6 +17,7 @@ class DetailHeroBackground extends StatelessWidget {
     required this.thumbnail,
     required this.title,
     this.preview,
+    this.banner,
     this.heroTag,
     this.trailerQuery,
     this.trailerActive = false,
@@ -27,6 +28,9 @@ class DetailHeroBackground extends StatelessWidget {
   /// The poster the page was opened from: shown while [thumbnail] loads and
   /// in its place when it does not.
   final String? preview;
+
+  /// The wide still. A poster in a wide, low header is a strip of itself.
+  final String? banner;
   final String title;
 
   /// Matches the tag on the poster that was tapped, so the image flies here
@@ -53,10 +57,16 @@ class DetailHeroBackground extends StatelessWidget {
         // page. A gradient in flight is a dark rectangle sliding across the
         // screen, and a title in flight is text scaling from 9pt to 26pt.
         _Bloom(
-          child: PosterHero(
-            tag: heroTag,
-            url: thumbnail,
-            child: _ThumbnailImage(url: thumbnail, preview: preview),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PosterHero(
+                tag: heroTag,
+                url: thumbnail,
+                child: _ThumbnailImage(url: thumbnail, preview: preview),
+              ),
+              _WideBanner(url: banner),
+            ],
           ),
         ),
         // Between the poster and the furniture, and NOT inside the PosterHero:
@@ -188,6 +198,26 @@ class _ThumbnailImage extends StatelessWidget {
         ? none()
         : _image(first, none);
     return main == null || main.isEmpty ? opened() : _image(main, opened);
+  }
+}
+
+/// Over the poster, which is what shows until the banner loads or if it never
+/// does.
+class _WideBanner extends StatelessWidget {
+  const _WideBanner({required this.url});
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final banner = url;
+    if (banner == null || banner.isEmpty) return const SizedBox.shrink();
+    Widget poster() => const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (_, box) => box.maxWidth > box.maxHeight * 1.2
+          ? _ThumbnailImage._image(banner, poster)
+          : poster(),
+    );
   }
 }
 

@@ -8,6 +8,7 @@ import 'package:soplay/core/player/media_controller.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/reduce_motion.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/trailer/trailer_query.dart';
 import 'package:soplay/core/trailer/trailer_service.dart';
@@ -47,7 +48,8 @@ import 'package:soplay/core/trailer/trailer_service.dart';
 /// the trailer would take Android's audio focus from it), and the setting
 /// being turned off while it plays. A trailer that
 /// keeps decoding under a page nobody is looking at is a battery drain the
-/// viewer cannot see the cause of.
+/// viewer cannot see the cause of. It never starts on a device asked for less
+/// motion or for no videos that play by themselves.
 class HeroTrailerPreview extends StatefulWidget {
   const HeroTrailerPreview({
     super.key,
@@ -92,6 +94,7 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
   bool _muted = true;
   bool _routeActive = false;
   bool _foreground = true;
+  bool _still = false;
   bool _starting = false;
 
   bool get _canPlay => widget.active && _allowed;
@@ -100,6 +103,7 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
       mounted &&
       _routeActive &&
       _foreground &&
+      !_still &&
       _hive.heroTrailerAutoplay &&
       !(PlayerDock.onPhone && PlayerDock.instance.isDocked);
 
@@ -131,7 +135,23 @@ class _HeroTrailerPreviewState extends State<HeroTrailerPreview>
     _routeActive =
         (ModalRoute.isCurrentOf(context) ?? true) &&
         TickerMode.valuesOf(context).enabled;
+    _readMotion();
     _syncPlayback();
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() {
+    _readMotion();
+    _syncPlayback();
+  }
+
+  void _readMotion() {
+    final features =
+        WidgetsBinding.instance.platformDispatcher.accessibilityFeatures;
+    _still =
+        MediaQuery.disableAnimationsOf(context) ||
+        wantsLessMotion(features) ||
+        !features.autoPlayVideos;
   }
 
   @override

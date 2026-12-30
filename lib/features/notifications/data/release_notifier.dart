@@ -151,6 +151,7 @@ class ReleaseAlert {
     this.count = 1,
     this.profileId,
     this.body,
+    this.inRun = false,
   });
 
   final String provider;
@@ -173,6 +174,9 @@ class ReleaseAlert {
   /// The server's own wording, in the account's language; it knows seasons,
   /// which a running number here does not.
   final String? body;
+
+  /// [episodeNumber] is a place in the app's own run, not the source's number.
+  final bool inRun;
 
   bool get isReading => mode == 'manga' || mode == 'novel';
 
@@ -216,6 +220,7 @@ class ReleaseAlert {
     'episodeNumber': firstNew,
     'title': title,
     'profileId': ?profileId,
+    if (inRun) 'inRun': true,
   };
 }
 

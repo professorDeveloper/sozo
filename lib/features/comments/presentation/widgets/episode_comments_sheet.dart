@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/comments/data/linked_threads.dart';
 import 'package:soplay/features/comments/presentation/widgets/comments_panel.dart';
 
 /// One episode's comment thread, as a side panel where there is width for one
@@ -125,6 +126,10 @@ class EpisodeCommentsPanel extends StatelessWidget {
           child: CommentsPanel(
             provider: provider,
             contentUrl: contentUrl,
+            // A film has no episode, so this is the title's own thread.
+            also: episodeKey == null
+                ? linkedThreads((provider: provider, contentUrl: contentUrl))
+                : const [],
             episodeKey: episodeKey,
             playheadSec: playheadSec,
           ),

@@ -176,9 +176,11 @@ class HomeRepositoryImp implements HomeRepository {
     required String key,
     required String slug,
     int page = 1,
+    String? provider,
   }) async {
     final js = jsRuntime;
-    final provider = _currentProvider;
+    final asked = provider;
+    provider ??= _currentProvider;
     // A streaming service is not any source's section — it is TMDB's answer
     // about a country, asked the same way whichever source happens to be
     // current. Ahead of the prefix branches for that reason: the active source
@@ -350,6 +352,7 @@ class HomeRepositoryImp implements HomeRepository {
         slug: slug,
         page: page,
         type: key,
+        provider: asked,
       );
       return Success(data);
     } on DioException catch (e) {

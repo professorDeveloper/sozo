@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/error/result.dart';
@@ -41,10 +43,33 @@ class ProviderManager {
        _extractor = extractor,
        _hiveService = hiveService;
 
-  void updateProviders(List<ProviderEntity> providers) {
+  final Completer<void> _listed = Completer<void>();
+  bool _offline = false;
+
+  void updateProviders(List<ProviderEntity> providers, {bool offline = false}) {
     _providers
       ..clear()
       ..addAll(providers);
+    _offline = offline;
+    if (!_listed.isCompleted) _listed.complete();
+  }
+
+  /// The last list came without the backend. It says nothing of now.
+  bool get offline => _offline;
+
+  /// Every source the app knows, installed extensions included.
+  List<ProviderEntity> get providers => List.unmodifiable(_providers);
+
+  /// The ones that can answer now: with the backend out of reach, only those
+  /// that run on the device. A cold start gives the first list up to [within].
+  Future<List<ProviderEntity>> reachable({required Duration within}) async {
+    if (!_listed.isCompleted) {
+      await _listed.future.timeout(within, onTimeout: () {});
+    }
+    return [
+      for (final p in _providers)
+        if (!_offline || p.isServerIndependent) p,
+    ];
   }
 
   ProviderEntity? getProvider(String id) {

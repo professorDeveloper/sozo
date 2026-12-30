@@ -211,8 +211,18 @@ Future<void> open(
           contentUrl: 'test://title',
           resumePage: resume,
           chapters: const [
-            EpisodeEntity(episode: 1, label: 'One', mediaRef: 'one'),
-            EpisodeEntity(episode: 2, label: 'Two', mediaRef: 'two'),
+            EpisodeEntity(
+              episode: 1,
+              label: 'One',
+              mediaRef: 'one',
+              sourceNumber: 1,
+            ),
+            EpisodeEntity(
+              episode: 2,
+              label: 'Two',
+              mediaRef: 'two',
+              sourceNumber: 2,
+            ),
           ],
         ),
       ),
@@ -248,6 +258,10 @@ void main() {
     await t.pump(const Duration(milliseconds: 900));
     expect(history.saved.where((v) => v.episodeNumber == 1).last.positionMs, 1);
     expect(history.saved.last.episodeNumber, 2);
+    final first = history.saved.lastWhere((v) => v.episodeNumber == 1);
+    expect(first.nextEpisode, 2);
+    expect(first.nextPlace, isNotNull);
+    expect(history.saved.last.nextEpisode, isNull);
     await close(t);
   });
   testWidgets('horizontal swipe reaches PageView despite tap overlay', (

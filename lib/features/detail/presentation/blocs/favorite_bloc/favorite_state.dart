@@ -14,22 +14,17 @@ class FavoriteInitial extends FavoriteState {
 class FavoriteReady extends FavoriteState {
   const FavoriteReady({
     required this.isInList,
-    this.isLoading = false,
     this.inPrivate = false,
+    this.toggles = 0,
   });
 
   final bool isInList;
-  final bool isLoading;
-
   final bool inPrivate;
 
-  FavoriteReady copyWith({bool? isInList, bool? isLoading, bool? inPrivate}) =>
-      FavoriteReady(
-        isInList: isInList ?? this.isInList,
-        isLoading: isLoading ?? this.isLoading,
-        inPrivate: inPrivate ?? this.inPrivate,
-      );
+  /// How often the viewer has saved or removed it here. Tells their doing from
+  /// a list that was only read again.
+  final int toggles;
 
   @override
-  List<Object?> get props => [isInList, isLoading, inPrivate];
+  List<Object?> get props => [isInList, inPrivate, toggles];
 }

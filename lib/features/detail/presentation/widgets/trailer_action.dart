@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/trailer/trailer_query.dart';
 import 'package:soplay/core/trailer/trailer_service.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/detail/domain/entities/video_source_entity.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_action.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// The trailer action under Play, shown only once a trailer has been found.
 ///
@@ -27,18 +30,39 @@ class TrailerAction extends StatefulWidget {
 
   final DetailEntity detail;
 
+  /// Leaves the first moments of the page to its poster and its data.
+  static const Duration startDelay = Duration(milliseconds: 400);
+
+  /// A stream that takes longer than this leaves its place to YouTube's page
+  /// until it comes.
+  static const Duration pageAfter = Duration(seconds: 3);
+
   @override
   State<TrailerAction> createState() => _TrailerActionState();
 }
 
 class _TrailerActionState extends State<TrailerAction> {
   TrailerResult? _trailer;
+
+  /// Where it can be watched when it does not play here.
+  Uri? _page;
   bool _opening = false;
+  Timer? _start;
+  Timer? _late;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_lookup());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _start = Timer(TrailerAction.startDelay, _lookup);
+    });
+  }
+
+  @override
+  void dispose() {
+    _start?.cancel();
+    _late?.cancel();
+    super.dispose();
   }
 
   Future<void> _lookup() async {
@@ -46,11 +70,32 @@ class _TrailerActionState extends State<TrailerAction> {
     // question: it has the catalogue's id when there is one and asks the
     // backend by name when there is not. A null answer leaves the button
     // absent, which is what it already did for a video that would not resolve.
-    final result = await getIt<TrailerService>().resolveFor(
-      widget.detail.trailerQuery,
-    );
+    final query = widget.detail.trailerQuery;
+    _late = Timer(TrailerAction.pageAfter, () => _offerPage(query));
+    final result = await getIt<TrailerService>().resolveFor(query);
+    _late?.cancel();
     if (!mounted) return;
-    setState(() => _trailer = result);
+    if (result == null) return _offerPage(query);
+    setState(() {
+      _trailer = result;
+      _page = null;
+    });
+  }
+
+  Future<void> _offerPage(TrailerQuery query) async {
+    if (isTvPlatform) return;
+    final page = await getIt<TrailerService>().pageFor(query);
+    if (mounted && _trailer == null) setState(() => _page = page);
+  }
+
+  Future<void> _openPage(Uri page) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final failed = 'anilist.browser_failed'.tr();
+    var opened = false;
+    try {
+      opened = await launchUrl(page, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!opened) messenger?.showSnackBar(SnackBar(content: Text(failed)));
   }
 
   Future<void> _open() async {
@@ -100,11 +145,12 @@ class _TrailerActionState extends State<TrailerAction> {
 
   @override
   Widget build(BuildContext context) {
-    if (_trailer == null) return const SizedBox.shrink();
+    final page = _page;
+    if (_trailer == null && page == null) return const SizedBox.shrink();
     return DetailAction(
-      icon: Icons.movie_outlined,
+      icon: page == null ? Icons.movie_outlined : Icons.smart_display_outlined,
       label: 'detail.trailer_action'.tr(),
-      onTap: _open,
+      onTap: page == null ? _open : () => _openPage(page),
     );
   }
 }

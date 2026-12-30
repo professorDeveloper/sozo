@@ -95,6 +95,37 @@ void main() {
     expect(digits(tester).take(3).join(), '140');
   });
 
+  testWidgets('a screen reader meets one sentence, not every digit', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, const Duration(days: 2, hours: 3, minutes: 4));
+    expect(
+      tester.getSemantics(find.byType(FlipClock)),
+      matchesSemantics(
+        label: '2 detail.cd_days 3 detail.cd_hours 4 detail.cd_minutes',
+      ),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('with less motion a digit changes without a turn', (
+    tester,
+  ) async {
+    Widget card(String digit) => MediaQuery(
+      data: const MediaQueryData(disableAnimations: true),
+      child: Directionality(
+        textDirection: ui.TextDirection.ltr,
+        child: Center(child: FlipDigit(digit: digit)),
+      ),
+    );
+    await tester.pumpWidget(card('1'));
+    await tester.pumpWidget(card('2'));
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('1'), findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   group('the flip is a split-flap, not a card turning over', () {
     const w = 26.0;
     const h = 36.0;
@@ -255,6 +286,30 @@ void main() {
     expect(calls, 1);
     await advance(tester, const Duration(seconds: 3));
     expect(calls, 1, reason: 'it kept announcing after zero');
+  });
+
+  testWidgets('the last second ends too, a tick at a time', (tester) async {
+    var calls = 0;
+    await pump(tester, const Duration(seconds: 2), onFinished: () => calls++);
+    for (var i = 0; i < 11; i++) {
+      clock = clock.add(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(calls, 1);
+  });
+
+  testWidgets('a target already behind is announced once as well', (
+    tester,
+  ) async {
+    var calls = 0;
+    await pump(tester, const Duration(hours: -3), onFinished: () => calls++);
+    expect(calls, 1);
+    await advance(tester, const Duration(seconds: 2));
+    expect(calls, 1);
+
+    // The same page given a new date behind it.
+    await pump(tester, const Duration(hours: -4), onFinished: () => calls++);
+    expect(calls, 2);
   });
 
   testWidgets('the timer stops with the widget', (tester) async {
