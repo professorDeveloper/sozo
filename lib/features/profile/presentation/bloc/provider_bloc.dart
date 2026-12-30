@@ -173,7 +173,7 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
       }
     }
 
-    providerManager.updateProviders(providers);
+    providerManager.updateProviders(providers, offline: offline);
     providerRegistry.invalidate();
 
     emit(

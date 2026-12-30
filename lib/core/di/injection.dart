@@ -1225,6 +1225,7 @@ Future<void> configureDependencies() async {
       getIt<AlternateSourceService>(),
       getIt<HiveService>(),
       getIt<GetProvidersUseCase>(),
+      getIt<ProviderManager>(),
     ),
   );
   getIt.registerFactory(

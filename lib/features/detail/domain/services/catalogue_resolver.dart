@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/content_mode.dart';
+import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/matching/title_match.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
@@ -118,13 +119,25 @@ enum CatalogueMiss {
 
   /// The sources were asked and did not answer: every leg failed, or the
   /// search ran out of time. Says nothing about whether they carry the title.
-  sourcesUnreachable,
+  sourcesUnreachable;
+
+  String get messageKey => switch (this) {
+    noSourcesOfKind => 'catalogue.miss_no_sources_of_kind',
+    sourcesUnreachable => 'catalogue.miss_unreachable',
+    nothingToSearch => 'catalogue.miss_nothing_to_search',
+    notCarried => 'catalogue.no_source',
+  };
 }
 
 /// What [CatalogueResolver.locate] found, and when it found nothing, why.
 @immutable
 class CatalogueResolution {
-  const CatalogueResolution({required this.catalogue, this.link, this.miss});
+  const CatalogueResolution({
+    required this.catalogue,
+    this.link,
+    this.miss,
+    this.settled = false,
+  });
 
   /// The catalogue the title came from — null only when the id was not one.
   /// Its [Catalogue.mode] is which kind of source was looked at.
@@ -134,6 +147,10 @@ class CatalogueResolution {
 
   /// Null exactly when [link] is not.
   final CatalogueMiss? miss;
+
+  /// The link is remembered for this title, rather than a weak match opened
+  /// once.
+  final bool settled;
 
   /// Whether anything was found — never whether it is the right WORK. A guess
   /// is found too: see [CatalogueLink.approximate], which is the only thing
@@ -172,19 +189,22 @@ class CatalogueResolver {
     required AlternateFinder finder,
     required HiveService hive,
     required Future<List<ProviderEntity>> Function() providers,
+    List<ProviderEntity> Function()? installed,
     ContentMode Function(String providerId)? providerKind,
   }) : _find = finder,
        _hive = hive,
        _providers = providers,
+       _installed = installed,
        _kindOf = providerKind ?? _declaredKind;
 
-  /// The production wiring: the alternate-source search over the sources the
-  /// resolver picks, and the provider list from the same use case the picker
-  /// reads.
+  /// The production wiring: the alternate-source search over every source the
+  /// app can reach, installed extensions included. The backend's own list
+  /// stands in only while [manager] has none.
   factory CatalogueResolver.using(
     AlternateSourceService alternates,
     HiveService hive,
     GetProvidersUseCase providers,
+    ProviderManager manager,
   ) => CatalogueResolver(
     // Category is left blank on purpose. A TMDB card says `movie` and the
     // providers say `movies` (or `tmdb`, or `anime`), and one letter of
@@ -199,13 +219,25 @@ class CatalogueResolver {
           onOutcome: onOutcome,
         ),
     hive: hive,
-    providers: () async =>
-        (await providers()).getOrNull()?.providers ?? const [],
+    installed: () => manager.providers,
+    providers: () async {
+      final reachable = await manager.reachable(within: _listWait);
+      if (reachable.isNotEmpty) return reachable;
+      final snapshot = (await providers().timeout(_backendWait)).getOrNull();
+      return snapshot?.providers ??
+          (throw StateError('the provider list did not load'));
+    },
   );
 
   final AlternateFinder _find;
   final HiveService _hive;
   final Future<List<ProviderEntity>> Function() _providers;
+
+  /// The list already in memory, for a name that is not worth waiting for.
+  final List<ProviderEntity> Function()? _installed;
+
+  static const Duration _listWait = Duration(seconds: 3);
+  static const Duration _backendWait = Duration(seconds: 5);
 
   /// What kind of thing a source carries.
   ///
@@ -462,10 +494,10 @@ class CatalogueResolver {
   /// source can be renamed on the server since: VidAPI became VixSrc in
   /// November 2026, and pages linked before that still said VidAPI. The
   /// installed entry wins whenever there is one; a source that is gone, or a
-  /// list that does not come in time, leaves the saved name.
+  /// list that is not loaded yet, leaves the saved name.
   Future<CatalogueLink> _current(CatalogueLink link) async {
     try {
-      final list = await _providers().timeout(const Duration(seconds: 2));
+      final list = _installed?.call() ?? await _providers();
       for (final p in list) {
         if (p.id == link.providerId) return link.withProvider(p.name, p.image);
       }
@@ -485,6 +517,7 @@ class CatalogueResolver {
       return CatalogueResolution(
         catalogue: catalogue,
         link: await _current(known),
+        settled: true,
       );
     }
     if (catalogue == null || hint == null || hint.title.trim().isEmpty) {
@@ -500,8 +533,17 @@ class CatalogueResolver {
     // spent on a source that might have it. A light novel is looked for on
     // novel sources only.
     final kinds = kindsFor(catalogue);
+    final List<ProviderEntity> all;
+    try {
+      all = await _providers();
+    } catch (_) {
+      return CatalogueResolution(
+        catalogue: catalogue,
+        miss: CatalogueMiss.sourcesUnreachable,
+      );
+    }
     final candidates = [
-      for (final p in await _providers())
+      for (final p in all)
         if (!p.browseOnly && kinds.contains(_kindOf(p.id))) p,
     ];
     if (candidates.isEmpty) {
@@ -549,6 +591,15 @@ class CatalogueResolver {
       // English name is still an answer, and the second pass finding nothing
       // must not throw it away.
       if (retry.rank > sweep.rank) sweep = retry;
+    }
+    // Picked by hand while the search was out: that is the answer.
+    final chosen = remembered(catalogueId, contentUrl);
+    if (chosen != null) {
+      return CatalogueResolution(
+        catalogue: catalogue,
+        link: await _current(chosen),
+        settled: true,
+      );
     }
     final best = sweep.best;
     final bestMatch = sweep.match;
@@ -605,13 +656,18 @@ class CatalogueResolver {
     // a manga source scores 1.00 against the novel and is still not the novel.
     // Pinning it would turn one caveated offer into the permanent answer, with
     // no search left to find the novel source the viewer installs tomorrow.
-    if (match.isTrustworthy && !approximate) {
+    final settled = match.isTrustworthy && !approximate;
+    if (settled) {
       await _hive.setCatalogueLink(
         _key(catalogueId, contentUrl),
         link.encode(),
       );
     }
-    return CatalogueResolution(catalogue: catalogue, link: link);
+    return CatalogueResolution(
+      catalogue: catalogue,
+      link: link,
+      settled: settled,
+    );
   }
 }
 

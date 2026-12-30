@@ -49,4 +49,26 @@ class MovieEntity {
     required this.category,
     this.altTitles = const [],
   });
+
+  /// What a saved list knows of a title: enough for the detail page to draw
+  /// itself and to look for a source by name.
+  factory MovieEntity.brief({
+    required String title,
+    required String url,
+    required String provider,
+    String? thumbnail,
+    int? year,
+  }) => MovieEntity(
+    externalId: '',
+    title: title,
+    description: '',
+    slug: '',
+    url: url,
+    provider: provider,
+    thumbnail: thumbnail == null || thumbnail.isEmpty ? null : thumbnail,
+    year: year,
+    rating: null,
+    qualities: null,
+    category: '',
+  );
 }
