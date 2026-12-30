@@ -31,6 +31,7 @@ import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/entities/episodes_args.dart';
+import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
@@ -39,6 +40,7 @@ import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
 import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
 import 'package:soplay/features/detail/domain/usecases/get_detail_usecase.dart';
 import 'package:soplay/features/detail/domain/usecases/get_episodes_usecase.dart';
+import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dart';
 import 'package:soplay/features/detail/presentation/blocs/detail_bloc/detail_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/episodes_bloc/episodes_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
@@ -48,6 +50,7 @@ import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.d
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
+import 'package:soplay/features/home/domain/entities/view_all.dart';
 import 'package:soplay/features/mal/data/mal_service.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_remote_data_source.dart';
@@ -57,10 +60,12 @@ import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dart';
 import 'package:soplay/features/my_list/domain/usecases/remove_favorite_usecase.dart';
 import 'package:soplay/features/notifications/data/services/notification_service.dart';
+import 'package:soplay/features/private_list/data/private_mover.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/search/domain/entities/cross_search_result.dart';
+import 'package:soplay/features/support/data/support_models.dart';
 import 'package:soplay/features/tracker/data/follow_service.dart';
 import 'package:soplay/features/tracker/data/release_watch.dart';
 import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
@@ -152,6 +157,8 @@ class _Watch implements ReleaseWatch {
 }
 
 class _Downloads implements DownloadRepository {
+  @override
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
   @override
   dynamic noSuchMethod(Invocation i) => null;
 }
@@ -311,6 +318,9 @@ class _Resolver implements CatalogueResolver {
 class _Source implements DetailRepository {
   String? error;
   bool empty = false;
+  bool film = false;
+  int count = 1;
+  Completer<void>? resolving;
   final asked = <String>[];
   Completer<void>? hold;
 
@@ -333,11 +343,11 @@ class _Source implements DetailRepository {
         duration: null,
         country: null,
         director: null,
-        genres: const [],
+        genres: const ['Sci-Fi & Fantasy'],
         cast: const [],
         likes: 0,
         dislikes: 0,
-        isSerial: true,
+        isSerial: !film,
         isFavorited: null,
         screenshots: const [],
         related: const [],
@@ -360,15 +370,27 @@ class _Source implements DetailRepository {
       PlaybackEntity(
         provider: provider ?? '',
         contentUrl: contentUrl,
-        isSerial: true,
-        episodes: empty
-            ? const []
-            : const [EpisodeEntity(episode: 1, label: '1', mediaRef: 'a')],
+        isSerial: !film,
+        episodes: [
+          for (var i = 1; i <= (empty ? 0 : count); i++)
+            EpisodeEntity(episode: i, label: '$i', mediaRef: 'a$i'),
+        ],
         videoSources: const [],
         playerSrc: null,
         headers: const {},
       ),
     );
+  }
+
+  @override
+  Future<Result<MediaResolveEntity>> resolveMedia({
+    required String ref,
+    required String provider,
+    String? lang,
+  }) async {
+    asked.add('resolve $provider $ref');
+    await resolving?.future;
+    return Failure(Exception('nothing'));
   }
 
   @override
@@ -387,6 +409,7 @@ void main() {
   late FollowService follows;
   late _Elsewhere elsewhere;
   late List<EpisodesArgs> lists;
+  late List<Object?> opened;
   late List<PlayerArgs> played;
 
   setUpAll(() async {
@@ -410,6 +433,7 @@ void main() {
     watch = _Watch();
     elsewhere = _Elsewhere();
     lists = [];
+    opened = [];
     played = [];
     local = MyListLocalDataSource();
     follows = FollowService(
@@ -418,9 +442,24 @@ void main() {
       notifications: _Unused(),
     );
     final repository = MyListRepositoryImpl(_Unused(), local, hive);
+    final history = HistoryService();
+    final private = PrivateListService();
+    final userLists = _Lists();
     getIt
       ..registerSingleton<HiveService>(hive)
-      ..registerSingleton<HistoryService>(HistoryService())
+      ..registerSingleton<HistoryService>(history)
+      ..registerSingleton<UserListsRepository>(userLists)
+      ..registerSingleton<ResolveMediaUseCase>(ResolveMediaUseCase(source))
+      ..registerSingleton<PrivateMover>(
+        PrivateMover(
+          private: private,
+          addFavorite: AddFavoriteUseCase(repository),
+          removeFavorite: RemoveFavoriteUseCase(repository),
+          history: history,
+          follows: follows,
+          lists: userLists,
+        ),
+      )
       ..registerSingleton<AnilistService>(_Anilist())
       ..registerSingleton<MalService>(_Mal())
       ..registerSingleton<TrailerService>(_Trailers())
@@ -429,16 +468,16 @@ void main() {
       ..registerSingleton<CatalogueResolver>(resolver)
       ..registerSingleton<ProviderManager>(_Manager())
       ..registerSingleton<AlternateSourceService>(elsewhere)
-      ..registerSingleton<PrivateListService>(PrivateListService())
+      ..registerSingleton<PrivateListService>(private)
       ..registerSingleton<GetDownloadsUseCase>(
         GetDownloadsUseCase(_Downloads()),
       )
       ..registerSingleton<SavedTitleMover>(
         SavedTitleMover(
           myList: repository,
-          private: PrivateListService(),
+          private: private,
           follows: follows,
-          lists: _Lists(),
+          lists: userLists,
         ),
       )
       ..registerFactory(() => BannersBloc(repository: _Banners()))
@@ -494,6 +533,14 @@ void main() {
             return const Scaffold(body: Text('player'));
           },
         ),
+        for (final path in ['/view-all', '/support/new'])
+          GoRoute(
+            path: path,
+            builder: (_, state) {
+              opened.add(state.extra);
+              return Scaffold(body: Text(path));
+            },
+          ),
       ],
     );
     addTearDown(router.dispose);
@@ -732,7 +779,7 @@ void main() {
       ),
     );
     final router = await open(tester, catalogue);
-    expect(find.text('Continue · S2 E5'), findsOneWidget);
+    expect(find.text('Continue · S2 · E5'), findsOneWidget);
 
     await tester.tap(find.text('Change'));
     await settle(tester);
@@ -798,5 +845,155 @@ void main() {
     await settle(tester);
     expect(find.text('Solve Cloudflare'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  Future<void> watched({
+    int? episode,
+    required int minutes,
+    bool finale = false,
+  }) => getIt<HistoryService>().save(
+    HistoryItem(
+      contentUrl: _src,
+      provider: 'src',
+      title: 'Frieren',
+      isSerial: episode != null,
+      episodeNumber: episode,
+      positionMs: minutes * 60000,
+      durationMs: 24 * 60000,
+      watchedAt: DateTime.now().millisecondsSinceEpoch,
+      isFinale: finale,
+    ),
+  );
+
+  testWidgets('the place is on the page once the source is found', (
+    tester,
+  ) async {
+    await watched(episode: 7, minutes: 12);
+    resolver.hold = Completer<void>();
+    await open(tester, catalogue);
+    expect(find.textContaining('EP 7'), findsNothing);
+
+    resolver.kept = _link;
+    resolver.hold!.complete();
+    await settle(tester);
+    expect(find.text('Continue · EP 7'), findsOneWidget);
+    expect(find.text('12m left'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('a series that ended says so, and starts again', (tester) async {
+    source.count = 11;
+    await watched(episode: 11, minutes: 24, finale: true);
+    await open(tester, plain);
+    expect(find.textContaining('EP 11'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.tap(find.text('Watch again'));
+    await settle(tester);
+    expect(lists.single.playEpisode, 1);
+    expect(lists.single.startPositionMs, 0);
+    expect(lists.single.resumeFromHistory, isFalse);
+  });
+
+  testWidgets('one more came: it plays, and the button offers it', (
+    tester,
+  ) async {
+    source.count = 12;
+    await watched(episode: 11, minutes: 24, finale: true);
+    await open(tester, plain);
+    await tester.tap(find.text('Watch again'));
+    await settle(tester);
+    expect(lists.single.playEpisode, 12);
+    expect(lists.single.resumeFromHistory, isFalse);
+    expect(find.text('Continue · EP 12', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('a next episode nobody has yet leaves the list open', (
+    tester,
+  ) async {
+    source.count = 5;
+    await watched(episode: 5, minutes: 23);
+    await open(tester, plain);
+    await tester.tap(find.text('Continue · EP 6'));
+    await settle(tester);
+    expect(lists.single.playEpisode, isNull);
+    expect(lists.single.resumeFromHistory, isFalse);
+  });
+
+  testWidgets('a genre opens on the source the title is from', (tester) async {
+    await open(tester, plain);
+    await tester.ensureVisible(find.text('Sci-Fi & Fantasy'));
+    await tester.tap(find.text('Sci-Fi & Fantasy'));
+    await settle(tester);
+    final page = opened.single! as ViewAllEntity;
+    expect(
+      (page.type, page.slug, page.provider),
+      ('genre', 'sci-fi-fantasy', 'src'),
+    );
+  });
+
+  testWidgets('Download of a film shows it is busy, once, and can be let go', (
+    tester,
+  ) async {
+    source
+      ..film = true
+      ..resolving = Completer<void>();
+    await open(tester, plain);
+    await tester.ensureVisible(find.text('Download'));
+    await tester.tap(find.text('Download'));
+    await settle(tester);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Download'));
+    await settle(tester);
+    expect(source.asked.where((a) => a.startsWith('resolve')), hasLength(1));
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    source.resolving!.complete();
+    await settle(tester);
+    expect(find.byType(SnackBar), findsNothing);
+
+    await tester.tap(find.text('Download'));
+    await settle(tester);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('the ticks in Save show what is saved', (tester) async {
+    await open(tester, plain);
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await settle(tester);
+    Finder ticked() => find.descendant(
+      of: find.widgetWithText(ListTile, 'My List'),
+      matching: find.byIcon(Icons.check_circle_rounded),
+    );
+    expect(ticked(), findsNothing);
+    await tester.tap(find.widgetWithText(ListTile, 'My List'));
+    await settle(tester);
+    expect(ticked(), findsOneWidget);
+    expect(local.isFavoriteByUrl(_src), isTrue);
+    await tester.tap(find.widgetWithText(ListTile, 'My List'));
+    await settle(tester);
+    expect(ticked(), findsNothing);
+    expect(local.getAll(), isEmpty);
+    expect(find.text('Removed from My List'), findsOneWidget);
+  });
+
+  testWidgets('a problem with playing goes to support, with the title', (
+    tester,
+  ) async {
+    await open(tester, plain);
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await settle(tester);
+    await tester.tap(find.text('Report a problem'));
+    await settle(tester);
+    expect(find.text('Inappropriate content or copyright'), findsOneWidget);
+    await tester.tap(find.text('It does not play, or something is wrong'));
+    await settle(tester);
+    final request = opened.single! as SupportRequestArgs;
+    expect(request.category, SupportCategory.playback);
+    expect(request.provider, 'src');
+    expect(request.content, 'Plain title\n$_src');
   });
 }

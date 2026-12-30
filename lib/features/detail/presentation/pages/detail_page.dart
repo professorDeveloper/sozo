@@ -8,6 +8,7 @@ import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
 import 'package:soplay/features/download/presentation/download_messages.dart';
 import 'package:soplay/features/download/presentation/widgets/download_choice_sheet.dart';
 import 'dart:async';
+import 'dart:math' show max;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
@@ -31,7 +32,7 @@ import 'package:soplay/features/banners/presentation/widgets/banners_carousel.da
 import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
 import 'package:soplay/features/detail/domain/download_choices.dart';
 import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dart';
-import 'package:soplay/features/detail/domain/first_episode.dart';
+import 'package:soplay/features/detail/domain/main_action.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
@@ -43,17 +44,18 @@ import 'package:soplay/features/detail/presentation/blocs/episodes_bloc/episodes
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_event.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_state.dart';
+import 'package:soplay/features/history/data/chapter_read.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/tracker/data/follow_service.dart';
 import 'package:soplay/features/tracker/data/release_watch.dart';
 import 'package:soplay/features/tracker/domain/release_entry.dart';
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_callout.dart';
-import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
+import 'package:soplay/features/private_list/data/private_mover.dart';
 import 'package:soplay/features/private_list/presentation/private_unlock.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/deeplink/deeplink_links.dart';
 import 'package:soplay/features/download/domain/repositories/download_repository.dart';
 import 'package:soplay/features/notifications/presentation/widgets/notification_priming.dart';
@@ -78,7 +80,6 @@ import 'package:soplay/features/detail/presentation/widgets/detail_preview_skele
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/features/detail/domain/entities/external_links.dart';
-import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
@@ -88,7 +89,9 @@ import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
 import 'package:soplay/features/detail/domain/services/source_failover.dart';
 import 'package:soplay/features/detail/presentation/widgets/external_links_sheet.dart';
 import 'package:soplay/features/detail/presentation/widgets/load_error_text.dart';
+import 'package:soplay/features/detail/presentation/widgets/main_action_text.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
+import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/download/presentation/widgets/offline_copy_banner.dart';
@@ -400,14 +403,16 @@ bool _canSolve(String message, String provider) =>
     const {'an:', 'mn:', 'cs:', 'my:'}.any(provider.startsWith);
 
 void _showSnackOn(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(message),
-      backgroundColor: AppColors.surface,
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 2),
-    ),
-  );
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppColors.surface,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: message.length > 60 ? 5 : 2),
+      ),
+    );
 }
 
 /// Finds [title] on another source without leaving the page, and opens it
@@ -598,11 +603,31 @@ class _DetailViewState extends State<_DetailView>
   /// Handed to the episode list the next time it opens, then spent.
   int? _focusOnOpen;
 
-  /// Whether the next episode list opened should go straight on to the
-  /// episode history points at. True only for the auto-play that Continue
-  /// Watching or the page's own Continue starts, and spent by the first list it
-  /// opens.
-  bool _resumeOnOpen = false;
+  /// What the main button said when it was tapped, spent by the first episode
+  /// list it opens. Null leaves that list to be browsed.
+  MainAction? _asked;
+
+  /// The episode list as this page last loaded it.
+  PlaybackEntity? _loaded;
+
+  KnownRun get _run => KnownRun(
+    episodes: _loaded?.episodes ?? const [],
+    total: _loaded?.total ?? 0,
+    newest: max(
+      getIt<FollowService>().get(_filed.contentUrl)?.lastEpisodeCount ?? 0,
+      _release?.episode ?? 0,
+    ),
+  );
+
+  MainAction get _mainAction {
+    final item = getIt<HistoryService>().get(widget.detail.contentUrl);
+    return mainActionOf(
+      item,
+      reader: widget.detail.provider.opensReader,
+      read: item != null && chapterRead(item),
+      run: _run,
+    );
+  }
 
   /// A `/play` link's place, spent by the first play it starts.
   late int? _linkEpisode = widget.startEpisode;
@@ -719,7 +744,7 @@ class _DetailViewState extends State<_DetailView>
     widget.onAutoPlayed();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
-      _resumeOnOpen = widget.resumeEpisodeIndex != null;
+      if (widget.resumeEpisodeIndex != null) _asked = _mainAction;
       _onPrimaryAction();
     });
   }
@@ -730,8 +755,9 @@ class _DetailViewState extends State<_DetailView>
     // The resolved url has landed: everything keyed on the title's identity
     // was read against the catalogue's placeholder and has to be read again.
     // A reload can also bring other tabs under the same url.
+    if (!identical(old.detail, widget.detail)) _unplayable = null;
     if (old.detail.contentUrl != widget.detail.contentUrl) {
-      _unplayable = null;
+      _loaded = null;
       _bindTo(widget.detail);
     } else if (old.filedAs?.contentUrl != widget.filedAs?.contentUrl ||
         !listEquals(_tabs, _tabsOf(widget.detail))) {
@@ -845,7 +871,10 @@ class _DetailViewState extends State<_DetailView>
 
     final renderBox =
         _bodyPlayKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox != null && renderBox.hasSize) {
+    if (renderBox == null) {
+      // No Play on the page, so none in the bar either.
+      _showPill.value = false;
+    } else if (renderBox.hasSize) {
       final pos = renderBox.localToGlobal(Offset.zero);
       final topThreshold = pinLine - 4;
       final hidden = (pos.dy + renderBox.size.height) < topThreshold;
@@ -866,6 +895,7 @@ class _DetailViewState extends State<_DetailView>
     _heroActive.dispose();
     _showPill.dispose();
     _stripPinned.dispose();
+    _preparingDownload.dispose();
     super.dispose();
   }
 
@@ -918,25 +948,14 @@ class _DetailViewState extends State<_DetailView>
     unawaited(HapticFeedback.lightImpact());
     if (_loadingEpisodes) return;
     _clearPlayIntent();
-    final item = getIt<HistoryService>().get(widget.detail.contentUrl);
-    _resumeOnOpen = item?.episodeNumber != null || item?.episodeIndex != null;
-    _startOnOpen = !_resumeOnOpen && !widget.detail.provider.opensReader;
-    _nextOnOpen = item == null ? null : continueEntry(item)?.nextEpisode;
+    _asked = _mainAction;
     _onPrimaryAction();
   }
-
-  /// The episode list about to open plays its first episode.
-  bool _startOnOpen = false;
-
-  /// The one after an episode that is over, for the same list.
-  int? _nextOnOpen;
 
   /// Forgets what the last Play, Download or release card was after, so that
   /// one given up on does not decide what the next one opens.
   void _clearPlayIntent() {
-    _startOnOpen = false;
-    _nextOnOpen = null;
-    _resumeOnOpen = false;
+    _asked = null;
     _focusOnOpen = null;
     _pendingDownload = false;
   }
@@ -982,7 +1001,6 @@ class _DetailViewState extends State<_DetailView>
 
   Future<void> _openLocalMovie(LocalVideo local, String? thumbnail) async {
     final detail = widget.detail;
-    final history = getIt<HistoryService>().get(detail.contentUrl);
     if (!await confirmPlayerEngine(context) || !mounted) return;
     context.push(
       '/player',
@@ -995,9 +1013,7 @@ class _DetailViewState extends State<_DetailView>
         movieUrl: local.url,
         type: local.type,
         showDownloadAction: false,
-        resumePosition: _startOr(
-          Duration(milliseconds: history?.positionMs ?? 0),
-        ),
+        resumePosition: _startOr(_mainAction.at),
       ),
     );
   }
@@ -1081,7 +1097,7 @@ class _DetailViewState extends State<_DetailView>
       _onFindOtherSources();
       return;
     }
-    if (_loadingEpisodes) return;
+    if (_loadingEpisodes || _preparingDownload.value) return;
     _clearPlayIntent();
     _pendingDownload = true;
     _loadEpisodes();
@@ -1108,10 +1124,43 @@ class _DetailViewState extends State<_DetailView>
       _openEpisodes(playback);
       return;
     }
-    unawaited(_downloadMovie(playback));
+    unawaited(_prepareDownload(playback));
   }
 
-  Future<void> _downloadMovie(PlaybackEntity playback) async {
+  /// A film's file is being looked for. Can take a minute.
+  final ValueNotifier<bool> _preparingDownload = ValueNotifier<bool>(false);
+
+  /// Tells a search that was cancelled from the one asked for after it.
+  int _downloadTry = 0;
+
+  Future<void> _prepareDownload(PlaybackEntity playback) async {
+    final attempt = ++_downloadTry;
+    final router = GoRouter.of(context).routerDelegate;
+    final here = router.currentConfiguration;
+    _preparingDownload.value = true;
+    try {
+      await _downloadMovie(
+        playback,
+        // Not over the player, or another page opened in the meantime.
+        wanted: () =>
+            mounted &&
+            attempt == _downloadTry &&
+            router.currentConfiguration == here,
+      );
+    } finally {
+      if (mounted && attempt == _downloadTry) _preparingDownload.value = false;
+    }
+  }
+
+  void _cancelDownload() {
+    _downloadTry++;
+    _preparingDownload.value = false;
+  }
+
+  Future<void> _downloadMovie(
+    PlaybackEntity playback, {
+    required bool Function() wanted,
+  }) async {
     // Whether this is already queued, running or finished is the repository's
     // question — it is the only thing that can also tell whether a row marked
     // "downloaded" still has a file behind it. Asking here meant a stale row
@@ -1137,13 +1186,13 @@ class _DetailViewState extends State<_DetailView>
         ref: ref,
         provider: playback.provider,
       );
-      if (!mounted) return;
+      if (!wanted()) return;
       if (result is Success<MediaResolveEntity> &&
           result.value.videoUrl.isNotEmpty) {
         final prepared = await getIt<DownloadRequestBuilder>().prepareVideo(
           result.value,
         );
-        if (!mounted) return;
+        if (!wanted()) return;
         final media = prepared.media;
         if (media == null) {
           _showSnack(downloadBuildFailureMessage(prepared.failure!));
@@ -1178,7 +1227,7 @@ class _DetailViewState extends State<_DetailView>
           videoSources: sources,
         ),
       );
-      if (!mounted) return;
+      if (!wanted()) return;
       final media = prepared.media;
       if (media == null) {
         _showSnack(downloadBuildFailureMessage(prepared.failure!));
@@ -1190,6 +1239,7 @@ class _DetailViewState extends State<_DetailView>
       type = media.type;
     }
 
+    if (!mounted) return;
     final selection = await chooseDownload(
       context,
       url: url,
@@ -1198,6 +1248,7 @@ class _DetailViewState extends State<_DetailView>
       sources: sources,
     );
     if (!mounted || selection == null) return;
+    _preparingDownload.value = false;
 
     final outcome = await getIt<EnqueueDownloadUseCase>()(
       DownloadRequest.video(
@@ -1213,7 +1264,14 @@ class _DetailViewState extends State<_DetailView>
       ),
     );
     if (!mounted) return;
-    _showSnack(downloadOutcomeMessage(outcome));
+    final id = DownloadRequest.videoId(contentUrl: widget.detail.contentUrl);
+    final status = getIt<GetDownloadsUseCase>().byId(id)?.status;
+    _showSnack(
+      outcome == EnqueueOutcome.alreadyPresent &&
+              status != DownloadStatus.completed
+          ? 'detail.download_in_progress'.tr()
+          : downloadOutcomeMessage(outcome),
+    );
     if (outcome == EnqueueOutcome.started) {
       unawaited(
         primeNotificationsForFirstDownload(
@@ -1254,23 +1312,25 @@ class _DetailViewState extends State<_DetailView>
     if (!await requestPrivateUnlock(context)) return;
     if (!mounted) return;
 
-    final urls = {
-      _filed.contentUrl,
-      widget.detail.contentUrl,
-      ...widget.aliases,
-    };
-    await getIt<PrivateListService>().add(_entity);
-    for (final url in urls) {
-      await getIt<MyListLocalDataSource>().removeByUrl(url);
-      await getIt<HistoryService>().removeByContentUrl(url);
-    }
+    final more = await getIt<PrivateMover>().moveIn(_entity, _addresses);
     if (!mounted) return;
     _readFavorite(isFavorited: false);
-    _showSnack('app_lock.moved_to_private'.tr());
+    _showSnack(
+      (more ? 'app_lock.moved_to_private_quiet' : 'app_lock.moved_to_private')
+          .tr(),
+    );
   }
 
-  void _showPrivateActions() {
-    showModalBottomSheet<void>(
+  /// Everywhere this title may have been kept under.
+  Set<String> get _addresses => {
+    _filed.contentUrl,
+    widget.detail.contentUrl,
+    ...widget.aliases,
+  };
+
+  Future<void> _showPrivateActions() async {
+    if (!await requestPrivateUnlock(context) || !mounted) return;
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -1308,11 +1368,11 @@ class _DetailViewState extends State<_DetailView>
               ListTile(
                 leading: const Icon(
                   Icons.delete_outline_rounded,
-                  color: AppColors.error,
+                  color: AppColors.errorLight,
                 ),
                 title: Text(
-                  'app_lock.removed_from_private'.tr(),
-                  style: const TextStyle(color: AppColors.error),
+                  'app_lock.remove_from_private'.tr(),
+                  style: const TextStyle(color: AppColors.errorLight),
                 ),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -1328,16 +1388,16 @@ class _DetailViewState extends State<_DetailView>
   }
 
   Future<void> _moveFromPrivateToMyList() async {
-    final entity = _entity;
-    await getIt<PrivateListService>().remove(entity.contentUrl);
-    await getIt<MyListLocalDataSource>().add(entity);
+    await getIt<PrivateMover>().moveOut(_entity, _addresses);
     if (!mounted) return;
     _readFavorite(isFavorited: true);
-    _showSnack('app_lock.move_to_my_list'.tr());
+    _showSnack('detail.added_to_my_list'.tr());
   }
 
   Future<void> _removeFromPrivate() async {
-    await getIt<PrivateListService>().remove(_filed.contentUrl);
+    for (final url in _addresses) {
+      await getIt<PrivateListService>().remove(url);
+    }
     if (!mounted) return;
     _readFavorite(isFavorited: false);
     _showSnack('app_lock.removed_from_private'.tr());
@@ -1352,8 +1412,10 @@ class _DetailViewState extends State<_DetailView>
     onPicked: widget.onSourcePicked,
   );
 
-  ResumePoint get _resumePoint =>
-      ResumePoint.of(getIt<HistoryService>().get(widget.detail.contentUrl));
+  ResumePoint get _resumePoint {
+    final item = getIt<HistoryService>().get(widget.detail.contentUrl);
+    return ResumePoint.of(item, read: item != null && chapterRead(item));
+  }
 
   /// A film this source gave no stream for. The player moves on to another
   /// source by itself when one fails; without this, a film that never reached
@@ -1412,21 +1474,20 @@ class _DetailViewState extends State<_DetailView>
   );
 
   void _onShare() {
-    Share.share('${widget.detail.title}\n$_shareLink');
+    ShareSheet.of(
+      _moreButtonKey.currentContext ?? context,
+    ).text('${widget.detail.title}\n$_shareLink');
   }
 
   /// Everything this title could be saved into, from the tick that already
   /// means "keep this".
   void _openSaveSheet() {
     unawaited(HapticFeedback.lightImpact());
-    final detail = widget.detail;
-    final favState = context.read<FavoriteBloc>().state;
     showDetailSaveSheet(
       context,
       entity: _entity,
-      isInList: favState is FavoriteReady && favState.isInList,
-      inPrivate: favState is FavoriteReady && favState.inPrivate,
-      showFollow: detail.isSerial,
+      saved: context.read<FavoriteBloc>(),
+      showFollow: widget.detail.isSerial,
       following: _isFollowing,
       onToggleMyList: _toggleMyList,
       onToggleFollow: _toggleFollow,
@@ -1517,6 +1578,7 @@ class _DetailViewState extends State<_DetailView>
     }
     if (!notice.playable && _unplayable != notice) {
       setState(() => _unplayable = notice);
+      _showPill.value = false;
     }
     unawaited(
       showSourceNoticeSheet(
@@ -1528,18 +1590,20 @@ class _DetailViewState extends State<_DetailView>
   }
 
   void _openEpisodes(PlaybackEntity playback) {
-    final resume = _resumeOnOpen;
-    _resumeOnOpen = false;
+    final asked = _asked;
+    _asked = null;
+    // Asked again now that the list is known: a run that had ended may go on.
+    var action = asked == null ? null : _mainAction;
+    // "Continue · EP 12" must not start episode 1 when there is no 12.
+    if (asked?.kind == MainActionKind.next &&
+        action?.kind == MainActionKind.again) {
+      action = null;
+    }
+    final resume = action?.kind == MainActionKind.resume;
     final linkEpisode = _linkEpisode;
-    final linkPositionMs = linkEpisode == null ? null : _linkPositionMs;
+    final linkPositionMs = _linkPositionMs;
     _linkEpisode = null;
     _linkPositionMs = null;
-    final first = _startOnOpen && !playback.provider.opensReader
-        ? firstEpisodeToPlay(playback.episodes, total: playback.total)
-        : null;
-    _startOnOpen = false;
-    final next = _nextOnOpen;
-    _nextOnOpen = null;
     context.push(
       '/episodes',
       extra: EpisodesArgs(
@@ -1558,8 +1622,12 @@ class _DetailViewState extends State<_DetailView>
         resumeFromHistory: resume && linkEpisode == null,
         offline: _episodesOffline,
         focusEpisode: _takeFocus(),
-        playEpisode: linkEpisode ?? next ?? first,
-        startPositionMs: linkPositionMs,
+        playEpisode: linkEpisode ?? (resume ? null : action?.episode),
+        startPositionMs: linkEpisode != null
+            ? linkPositionMs
+            : action?.kind == MainActionKind.again
+            ? 0
+            : null,
       ),
     );
   }
@@ -1602,12 +1670,7 @@ class _DetailViewState extends State<_DetailView>
       unawaited(_playElsewhere('detail.no_playable_source'));
       return;
     }
-    Duration resumePos = Duration.zero;
-    final historyItem = getIt<HistoryService>().get(widget.detail.contentUrl);
-    if (historyItem != null) {
-      resumePos = Duration(milliseconds: historyItem.positionMs);
-    }
-    resumePos = _startOr(resumePos);
+    final resumePos = _startOr(_mainAction.at);
     if (!await confirmPlayerEngine(context) || !mounted) return;
     context.push(
       '/player',
@@ -1689,14 +1752,7 @@ class _DetailViewState extends State<_DetailView>
           _playMovieDirect(playback);
           return;
         }
-        Duration resumePos = Duration.zero;
-        final historyItem = getIt<HistoryService>().get(
-          widget.detail.contentUrl,
-        );
-        if (historyItem != null) {
-          resumePos = Duration(milliseconds: historyItem.positionMs);
-        }
-        resumePos = _startOr(resumePos);
+        final resumePos = _startOr(_mainAction.at);
         if (!await confirmPlayerEngine(context) || !mounted) return;
         context.push(
           '/player',
@@ -1799,6 +1855,7 @@ class _DetailViewState extends State<_DetailView>
           listener: (context, state) {
             if (state is EpisodesLoaded) {
               _episodesOffline = state.offline;
+              setState(() => _loaded = state.playback);
               if (_pendingDownload) {
                 _handleDownload(state.playback);
               } else {
@@ -1814,9 +1871,7 @@ class _DetailViewState extends State<_DetailView>
         BlocListener<FavoriteBloc, FavoriteState>(
           listenWhen: (prev, curr) {
             if (prev is FavoriteReady && curr is FavoriteReady) {
-              return prev.isLoading &&
-                  !curr.isLoading &&
-                  prev.isInList == curr.isInList;
+              return prev.toggles != curr.toggles;
             }
             return false;
           },
@@ -1937,6 +1992,8 @@ class _DetailViewState extends State<_DetailView>
                       onPrimaryAction: _onPlayTap,
                       onBrowseEpisodes: _onBrowseEpisodes,
                       onDownload: _onDownloadAction,
+                      preparingDownload: _preparingDownload,
+                      onCancelDownload: _cancelDownload,
                       playButtonKey: _bodyPlayKey,
                       via: widget.via,
                       resolvingSource: widget.resolvingSource,
@@ -1948,6 +2005,7 @@ class _DetailViewState extends State<_DetailView>
                       onRetrySearch: () => widget.onReload(silent: true),
                       filedAs: widget.filedAs,
                       unplayable: _unplayable,
+                      run: _run,
                     ),
                   ),
                 ),
@@ -2055,9 +2113,7 @@ class _DetailViewState extends State<_DetailView>
             child: BlocBuilder<FavoriteBloc, FavoriteState>(
               buildWhen: (a, b) {
                 if (a is FavoriteReady && b is FavoriteReady) {
-                  return a.isInList != b.isInList ||
-                      a.isLoading != b.isLoading ||
-                      a.inPrivate != b.inPrivate;
+                  return a.isInList != b.isInList || a.inPrivate != b.inPrivate;
                 }
                 return a.runtimeType != b.runtimeType;
               },
@@ -2066,8 +2122,6 @@ class _DetailViewState extends State<_DetailView>
                 final inPrivate =
                     favState is FavoriteReady && favState.inPrivate;
                 final showListAction = favState is FavoriteReady;
-                final listActionLoading =
-                    favState is FavoriteReady && favState.isLoading;
                 return ValueListenableBuilder<double>(
                   valueListenable: _collapse,
                   builder: (_, c, _) => ValueListenableBuilder<bool>(
@@ -2081,12 +2135,11 @@ class _DetailViewState extends State<_DetailView>
                             stripPinned: _stripPinned,
                             showPill: showPill,
                             title: detail.title,
-                            reader: detail.provider.opensReader,
+                            mainAction: () => _mainAction,
                             isInList: isInList,
                             inPrivate: inPrivate,
                             isLoading: state is EpisodesLoading,
                             showListAction: showListAction,
-                            isListActionLoading: listActionLoading,
                             onBack: _goBack,
                             onPrimaryAction: _onPlayTap,
                             onSave: _openSaveSheet,
@@ -2206,12 +2259,11 @@ class _AnimatedTopBar extends StatelessWidget {
     required this.stripPinned,
     required this.showPill,
     required this.title,
-    required this.reader,
+    required this.mainAction,
     required this.isInList,
     required this.inPrivate,
     required this.isLoading,
     required this.showListAction,
-    required this.isListActionLoading,
     required this.moreButtonKey,
     required this.onBack,
     required this.onPrimaryAction,
@@ -2226,13 +2278,12 @@ class _AnimatedTopBar extends StatelessWidget {
   final bool showPill;
   final String title;
 
-  /// Reading source — the pill says "Read" rather than "Play".
-  final bool reader;
+  /// What Play would do, for the pill.
+  final MainAction Function() mainAction;
   final bool isInList;
   final bool inPrivate;
   final bool isLoading;
   final bool showListAction;
-  final bool isListActionLoading;
   final GlobalKey moreButtonKey;
   final VoidCallback onBack;
   final VoidCallback onPrimaryAction;
@@ -2306,22 +2357,20 @@ class _AnimatedTopBar extends StatelessWidget {
                           child: _ActionPill(
                             onTap: onPrimaryAction,
                             isLoading: isLoading,
-                            reader: reader,
+                            action: mainAction,
                           ),
                         )
                       : const SizedBox(key: ValueKey('no-pill'), width: 0),
                 ),
                 if (showListAction) ...[
                   _CircleIconButton(
-                    icon: isListActionLoading
-                        ? Icons.more_horiz_rounded
-                        : inPrivate
+                    icon: inPrivate
                         ? Icons.lock_rounded
                         : isInList
                         ? Icons.check_rounded
                         : Icons.add_rounded,
                     iconColor: inPrivate ? AppColors.rating : Colors.white,
-                    // The icon has four states and the label follows it —
+                    // The icon has three states and the label follows it —
                     // "Add to list" announced on a button that would in fact
                     // remove it is worse than no label.
                     // One label, because the tap now opens the lists
@@ -2331,14 +2380,8 @@ class _AnimatedTopBar extends StatelessWidget {
                     semanticLabel: inPrivate
                         ? 'detail.in_private_list'.tr()
                         : 'detail.save_action'.tr(),
-                    onTap: isListActionLoading
-                        ? null
-                        : inPrivate
-                        ? onPrivateActions
-                        : onSave,
-                    onLongPress: isListActionLoading || inPrivate
-                        ? null
-                        : onMoveToPrivate,
+                    onTap: inPrivate ? onPrivateActions : onSave,
+                    onLongPress: inPrivate ? null : onMoveToPrivate,
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -2391,16 +2434,21 @@ class _ActionPill extends StatelessWidget {
   const _ActionPill({
     required this.onTap,
     required this.isLoading,
-    this.reader = false,
+    required this.action,
   });
   final VoidCallback onTap;
   final bool isLoading;
 
-  /// Reading source — the collapsed app-bar pill mirrors the main button.
-  final bool reader;
+  /// The pill mirrors the main button, also after coming back from the player.
+  final MainAction Function() action;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: getIt<HistoryService>().revision,
+    builder: (context, _) => _build(action()),
+  );
+
+  Widget _build(MainAction action) {
     return Material(
       color: Colors.white,
       shape: const StadiumBorder(),
@@ -2423,17 +2471,22 @@ class _ActionPill extends StatelessWidget {
                 )
               else
                 Icon(
-                  reader ? Icons.menu_book_rounded : Icons.play_arrow_rounded,
-                  size: reader ? 16 : 18,
+                  action.icon,
+                  size: action.reader ? 16 : 18,
                   color: Colors.black,
                 ),
               const SizedBox(width: 4),
-              Text(
-                reader ? 'detail.read'.tr() : 'detail.play'.tr(),
-                style: const TextStyle(
-                  color: Colors.black,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
+                child: Text(
+                  action.shortLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],

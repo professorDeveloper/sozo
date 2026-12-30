@@ -1,8 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
+import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_state.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_more_menu.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
@@ -23,8 +26,7 @@ import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
 Future<void> showDetailSaveSheet(
   BuildContext context, {
   required FavoriteEntity entity,
-  required bool isInList,
-  required bool inPrivate,
+  required FavoriteBloc saved,
   required bool showFollow,
   required bool following,
   required VoidCallback onToggleMyList,
@@ -41,8 +43,7 @@ Future<void> showDetailSaveSheet(
     ),
     builder: (_) => _SaveSheet(
       entity: entity,
-      isInList: isInList,
-      inPrivate: inPrivate,
+      saved: saved,
       showFollow: showFollow,
       following: following,
       onToggleMyList: onToggleMyList,
@@ -56,8 +57,7 @@ Future<void> showDetailSaveSheet(
 class _SaveSheet extends StatefulWidget {
   const _SaveSheet({
     required this.entity,
-    required this.isInList,
-    required this.inPrivate,
+    required this.saved,
     required this.showFollow,
     required this.following,
     required this.onToggleMyList,
@@ -67,8 +67,7 @@ class _SaveSheet extends StatefulWidget {
   });
 
   final FavoriteEntity entity;
-  final bool isInList;
-  final bool inPrivate;
+  final FavoriteBloc saved;
   final bool showFollow;
   final bool following;
   final VoidCallback onToggleMyList;
@@ -81,11 +80,6 @@ class _SaveSheet extends StatefulWidget {
 }
 
 class _SaveSheetState extends State<_SaveSheet> {
-  /// Echoed locally so a tap lands now.
-  ///
-  /// The page's own state arrives a frame or two later through its bloc, and
-  /// a checkbox that waits for that reads as a tap that did not register.
-  late bool _inList = widget.isInList;
   late bool _following = widget.following;
   final UserListSync _sync = UserListSync();
 
@@ -96,7 +90,21 @@ class _SaveSheetState extends State<_SaveSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      BlocBuilder<FavoriteBloc, FavoriteState>(
+        bloc: widget.saved,
+        builder: (context, state) => _build(
+          context,
+          inList: state is FavoriteReady && state.isInList,
+          inPrivate: state is FavoriteReady && state.inPrivate,
+        ),
+      );
+
+  Widget _build(
+    BuildContext context, {
+    required bool inList,
+    required bool inPrivate,
+  }) {
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
@@ -133,11 +141,9 @@ class _SaveSheetState extends State<_SaveSheet> {
             _Check(
               label: 'detail.my_list'.tr(),
               icon: Icons.bookmark_rounded,
-              checked: _inList,
-              onTap: () {
-                setState(() => _inList = !_inList);
-                widget.onToggleMyList();
-              },
+              checked: inList && !inPrivate,
+              // The private list has its own way out.
+              onTap: inPrivate ? null : widget.onToggleMyList,
             ),
             for (final kind in UserListKind.shown)
               UserListToggle(
@@ -167,20 +173,18 @@ class _SaveSheetState extends State<_SaveSheet> {
             // else would be lying about what the tap does.
             ListTile(
               leading: Icon(
-                widget.inPrivate
-                    ? Icons.lock_rounded
-                    : Icons.lock_outline_rounded,
-                color: widget.inPrivate ? AppColors.rating : null,
+                inPrivate ? Icons.lock_rounded : Icons.lock_outline_rounded,
+                color: inPrivate ? AppColors.rating : null,
               ),
               title: Text(
-                widget.inPrivate
+                inPrivate
                     ? 'app_lock.private_list'.tr()
                     : 'app_lock.move_to_private'.tr(),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () {
                 Navigator.of(context).pop();
-                if (widget.inPrivate) {
+                if (inPrivate) {
                   widget.onPrivateActions();
                 } else {
                   widget.onMoveToPrivate();
@@ -206,7 +210,7 @@ class _Check extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool checked;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
