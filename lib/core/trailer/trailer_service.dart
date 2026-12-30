@@ -85,6 +85,9 @@ class TrailerService {
   /// the same video a couple of seconds apart.
   final Map<String, Future<TrailerResult?>> _inFlight = {};
 
+  /// Deleted or private, so there is nothing to open on YouTube either.
+  final Set<String> _gone = {};
+
   /// How long a failure that says nothing about the video is remembered: long
   /// enough that a rebuild does not ask again.
   static const Duration retryAfter = Duration(seconds: 30);
@@ -115,6 +118,16 @@ class TrailerService {
     return resolve(id, title: query.title);
   }
 
+  /// The trailer's own page, for a video that exists and does not play here:
+  /// YouTube does not always hand its streams out.
+  Future<Uri?> pageFor(TrailerQuery query) async {
+    final id = query.youtubeId ?? await _titles.youtubeIdFor(query);
+    if (id == null || _gone.contains(id) || VideoId.parseVideoId(id) == null) {
+      return null;
+    }
+    return Uri.https('www.youtube.com', '/watch', {'v': id});
+  }
+
   /// The playable stream for [youtubeId], or null when it cannot be resolved.
   Future<TrailerResult?> resolve(String youtubeId, {String title = ''}) {
     final id = youtubeId.trim();
@@ -139,7 +152,9 @@ class TrailerService {
       // A failed lookup is not an error worth surfacing: the button simply
       // does not appear.
       debugPrint('TrailerService: could not resolve $id ($e)');
-      final gone = e is VideoUnplayableException || e is ArgumentError;
+      if (e is VideoUnavailableException) _gone.add(id);
+      final gone =
+          e is VideoUnplayableException || VideoId.parseVideoId(id) == null;
       _remember(id, null, gone ? TrailerResult.freshness : retryAfter);
       return null;
     }

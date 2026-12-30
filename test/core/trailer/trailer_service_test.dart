@@ -109,6 +109,36 @@ void main() {
     expect(await service.resolve(_id), isNotNull);
   });
 
+  test('a video that does not play here is still on YouTube', () async {
+    const query = TrailerQuery(
+      title: 'Dune',
+      year: 2021,
+      isSerial: false,
+      youtubeId: _id,
+    );
+    youtube.error = ArgumentError('No host specified in URI');
+    expect(await service.resolveFor(query), isNull);
+    expect(
+      await service.pageFor(query),
+      Uri.parse('https://www.youtube.com/watch?v=$_id'),
+    );
+    youtube.error = null;
+    clock = clock.add(TrailerService.retryAfter);
+    expect(await service.resolveFor(query), isNotNull);
+  });
+
+  test('a deleted one is not', () async {
+    const query = TrailerQuery(
+      title: 'Dune',
+      year: 2021,
+      isSerial: false,
+      youtubeId: _id,
+    );
+    youtube.error = VideoUnavailableException('gone');
+    expect(await service.resolveFor(query), isNull);
+    expect(await service.pageFor(query), isNull);
+  });
+
   test('a video that is gone stays gone', () async {
     youtube.error = VideoUnavailableException('gone');
     expect(await service.resolve(_id), isNull);
