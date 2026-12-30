@@ -3,6 +3,11 @@
 /// behind it should not be in the binary at all.
 const bool kStoreEdition = bool.fromEnvironment('SOZO_STORE');
 
+/// Why a request was not sent: what it asks for is not in this build.
+class NotInEdition {
+  const NotInEdition();
+}
+
 /// What this build of the app contains.
 ///
 /// The full build answers yes to everything. The App Store build knows only

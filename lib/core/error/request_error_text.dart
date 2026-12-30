@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 /// What to tell a person about a request that failed.
 ///
@@ -15,6 +16,7 @@ String requestErrorText(Object error, {Map<int, String> byStatus = const {}}) {
     debugPrint('[request] $error');
     return 'errors.unknown'.tr();
   }
+  if (error.error is NotInEdition) return 'edition.unavailable'.tr();
   final status = error.response?.statusCode;
   if (status == 403 && _accountBlocked(error.response?.data)) {
     return 'errors.account_blocked'.tr();

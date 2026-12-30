@@ -19,6 +19,7 @@ class EditionInterceptor extends Interceptor {
       DioException(
         requestOptions: options,
         type: DioExceptionType.cancel,
+        error: const NotInEdition(),
         message: 'edition.unavailable'.tr(),
       ),
     );
