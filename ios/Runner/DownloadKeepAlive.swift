@@ -7,7 +7,8 @@ import UIKit
 /// The transfers run in Dart, so they last as long as the process does. From
 /// iOS 26 a continued-processing task keeps it running and shows the system's
 /// own progress card. Before that there is only the half minute a background
-/// task gives: a chapter, or the end of an episode.
+/// task gives. When either runs out Dart is told, and hands what is left to
+/// `BackgroundDownloads`.
 final class DownloadKeepAlive {
   static let shared = DownloadKeepAlive()
 
@@ -20,10 +21,12 @@ final class DownloadKeepAlive {
   private var task: BGTask?
   private var requested: String?
   private var grace: UIBackgroundTaskIdentifier = .invalid
+  private var channel: FlutterMethodChannel?
 
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
       name: "soplay/download_keepalive", binaryMessenger: messenger)
+    shared.channel = channel
     channel.setMethodCallHandler { call, result in
       switch call.method {
       case "update":
@@ -36,6 +39,8 @@ final class DownloadKeepAlive {
       case "end":
         shared.end()
         result(nil)
+      case "isHeld":
+        result(shared.task != nil)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -103,12 +108,19 @@ final class DownloadKeepAlive {
     }
     requested = nil
     self.task = task
-    // Out of time, or stopped from the system's card. The app is suspended,
-    // and the transfers pick up where they were when it is opened again.
+    // Out of time, or stopped from the system's card, and nothing says which.
+    // Nobody pressed Stop on a locked phone, so there the downloads go on
+    // without the app; otherwise they wait until it is opened again.
     task.expirationHandler = { [weak self] in
       DispatchQueue.main.async {
-        task.setTaskCompleted(success: false)
-        if self?.task === task { self?.task = nil }
+        guard let self, self.task === task else { return task.setTaskCompleted(success: false) }
+        self.task = nil
+        guard !UIApplication.shared.isProtectedDataAvailable else {
+          return task.setTaskCompleted(success: false)
+        }
+        stayAwake(for: 5, then: { task.setTaskCompleted(success: false) }) { done in
+          self.lastCall(done)
+        }
       }
     }
     report()
@@ -126,6 +138,29 @@ final class DownloadKeepAlive {
     grace = UIApplication.shared.beginBackgroundTask(withName: "downloads") { [weak self] in
       self?.endGrace()
     }
+    watchGrace()
+  }
+
+  /// Seconds of background time Dart needs to hand its downloads over.
+  private static let handOver: TimeInterval = 10
+
+  /// Not a timer for the whole of it: with sound playing, or picture in
+  /// picture, the time does not run at all.
+  private func watchGrace() {
+    let watched = grace
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+      guard let self, watched != .invalid, self.grace == watched else { return }
+      if UIApplication.shared.backgroundTimeRemaining > Self.handOver {
+        self.watchGrace()
+      } else {
+        self.lastCall {}
+      }
+    }
+  }
+
+  private func lastCall(_ done: @escaping () -> Void) {
+    guard let channel else { return done() }
+    channel.invokeMethod("expiring", arguments: nil) { _ in done() }
   }
 
   private func returned() {

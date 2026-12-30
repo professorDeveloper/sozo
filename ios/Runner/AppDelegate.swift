@@ -35,6 +35,19 @@ import UIKit
     return AppDelegate.orientationLock
   }
 
+  override func application(
+    _ application: UIApplication,
+    handleEventsForBackgroundURLSession identifier: String,
+    completionHandler: @escaping () -> Void
+  ) {
+    if BackgroundDownloads.shared.handleEvents(of: identifier, completion: completionHandler) {
+      return
+    }
+    super.application(
+      application, handleEventsForBackgroundURLSession: identifier,
+      completionHandler: completionHandler)
+  }
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
 
@@ -75,6 +88,7 @@ import UIKit
     NativePip.register(messenger: registrar.messenger())
     NativePlayerSystem.register(messenger: registrar.messenger())
     DownloadKeepAlive.register(messenger: registrar.messenger())
+    BackgroundDownloads.register(messenger: registrar.messenger())
 
     let previewChannel = FlutterMethodChannel(
       name: "soplay/preview",
