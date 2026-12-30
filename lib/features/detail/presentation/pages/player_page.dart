@@ -53,6 +53,7 @@ import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/player/player_video_track.dart';
 import 'package:soplay/core/player/source_ladder.dart';
+import 'package:soplay/features/detail/domain/services/prepared_stream.dart';
 import 'package:soplay/features/detail/domain/download_choices.dart';
 import 'package:soplay/features/detail/domain/player_affordances.dart';
 import 'package:soplay/features/detail/domain/playback/episode_window.dart';
@@ -121,6 +122,7 @@ import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dar
 import 'package:soplay/features/detail/data/aniskip_service.dart';
 import 'package:soplay/features/detail/presentation/pages/player_controls_page.dart';
 import 'package:soplay/features/detail/presentation/widgets/subtitle_size_control.dart';
+import 'package:soplay/features/detail/presentation/widgets/player_top_bar_row.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_transport_row.dart';
 import 'package:soplay/features/detail/presentation/widgets/alternate_source_sheet.dart';
 import 'package:soplay/features/detail/domain/services/source_failover.dart';

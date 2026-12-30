@@ -225,6 +225,7 @@ DetailEntity detailFromTmdb(Map<String, dynamic> json, {CatalogueLink? via}) {
         ),
     ],
     trailerYoutubeId: base.trailerYoutubeId,
+    seasons: base.seasons,
     record: RecordInfo(
       catalogueId: Catalogue.tmdb.id,
       contentUrl: base.contentUrl,

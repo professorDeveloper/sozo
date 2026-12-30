@@ -382,6 +382,8 @@ class AnilistRelation {
     this.format,
     this.year,
     this.coverImage,
+    this.status,
+    this.isNextFilm = false,
   });
 
   final int id;
@@ -402,6 +404,14 @@ class AnilistRelation {
 
   final int? year;
   final String? coverImage;
+
+  /// AniList's: RELEASING, FINISHED, NOT_YET_RELEASED …
+  final String? status;
+
+  /// The film of a TMDB collection that came out right after this one.
+  final bool isNextFilm;
+
+  bool get isOut => status != 'NOT_YET_RELEASED';
 
   /// Ordered by how likely somebody is to want it next.
   ///
@@ -444,6 +454,7 @@ class AnilistRelation {
       coverImage:
           ((node['coverImage'] as Map?)?.cast<String, dynamic>())?['large']
               as String?,
+      status: node['status'] as String?,
     );
   }
 }

@@ -159,7 +159,12 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     if (effective != null && effective.startsWith('mn:')) {
       try {
-        final map = await MangaChannel.load(effective.substring(3), contentUrl);
+        final map = await _load(
+          effective,
+          contentUrl,
+          () => MangaChannel.load(effective.substring(3), contentUrl),
+          fresh: fresh,
+        );
         return _detailOf(map, 'Manga');
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
@@ -287,7 +292,12 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     if (effective != null && effective.startsWith('mn:')) {
       try {
-        final map = await MangaChannel.load(effective.substring(3), contentUrl);
+        final map = await _load(
+          effective,
+          contentUrl,
+          () => MangaChannel.load(effective.substring(3), contentUrl),
+          fresh: fresh,
+        );
         return _playbackFrom(map, 'Manga', sort);
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));

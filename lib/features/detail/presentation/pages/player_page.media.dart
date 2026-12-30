@@ -829,14 +829,8 @@ extension _PlayerMedia on _PlayerPageState {
     await controller.setShaders(paths);
   }
 
-  String? _resolveLangForEpisode(EpisodeEntity ep) {
-    final epLangs = ep.availableLangs;
-    if (epLangs.isEmpty) return null;
-    final saved = _currentLang;
-    if (saved != null && epLangs.contains(saved)) return saved;
-    if (epLangs.contains(_kSubLang)) return _kSubLang;
-    return epLangs.first;
-  }
+  String? _resolveLangForEpisode(EpisodeEntity ep) =>
+      languageToResolve(ep, _currentLang);
 
   List<String> _availableLangsForCurrentEpisode() {
     if (!widget.args.isSerial) return const [];

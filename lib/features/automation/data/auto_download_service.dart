@@ -49,7 +49,7 @@ class AutoDownloadService {
     this.queueWait = const Duration(minutes: 30),
   }) : _isReader = isReader,
        _isWatched = isWatched,
-       _unmetered = unmeteredNetwork ?? _onUnmeteredNetwork,
+       _unmetered = unmeteredNetwork ?? onUnmeteredNetwork,
        _notify = notify,
        _now = now ?? DateTime.now;
 
@@ -321,7 +321,7 @@ class AutoDownloadService {
 
   /// Unlike the download queue, an unknown answer is not Wi-Fi: this runs
   /// unasked, and data the viewer did not agree to spend is the worse mistake.
-  static Future<bool> _onUnmeteredNetwork() async {
+  static Future<bool> onUnmeteredNetwork() async {
     try {
       return _isUnmetered(await Connectivity().checkConnectivity());
     } catch (_) {

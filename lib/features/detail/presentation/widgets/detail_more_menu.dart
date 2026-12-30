@@ -35,6 +35,7 @@ Future<void> showDetailMoreMenu(
   required bool isFollowing,
   required VoidCallback onToggleFollow,
   required VoidCallback? onFindSources,
+  VoidCallback? onWatchTogether,
   required VoidCallback onShare,
   required String? shareUrl,
   required bool inPrivate,
@@ -57,6 +58,7 @@ Future<void> showDetailMoreMenu(
       isFollowing: isFollowing,
       onToggleFollow: onToggleFollow,
       onFindSources: onFindSources,
+      onWatchTogether: onWatchTogether,
       onShare: onShare,
       shareUrl: shareUrl,
       inPrivate: inPrivate,
@@ -151,6 +153,7 @@ class _DetailMoreMenu extends StatefulWidget {
     required this.isFollowing,
     required this.onToggleFollow,
     required this.onFindSources,
+    required this.onWatchTogether,
     required this.onShare,
     required this.shareUrl,
     required this.inPrivate,
@@ -163,6 +166,9 @@ class _DetailMoreMenu extends StatefulWidget {
   final bool isFollowing;
   final VoidCallback onToggleFollow;
   final VoidCallback? onFindSources;
+
+  /// Null for something a party cannot play.
+  final VoidCallback? onWatchTogether;
   final VoidCallback onShare;
 
   /// The same link Share sends — held here so Copy can hand it over without
@@ -537,6 +543,17 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                                 size: 20,
                               ),
                         onTap: _sendingToTv ? null : _playOnTv,
+                      ),
+                    if (widget.onWatchTogether case final VoidCallback start)
+                      _MenuRow(
+                        icon: Icons.groups_rounded,
+                        label: 'watch_party.title'.tr(),
+                        trailing: const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textHint,
+                          size: 20,
+                        ),
+                        onTap: () => _run(start),
                       ),
                     _MenuRow(
                       icon: Icons.ios_share_rounded,

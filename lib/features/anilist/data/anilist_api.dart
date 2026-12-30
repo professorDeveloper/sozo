@@ -602,6 +602,7 @@ class AnilistApi {
                 id
                 type
                 format
+                status
                 seasonYear
                 title { romaji english }
                 coverImage { large }

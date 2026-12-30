@@ -116,6 +116,36 @@ void main() {
     expect(relations.last.relationType, TmdbRelations.recommended);
   });
 
+  test('the film that followed it is marked, once it is out', () async {
+    Future<List<String>> nextOf(String own) async {
+      final relations = await _with(
+        _Tmdb({
+          '/tmdb/movie/2': {
+            'release_date': own,
+            'belongs_to_collection': {'id': 77},
+          },
+          '/tmdb/collection/77': {
+            'parts': [
+              {'id': 4, 'title': 'Announced', 'release_date': '2999-01-01'},
+              {'id': 5, 'title': 'Undated', 'release_date': ''},
+              {'id': 3, 'title': 'Part 3', 'release_date': '2010-01-01'},
+              {'id': 1, 'title': 'Part 1', 'release_date': '2001-01-01'},
+            ],
+          },
+          '/tmdb/movie/2/recommendations': {'results': <Object>[]},
+        }),
+      ).relationsOf(const TmdbTitle(id: 2, isTv: false, title: 'Part 2'));
+      return [
+        for (final r in relations)
+          if (r.isNextFilm) r.title,
+      ];
+    }
+
+    expect(await nextOf('2005-01-01'), ['Part 3']);
+    expect(await nextOf('2012-01-01'), isEmpty);
+    expect(await nextOf(''), isEmpty);
+  });
+
   test('a title nothing matches well is no title at all', () async {
     final tmdb = _Tmdb({
       '/tmdb/search/multi': {

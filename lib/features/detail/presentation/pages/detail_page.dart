@@ -38,6 +38,7 @@ import 'package:soplay/features/detail/domain/main_action.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
+import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/entities/episodes_args.dart';
 import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
@@ -69,6 +70,7 @@ import 'package:soplay/features/detail/presentation/widgets/detail_cast_tab.dart
 import 'package:soplay/features/detail/presentation/widgets/detail_comments_tab.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_panes.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_strip.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_episode_strip.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_more_menu.dart';
@@ -87,6 +89,21 @@ import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
 import 'package:soplay/features/detail/domain/services/episode_title.dart';
+import 'package:soplay/features/detail/data/title_prefs_store.dart';
+import 'package:soplay/features/detail/data/title_relations.dart';
+import 'package:soplay/features/watch_party/presentation/party_entry.dart';
+import 'package:soplay/features/watch_party/domain/entities/party_content.dart';
+import 'package:soplay/features/jellyfin/domain/jellyfin_server.dart';
+import 'package:soplay/features/download/presentation/batch_confirm.dart';
+import 'package:soplay/features/download/domain/entities/download_item.dart';
+import 'package:soplay/features/download/domain/download_picks.dart';
+import 'package:soplay/features/download/data/download_batch_queue.dart';
+import 'package:soplay/features/detail/presentation/widgets/download_picks_sheet.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_next_title.dart';
+import 'package:soplay/features/detail/domain/usecases/get_episodes_usecase.dart';
+import 'package:soplay/features/detail/domain/services/episode_window.dart';
+import 'package:soplay/features/detail/data/watched_episodes.dart';
+import 'package:soplay/features/detail/domain/services/prepared_stream.dart';
 import 'package:soplay/features/detail/domain/services/resume_point.dart';
 import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
 import 'package:soplay/features/detail/domain/services/source_failover.dart';
@@ -666,6 +683,114 @@ class _DetailViewState extends State<_DetailView>
   /// The episode list as this page last loaded it.
   PlaybackEntity? _loaded;
 
+  /// That list is on its way, and the page keeps a place for it.
+  bool _preparing = false;
+  Timer? _prepareTimer;
+
+  /// Lets the poster land first, and asks nothing for a page that was opened
+  /// by mistake.
+  static const Duration _prepareAfter = Duration(milliseconds: 400);
+
+  /// Fetches the episode list before anything is tapped.
+  void _prepareEpisodes({bool again = false}) {
+    _prepareTimer?.cancel();
+    final asks =
+        !widget.offline &&
+        !widget.resolvingSource &&
+        !Catalogue.isId(widget.detail.provider);
+    _preparing = asks && _loaded == null;
+    if (!asks || (_loaded != null && !again)) return;
+    void ask() => context.read<EpisodesBloc>().add(
+      EpisodesPrepare(
+        widget.detail.contentUrl,
+        provider: widget.provider,
+        again: again,
+        // The reload asked the catalogue anew, not the source.
+        fresh: again && widget.via != null,
+      ),
+    );
+    // At once after a refresh: a tap must not be answered with the old list.
+    if (again) return ask();
+    _prepareTimer = Timer(_prepareAfter, () {
+      if (mounted) ask();
+    });
+  }
+
+  void _onPrepared(EpisodesInitial state) {
+    // Asked for before the source changed.
+    if (state.contentUrl != widget.detail.contentUrl ||
+        state.provider != widget.provider) {
+      return;
+    }
+    setState(() {
+      _preparing = false;
+      final playback = state.prepared;
+      if (playback == null) return;
+      _loaded = playback;
+      _episodesOffline = false;
+      final notice = playback.notice ?? SourceNotice.noPlayer;
+      if (!playback.playable && !notice.playable) {
+        _unplayable = notice;
+        _showPill.value = false;
+      }
+      unawaited(_prepareStream(playback));
+    });
+  }
+
+  /// Looks up the stream of something already begun. A title being looked at
+  /// for the first time is left alone: most of those are never played.
+  Future<void> _prepareStream(PlaybackEntity playback) async {
+    final action = _mainAction;
+    if (action.kind != MainActionKind.resume &&
+        action.kind != MainActionKind.next) {
+      return;
+    }
+    if (!playback.playable || playback.provider.opensReader) return;
+    final url = widget.detail.contentUrl;
+    final episode = playback.isSerial
+        ? playback.episodes
+              .where((e) => e.episode == action.episode)
+              .firstOrNull
+        : _needsResolve(playback)
+        ? playback.episodes.firstOrNull
+        : null;
+    if (episode == null) return;
+    final local = getIt<GetDownloadsUseCase>().localVideo(
+      contentUrl: url,
+      episodeNumber: playback.isSerial ? episode.episode : null,
+    );
+    if (local != null) return;
+    await getIt<PreparedStream>().prepare(
+      provider: playback.provider,
+      ref: episode.mediaRef,
+      lang: playback.isSerial
+          ? languageToResolve(
+              episode,
+              TitlePrefsStore().langFor(playback.provider, url) ??
+                  getIt<HiveService>().getPreferredMediaLang(),
+            )
+          : null,
+    );
+  }
+
+  /// A film whose payload names a page to look into, not a stream.
+  static bool _needsResolve(PlaybackEntity playback) =>
+      playback.type == 'webview-extract' ||
+      (playback.playerSrc?.isEmpty ?? true);
+
+  /// Whether the page has, or is about to have, episodes to show.
+  bool get _showsStrip {
+    if (widget.offline ||
+        _unplayable != null ||
+        widget.detail.provider.opensReader) {
+      return false;
+    }
+    final loaded = _loaded;
+    return loaded == null
+        ? widget.detail.isSerial && (_preparing || widget.resolvingSource)
+        : loaded.isSerial && loaded.episodes.length > 1;
+  }
+
   KnownRun get _run => KnownRun(
     episodes: _loaded?.episodes ?? const [],
     total: _loaded?.total ?? 0,
@@ -683,6 +808,13 @@ class _DetailViewState extends State<_DetailView>
       read: item != null && chapterRead(item),
       run: _run,
     );
+  }
+
+  /// Watched or read to the end, and not merely as far as is known.
+  bool get _isFinished {
+    if (widget.offline || Catalogue.isId(widget.detail.provider)) return false;
+    if (widget.detail.isSerial && _loaded == null) return false;
+    return _mainAction.kind == MainActionKind.again;
   }
 
   /// A `/play` link's place, spent by the first play it starts.
@@ -797,6 +929,7 @@ class _DetailViewState extends State<_DetailView>
     getIt<FollowService>().revision.addListener(_onFollowsChanged);
     _bindTo(widget.detail);
     _scrollController.addListener(_onScroll);
+    _prepareEpisodes();
     if (widget.autoPlay && !widget.resolvingSource) _autoPlay();
   }
 
@@ -815,13 +948,26 @@ class _DetailViewState extends State<_DetailView>
     // The resolved url has landed: everything keyed on the title's identity
     // was read against the catalogue's placeholder and has to be read again.
     // A reload can also bring other tabs under the same url.
-    if (!identical(old.detail, widget.detail)) _unplayable = null;
+    final reloaded = !identical(old.detail, widget.detail);
+    if (reloaded) _unplayable = null;
+    final moved =
+        old.detail.contentUrl != widget.detail.contentUrl ||
+        old.provider != widget.provider;
+    if (moved) _loaded = null;
     if (old.detail.contentUrl != widget.detail.contentUrl) {
-      _loaded = null;
       _bindTo(widget.detail);
     } else if (old.filedAs?.contentUrl != widget.filedAs?.contentUrl ||
         !listEquals(_tabs, _tabsOf(widget.detail))) {
       _bindTo(widget.detail);
+    }
+    if (reloaded || moved || old.resolvingSource != widget.resolvingSource) {
+      _prepareEpisodes(again: _loaded != null);
+    }
+    // A tap is waiting for the list of the source before this one.
+    if (moved && _loadingEpisodes) {
+      Catalogue.isId(widget.detail.provider)
+          ? _cancelPlaybackLoad()
+          : _loadEpisodes();
     }
     // Opened to play, but a catalogue title had no source to play from yet.
     if (widget.autoPlay && old.resolvingSource && !widget.resolvingSource) {
@@ -950,6 +1096,7 @@ class _DetailViewState extends State<_DetailView>
 
   @override
   void dispose() {
+    _prepareTimer?.cancel();
     getIt<FollowService>().revision.removeListener(_onFollowsChanged);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
@@ -978,16 +1125,7 @@ class _DetailViewState extends State<_DetailView>
       record: detail.record!,
     ),
     'Similar' => DetailRelatedSection(related: detail.related),
-    'Relations' => DetailRelationsTab(
-      provider: detail.provider,
-      contentUrl: detail.contentUrl,
-      title: detail.title,
-      year: detail.year,
-      isSerial: detail.isSerial,
-      tmdbId: detail.record?.tmdbId ?? detail.tmdbId,
-      anilistId: detail.record?.anilistId,
-      isAnime: detail.isAnime,
-    ),
+    'Relations' => DetailRelationsTab(query: RelationsQuery.of(detail)),
     'Cast' => DetailCastTab(
       cast: detail.cast,
       director: detail.director,
@@ -1027,15 +1165,23 @@ class _DetailViewState extends State<_DetailView>
   void _clearPlayIntent() {
     _asked = null;
     _focusOnOpen = null;
-    _pendingDownload = false;
+    _after = _AfterLoad.play;
   }
 
   bool get _loadingEpisodes =>
       context.read<EpisodesBloc>().state is EpisodesLoading;
 
-  void _loadEpisodes() => context.read<EpisodesBloc>().add(
-    EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
-  );
+  void _loadEpisodes({bool again = false}) {
+    // One request does for both.
+    _prepareTimer?.cancel();
+    context.read<EpisodesBloc>().add(
+      EpisodesLoad(
+        widget.detail.contentUrl,
+        provider: widget.provider,
+        again: again,
+      ),
+    );
+  }
 
   void _onBrowseEpisodes() {
     if (_loadingEpisodes) return;
@@ -1100,16 +1246,17 @@ class _DetailViewState extends State<_DetailView>
   /// its episode list.
   SourceNotice? _unplayable;
 
-  /// Play and download need the same thing first — the provider's playback
-  /// payload — and it arrives asynchronously through the bloc. Rather than a
-  /// second loader, the intent is remembered and the one result is routed when
-  /// it lands.
-  bool _pendingDownload = false;
+  /// Play, download and a watch party need the same thing first — the
+  /// provider's playback payload — and it arrives asynchronously through the
+  /// bloc. Rather than a second loader, the intent is remembered and the one
+  /// result is routed when it lands.
+  _AfterLoad _after = _AfterLoad.play;
 
   /// Gives up on the episode-list fetch the loading overlay is standing over.
   void _cancelPlaybackLoad() {
     _clearPlayIntent();
     context.read<EpisodesBloc>().add(const EpisodesReset());
+    _prepareEpisodes();
   }
 
   /// Play or Download came back with nothing. What was asked for is kept until
@@ -1150,11 +1297,11 @@ class _DetailViewState extends State<_DetailView>
     if (!mounted) return;
     switch (next) {
       case _AfterFailure.retry:
-        _loadEpisodes();
+        _loadEpisodes(again: true);
       case _AfterFailure.solve:
         final solved = await requestCloudflareSolve(context, provider);
         if (!mounted) return;
-        solved ? _loadEpisodes() : _clearPlayIntent();
+        solved ? _loadEpisodes(again: true) : _clearPlayIntent();
       case _AfterFailure.findOther:
         _clearPlayIntent();
         await _onFindOtherSources();
@@ -1170,16 +1317,170 @@ class _DetailViewState extends State<_DetailView>
     }
     if (_loadingEpisodes || _preparingDownload.value) return;
     _clearPlayIntent();
-    _pendingDownload = true;
+    _after = _AfterLoad.download;
     _loadEpisodes();
+  }
+
+  /// A party plays from the source on every phone in it: not a title without
+  /// one, nor a plugin's or a home server's the others do not have.
+  bool get _canWatchTogether {
+    final provider = widget.detail.provider;
+    return !widget.offline &&
+        _unplayable == null &&
+        !Catalogue.isId(provider) &&
+        !provider.opensReader &&
+        !provider.startsWith('cs:') &&
+        !provider.startsWith(JellyfinServer.prefix);
+  }
+
+  void _onWatchTogether() {
+    if (_loadingEpisodes) return;
+    _clearPlayIntent();
+    _after = _AfterLoad.party;
+    _loadEpisodes();
+  }
+
+  int _runsAsked = 0;
+
+  /// The part of a run that [episode] is in. Null when the viewer has gone on
+  /// to something else before it came.
+  Future<List<EpisodeEntity>?> _runAround(
+    PlaybackEntity playback,
+    int? episode,
+  ) async {
+    final asked = ++_runsAsked;
+    final near = episode == null
+        ? null
+        : await episodesAround(
+            episode,
+            playback,
+            source: getIt<GetEpisodesUseCase>(),
+            contentUrl: widget.detail.contentUrl,
+            provider: playback.provider,
+          );
+    if (!mounted || asked != _runsAsked) return null;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return null;
+    return near ?? playback.episodes;
+  }
+
+  Future<void> _startParty(PlaybackEntity playback) async {
+    if (!playback.playable) {
+      _onSourceNotice(playback.notice ?? SourceNotice.noPlayer, playback);
+      return;
+    }
+    final url = widget.detail.contentUrl;
+    final wanted = _mainAction.episode;
+    final episodes = await _runAround(playback, wanted);
+    if (!mounted || episodes == null) return;
+    final found = episodes.where((e) => e.episode == wanted).firstOrNull;
+    if (found == null && wanted != null && episodes.length < playback.total) {
+      _showSnack('player.episode_page_failed'.tr());
+      return;
+    }
+    final episode = found ?? episodes.firstOrNull;
+    final ref = episode?.mediaRef ?? '';
+    if (ref.isEmpty) {
+      _showSnack('watch_party.not_available'.tr());
+      return;
+    }
+    await showCreatePartySheet(
+      context,
+      content: PartyContent(
+        provider: playback.provider,
+        contentUrl: url,
+        mediaRef: ref,
+        title: widget.detail.title,
+        thumbnail: widget.detail.thumbnail,
+        episode: playback.isSerial ? episode!.episode : null,
+        lang: playback.isSerial
+            ? languageToResolve(
+                episode!,
+                TitlePrefsStore().langFor(playback.provider, url) ??
+                    getIt<HiveService>().getPreferredMediaLang(),
+              )
+            : null,
+      ),
+    );
+  }
+
+  /// Asks which episodes of a series to download.
+  Future<void> _pickDownloads(PlaybackEntity playback) async {
+    final url = widget.detail.contentUrl;
+    final current = _mainAction.episode;
+    final run = await _runAround(playback, current);
+    if (!mounted || run == null) return;
+    final downloads = getIt<GetDownloadsUseCase>();
+    final picks = DownloadPicks.of(
+      run,
+      current: current,
+      watched: getIt<WatchedEpisodes>().of(playback.provider, url, among: run),
+      here: {
+        for (final e in run)
+          if (downloads.byId(
+                DownloadRequest.videoId(
+                  contentUrl: url,
+                  episodeNumber: e.episode,
+                ),
+              )
+              case final DownloadItem item
+              when item.status != DownloadStatus.failed &&
+                  item.status != DownloadStatus.missing)
+            e.episode,
+      },
+      whole: playback.episodes.length >= playback.total,
+    );
+    if (picks.isEmpty) {
+      _openEpisodes(playback);
+      return;
+    }
+    final picked = await showDownloadPicks(
+      context,
+      picks,
+      title: widget.detail.title,
+    );
+    if (picked == null || !mounted) return;
+    if (picked.isEmpty) {
+      _openEpisodes(playback);
+      return;
+    }
+    if (picked.length >= kLargeBatch &&
+        !await confirmLargeBatch(
+          context,
+          range: episodeRangeText(picked),
+          count: picked.length,
+        )) {
+      return;
+    }
+    if (!mounted) return;
+    // Taken now: the batch may well end after this page has gone.
+    final messenger = ScaffoldMessenger.of(context);
+    final title = widget.detail.title;
+    final done = getIt<DownloadBatchQueue>().add(
+      DownloadTitle(
+        contentUrl: url,
+        provider: playback.provider,
+        title: title,
+        thumbnail: widget.detail.thumbnail,
+      ),
+      [for (final e in picked) (episode: e, place: run.indexOf(e))],
+      reader: false,
+    );
+    _showSnack('detail.download_preparing'.tr());
+    final message = downloadBatchMessage(await done);
+    if (message == null || !messenger.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(mounted ? message : '$title · $message'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   /// Where "download" goes once the payload is in.
   ///
-  /// A series does not download from here: which episodes is a real question
-  /// with a real answer screen, and guessing (all of them? the next one?) is
-  /// worse than showing the list where each row has its own button and several
-  /// can be picked at once.
+  /// Which episodes of a series is a real question: the usual answers are
+  /// offered, and the list with its own buttons is one of them. Chapters are
+  /// always picked there.
   void _handleDownload(PlaybackEntity playback) {
     // Nothing to download either, for the same reason there is nothing to
     // play: the source has said it holds no file for this title.
@@ -1192,7 +1493,11 @@ class _DetailViewState extends State<_DetailView>
         unawaited(_onPlayFailed('detail.no_episodes'));
         return;
       }
-      _openEpisodes(playback);
+      if (playback.provider.opensReader || _episodesOffline) {
+        _openEpisodes(playback);
+      } else {
+        unawaited(_pickDownloads(playback));
+      }
       return;
     }
     unawaited(_prepareDownload(playback));
@@ -1475,13 +1780,17 @@ class _DetailViewState extends State<_DetailView>
   }
 
   /// Finds this title on another source, keeping the viewer's place in it.
-  Future<void> _onFindOtherSources() => _findOtherSources(
-    context,
-    title: widget.detail.title,
-    provider: widget.detail.provider,
-    from: _resumePoint,
-    onPicked: widget.onSourcePicked,
-  );
+  Future<void> _onFindOtherSources() {
+    // Its list would open over whatever is picked here.
+    if (_loadingEpisodes) _cancelPlaybackLoad();
+    return _findOtherSources(
+      context,
+      title: widget.detail.title,
+      provider: widget.detail.provider,
+      from: _resumePoint,
+      onPicked: widget.onSourcePicked,
+    );
+  }
 
   ResumePoint get _resumePoint {
     final item = getIt<HistoryService>().get(widget.detail.contentUrl);
@@ -1585,6 +1894,7 @@ class _DetailViewState extends State<_DetailView>
       isFollowing: _isFollowing,
       onToggleFollow: _toggleFollow,
       onFindSources: kStoreEdition ? null : _onFindOtherSources,
+      onWatchTogether: _canWatchTogether ? _onWatchTogether : null,
       onShare: _onShare,
       shareUrl: _shareLink,
       // Moving a title to the private list was a long-press on the + button and
@@ -1630,11 +1940,7 @@ class _DetailViewState extends State<_DetailView>
     final ref = playback.episodes.isNotEmpty
         ? playback.episodes.first.mediaRef
         : '';
-    final needsResolve =
-        playback.type == 'webview-extract' ||
-        playback.playerSrc == null ||
-        playback.playerSrc!.isEmpty;
-    if (needsResolve && ref.isNotEmpty) {
+    if (_needsResolve(playback) && ref.isNotEmpty) {
       unawaited(_resolveAndPlayMovie(playback, ref));
       return;
     }
@@ -1686,7 +1992,30 @@ class _DetailViewState extends State<_DetailView>
     final linkPositionMs = _linkPositionMs;
     _linkEpisode = null;
     _linkPositionMs = null;
-    context.push(
+    _pushEpisodes(
+      playback,
+      resumeFromHistory: resume && linkEpisode == null,
+      focusEpisode: _takeFocus(),
+      playEpisode: linkEpisode ?? (resume ? null : action?.episode),
+      playFromHistory: linkEpisode == null || widget.startFromHistory,
+      startPositionMs: linkEpisode != null
+          ? linkPositionMs
+          : action?.kind == MainActionKind.again
+          ? 0
+          : null,
+    );
+  }
+
+  void _pushEpisodes(
+    PlaybackEntity playback, {
+    bool resumeFromHistory = false,
+    int? focusEpisode,
+    int? playEpisode,
+    bool playFromHistory = false,
+    int? startPositionMs,
+    int? season,
+  }) {
+    final opened = context.push<void>(
       '/episodes',
       extra: EpisodesArgs(
         title: widget.detail.title,
@@ -1701,18 +2030,37 @@ class _DetailViewState extends State<_DetailView>
         size: playback.size,
         total: playback.total,
         totalPages: playback.totalPages,
-        resumeFromHistory: resume && linkEpisode == null,
+        resumeFromHistory: resumeFromHistory,
         offline: _episodesOffline,
-        focusEpisode: _takeFocus(),
-        playEpisode: linkEpisode ?? (resume ? null : action?.episode),
-        playFromHistory: linkEpisode == null || widget.startFromHistory,
-        startPositionMs: linkEpisode != null
-            ? linkPositionMs
-            : action?.kind == MainActionKind.again
-            ? 0
-            : null,
+        focusEpisode: focusEpisode,
+        playEpisode: playEpisode,
+        playFromHistory: playFromHistory,
+        startPositionMs: startPositionMs,
+        season: season,
       ),
     );
+    // Episodes are ticked there without history hearing of it.
+    unawaited(
+      opened.then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
+  }
+
+  /// One of the episodes on the page itself.
+  void _onStripPlay(EpisodeEntity episode) {
+    final playback = _loaded;
+    if (playback == null || _loadingEpisodes) return;
+    unawaited(HapticFeedback.lightImpact());
+    _clearPlayIntent();
+    _pushEpisodes(playback, playEpisode: episode.episode);
+  }
+
+  void _onStripSeeAll(int? season) {
+    final playback = _loaded;
+    if (playback == null || _loadingEpisodes) return;
+    _clearPlayIntent();
+    _pushEpisodes(playback, season: season);
   }
 
   int? _takeFocus() {
@@ -1775,7 +2123,43 @@ class _DetailViewState extends State<_DetailView>
     );
   }
 
+  Future<void> _playResolvedMovie(
+    PlaybackEntity playback,
+    String ref,
+    MediaResolveEntity media,
+  ) async {
+    final resumePos = _startOr(_mainAction.at);
+    if (!await confirmPlayerEngine(context) || !mounted) return;
+    context.push(
+      '/player',
+      extra: PlayerArgs(
+        title: widget.detail.title,
+        provider: playback.provider,
+        headers: media.headers,
+        contentUrl: widget.detail.contentUrl,
+        thumbnail: widget.detail.thumbnail,
+        movieUrl: media.videoUrl,
+        mediaRef: ref,
+        type: media.type,
+        live: media.live,
+        // Without this the player has no directive, so a source whose url
+        // is an embed page never gets sniffed and ExoPlayer is handed HTML.
+        extractor: media.extractor,
+        videoSources: media.videoSources,
+        resumePosition: resumePos,
+        thumbnails: media.thumbnails,
+      ),
+    );
+  }
+
   Future<void> _resolveAndPlayMovie(PlaybackEntity playback, String ref) async {
+    final prepared = getIt<PreparedStream>();
+    if (prepared.isReady(provider: playback.provider, ref: ref)) {
+      final media = await prepared.take(provider: playback.provider, ref: ref);
+      if (!mounted) return;
+      if (media != null) return _playResolvedMovie(playback, ref, media);
+    }
+
     var dialogOpen = true;
     showDialog<void>(
       context: context,
@@ -1821,10 +2205,13 @@ class _DetailViewState extends State<_DetailView>
       ),
     ).whenComplete(() => dialogOpen = false);
 
-    final result = await getIt<ResolveMediaUseCase>()(
-      ref: ref,
-      provider: playback.provider,
-    );
+    final ahead = await prepared.take(provider: playback.provider, ref: ref);
+    final result = ahead != null
+        ? Success(ahead)
+        : await getIt<ResolveMediaUseCase>()(
+            ref: ref,
+            provider: playback.provider,
+          );
     if (!mounted) return;
     if (!dialogOpen) return;
     Navigator.of(context, rootNavigator: true).pop();
@@ -1835,28 +2222,7 @@ class _DetailViewState extends State<_DetailView>
           _playMovieDirect(playback);
           return;
         }
-        final resumePos = _startOr(_mainAction.at);
-        if (!await confirmPlayerEngine(context) || !mounted) return;
-        context.push(
-          '/player',
-          extra: PlayerArgs(
-            title: widget.detail.title,
-            provider: playback.provider,
-            headers: value.headers,
-            contentUrl: widget.detail.contentUrl,
-            thumbnail: widget.detail.thumbnail,
-            movieUrl: value.videoUrl,
-            mediaRef: ref,
-            type: value.type,
-            live: value.live,
-            // Without this the player has no directive, so a source whose url
-            // is an embed page never gets sniffed and ExoPlayer is handed HTML.
-            extractor: value.extractor,
-            videoSources: value.videoSources,
-            resumePosition: resumePos,
-            thumbnails: value.thumbnails,
-          ),
-        );
+        await _playResolvedMovie(playback, ref, value);
       case Failure(:final error):
         // A resolve that failed for a reason the source named is not an error
         // to flash past in a snackbar: it is a fact about this title on this
@@ -1938,18 +2304,30 @@ class _DetailViewState extends State<_DetailView>
           listener: (context, state) {
             if (state is EpisodesLoaded) {
               _episodesOffline = state.offline;
-              setState(() => _loaded = state.playback);
-              if (_pendingDownload) {
-                _handleDownload(state.playback);
-              } else {
-                _handlePlayback(state.playback);
+              setState(() {
+                _loaded = state.playback;
+                _preparing = false;
+              });
+              switch (_after) {
+                case _AfterLoad.play:
+                  _handlePlayback(state.playback);
+                case _AfterLoad.download:
+                  _handleDownload(state.playback);
+                case _AfterLoad.party:
+                  unawaited(_startParty(state.playback));
               }
               context.read<EpisodesBloc>().add(const EpisodesReset());
             } else if (state is EpisodesError) {
+              setState(() => _preparing = false);
               unawaited(_onPlayFailed(state.message));
               context.read<EpisodesBloc>().add(const EpisodesReset());
             }
           },
+        ),
+        BlocListener<EpisodesBloc, EpisodesState>(
+          listenWhen: (_, curr) =>
+              curr is EpisodesInitial && (curr.prepared != null || curr.failed),
+          listener: (_, state) => _onPrepared(state as EpisodesInitial),
         ),
         BlocListener<FavoriteBloc, FavoriteState>(
           listenWhen: (prev, curr) {
@@ -2102,6 +2480,36 @@ class _DetailViewState extends State<_DetailView>
                       onRetry: widget.onReload,
                     ),
                   ),
+                SliverToBoxAdapter(
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _showsStrip
+                        ? DetailEpisodeStrip(
+                            playback: _loaded,
+                            contentUrl: detail.contentUrl,
+                            provider: detail.provider,
+                            current: () => _mainAction.episode,
+                            seasons: detail.seasons,
+                            picture: detail.banner ?? widget.previewBanner,
+                            poster: poster,
+                            onPlay: _onStripPlay,
+                            onSeeAll: _onStripSeeAll,
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _isFinished
+                        ? DetailNextTitle(query: RelationsQuery.of(detail))
+                        : const SizedBox(width: double.infinity),
+                  ),
+                ),
                 // Sponsor/CMS banner (detail_top placement). Opt-in: self-collapses
                 // to nothing unless an admin creates a detail_top banner. Guest-safe.
                 if (!kStoreEdition)
@@ -2860,6 +3268,9 @@ class _ErrorIcon extends StatelessWidget {
     size: 52,
   );
 }
+
+/// What an episode list was asked for.
+enum _AfterLoad { play, download, party }
 
 enum _AfterFailure { retry, solve, findOther }
 

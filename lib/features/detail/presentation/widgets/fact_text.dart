@@ -1,8 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/detail/domain/entities/record_info.dart';
+import 'package:soplay/features/detail/domain/genre_page.dart';
 
 /// The facts of a title in the viewer's language.
 ///
@@ -36,6 +38,33 @@ String durationText(String duration) {
   return minutes == null
       ? duration.trim()
       : 'notifications.time_minutes'.tr(args: [minutes.group(1)!]);
+}
+
+/// A genre as AniList or TMDB names it, "Action & Adventure" included. A
+/// source's own word stays.
+String genreText(String genre) {
+  final parts = genre.trim().split(' & ');
+  final names = [for (final p in parts) _genre(p.trim())];
+  return names.contains(null) ? genre.trim() : names.join(' & ');
+}
+
+String? _genre(String name) {
+  final slug = name == 'Science Fiction' ? 'sci-fi' : genreSlug(name);
+  final key = 'onboarding.genre_names.$slug';
+  final text = key.tr();
+  return text == key ? null : text;
+}
+
+/// The day an episode came out. Anything but a date is a source's own words.
+String airDateText(BuildContext context, String airdate) {
+  final day = DateTime.tryParse(airdate.trim());
+  return day == null
+      ? airdate.trim()
+      : AppDates.format(
+          day,
+          locale: Localizations.localeOf(context).toString(),
+          pattern: AppDates.pattern,
+        );
 }
 
 /// A country as TMDB or AniList names it. A source's own spelling stays.
@@ -134,6 +163,7 @@ const _countries = {
   'Taiwan': 'TW',
   'Hong Kong': 'HK',
   'United States of America': 'US',
+  'United States': 'US',
   'United Kingdom': 'GB',
   'France': 'FR',
   'Germany': 'DE',

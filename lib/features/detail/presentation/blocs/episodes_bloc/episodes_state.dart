@@ -5,7 +5,22 @@ abstract class EpisodesState {
 }
 
 class EpisodesInitial extends EpisodesState {
-  const EpisodesInitial();
+  const EpisodesInitial({
+    this.contentUrl,
+    this.provider,
+    this.prepared,
+    this.failed = false,
+  });
+
+  /// What [EpisodesPrepare] asked for: the page may have moved on since.
+  final String? contentUrl;
+  final String? provider;
+
+  /// What [EpisodesPrepare] brought.
+  final PlaybackEntity? prepared;
+
+  /// [EpisodesPrepare] came back with nothing.
+  final bool failed;
 }
 
 class EpisodesLoading extends EpisodesState {
