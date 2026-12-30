@@ -10,6 +10,8 @@ import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
+import 'package:soplay/features/detail/data/title_relations.dart';
+import 'package:soplay/features/detail/data/tmdb_relations.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_relations_tab.dart';
 
 class _Api implements AnilistApi {
@@ -100,7 +102,14 @@ void main() {
     getIt
       ..registerSingleton<AnilistService>(_Anilist(api))
       ..registerSingleton<AnilistLinkStore>(_Links())
-      ..registerSingleton<Dio>(Dio()..httpClientAdapter = tmdb);
+      ..registerSingleton<Dio>(Dio()..httpClientAdapter = tmdb)
+      ..registerSingleton<TitleRelations>(
+        TitleRelations(
+          anilist: () => getIt<AnilistService>().api,
+          links: () => getIt<AnilistLinkStore>(),
+          tmdb: () => TmdbRelations(getIt<Dio>()),
+        ),
+      );
   });
   tearDown(() async => getIt.reset());
 
@@ -121,13 +130,15 @@ void main() {
           child: Scaffold(
             body: SingleChildScrollView(
               child: DetailRelationsTab(
-                provider: provider,
-                contentUrl: 'https://example.invalid/$page',
-                title: title,
-                isSerial: true,
-                tmdbId: tmdbId,
-                anilistId: anilistId,
-                isAnime: isAnime,
+                query: RelationsQuery(
+                  provider: provider,
+                  contentUrl: 'https://example.invalid/$page',
+                  title: title,
+                  isSerial: true,
+                  tmdbId: tmdbId,
+                  anilistId: anilistId,
+                  isAnime: isAnime,
+                ),
               ),
             ),
           ),

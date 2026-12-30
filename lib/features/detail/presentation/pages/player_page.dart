@@ -52,6 +52,7 @@ import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/player/player_video_track.dart';
 import 'package:soplay/core/player/source_ladder.dart';
+import 'package:soplay/features/detail/domain/services/prepared_stream.dart';
 import 'package:soplay/features/detail/domain/download_choices.dart';
 import 'package:soplay/features/detail/domain/player_affordances.dart';
 import 'package:soplay/features/detail/domain/playback/episode_window.dart';

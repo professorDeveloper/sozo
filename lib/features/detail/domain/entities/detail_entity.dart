@@ -4,6 +4,7 @@ import 'record_info.dart';
 import 'cast_entity.dart';
 import 'screenshot_entity.dart';
 import 'related_entity.dart';
+import 'season_info.dart';
 
 class DetailEntity {
   final String provider;
@@ -45,6 +46,9 @@ class DetailEntity {
   /// A wide picture of the title, for headers wider than a poster.
   final String? banner;
 
+  /// Empty for a film, and where nobody knows.
+  final List<SeasonInfo> seasons;
+
   const DetailEntity({
     required this.provider,
     required this.contentId,
@@ -69,6 +73,7 @@ class DetailEntity {
     this.score,
     this.tmdbId,
     this.banner,
+    this.seasons = const [],
   });
 
   /// Japanese animation, or null when nothing here says either way.

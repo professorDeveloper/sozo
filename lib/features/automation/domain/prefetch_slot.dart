@@ -22,9 +22,11 @@ class PrefetchSlot<T> {
 
   bool _fresh() => _at != null && _now().difference(_at!) < ttl;
 
+  /// Whether [key] is held and fresh.
+  bool holds(String key) => _key == key && _value != null && _fresh();
+
   /// Whether [key] is held, fresh, or on its way.
-  bool covers(String key) =>
-      _loadingKey == key || (_key == key && _value != null && _fresh());
+  bool covers(String key) => _loadingKey == key || holds(key);
 
   /// Loads [key] unless it is already covered. Failures are swallowed: a
   /// prefetch that fails leaves the normal path to do the work.

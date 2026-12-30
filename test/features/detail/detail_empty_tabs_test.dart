@@ -8,6 +8,8 @@ import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
+import 'package:soplay/features/detail/data/title_relations.dart';
+import 'package:soplay/features/detail/data/tmdb_relations.dart';
 import 'package:soplay/features/detail/domain/entities/record_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_about_tab.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
@@ -68,7 +70,14 @@ void main() {
     getIt
       ..registerSingleton<AnilistService>(_Anilist(api))
       ..registerSingleton<AnilistLinkStore>(_Links())
-      ..registerSingleton<Dio>(Dio());
+      ..registerSingleton<Dio>(Dio())
+      ..registerSingleton<TitleRelations>(
+        TitleRelations(
+          anilist: () => getIt<AnilistService>().api,
+          links: () => getIt<AnilistLinkStore>(),
+          tmdb: () => TmdbRelations(getIt<Dio>()),
+        ),
+      );
   });
   tearDown(() async => getIt.reset());
 
@@ -83,10 +92,12 @@ void main() {
               // An `mn:` provider is a reader, so the tab goes straight to
               // AniList and never reaches TMDB — which would need a real
               // network.
-              provider: 'mn:fixture',
-              contentUrl: 'https://example.invalid/1',
-              title: 'Fixture',
-              isSerial: true,
+              query: RelationsQuery(
+                provider: 'mn:fixture',
+                contentUrl: 'https://example.invalid/1',
+                title: 'Fixture',
+                isSerial: true,
+              ),
             ),
           ),
         ),

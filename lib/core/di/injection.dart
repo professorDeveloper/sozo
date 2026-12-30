@@ -1,5 +1,9 @@
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/player/download_media_probe.dart';
+import 'package:soplay/features/detail/data/tmdb_relations.dart';
+import 'package:soplay/features/detail/data/title_relations.dart';
+import 'package:soplay/features/detail/data/title_synopsis.dart';
+import 'package:soplay/features/detail/domain/services/prepared_stream.dart';
 import 'package:soplay/features/detail/domain/entities/extractor_config_entity.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'dart:async';
@@ -1117,6 +1121,21 @@ Future<void> configureDependencies() async {
     ),
   );
   getIt.registerSingleton<AutomationSettings>(AutomationSettings());
+  getIt.registerSingleton<TitleSynopsis>(TitleSynopsis(getIt<Dio>()));
+  getIt.registerSingleton<TitleRelations>(
+    TitleRelations(
+      anilist: () => getIt<AnilistService>().api,
+      links: () => getIt<AnilistLinkStore>(),
+      tmdb: () => TmdbRelations(getIt<Dio>()),
+    ),
+  );
+  getIt.registerSingleton<PreparedStream>(
+    PreparedStream(
+      resolve: getIt<ResolveMediaUseCase>(),
+      enabled: () => getIt<AutomationSettings>().prefetchNextEpisode,
+      unmetered: AutoDownloadService.onUnmeteredNetwork,
+    ),
+  );
   getIt.registerSingleton<AutoDownloadService>(
     AutoDownloadService(
       settings: getIt<AutomationSettings>(),

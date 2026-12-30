@@ -1,3 +1,4 @@
+import 'package:soplay/features/detail/domain/services/episode_row_title.dart';
 import 'package:soplay/features/detail/presentation/widgets/load_error_text.dart';
 import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/format/episode_place.dart';
@@ -47,6 +48,7 @@ import 'package:soplay/features/download/domain/repositories/offline_title_repos
 import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
+import 'package:soplay/features/download/presentation/batch_confirm.dart';
 import 'package:soplay/features/download/presentation/download_messages.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
@@ -55,6 +57,8 @@ import 'package:soplay/features/comments/domain/episode_key.dart';
 import 'package:soplay/features/comments/domain/repositories/comments_repository.dart';
 import 'package:soplay/features/comments/domain/repositories/episode_comments_repository.dart';
 import 'package:soplay/features/comments/presentation/widgets/episode_comments_sheet.dart';
+
+export 'package:soplay/features/detail/domain/services/episode_row_title.dart';
 
 /// Focus highlight for the full-width rows on this page.
 ///
@@ -311,7 +315,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// The season the list shows, for a source that lists several in one run.
   /// Null until picked: the season of the episode being watched, else the
   /// first.
-  int? _season;
+  late int? _season = widget.args.season;
 
   /// The seasons among the loaded episodes, in order, with their counts.
   List<(int, int)> get _seasons => EpisodeSeasons.of(_episodes);
@@ -1775,8 +1779,13 @@ class _EpisodesPageState extends State<EpisodesPage> {
       for (final i in _selected.toList()..sort())
         (episode: _episodes[i], place: _runPositionOf(i)),
     ];
-    if (picked.length >= _batchConfirmThreshold &&
-        await _confirmLargeBatch([for (final p in picked) p.episode]) != true) {
+    if (picked.length >= kLargeBatch &&
+        !await confirmLargeBatch(
+          context,
+          range: _selectionRange([for (final p in picked) p.episode]),
+          count: picked.length,
+          reader: _isManga,
+        )) {
       return;
     }
     if (!mounted) return;
@@ -1795,10 +1804,6 @@ class _EpisodesPageState extends State<EpisodesPage> {
     );
   }
 
-  /// Batches past this size ask first. Thirty episodes is several gigabytes and
-  /// a long time on mobile data; a mis-tap on "select all" should not spend it.
-  static const _batchConfirmThreshold = 10;
-
   /// The episode numbers a batch covers, lowest to highest.
   ///
   /// The dialog used to show a bare count, and a count is the one thing that
@@ -1815,46 +1820,6 @@ class _EpisodesPageState extends State<EpisodesPage> {
     final to = _placeText(hi) ?? hi.label;
     return from == to ? from : '$from–$to';
   }
-
-  Future<bool?> _confirmLargeBatch(List<EpisodeEntity> picked) =>
-      showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: Text(
-            (_isManga
-                    ? 'episodes.chapter_batch_title'
-                    : 'detail.download_batch_title')
-                .tr(),
-            style: TextStyle(color: AppColors.textPrimary, fontSize: 17),
-          ),
-          content: Text(
-            (_isManga
-                    ? 'episodes.chapter_batch_body'
-                    : 'detail.download_batch_body')
-                .tr(
-                  namedArgs: {
-                    'range': _selectionRange(picked),
-                    'count': '${picked.length}',
-                  },
-                ),
-            style: TextStyle(color: AppColors.textSecondary, height: 1.4),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(
-                'general.cancel'.tr(),
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text('detail.download_action'.tr()),
-            ),
-          ],
-        ),
-      );
 
   /// Where the row at window [index] sits in the whole run, oldest first.
   ///
@@ -2962,53 +2927,6 @@ String _episodeNumberLabel(String? number) => number?.padLeft(2, '0') ?? '–';
 
 /// Matches a label that says nothing the number column does not.
 ///
-/// Sources routinely name every entry "Episode 12" / "12-qism" / "Серия 12",
-/// so the row read "12  Episode 12" — the same fact twice, in a list where
-/// vertical space is the scarce thing. Anchored at both ends and required to
-/// contain the episode's own number, so "Episode 12: Marineford" keeps its
-/// title.
-final RegExp _redundantEpisodeLabel = RegExp(
-  // Two orders, because languages differ on which comes first:
-  //   "Episode 12", "Серия 12", "حلقة 12"   — word then number
-  //   "12-qism", "12-bo'lim", "12 серия"     — number then word
-  r'^\s*(?:'
-  r'(?:episode|episodio|ep|серия|серія|qism|bo[ʻ’\x27]?lim|فصل|حلقة)'
-  r'\s*[.:\-]?\s*0*(\d+)'
-  r'|'
-  r'0*(\d+)\s*[.:\-]?\s*'
-  r'(?:episode|episodio|ep|серия|серія|qism|bo[ʻ’\x27]?lim|فصل|حلقة)'
-  r')\s*$',
-  caseSensitive: false,
-);
-
-/// What the title line should say, or an empty string when the number column
-/// has already said it.
-///
-/// Public only so a test can run the real thing. The rule had a test that
-/// re-declared the regex and read the two capture groups correctly, while this
-/// function read only the first and crashed on every label of the other shape
-/// — a test of the rule cannot catch the implementation drifting from it.
-///
-/// [shown] is what the number column says, when that is not the episode's
-/// number: a chapter goes by its own.
-String episodeRowTitle(EpisodeEntity episode, {String? shown}) {
-  final label = episode.label.trim();
-  if (label.isEmpty) return '';
-  final match = _redundantEpisodeLabel.firstMatch(label);
-  if (match == null) return label;
-  // The pattern has two alternatives and therefore two groups: the number is
-  // in the first when the word comes first ("Episode 12") and in the second
-  // when it does not ("12-qism", "1 серия"). Only one of them can be set, so
-  // reading group 1 with a `!` threw on every label of the second shape — and
-  // it threw during build, which took the whole episode list down rather than
-  // one row's title.
-  final number = match.group(1) ?? match.group(2);
-  final said = shown ?? '${episode.numberInSeason ?? episode.episode}';
-  return number != null && int.tryParse(number) == int.tryParse(said)
-      ? ''
-      : label;
-}
-
 class _EpisodeRow extends StatelessWidget {
   const _EpisodeRow({
     super.key,

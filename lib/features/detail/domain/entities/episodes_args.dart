@@ -37,6 +37,9 @@ class EpisodesArgs {
   /// [DetailArgs.startFromHistory].
   final bool playFromHistory;
 
+  /// The season to open on. Null is the one being watched.
+  final int? season;
+
   const EpisodesArgs({
     required this.title,
     required this.episodes,
@@ -54,5 +57,6 @@ class EpisodesArgs {
     this.playEpisode,
     this.startPositionMs,
     this.playFromHistory = false,
+    this.season,
   });
 }

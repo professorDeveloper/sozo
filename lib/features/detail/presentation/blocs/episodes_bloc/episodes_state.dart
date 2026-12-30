@@ -5,7 +5,13 @@ abstract class EpisodesState {
 }
 
 class EpisodesInitial extends EpisodesState {
-  const EpisodesInitial();
+  const EpisodesInitial({this.prepared, this.failed = false});
+
+  /// What [EpisodesPrepare] brought.
+  final PlaybackEntity? prepared;
+
+  /// [EpisodesPrepare] came back with nothing.
+  final bool failed;
 }
 
 class EpisodesLoading extends EpisodesState {
