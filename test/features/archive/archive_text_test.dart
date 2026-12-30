@@ -11,6 +11,8 @@ void main() {
       'Nosferatu_DVD_quality': 'Nosferatu',
       'Charlie Chaplin\'s " The Pawnshop"': 'Charlie Chaplin\'s "The Pawnshop"',
       'Lost World, The': 'The Lost World',
+      'Island of Yesterday: Sumatra, Dutch West Indies, The':
+          'The Island of Yesterday: Sumatra, Dutch West Indies',
     };
     for (final e in cleaned.entries) {
       test(e.key, () => expect(ArchiveText.title(e.key), e.value));

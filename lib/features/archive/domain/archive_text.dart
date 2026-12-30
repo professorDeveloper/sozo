@@ -101,7 +101,8 @@ abstract final class ArchiveText {
     r'\s*[,.]?\s*\(?\b(?:1[89]|20)\d\d[/-]\d\d[/-]\d\d\b\)?\s*,?',
   );
   static final RegExp _articleLast = RegExp(
-    r'^([^,()]+?)\s*,\s*(the|an?|le|la|les|der|die|das|el)(?=\s*(?:[(:\[]|$))',
+    r'^([^,()]+?|.+(?=,\s*\w+$))\s*,\s*'
+    r'(the|an?|le|la|les|der|die|das|el)(?=\s*(?:[(:\[]|$))',
     caseSensitive: false,
   );
   static final RegExp _keepsYear = RegExp(
@@ -175,6 +176,10 @@ abstract final class ArchiveText {
         .trim()
         .replaceFirst(RegExp(r'^(?:the|an?) '), '');
   }
+
+  /// Whether two [key]s differ in nothing but where the spaces are.
+  static bool sameName(String a, String b) =>
+      a.replaceAll(' ', '') == b.replaceAll(' ', '');
 
   static final RegExp _chunk = RegExp(r'\d+|\D+');
 

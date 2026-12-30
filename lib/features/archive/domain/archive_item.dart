@@ -117,6 +117,9 @@ class ArchiveItem {
     'feature film',
     'feature films',
     'video',
+    'avi',
+    'need keyword',
+    'need meta',
   };
 
   /// The few subjects short enough to read as genres.
