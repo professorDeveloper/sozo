@@ -55,12 +55,13 @@ final RegExp _place = RegExp(
   caseSensitive: false,
 );
 
-/// "S1E1 · Pilot" without the place, when the place is this episode's own.
+/// "S1E1 · Pilot" without the place, when the place is this episode's own. A
+/// show with one season has it nowhere but in the label.
 String _withoutPlace(EpisodeEntity episode) {
   final label = episode.label.trim();
   final match = _place.firstMatch(label);
   if (match == null ||
-      int.parse(match[1]!) != episode.season ||
+      int.parse(match[1]!) != (episode.season ?? 1) ||
       int.parse(match[2]!) != (episode.numberInSeason ?? episode.episode)) {
     return label;
   }

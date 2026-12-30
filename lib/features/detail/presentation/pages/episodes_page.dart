@@ -2925,8 +2925,6 @@ class _LoadMoreError extends StatelessWidget {
 /// longer.
 String _episodeNumberLabel(String? number) => number?.padLeft(2, '0') ?? '–';
 
-/// Matches a label that says nothing the number column does not.
-///
 class _EpisodeRow extends StatelessWidget {
   const _EpisodeRow({
     super.key,
