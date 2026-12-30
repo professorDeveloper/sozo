@@ -238,6 +238,8 @@ extension _PlayerHistory on _PlayerPageState {
 
     final contentUrl = widget.args.contentUrl;
     if (contentUrl == null || contentUrl.isEmpty) return;
+    // Trackers file specials as titles of their own.
+    if (_window.current?.season == 0) return;
 
     final anilist = getIt<AnilistTracker>();
     final mal = getIt<MalTracker>();
@@ -306,7 +308,7 @@ extension _PlayerHistory on _PlayerPageState {
   void _syncTraktScrobble(bool playing) {
     if (playing == _traktPlaying) return;
     _traktPlaying = playing;
-    if (_hive.isIncognito) return;
+    if (_hive.isIncognito || _window.current?.season == 0) return;
     final trakt = getIt<TraktTracker>();
     if (!trakt.isConnected || !_traktApplies) return;
     final c = _controller;

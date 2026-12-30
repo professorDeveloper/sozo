@@ -10,6 +10,8 @@ HistoryItem _item({
   int durationMs = 1400000,
   String? mediaType,
   String? label,
+  String? place,
+  String? nextPlace,
 }) => HistoryItem(
   contentUrl: 'https://example.com/show',
   provider: 'asilmedia',
@@ -22,6 +24,8 @@ HistoryItem _item({
   durationMs: durationMs,
   watchedAt: 1,
   mediaType: mediaType,
+  place: place,
+  nextPlace: nextPlace,
 );
 
 void main() {
@@ -73,6 +77,62 @@ void main() {
         isNull,
       );
       expect(RecapRequest.fromHistory(_item()), isNull);
+    });
+  });
+
+  group('a run with seasons', () {
+    test('the first episode of season 2 recaps season 1, not season 2', () {
+      final r = RecapRequest.fromHistory(
+        _item(episodeNumber: 11, label: 'S2E1 · Return', place: 'S2 E11'),
+      )!;
+      expect((r.season, r.episode), (2, 1));
+      expect(r.fallbackEpisode, isNull);
+    });
+
+    test(
+      'a finished season points at the next one, falling back to itself',
+      () {
+        final r = RecapRequest.fromHistory(
+          _item(
+            episodeNumber: 10,
+            positionMs: 1390000,
+            label: 'S1E10 · End',
+            place: 'S1 E10',
+            nextPlace: 'S2 E1',
+          ),
+        )!;
+        expect((r.season, r.episode), (2, 1));
+        expect((r.fallbackSeason, r.fallbackEpisode), (1, 10));
+        final back = r.withEpisode(
+          r.fallbackEpisode!,
+          season: r.fallbackSeason,
+        );
+        expect((back.season, back.episode), (1, 10));
+      },
+    );
+
+    test('a place that counted on through the seasons is not trusted', () {
+      final r = RecapRequest.fromHistory(
+        _item(
+          episodeNumber: 11,
+          positionMs: 1390000,
+          label: 'S2E1 · Return',
+          place: 'S2 E11',
+          nextPlace: 'S2 E12',
+        ),
+      )!;
+      expect((r.season, r.episode), (2, 2));
+    });
+
+    test('nothing before S1 E1, and specials are not recapped', () {
+      expect(
+        RecapRequest.fromHistory(_item(episodeNumber: 1, place: 'S1 E1')),
+        isNull,
+      );
+      expect(
+        RecapRequest.fromHistory(_item(episodeNumber: 63, place: 'S0 E2')),
+        isNull,
+      );
     });
   });
 

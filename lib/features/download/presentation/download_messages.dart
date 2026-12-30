@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 
+import 'package:soplay/features/download/data/download_batch_queue.dart';
 import 'package:soplay/features/download/domain/entities/download_failure.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/download_kind.dart';
@@ -22,6 +23,19 @@ String downloadOutcomeMessage(EnqueueOutcome outcome) => switch (outcome) {
         'detail.download_needs_playback'.tr(),
       EnqueueOutcome.refused => 'detail.download_needs_permission'.tr(),
     };
+
+/// What became of a batch, or null when it was stopped before anything did.
+String? downloadBatchMessage(BatchProgress batch) => batch.done == 0
+    ? null
+    : [
+        if (batch.added > 0)
+          'detail.download_queued_n'.tr(args: ['${batch.added}']),
+        if (batch.present > 0)
+          'detail.download_present_n'.tr(args: ['${batch.present}']),
+        if (batch.failed > 0)
+          'detail.download_failed_n'.tr(args: ['${batch.failed}']),
+        if (batch.noSpace) downloadOutcomeMessage(EnqueueOutcome.noSpace),
+      ].join(' · ');
 
 /// What to say when an episode could not be turned into a download.
 ///

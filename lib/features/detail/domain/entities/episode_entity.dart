@@ -35,6 +35,10 @@ class EpisodeEntity {
   /// by — Lupin's S2E1 used to be a second "episode 1", sorted in among S1's.
   final int? numberInSeason;
 
+  /// A chapter's own number, 34 or 10.5, when the source gives one. [episode]
+  /// stays its place in the list, which is what history and downloads go by.
+  final double? sourceNumber;
+
   const EpisodeEntity({
     required this.episode,
     required this.label,
@@ -50,6 +54,7 @@ class EpisodeEntity {
     this.scanlator,
     this.season,
     this.numberInSeason,
+    this.sourceNumber,
   });
 
   /// "S2 E1" for an episode of a multi-season run, the plain number otherwise.

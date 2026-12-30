@@ -16,6 +16,7 @@ class EpisodeModel extends EpisodeEntity {
     super.scanlator,
     super.season,
     super.numberInSeason,
+    super.sourceNumber,
   });
 
   factory EpisodeModel.fromJson(Map<String, dynamic> json) => EpisodeModel(
@@ -32,7 +33,12 @@ class EpisodeModel extends EpisodeEntity {
     webUrl: _stringOrNull(json['webUrl']),
     scanlator: _stringOrNull(json['scanlator']),
     season: (json['season'] as num?)?.toInt(),
+    sourceNumber: _chapterNumber(json['number']),
   );
+
+  /// Rounded, because a host holds 10.1 as a float.
+  static double? _chapterNumber(dynamic raw) =>
+      raw is num && raw.isFinite ? (raw * 1000).round() / 1000 : null;
 
   static List<String> _parseLangs(dynamic raw) {
     if (raw is! List) return const [];

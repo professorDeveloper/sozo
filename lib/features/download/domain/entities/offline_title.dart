@@ -94,8 +94,15 @@ class OfflineTitle {
     savedAt: now ?? DateTime.now().millisecondsSinceEpoch,
   );
 
-  OfflineTitle withPlayback(PlaybackEntity playback, {int? now}) {
-    final incoming = playback.episodes;
+  /// [keep] are episodes no length of the run may cut off: the downloaded ones.
+  OfflineTitle withPlayback(
+    PlaybackEntity playback, {
+    int? now,
+    Set<int> keep = const {},
+  }) {
+    final incoming = playback.sort == 'desc'
+        ? playback.episodes.reversed.toList()
+        : playback.episodes;
     // A later page of a long run is not the whole list; merged by number so
     // what was saved from page one is not thrown away by page two.
     final merged = playback.page <= 1 && playback.totalPages <= 1
@@ -115,10 +122,64 @@ class OfflineTitle {
       genres: genres,
       isSerial: playback.isSerial || isSerial,
       episodes: merged.length > maxEpisodes
-          ? merged.sublist(0, maxEpisodes)
+          ? [
+              for (final (i, e) in merged.indexed)
+                if (i < maxEpisodes || keep.contains(e.episode)) e,
+            ]
           : merged,
       headers: playback.headers.isEmpty ? headers : playback.headers,
       savedAt: now ?? DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  /// This with the episodes of [items] its list does not have, each at its
+  /// place. The same object when it has them all.
+  ///
+  /// Not merged by number: several groups share a chapter's.
+  OfflineTitle withDownloaded(Iterable<DownloadItem> items) {
+    final numbers = {for (final e in episodes) e.episode};
+    final refs = {for (final e in episodes) e.mediaRef};
+    final missing = [
+      for (final item in items)
+        if ((item.isSerial || item.isManga) &&
+            !(item.chapterRef == null
+                ? numbers.contains(item.episodeNumber ?? 0)
+                : refs.contains(item.chapterRef)))
+          item,
+    ];
+    if (missing.isEmpty) return this;
+    final list = [...episodes];
+    for (final item in missing) {
+      final number = item.episodeNumber ?? 0;
+      final after = list.indexWhere((e) => e.episode > number);
+      final at = after < 0 ? list.length : after;
+      list.insert(
+        at,
+        EpisodeEntity(
+          episode: number,
+          label: item.episodeLabel ?? '',
+          mediaRef: item.chapterRef ?? '',
+          // Without one it would be in none of the seasons on the strip.
+          season: list.isEmpty ? null : list[at == 0 ? 0 : at - 1].season,
+        ),
+      );
+    }
+    return OfflineTitle(
+      contentUrl: contentUrl,
+      provider: provider,
+      providerName: providerName,
+      title: title,
+      description: description,
+      thumbnail: thumbnail,
+      year: year,
+      duration: duration,
+      country: country,
+      director: director,
+      genres: genres,
+      isSerial: true,
+      episodes: list,
+      headers: headers,
+      savedAt: savedAt,
     );
   }
 

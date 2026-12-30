@@ -67,6 +67,15 @@ class OfflineTitleStore implements OfflineTitleRepository {
     return out;
   }
 
+  /// The copies known to have every finished row, with a hash of those rows.
+  final Map<String, (OfflineTitle, int)> _complete = {};
+
+  static Iterable<DownloadItem> _finished(Iterable<DownloadItem> rows) =>
+      rows.where((i) => i.status == DownloadStatus.completed);
+
+  Iterable<DownloadItem> _finishedOf(String key) =>
+      _finished(_rows().where((i) => i.groupKey == key));
+
   bool _tracked(String key) =>
       _rows().any((i) => i.groupKey == key) || _box?.containsKey(key) == true;
 
@@ -88,14 +97,17 @@ class OfflineTitleStore implements OfflineTitleRepository {
         continue;
       }
       final saved = get(entry.key);
-      final fallback = OfflineTitle.fromItems(entry.value);
       if (saved == null) {
-        await _put(_seen[entry.key] ?? fallback);
-      } else if (saved.episodes.isEmpty && fallback.episodes.isNotEmpty) {
-        await _put(
-          saved.withPlayback(fallback.toPlayback(), now: saved.savedAt),
-        );
+        await _put(_seen[entry.key] ?? OfflineTitle.fromItems(entry.value));
+        continue;
       }
+      // The rows tick twice a second, and seldom because one has finished.
+      final finished = _finished(entry.value);
+      final seen = (saved, Object.hashAllUnordered(finished.map((i) => i.id)));
+      if (_complete[entry.key] == seen) continue;
+      _complete[entry.key] = seen;
+      final whole = saved.withDownloaded(finished);
+      if (!identical(whole, saved)) await _put(whole);
     }
     final gone = _lastGroups.difference(groups.keys.toSet());
     for (final key in gone) {
@@ -156,7 +168,12 @@ class OfflineTitleStore implements OfflineTitleRepository {
           title: '',
           savedAt: 0,
         );
-    await _note(base.withPlayback(playback));
+    await _note(
+      base.withPlayback(
+        playback,
+        keep: {for (final i in _finishedOf(key)) ?i.episodeNumber},
+      ),
+    );
   }
 
   Future<void> _note(OfflineTitle title) async {
@@ -186,6 +203,7 @@ class OfflineTitleStore implements OfflineTitleRepository {
         }
       }
     }
+    named = named.withDownloaded(_finishedOf(named.contentUrl));
     try {
       await box.put(
         named.contentUrl,
@@ -204,6 +222,7 @@ class OfflineTitleStore implements OfflineTitleRepository {
     if (box == null || !box.containsKey(contentUrl)) return;
     await box.delete(contentUrl);
     _decoded.remove(contentUrl);
+    _complete.remove(contentUrl);
     _revision.value++;
   }
 

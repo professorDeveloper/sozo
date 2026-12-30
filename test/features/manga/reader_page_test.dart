@@ -211,8 +211,18 @@ Future<void> open(
           contentUrl: 'test://title',
           resumePage: resume,
           chapters: const [
-            EpisodeEntity(episode: 1, label: 'One', mediaRef: 'one'),
-            EpisodeEntity(episode: 2, label: 'Two', mediaRef: 'two'),
+            EpisodeEntity(
+              episode: 1,
+              label: 'One',
+              mediaRef: 'one',
+              sourceNumber: 1,
+            ),
+            EpisodeEntity(
+              episode: 2,
+              label: 'Two',
+              mediaRef: 'two',
+              sourceNumber: 2,
+            ),
           ],
         ),
       ),

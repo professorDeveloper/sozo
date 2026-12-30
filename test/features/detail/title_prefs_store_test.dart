@@ -135,6 +135,16 @@ void main() {
     expect(s.scanlatorFor('mn:x', 'a'), isNull);
   });
 
+  test('the order of the episode list is kept per title', () async {
+    final s = TitlePrefsStore();
+    expect(s.sortFor('p', 'a'), isNull);
+    await s.rememberSort('p', 'a', 'desc');
+    expect(s.sortFor('p', 'a'), 'desc');
+    expect(s.sortFor('p', 'b'), isNull);
+    await s.rememberSort('p', 'a', 'asc');
+    expect(s.sortFor('p', 'a'), 'asc');
+  });
+
   test('the speed is kept per title, and nonsense reads as unset', () async {
     final s = TitlePrefsStore();
     await s.rememberSpeed('p', 'a', 1.5);

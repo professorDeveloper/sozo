@@ -12,11 +12,13 @@ class GetEpisodesUseCase {
     int size = 100,
     String sort = 'asc',
     String? provider,
+    bool fresh = false,
   }) => repository.getEpisodes(
     contentUrl,
     page: page,
     size: size,
     sort: sort,
     provider: provider,
+    fresh: fresh,
   );
 }

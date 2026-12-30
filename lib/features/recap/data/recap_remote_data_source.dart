@@ -21,7 +21,10 @@ class RecapRemoteDataSource {
     } on RecapUnavailable {
       final fallback = request.fallbackEpisode;
       if (fallback == null) rethrow;
-      return _cached(request.withEpisode(fallback), lang);
+      return _cached(
+        request.withEpisode(fallback, season: request.fallbackSeason),
+        lang,
+      );
     }
   }
 

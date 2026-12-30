@@ -24,6 +24,7 @@ class _Source implements DetailRepository {
   Future<Result<DetailEntity>> getDetail(
     String contentUrl, {
     String? provider,
+    bool fresh = false,
   }) async {
     calls++;
     if (!up) return Failure(Exception('SocketException: host unreachable'));
@@ -58,6 +59,7 @@ class _Source implements DetailRepository {
     int size = 100,
     String sort = 'asc',
     String? provider,
+    bool fresh = false,
   }) async {
     calls++;
     if (!up) return Failure(Exception('SocketException: host unreachable'));

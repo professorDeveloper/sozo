@@ -310,6 +310,7 @@ class _Repository implements DetailRepository {
   Future<Result<DetailEntity>> getDetail(
     String contentUrl, {
     String? provider,
+    bool fresh = false,
   }) async => Failure(Exception('the source page was asked for'));
 
   @override

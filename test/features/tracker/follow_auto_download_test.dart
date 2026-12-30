@@ -35,6 +35,7 @@ class _Episodes implements GetEpisodesUseCase {
     int size = 100,
     String sort = 'asc',
     String? provider,
+    bool fresh = false,
   }) async {
     during?.call();
     return _answer(contentUrl);

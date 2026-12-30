@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
+import 'package:soplay/features/detail/domain/history_episode.dart';
 import 'package:soplay/features/detail/domain/playback/next_up.dart';
 import 'package:soplay/features/detail/domain/playback/watch_progress.dart';
 import 'package:soplay/features/history/data/history_service.dart';
@@ -100,15 +101,23 @@ class WatchedEpisodes {
     Duration(milliseconds: row.durationMs),
   );
 
-  /// The watched episode numbers of a title.
-  Set<int> of(String provider, String contentUrl) => {
-    ..._marks.read(provider, contentUrl),
-    for (final row in _history.getAll())
-      if (row.contentUrl == contentUrl &&
-          row.episodeNumber != null &&
-          isFinished(row))
-        row.episodeNumber!,
-  };
+  /// The watched episode numbers of a title, as [among] numbers them.
+  Set<int> of(
+    String provider,
+    String contentUrl, {
+    List<EpisodeEntity> among = const [],
+  }) {
+    final places = HistoryEpisodes(among);
+    return {
+      ..._marks.read(provider, contentUrl),
+      for (final row in _history.getAll())
+        if (row.contentUrl == contentUrl && isFinished(row))
+          ?_numberOf(row, places),
+    };
+  }
+
+  static int? _numberOf(HistoryItem row, HistoryEpisodes places) =>
+      places.of(row)?.episode ?? row.episodeNumber;
 
   /// Marks [numbers] watched, moves Continue on when it was standing on one of
   /// them, and tells the trackers once.
@@ -117,7 +126,7 @@ class WatchedEpisodes {
       for (final n in numbers)
         if (n > 0) n,
     };
-    final before = of(run.provider, run.contentUrl);
+    final before = of(run.provider, run.contentUrl, among: run.episodes);
     final added = wanted.difference(before).toList()..sort();
     if (added.isEmpty) return WatchedChange._(run, added, const {});
 
@@ -133,10 +142,11 @@ class WatchedEpisodes {
     final gone = numbers.toSet();
     _unqueue(run, gone);
     await _marks.unmark(run.provider, run.contentUrl, gone);
+    final places = HistoryEpisodes(run.episodes);
     await _history.removeAll([
       for (final row in _history.getAll())
         if (row.contentUrl == run.contentUrl &&
-            gone.contains(row.episodeNumber) &&
+            gone.contains(_numberOf(row, places)) &&
             isFinished(row))
           row.storageKey,
     ]);
@@ -161,12 +171,13 @@ class WatchedEpisodes {
     Set<int> marked,
   ) async {
     final current = _history.get(run.contentUrl);
-    if (current != null && !marked.contains(current.episodeNumber)) {
+    if (current != null &&
+        !marked.contains(_numberOf(current, HistoryEpisodes(run.episodes)))) {
       return const {};
     }
     final next = NextUp.following(
       marked.reduce((a, b) => a > b ? a : b),
-      watched: of(run.provider, run.contentUrl),
+      watched: of(run.provider, run.contentUrl, among: run.episodes),
       loaded: run.episodes.map((e) => e.episode),
       last: run.lastNumber,
     );
@@ -197,11 +208,12 @@ class WatchedEpisodes {
   /// one that is unwatched again.
   Future<void> _moveContinueBack(EpisodeRun run, Set<int> gone) async {
     final current = _history.get(run.contentUrl);
-    final at = current?.episodeNumber;
-    if (current == null || at == null || current.durationMs > 0) return;
+    if (current == null || current.durationMs > 0) return;
+    final at = _numberOf(current, HistoryEpisodes(run.episodes));
+    if (at == null) return;
     if (!gone.any((n) => n < at)) return;
 
-    final watched = of(run.provider, run.contentUrl);
+    final watched = of(run.provider, run.contentUrl, among: run.episodes);
     final behind = [
       for (final n in watched)
         if (n < at) n,
@@ -226,6 +238,7 @@ class WatchedEpisodes {
     final found = _history.get(run.contentUrl, episodeNumber: number);
     final was = found?.episodeNumber == number ? found : null;
     final index = run.episodes.indexWhere((e) => e.episode == number);
+    final episode = index < 0 ? null : run.episodes[index];
     final row =
         was?.copyWith(watchedAt: _after(current)) ??
         HistoryItem(
@@ -236,8 +249,9 @@ class WatchedEpisodes {
           isSerial: true,
           episodeIndex: index < 0 ? number - 1 : index,
           episodeNumber: number,
-          episodeLabel: index < 0 ? null : run.episodes[index].label,
+          episodeLabel: episode?.label,
           watchedAt: _after(current),
+          place: episode?.season == null ? null : episode!.numberLabel,
         );
     await _history.save(row);
     return {row.storageKey: was};
@@ -254,7 +268,14 @@ class WatchedEpisodes {
   String _keyOf(EpisodeRun run) =>
       ChapterReadStore.keyFor(run.provider, run.contentUrl);
 
-  void _queue(EpisodeRun run, List<int> episodes) {
+  void _queue(EpisodeRun run, List<int> added) {
+    // Trackers file specials as titles of their own.
+    final specials = {
+      for (final e in run.episodes)
+        if (e.season == 0) e.episode,
+    };
+    final episodes = added.where((n) => !specials.contains(n));
+    if (episodes.isEmpty) return;
     _pending[_keyOf(run)] = (
       run,
       {...?_pending[_keyOf(run)]?.$2, ...episodes},

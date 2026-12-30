@@ -79,7 +79,14 @@ class PlaybackModel extends PlaybackEntity {
   /// Sorting used to mutate `episodes` in place, which throws on any model
   /// built from a const list — and silently reorders a list another screen may
   /// still be holding. Returning a new model keeps sorting a pure operation.
-  PlaybackModel copyWithEpisodes(List<EpisodeEntity> episodes) => PlaybackModel(
+  PlaybackModel copyWithEpisodes(
+    List<EpisodeEntity> episodes, {
+    int? page,
+    int? size,
+    int? total,
+    int? totalPages,
+    String? sort,
+  }) => PlaybackModel(
     provider: provider,
     contentUrl: contentUrl,
     isSerial: isSerial,
@@ -89,11 +96,11 @@ class PlaybackModel extends PlaybackEntity {
     type: type,
     headers: headers,
     thumbnails: thumbnails,
-    page: page,
-    size: size,
-    total: total,
-    totalPages: totalPages,
-    sort: sort,
+    page: page ?? this.page,
+    size: size ?? this.size,
+    total: total ?? this.total,
+    totalPages: totalPages ?? this.totalPages,
+    sort: sort ?? this.sort,
     playable: playable,
     notice: notice,
   );

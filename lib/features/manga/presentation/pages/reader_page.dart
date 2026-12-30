@@ -40,7 +40,7 @@ import 'package:soplay/features/manga/domain/entities/manga_page_entity.dart';
 import 'package:soplay/features/manga/domain/entities/reader_args.dart';
 import 'package:soplay/features/manga/domain/reading/chapter_groups.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:soplay/features/manga/data/chapter_read_store.dart';
+import 'package:soplay/features/manga/data/read_chapters.dart';
 import 'package:soplay/features/manga/data/novel_highlight_store.dart';
 import 'package:soplay/features/manga/domain/reading/novel_highlight.dart';
 import 'package:soplay/features/manga/data/page_tiles.dart';
@@ -50,6 +50,7 @@ import 'package:soplay/features/manga/presentation/widgets/page_translation_over
 import 'package:soplay/core/subtitles/subtitle_languages.dart';
 import 'package:soplay/features/manga/presentation/widgets/pinch_zoom_scroll.dart';
 import 'package:soplay/features/manga/presentation/widgets/tiled_zoom.dart';
+import 'package:soplay/features/manga/domain/reading/chapter_number.dart';
 import 'package:soplay/features/manga/domain/reading/chapter_progress.dart';
 import 'package:soplay/features/manga/domain/reading/tts_language.dart';
 import 'package:soplay/features/manga/domain/reading/tts_segmenter.dart';
@@ -200,7 +201,8 @@ class _ReaderPageState extends State<ReaderPage> {
   /// WatchProgress: leaving and coming back starts a fresh ledger, and the
   /// tracker's own refusal to move progress backwards catches the repeat.
   final ChapterProgress _progress = ChapterProgress();
-  final ChapterReadStore _readStore = ChapterReadStore();
+  final ReadChapters _readStore = ReadChapters();
+  int? _markedChapter;
 
   /// The furthest page of this chapter that has been on screen, as a
   /// high-water mark.
@@ -711,6 +713,7 @@ class _ReaderPageState extends State<ReaderPage> {
         mediaType: isNovel ? 'novel' : 'manga',
         // The last chapter on offer: reading it finishes the title.
         isFinale:
+            widget.args.endsTitle &&
             widget.args.chapters.length > 1 &&
             _chapterIndex == widget.args.chapters.length - 1,
       ),
@@ -799,13 +802,19 @@ class _ReaderPageState extends State<ReaderPage> {
     // in to AniList.
     //
     // Nor behind the once-per-session ledger: that exists to stop a tracker
-    // hearing twice, and [ChapterReadStore.mark] is idempotent, so re-reading
-    // a finished chapter writes nothing and costs nothing.
-    unawaited(
-      _readStore.mark(widget.args.provider, widget.args.contentUrl, [
-        widget.args.chapters[_chapterIndex].episode,
-      ]),
-    );
+    // hearing twice, and a mark is idempotent.
+    final chapter = widget.args.chapters[_chapterIndex];
+    if (_markedChapter != _chapterIndex) {
+      _markedChapter = _chapterIndex;
+      unawaited(
+        _readStore.mark(
+          widget.args.provider,
+          widget.args.contentUrl,
+          widget.args.chapters,
+          [chapter.episode],
+        ),
+      );
+    }
 
     // Asked before the ledger is marked: a chapter finished while no tracker
     // is connected must still be reportable if one is connected later in the
@@ -813,8 +822,10 @@ class _ReaderPageState extends State<ReaderPage> {
     final anilist = getIt<AnilistTracker>();
     if (!anilist.isConnected) return;
 
+    // A chapter with no number of its own is not reported: its place in the
+    // list would be taken for one.
     final number = _progress.chapterToReport(
-      widget.args.chapters[_chapterIndex].episode,
+      chapterNumberOf(chapter)?.floor() ?? 0,
     );
     if (number == null) return;
 
