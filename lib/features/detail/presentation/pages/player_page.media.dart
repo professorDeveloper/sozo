@@ -2861,10 +2861,10 @@ extension _PlayerMedia on _PlayerPageState {
       final offline = widget.args.offlineEpisodeNumber;
       if (offline == null) return widget.args.title;
       final label = widget.args.offlineEpisodeLabel?.trim() ?? '';
-      return '${widget.args.title} · ${label.isEmpty ? 'EP $offline' : label}';
+      return '${widget.args.title} · ${label.isEmpty ? 'home.ep_number'.tr(args: ['$offline']) : label}';
     }
     final ep = _episodes[_episodeIndex];
-    final fallback = 'Episode ${ep.episode}';
+    final fallback = 'player.episode_n'.tr(args: ['${ep.episode}']);
     final label = ep.label.trim().isEmpty ? fallback : ep.label;
     return '${widget.args.title} · $label';
   }

@@ -83,7 +83,9 @@ extension _PlayerHistory on _PlayerPageState {
     }
     final ep = _episodes[_episodeIndex];
     final label = ep.label.trim();
-    return label.isEmpty ? 'Episode ${ep.episode}' : label;
+    return label.isEmpty
+        ? 'player.episode_n'.tr(args: ['${ep.episode}'])
+        : label;
   }
 
   void _saveHistory({bool notify = true, bool flush = true}) {
