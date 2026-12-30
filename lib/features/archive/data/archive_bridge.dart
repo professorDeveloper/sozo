@@ -202,30 +202,40 @@ class ArchiveBridge {
     unicode: true,
   );
 
-  /// What was typed, in the Archive's query language. Each word matches from
-  /// its start, so "gullivers" finds "Gulliver's"; one with a mark inside it
-  /// is quoted, which leaves nothing the search could read as an instruction.
+  static final RegExp _aYear = RegExp(r'^(?:1[89]|20)\d\d$');
+
+  /// What was typed, in the Archive's query language. A word may be in the
+  /// title, in the makers or in the subjects, and the next one elsewhere:
+  /// "keaton general", "nosferatu 1922". Each matches from its start, so
+  /// "gullivers" finds "Gulliver's"; one with a mark inside it is quoted, which
+  /// leaves nothing the search could read as an instruction.
   @visibleForTesting
-  static String searchWords(String text) {
+  static String searchQuery(String text) {
     final typed = text.toLowerCase().replaceAll(RegExp('[’`‘]'), "'");
     return [
       for (final raw in typed.split(RegExp(r'\s+')).take(8))
         if (raw.replaceAll(_edges, '') case final word when word.isNotEmpty)
-          if (!_wordOnly.hasMatch(word))
-            '"${word.replaceAll(RegExp(r'["\\]'), ' ')}"'
-          else if (word.length < 3)
-            '"$word"'
-          else
-            '${word.length > 4 && word.endsWith('s') ? word.substring(0, word.length - 1) : word}*',
+          if (_term(word) case final term)
+            '(title:$term OR creator:$term OR subject:$term'
+                '${_aYear.hasMatch(word) ? ' OR year:$word' : ''})',
     ].join(' AND ');
   }
 
+  static String _term(String word) {
+    if (!_wordOnly.hasMatch(word)) {
+      return '"${word.replaceAll(RegExp(r'["\\]'), ' ')}"';
+    }
+    if (word.length < 3) return '"$word"';
+    final plural = word.length > 4 && word.endsWith('s');
+    return '${plural ? word.substring(0, word.length - 1) : word}*';
+  }
+
   Future<Map<String, dynamic>> search(String text, {int page = 1}) async {
-    final words = searchWords(text);
+    final wanted = searchQuery(text);
     try {
-      if (words.isEmpty) return _paged((items: const [], total: 0), page);
+      if (wanted.isEmpty) return _paged((items: const [], total: 0), page);
       final found = await _client.search(
-        _rights.query('title:($words) OR creator:($words) OR subject:($words)'),
+        _rights.query(wanted),
         page: page,
         rows: pageSize,
       );

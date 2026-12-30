@@ -150,18 +150,26 @@ void main() {
       final found = await bridgeOf(web).search('Phantom opera');
       expect(_list(found['items']).first['title'], 'The Phantom of the Opera');
       final q = web.asked.single.queryParameters['q']!;
-      expect(q, contains('title:(phantom* AND opera*)'));
-      expect(q, contains('creator:(phantom* AND opera*)'));
+      expect(q, contains('title:phantom*'));
+      expect(q, contains('title:opera*'));
       expect(q, contains('mediatype:movies'));
+    });
+
+    test('each word may be in another field, and a year is one', () {
+      expect(
+        ArchiveBridge.searchQuery('Keaton 1922'),
+        '(title:keaton* OR creator:keaton* OR subject:keaton*) AND '
+        '(title:1922* OR creator:1922* OR subject:1922* OR year:1922)',
+      );
     });
 
     test('nothing typed is read as an instruction', () {
       expect(
-        ArchiveBridge.searchWords('x") OR mediatype:(texts'),
-        allOf(contains('"or"'), contains('"mediatype:(texts"')),
+        ArchiveBridge.searchQuery('x") OR mediatype:(texts'),
+        allOf(contains('title:"or"'), contains('title:"mediatype:(texts"')),
       );
-      expect(ArchiveBridge.searchWords('NOT film'), 'not* AND film*');
-      expect(ArchiveBridge.searchWords('***'), isEmpty);
+      expect(ArchiveBridge.searchQuery('NOT film'), startsWith('(title:not*'));
+      expect(ArchiveBridge.searchQuery('***'), isEmpty);
     });
 
     test('nothing to look for asks nothing', () async {
