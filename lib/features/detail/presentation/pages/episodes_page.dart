@@ -23,7 +23,10 @@ import 'package:soplay/features/detail/data/watched_episodes.dart';
 import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/episode_seasons.dart';
-import 'package:soplay/features/manga/data/chapter_read_store.dart';
+import 'package:soplay/features/detail/domain/history_episode.dart';
+import 'package:soplay/features/detail/domain/season_downloads.dart';
+import 'package:soplay/features/manga/data/read_chapters.dart';
+import 'package:soplay/features/manga/domain/reading/chapter_number.dart';
 import 'package:soplay/features/detail/domain/entities/episodes_args.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
@@ -40,6 +43,7 @@ import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.d
 import 'package:soplay/features/download/presentation/download_messages.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/comments/domain/episode_key.dart';
 import 'package:soplay/features/comments/domain/repositories/comments_repository.dart';
 import 'package:soplay/features/comments/domain/repositories/episode_comments_repository.dart';
@@ -100,7 +104,15 @@ class _EpisodesPageState extends State<EpisodesPage> {
   String _sort = 'asc';
   bool _loadingMore = false;
   bool _resorting = false;
-  String? _error;
+
+  /// Changes whenever [_episodes] is replaced, so that a page asked for before
+  /// is not added to a list it does not belong to.
+  int _window = 0;
+
+  /// What went wrong last and what tries it again. [atEnd] is for the next
+  /// page, which failed at the bottom of the list; everything else was asked
+  /// for at the top.
+  ({String message, VoidCallback retry, bool atEnd})? _failure;
 
   /// Whether rows carry a thumbnail. Decided once, from the first page.
   ///
@@ -170,7 +182,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// and a list that pages to a thousand rows would hit the box once per row
   /// per frame. Refreshed when the page regains focus, because the reader and
   /// the player are where most of these get set.
-  final ChapterReadStore _readStore = ChapterReadStore();
+  final ReadChapters _readStore = ReadChapters();
   final WatchedEpisodes _watchedEpisodes = getIt<WatchedEpisodes>();
   Set<int> _read = <int>{};
 
@@ -224,6 +236,9 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// fill it. Both change only when the window or the query changes, and while
   /// something is downloading the rows rebuild twice a second.
   List<int>? _visibleCache;
+  List<int>? _browsedCache;
+  Map<int, HistoryItem>? _historyCache;
+  int? _historyIndexCache;
 
   /// The translation group the list is narrowed to, or null for all of them.
   /// Remembered per title: a source listing each chapter once per group is
@@ -242,14 +257,22 @@ class _EpisodesPageState extends State<EpisodesPage> {
       ..sort((a, b) => b.$2.compareTo(a.$2));
   }
 
+  /// The chosen group, if it is among these chapters. A remembered one that is
+  /// not narrows nothing: the list must never come up empty because of a filter
+  /// nobody can see.
+  String? get _activeGroup =>
+      _group != null && _groups.any((g) => g.$1 == _group) ? _group : null;
+
   void _setGroup(String? group) {
     setState(() {
       _group = group;
+      _activePage = 1;
       // A selection means the rows the viewer ticked, and narrowing the list
       // takes those rows off screen while the batch bar keeps counting them.
       _selected.clear();
       _invalidateDerived();
     });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     if (widget.args.contentUrl.isNotEmpty) {
       unawaited(
         _titlePrefs.rememberScanlator(
@@ -287,6 +310,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
     if (season == _activeSeason) return;
     setState(() {
       _season = season;
+      _activePage = 1;
       // See _setGroup: the ticked rows are about to leave the screen.
       _selected.clear();
       _invalidateDerived();
@@ -307,6 +331,27 @@ class _EpisodesPageState extends State<EpisodesPage> {
       _season = s;
       _invalidateDerived();
     });
+  }
+
+  /// [_showSeasonOf] for the translation group: the row to show for the chapter
+  /// at [index] is the chosen group's own copy of it. Where that group has
+  /// none, the list goes back to all of them.
+  int _inShownGroup(int index) {
+    final group = _activeGroup;
+    final chapter = _episodes[index];
+    if (group == null || chapter.scanlator == group) return index;
+    final number = chapterNumberOf(chapter);
+    final own = number == null
+        ? -1
+        : _episodes.indexWhere(
+            (c) => c.scanlator == group && chapterNumberOf(c) == number,
+          );
+    if (own >= 0) return own;
+    setState(() {
+      _group = null;
+      _invalidateDerived();
+    });
+    return index;
   }
 
   List<EpisodeBlock>? _blocksCache;
@@ -344,9 +389,11 @@ class _EpisodesPageState extends State<EpisodesPage> {
     _refreshRead();
     _maybeAutoFill();
     unawaited(_loadCommentCounts());
+    unawaited(_moveSeasonDownloads());
     if (widget.args.playEpisode != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_playLinkedEpisode(widget.args.playEpisode!));
+        if (!mounted) return;
+        unawaited(_playLinkedEpisode(_asNumberedNow(widget.args.playEpisode!)));
       });
     } else if (widget.args.resumeFromHistory) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -359,13 +406,30 @@ class _EpisodesPageState extends State<EpisodesPage> {
     }
   }
 
+  Future<void> _moveSeasonDownloads() async {
+    if (_isManga || widget.args.offline || widget.args.contentUrl.isEmpty) {
+      return;
+    }
+    final moves = seasonDownloadMoves(
+      widget.args.contentUrl,
+      _episodes,
+      _downloads.byId,
+    );
+    if (moves.isEmpty) return;
+    try {
+      await _downloads.repository.relink(moves);
+    } catch (e) {
+      debugPrint('[episodes] downloads not moved: $e');
+    }
+  }
+
   /// Opened for a new release: puts that episode in view and marks it, from
   /// whichever block holds it.
   Future<void> _focusOn(int number) async {
     final index = _episodes.indexWhere((e) => e.episode == number);
     if (index >= 0) {
       _showSeasonOf(index);
-      _flashRow(index, hold: const Duration(milliseconds: 3200));
+      _flashRow(_inShownGroup(index), hold: const Duration(milliseconds: 3200));
       return;
     }
     final block = _blockToFetch(number);
@@ -403,7 +467,10 @@ class _EpisodesPageState extends State<EpisodesPage> {
       final number = item.episodeNumber;
       if (number == null) return;
       final block = _blockToFetch(number);
-      if (block == null || !await _jumpToBlock(block) || !mounted) return;
+      if (block == null) return;
+      if (!await _jumpToBlock(block, retry: _resumeFromHistory) || !mounted) {
+        return;
+      }
       index = _indexOfHistoryEpisode();
       if (index < 0) return;
     }
@@ -416,7 +483,12 @@ class _EpisodesPageState extends State<EpisodesPage> {
     var index = _episodes.indexWhere((e) => e.episode == number);
     if (index < 0) {
       final block = _blockToFetch(number);
-      if (block == null || !await _jumpToBlock(block) || !mounted) return;
+      if (block == null) return;
+      final landed = await _jumpToBlock(
+        block,
+        retry: () => _playLinkedEpisode(number),
+      );
+      if (!landed || !mounted) return;
       index = _episodes.indexWhere((e) => e.episode == number);
       if (index < 0) return;
     }
@@ -427,11 +499,64 @@ class _EpisodesPageState extends State<EpisodesPage> {
     );
   }
 
-  int _indexOfHistoryEpisode() {
-    for (var i = 0; i < _episodes.length; i++) {
-      if (_isHistoryEpisode(i)) return i;
+  /// Continue counts the next episode from the last row's number. A row from
+  /// when every season started at 1 has the wrong one: after its S3 E4 comes
+  /// S3 E5, not 5.
+  int _asNumberedNow(int number) {
+    final item = _historyItem;
+    final was = item?.episodeNumber;
+    final at = _indexOfHistoryEpisode();
+    if (was == null || at < 0 || _episodes[at].episode == was) return number;
+    return number == (item!.nextEpisode ?? was + 1)
+        ? _episodes[at].episode + 1
+        : number;
+  }
+
+  int _indexOfHistoryEpisode() => _historyIndexCache ??= _findHistoryEpisode();
+
+  /// Matched on the episode wherever history recorded a number, because the
+  /// position of an episode in this list is not a property of the episode: it
+  /// changes with the sort and with a jump to another block.
+  ///
+  /// The stored index remains the fallback for history written before the
+  /// number was recorded, and there it is only trusted while the window still
+  /// starts where that index was counted from.
+  int _findHistoryEpisode() {
+    final item = _historyItem;
+    if (item == null) return -1;
+    if (item.episodeNumber != null) {
+      final episode = HistoryEpisodes(_episodes).of(item);
+      return episode == null ? -1 : _episodes.indexOf(episode);
     }
-    return -1;
+    final index = item.episodeIndex ?? -1;
+    return _indexOffset == 0 && index < _episodes.length ? index : -1;
+  }
+
+  /// The latest history row of every loaded episode that has one.
+  Map<int, HistoryItem> get _history => _historyCache ??= _computeHistory();
+
+  Map<int, HistoryItem> _computeHistory() {
+    final out = <int, HistoryItem>{};
+    final url = widget.args.contentUrl;
+    if (url.isEmpty) return out;
+    final places = HistoryEpisodes(_episodes);
+    for (final row in _historyService.getAll()) {
+      if (row.contentUrl != url) continue;
+      final episode = places.of(row);
+      if (episode != null) out.putIfAbsent(episode.episode, () => row);
+    }
+    return out;
+  }
+
+  HistoryItem? _rowOf(int index) =>
+      _history[_episodes[index].episode] ??
+      (_isHistoryEpisode(index) ? _historyItem : null);
+
+  /// How far the episode at [index] was left half-watched, or null when it was
+  /// not begun or is over.
+  HistoryItem? _unfinished(int index) {
+    final row = _rowOf(index);
+    return row == null || row.positionMs <= 0 || isOver(row) ? null : row;
   }
 
   /// Loads the next page while the list is too short to scroll.
@@ -453,7 +578,10 @@ class _EpisodesPageState extends State<EpisodesPage> {
   void _refreshHistory() {
     final item = _historyService.get(widget.args.contentUrl);
     if (!mounted) return;
-    setState(() => _historyItem = item);
+    setState(() {
+      _historyItem = item;
+      _invalidateDerived();
+    });
     // The reader is where most marks get set, and it saves a history position
     // on the way out — so the one signal already being listened to is also the
     // moment this list is stale.
@@ -461,8 +589,16 @@ class _EpisodesPageState extends State<EpisodesPage> {
   }
 
   Set<int> _loadRead() => _isManga
-      ? _readStore.read(widget.args.provider, widget.args.contentUrl)
-      : _watchedEpisodes.of(widget.args.provider, widget.args.contentUrl);
+      ? _readStore.among(
+          widget.args.provider,
+          widget.args.contentUrl,
+          _episodes,
+        )
+      : _watchedEpisodes.of(
+          widget.args.provider,
+          widget.args.contentUrl,
+          among: _episodes,
+        );
 
   void _refreshRead() {
     final read = _loadRead();
@@ -514,12 +650,14 @@ class _EpisodesPageState extends State<EpisodesPage> {
       await _readStore.mark(
         widget.args.provider,
         widget.args.contentUrl,
+        _episodes,
         numbers,
       );
     } else {
       await _readStore.unmark(
         widget.args.provider,
         widget.args.contentUrl,
+        _episodes,
         numbers,
       );
     }
@@ -570,11 +708,13 @@ class _EpisodesPageState extends State<EpisodesPage> {
     }
     final done = _read.contains(number);
     final upTo = _run.upTo(number);
-    final title = episodeRowTitle(episode);
+    final shown = _placeText(episode);
+    final title = episodeRowTitle(episode, shown: _shownNumber(episode));
     final action = await showActionSheet<_EpisodeAction>(
       context,
       title: [
-        'detail.episode_n'.tr(args: [episode.numberLabel]),
+        if (shown != null || title.isEmpty)
+          'detail.episode_n'.tr(args: [shown ?? '$number']),
         if (title.isNotEmpty) title,
       ].join(' · '),
       actions: [
@@ -632,6 +772,9 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// query has to call this, or the list keeps drawing the old one.
   void _invalidateDerived() {
     _visibleCache = null;
+    _browsedCache = null;
+    _historyCache = null;
+    _historyIndexCache = null;
     _blocksCache = null;
   }
 
@@ -664,10 +807,11 @@ class _EpisodesPageState extends State<EpisodesPage> {
 
   Future<void> _loadMore() async {
     if (_loadingMore || _page >= _totalPages) return;
-    if (widget.args.contentUrl.isEmpty) return;
+    if (_resorting || _jumping || widget.args.contentUrl.isEmpty) return;
+    final window = _window;
     setState(() {
       _loadingMore = true;
-      _error = null;
+      _failure = null;
     });
 
     final result = await _getEpisodes(
@@ -679,10 +823,22 @@ class _EpisodesPageState extends State<EpisodesPage> {
     );
 
     if (!mounted) return;
+    if (window != _window) {
+      setState(() => _loadingMore = false);
+      _maybeAutoFill();
+      return;
+    }
     switch (result) {
       case Success(:final value):
-        final merged = [..._episodes, ...value.episodes];
+        // A run with seasons comes back whole, whichever page was asked for.
+        final whole = value.page == 1;
+        final merged = [if (!whole) ..._episodes, ...value.episodes];
         setState(() {
+          if (whole) {
+            _window++;
+            _indexOffset = 0;
+            _selected.clear();
+          }
           _page = value.page;
           _totalPages = value.totalPages;
           _total = value.total > 0 ? value.total : _total;
@@ -694,26 +850,42 @@ class _EpisodesPageState extends State<EpisodesPage> {
       case Failure(:final error):
         setState(() {
           _loadingMore = false;
-          _error = error.toString().replaceFirst('Exception: ', '');
+          _failure = _failed(error, _loadMore, atEnd: true);
         });
     }
   }
 
+  static ({String message, VoidCallback retry, bool atEnd}) _failed(
+    Object error,
+    VoidCallback retry, {
+    bool atEnd = false,
+  }) => (
+    message: error.toString().replaceFirst('Exception: ', ''),
+    retry: retry,
+    atEnd: atEnd,
+  );
+
   Future<void> _toggleSort() async {
-    if (_resorting || widget.args.contentUrl.isEmpty) return;
+    if (_resorting || _jumping) return;
     final next = _sort == 'asc' ? 'desc' : 'asc';
-    if (widget.args.offline) {
+    if (widget.args.offline || _allLoaded) {
       setState(() {
+        _window++;
+        _failure = null;
         _sort = next;
         _episodes = _episodes.reversed.toList();
         _selected.clear();
+        _indexOffset = 0;
+        _activePage = 1;
         _invalidateDerived();
       });
+      _scrollToTop();
       return;
     }
+    if (widget.args.contentUrl.isEmpty) return;
     setState(() {
       _resorting = true;
-      _error = null;
+      _failure = null;
     });
     final result = await _getEpisodes(
       widget.args.contentUrl,
@@ -727,6 +899,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
       case Success(:final value):
         final fresh = List.of(value.episodes);
         setState(() {
+          _window++;
           _sort = next;
           _episodes = fresh;
           _page = value.page;
@@ -744,40 +917,44 @@ class _EpisodesPageState extends State<EpisodesPage> {
           _resorting = false;
           _invalidateDerived();
         });
-        if (_scroll.hasClients) {
-          _scroll.animateTo(
-            0,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-          );
-        }
+        _scrollToTop();
+        _maybeAutoFill();
       case Failure(:final error):
         setState(() {
           _resorting = false;
-          _error = error.toString().replaceFirst('Exception: ', '');
+          _failure = _failed(error, _toggleSort);
         });
     }
   }
 
-  /// Whether the row at [index] is the one history is pointing at.
-  ///
-  /// Matched on the episode NUMBER wherever history recorded one, because the
-  /// position of an episode in this list is not a property of the episode. It
-  /// changes when the sort is flipped and again when a range chip jumps to
-  /// another block — and comparing positions meant the "continue" marker sat on
-  /// whatever happened to be in slot 5, which after a sort toggle is a
-  /// different episode entirely.
-  ///
-  /// The stored index remains the fallback for history written before the
-  /// number was recorded, and there it is only trusted while the window still
-  /// starts where that index was counted from.
-  bool _isHistoryEpisode(int index) {
-    final item = _historyItem;
-    if (item == null || index < 0 || index >= _episodes.length) return false;
-    final number = item.episodeNumber;
-    if (number != null) return _episodes[index].episode == number;
-    return _indexOffset == 0 && item.episodeIndex == index;
+  void _scrollToTop() {
+    if (!_scroll.hasClients) return;
+    _scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
   }
+
+  /// Whether the row at [index] is the one history is pointing at.
+  bool _isHistoryEpisode(int index) =>
+      index >= 0 && _indexOfHistoryEpisode() == index;
+
+  /// The number the row of [e] goes by: a chapter's own, an episode's within
+  /// its season. Null for a chapter without one among others that have theirs,
+  /// where its place in the list would pass for somebody else's number.
+  String? _shownNumber(EpisodeEntity e) {
+    if (!_isManga) return '${e.numberInSeason ?? e.episode}';
+    final own = chapterNumberOf(e);
+    if (own != null) return chapterNumberText(own);
+    return _episodes.any((c) => chapterNumberOf(c) != null)
+        ? null
+        : '${e.episode}';
+  }
+
+  /// [_shownNumber] with the season said, for where no strip above says it.
+  String? _placeText(EpisodeEntity e) =>
+      e.season == null ? _shownNumber(e) : e.numberLabel;
 
   /// The rows to draw: everything loaded, or what matches what was typed.
   ///
@@ -786,24 +963,26 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// and a source that ships none loses nothing by the extra check.
   List<int> get _visibleIndices => _visibleCache ??= _computeVisible();
 
+  /// The rows of the season and group on screen, whatever is typed.
+  List<int> get _browsed => _browsedCache ??= _computeBrowsed();
+
+  List<int> _computeBrowsed() {
+    final group = _activeGroup;
+    final season = _activeSeason;
+    return [
+      for (var i = 0; i < _episodes.length; i++)
+        if ((group == null || _episodes[i].scanlator == group) &&
+            (season == null || _episodes[i].season == season))
+          i,
+    ];
+  }
+
   List<int> _computeVisible() {
-    // A remembered group that is not among these chapters narrows nothing:
-    // the list must never come up empty because of a filter nobody can see.
-    final group = _group != null && _groups.any((g) => g.$1 == _group)
-        ? _group
-        : null;
+    if (_query.isEmpty) return _browsed;
     // A typed search looks through every season: "Chapter 6" is wherever it
     // is, not only in the season on screen.
-    final season = _query.isEmpty ? _activeSeason : null;
-    bool inGroup(int i) =>
-        (group == null || _episodes[i].scanlator == group) &&
-        (season == null || _episodes[i].season == season);
-    if (_query.isEmpty) {
-      return [
-        for (var i = 0; i < _episodes.length; i++)
-          if (inGroup(i)) i,
-      ];
-    }
+    final group = _activeGroup;
+    bool inGroup(int i) => group == null || _episodes[i].scanlator == group;
     final q = _query.toLowerCase();
     // A query that is nothing but digits is an episode number, and it is
     // matched as one. As a substring "12" also listed 112, 120-129 and
@@ -813,6 +992,8 @@ class _EpisodesPageState extends State<EpisodesPage> {
     // findable.
     final number = int.tryParse(_query);
     if (number != null) {
+      final shown = _rowsShowing(number).where(inGroup).toList();
+      if (shown.isNotEmpty) return shown;
       return [
         for (var i = 0; i < _episodes.length; i++)
           if (inGroup(i) && _episodes[i].episode == number) i,
@@ -824,6 +1005,26 @@ class _EpisodesPageState extends State<EpisodesPage> {
             ('${_episodes[i].episode}'.contains(q) ||
                 _episodes[i].label.toLowerCase().contains(q)))
           i,
+    ];
+  }
+
+  /// The rows whose own number is [number], for a run where that is not their
+  /// place in it: chapters, and episodes numbered within their season. The
+  /// season on screen comes first.
+  Iterable<int> _rowsShowing(int number) {
+    final rows = [
+      for (var i = 0; i < _episodes.length; i++)
+        if (_isManga
+            ? chapterNumberOf(_episodes[i])?.floor() == number
+            : _episodes[i].numberInSeason == number)
+          i,
+    ];
+    final season = _activeSeason;
+    return [
+      for (final i in rows)
+        if (_episodes[i].season == season) i,
+      for (final i in rows)
+        if (_episodes[i].season != season) i,
     ];
   }
 
@@ -850,6 +1051,13 @@ class _EpisodesPageState extends State<EpisodesPage> {
   List<EpisodeBlock> get _blocks => _blocksCache ??= _computeBlocks();
 
   List<EpisodeBlock> _computeBlocks() {
+    if (_allLoaded) {
+      return episodeBlocksOf(
+        [for (final i in _browsed) _episodes[i]],
+        size: _size,
+        shown: (e) => _shownNumber(e) ?? '${e.episode}',
+      );
+    }
     return episodeBlocks(
       total: _total,
       size: _size,
@@ -890,16 +1098,20 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// a failed request and "the episode is not on this page" are different
   /// answers that used to be indistinguishable, because both left `_episodes`
   /// untouched.
-  Future<bool> _jumpToBlock(EpisodeBlock block) async {
-    if (_jumping || block.page == _activePage) return false;
+  ///
+  /// [retry] is what the jump was made for, when it is more than the jump.
+  Future<bool> _jumpToBlock(EpisodeBlock block, {VoidCallback? retry}) async {
+    if (_jumping || _resorting) return false;
     // Nothing to fetch when the run is already here — see [_allLoaded]. The
     // answer means the same thing either way, so callers cannot tell a scroll
     // from a request.
     if (_allLoaded) return _scrollToBlock(block);
-    if (widget.args.contentUrl.isEmpty) return false;
+    if (block.page == _activePage || widget.args.contentUrl.isEmpty) {
+      return false;
+    }
     setState(() {
       _jumping = true;
-      _error = null;
+      _failure = null;
       // A selection is a set of positions, and the positions are about to mean
       // something else.
       _selected.clear();
@@ -923,6 +1135,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
     switch (result) {
       case Success(:final value):
         setState(() {
+          _window++;
           _episodes = List.of(value.episodes);
           _page = value.page;
           _totalPages = value.totalPages;
@@ -933,11 +1146,12 @@ class _EpisodesPageState extends State<EpisodesPage> {
           _invalidateDerived();
         });
         if (_scroll.hasClients) _scroll.jumpTo(0);
+        _maybeAutoFill();
         return true;
       case Failure(:final error):
         setState(() {
           _jumping = false;
-          _error = error.toString().replaceFirst('Exception: ', '');
+          _failure = _failed(error, retry ?? () => _jumpToBlock(block));
         });
         return false;
     }
@@ -945,18 +1159,10 @@ class _EpisodesPageState extends State<EpisodesPage> {
 
   /// Moves to [block] inside the loaded run, for the sources that have no
   /// pages to ask for.
-  ///
-  /// Returns whether the block's first episode was found, so that the result
-  /// carries the same meaning as the fetching path's: false is "I could not
-  /// put you there", and the callers that go on to look for a number in the
-  /// window are right to stop.
-  ///
-  /// A run with gaps in its numbering is the false case — the labels come from
-  /// [episodeBlocks]' arithmetic, which cannot see a gap, so the number on the
-  /// chip need not exist.
   bool _scrollToBlock(EpisodeBlock block) {
-    final index = _episodes.indexWhere((e) => e.episode == block.from);
-    if (index < 0) return false;
+    final rows = _browsed;
+    final start = block.start ?? -1;
+    if (start < 0 || start >= rows.length) return false;
     setState(() {
       _activePage = block.page;
       // The same two reasons as the fetching path: a selection is a set of
@@ -968,11 +1174,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
       _filter.clear();
       _invalidateDerived();
     });
-    // A source that lists several seasons in one run keeps the other seasons
-    // out of the list, and the chips are numbered across the whole run: 1–100
-    // can be a season the list is not showing.
-    _showSeasonOf(index);
-    _flashRow(index);
+    _flashRow(rows[start]);
     return true;
   }
 
@@ -994,7 +1196,22 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// then the ones that were asked for, not the one that was left.
   int? get _resumeNumber {
     if (_query.isNotEmpty || _episodes.length <= 12) return null;
-    return _historyItem?.episodeNumber;
+    final at = _indexOfHistoryEpisode();
+    return at < 0 ? _historyItem?.episodeNumber : _episodes[at].episode;
+  }
+
+  String _resumeText(int number) {
+    final at = _indexOfHistoryEpisode();
+    final episode = at < 0 ? null : _episodes[at];
+    final place = episode == null
+        ? _historyItem?.place
+        : episode.season != null
+        ? episode.numberLabel
+        : _shownNumber(episode) ?? episode.label;
+    if (place != null && double.tryParse(place) == null) {
+      return '${'detail.continue_watching'.tr()} · $place';
+    }
+    return 'detail.continue_ep'.tr(args: [place ?? '$number']);
   }
 
   /// The typed filter read as an episode number, when it is one.
@@ -1011,7 +1228,10 @@ class _EpisodesPageState extends State<EpisodesPage> {
 
   /// Loads the page holding [number] and puts that row at the top.
   Future<void> _jumpToEpisode(int number, EpisodeBlock block) async {
-    final landed = await _jumpToBlock(block);
+    final landed = await _jumpToBlock(
+      block,
+      retry: () => _jumpToEpisode(number, block),
+    );
     if (!mounted) return;
 
     // The page never loaded — the request failed, or a jump was already in
@@ -1095,6 +1315,13 @@ class _EpisodesPageState extends State<EpisodesPage> {
     final visible = _visibleIndices;
     final position = _topVisiblePosition();
     if (position == null || position < 0 || position >= visible.length) return;
+    if (_allLoaded) {
+      final page = position ~/ _size + 1;
+      if (_query.isEmpty && page != _activePage && mounted) {
+        setState(() => _activePage = page);
+      }
+      return;
+    }
     final block = blockContaining(
       _episodes[visible[position]].episode,
       total: _total,
@@ -1143,33 +1370,47 @@ class _EpisodesPageState extends State<EpisodesPage> {
     }
   }
 
+  /// What the player and the reader step through: the first episode first,
+  /// whichever way the list is sorted, so that Next is the next one.
+  List<int> get _inOrder => [
+    for (var i = 0; i < _episodes.length; i++)
+      _sort == 'desc' ? _episodes.length - 1 - i : i,
+  ];
+
+  ReaderArgs _readerArgs(List<EpisodeEntity> chapters, int at, int index) {
+    final run = readingRun(chapters, at, group: _activeGroup);
+    final row = _rowOf(index);
+    // Continue goes back to where a chapter ended too: the next one is a swipe
+    // away from there.
+    final saved = _isHistoryEpisode(index) ? row : _unfinished(index);
+    return ReaderArgs(
+      title: widget.args.title,
+      provider: widget.args.provider,
+      contentUrl: widget.args.contentUrl,
+      thumbnail: widget.args.thumbnail,
+      chapters: run.chapters,
+      initialChapterIndex: run.index,
+      resumePage: row == null ? null : saved?.positionMs ?? 0,
+      endsTitle: run.ends,
+    );
+  }
+
   Future<void> _playFrom(int index, {Duration? start}) async {
     if (widget.args.offline) {
       await _playOffline(index);
       return;
     }
-    final isHistoryEntry =
-        _isHistoryEpisode(index) && _historyItem!.positionMs > 0;
+    final order = _inOrder;
+    final list = [for (final i in order) _episodes[i]];
+    final at = order.indexOf(index);
 
     if (_isManga) {
-      context.push(
-        '/reader',
-        extra: ReaderArgs(
-          title: widget.args.title,
-          provider: widget.args.provider,
-          contentUrl: widget.args.contentUrl,
-          thumbnail: widget.args.thumbnail,
-          chapters: _episodes,
-          initialChapterIndex: index,
-          resumePage: isHistoryEntry ? _historyItem!.positionMs : 0,
-        ),
-      );
+      context.push('/reader', extra: _readerArgs(list, at, index));
       return;
     }
 
-    final resumeMs =
-        start?.inMilliseconds ??
-        (isHistoryEntry ? _historyItem!.positionMs : 0);
+    final resume =
+        start ?? Duration(milliseconds: _unfinished(index)?.positionMs ?? 0);
     // The engine question belongs before the player exists — see
     // confirmPlayerEngine.
     if (!await confirmPlayerEngine(context) || !mounted) return;
@@ -1181,19 +1422,19 @@ class _EpisodesPageState extends State<EpisodesPage> {
         headers: widget.args.headers,
         contentUrl: widget.args.contentUrl,
         thumbnail: widget.args.thumbnail,
-        episodes: _episodes,
-        initialEpisodeIndex: index,
-        resumePosition: Duration(milliseconds: resumeMs),
+        episodes: list,
+        initialEpisodeIndex: at,
+        resumePosition: resume,
         // The player used to be handed this page and nothing else, so every
         // "is there a next episode" question answered against a hundred
         // entries: opening episode 4 of a 1176-episode run meant Next went
         // grey at 100, autoplay stopped, and there was no way forward from
         // inside the player. These four say where the page sits in the run, so
         // it can fetch the next one itself.
-        windowStart: _indexOffset,
+        windowStart: _runPositionOf(order.first),
         totalEpisodes: _total,
         pageSize: _size,
-        sort: _sort,
+        sort: 'asc',
       ),
     );
   }
@@ -1207,7 +1448,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// on the first episode that was never saved.
   Future<void> _playOffline(int index) async {
     final available = [
-      for (var i = 0; i < _episodes.length; i++)
+      for (final i in _inOrder)
         if (_isDownloaded(i)) i,
     ];
     final at = available.indexOf(index);
@@ -1216,25 +1457,12 @@ class _EpisodesPageState extends State<EpisodesPage> {
       return;
     }
     final list = [for (final i in available) _episodes[i]];
-    final isHistoryEntry =
-        _isHistoryEpisode(index) && _historyItem!.positionMs > 0;
-    final resumeMs = isHistoryEntry ? _historyItem!.positionMs : 0;
 
     if (_isManga) {
-      context.push(
-        '/reader',
-        extra: ReaderArgs(
-          title: widget.args.title,
-          provider: widget.args.provider,
-          contentUrl: widget.args.contentUrl,
-          thumbnail: widget.args.thumbnail,
-          chapters: list,
-          initialChapterIndex: at,
-          resumePage: resumeMs,
-        ),
-      );
+      context.push('/reader', extra: _readerArgs(list, at, index));
       return;
     }
+    final resumeMs = _unfinished(index)?.positionMs ?? 0;
     if (!await confirmPlayerEngine(context) || !mounted) return;
     context.push(
       '/player',
@@ -1424,14 +1652,16 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// positions, and positions change meaning under a sort. Naming the episodes
   /// puts what is about to be downloaded in front of the person confirming it.
   String _selectionRange(List<int> indices) {
-    var lo = _episodes[indices.first].episode;
+    var lo = _episodes[indices.first];
     var hi = lo;
     for (final index in indices) {
-      final number = _episodes[index].episode;
-      if (number < lo) lo = number;
-      if (number > hi) hi = number;
+      final episode = _episodes[index];
+      if (episode.episode < lo.episode) lo = episode;
+      if (episode.episode > hi.episode) hi = episode;
     }
-    return lo == hi ? '$lo' : '$lo–$hi';
+    final from = _placeText(lo) ?? lo.label;
+    final to = _placeText(hi) ?? hi.label;
+    return from == to ? from : '$from–$to';
   }
 
   Future<bool?> _confirmLargeBatch(List<int> indices) => showDialog<bool>(
@@ -1475,7 +1705,8 @@ class _EpisodesPageState extends State<EpisodesPage> {
   /// last chapter sorted first.
   int _runPositionOf(int index) {
     final absolute = _indexOffset + index;
-    return _sort == 'desc' && _total > 0 ? _total - 1 - absolute : absolute;
+    if (_sort != 'desc' || _total <= 0) return absolute;
+    return (_total - 1 - absolute).clamp(0, _total - 1);
   }
 
   /// [_downloadChapter] with its own error reporting suppressed, for batches.
@@ -1519,6 +1750,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
     final jumpBlock = _jumpBlock;
     final jumpNumber = _queryNumber;
     final resumeNumber = _resumeNumber;
+    final failure = _failure;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -1577,6 +1809,21 @@ class _EpisodesPageState extends State<EpisodesPage> {
                               ),
                             ),
                           ),
+                          if (failure != null && !failure.atEnd)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  8,
+                                ),
+                                child: _LoadMoreError(
+                                  message: failure.message,
+                                  onRetry: failure.retry,
+                                ),
+                              ),
+                            ),
                           if (widget.args.offline)
                             SliverToBoxAdapter(
                               child: OfflineCopyBanner(
@@ -1631,7 +1878,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
                           if (resumeNumber != null)
                             SliverToBoxAdapter(
                               child: _ResumeJumpRow(
-                                number: resumeNumber,
+                                text: _resumeText(resumeNumber),
                                 busy: _jumping,
                                 onTap: () => unawaited(_focusOn(resumeNumber)),
                               ),
@@ -1687,9 +1934,16 @@ class _EpisodesPageState extends State<EpisodesPage> {
                             itemBuilder: (_, position) {
                               final i = visible[position];
                               final isCurrent = _isHistoryEpisode(i);
+                              final read = _read.contains(_episodes[i].episode);
                               final row = _EpisodeRow(
                                 key: i == _flashIndex ? _flashRowKey : null,
                                 episode: _episodes[i],
+                                number: _shownNumber(_episodes[i]),
+                                place:
+                                    _query.isEmpty ||
+                                        _episodes[i].season == null
+                                    ? null
+                                    : _episodes[i].numberLabel,
                                 showImage: _showImages,
                                 // The headers that unlock the stills are the ones
                                 // the player was handed; a referer-locked source
@@ -1697,9 +1951,12 @@ class _EpisodesPageState extends State<EpisodesPage> {
                                 headers: widget.args.headers,
                                 isManga: _isManga,
                                 flash: i == _flashIndex,
+                                isCurrent: isCurrent,
                                 progress: isCurrent
                                     ? _historyItem!.progress
-                                    : null,
+                                    : read
+                                    ? null
+                                    : _unfinished(i)?.progress,
                                 // In selection mode a tap picks rather than plays;
                                 // opening the player from under a half-made
                                 // selection is the classic multi-select mistake.
@@ -1716,7 +1973,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
                                     : () => _downloadEpisode(i),
                                 downloadId: _downloadIdFor(i),
                                 downloads: _downloads,
-                                read: _read.contains(_episodes[i].episode),
+                                read: read,
                                 commentCount: _commentCountFor(i),
                                 onComments: _isManga || widget.args.offline
                                     ? null
@@ -1744,7 +2001,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
                                 ),
                               ),
                             ),
-                          if (_error != null)
+                          if (failure != null && failure.atEnd)
                             SliverToBoxAdapter(
                               child: Padding(
                                 padding: const EdgeInsets.fromLTRB(
@@ -1754,8 +2011,8 @@ class _EpisodesPageState extends State<EpisodesPage> {
                                   0,
                                 ),
                                 child: _LoadMoreError(
-                                  message: _error!,
-                                  onRetry: _loadMore,
+                                  message: failure.message,
+                                  onRetry: failure.retry,
                                 ),
                               ),
                             ),
@@ -2081,12 +2338,12 @@ class _ListScrollbar extends StatelessWidget {
 /// run — including a block that episode is not even in.
 class _ResumeJumpRow extends StatelessWidget {
   const _ResumeJumpRow({
-    required this.number,
+    required this.text,
     required this.busy,
     required this.onTap,
   });
 
-  final int number;
+  final String text;
   final bool busy;
   final VoidCallback onTap;
 
@@ -2123,7 +2380,7 @@ class _ResumeJumpRow extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'detail.continue_ep'.tr(args: ['$number']),
+                    text,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -2489,8 +2746,7 @@ class _LoadMoreError extends StatelessWidget {
 /// Zero-padded to two so single digits line up under double ones, and left
 /// alone past that — padding "1043" would do nothing except make the string
 /// longer.
-String _episodeNumberLabel(int number) =>
-    number < 100 ? '$number'.padLeft(2, '0') : '$number';
+String _episodeNumberLabel(String? number) => number?.padLeft(2, '0') ?? '–';
 
 /// Matches a label that says nothing the number column does not.
 ///
@@ -2520,7 +2776,10 @@ final RegExp _redundantEpisodeLabel = RegExp(
 /// re-declared the regex and read the two capture groups correctly, while this
 /// function read only the first and crashed on every label of the other shape
 /// — a test of the rule cannot catch the implementation drifting from it.
-String episodeRowTitle(EpisodeEntity episode) {
+///
+/// [shown] is what the number column says, when that is not the episode's
+/// number: a chapter goes by its own.
+String episodeRowTitle(EpisodeEntity episode, {String? shown}) {
   final label = episode.label.trim();
   if (label.isEmpty) return '';
   final match = _redundantEpisodeLabel.firstMatch(label);
@@ -2532,17 +2791,18 @@ String episodeRowTitle(EpisodeEntity episode) {
   // it threw during build, which took the whole episode list down rather than
   // one row's title.
   final number = match.group(1) ?? match.group(2);
-  if (number != null &&
-      int.tryParse(number) == (episode.numberInSeason ?? episode.episode)) {
-    return '';
-  }
-  return label;
+  final said = shown ?? '${episode.numberInSeason ?? episode.episode}';
+  return number != null && int.tryParse(number) == int.tryParse(said)
+      ? ''
+      : label;
 }
 
 class _EpisodeRow extends StatelessWidget {
   const _EpisodeRow({
     super.key,
     required this.episode,
+    required this.number,
+    this.place,
     required this.showImage,
     required this.onTap,
     required this.headers,
@@ -2553,6 +2813,7 @@ class _EpisodeRow extends StatelessWidget {
     this.selected = false,
     this.selecting = false,
     this.flash = false,
+    this.isCurrent = false,
     this.progress,
     this.onDownload,
     this.read = false,
@@ -2561,6 +2822,12 @@ class _EpisodeRow extends StatelessWidget {
   });
 
   final EpisodeEntity episode;
+
+  /// What the row goes by, or null for a chapter with no number.
+  final String? number;
+
+  /// "S2 E3" in place of [number], among rows of more than one season.
+  final String? place;
   final bool showImage;
   final VoidCallback onTap;
 
@@ -2589,6 +2856,11 @@ class _EpisodeRow extends StatelessWidget {
   /// the jump lands nowhere in particular.
   final bool flash;
 
+  /// The one Continue points at.
+  final bool isCurrent;
+
+  /// How far a half-watched episode got, and the current one whatever its
+  /// state.
   final double? progress;
   final VoidCallback? onDownload;
 
@@ -2614,7 +2886,9 @@ class _EpisodeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasSub = episode.hasSub == true;
     final hasDub = episode.hasDub == true;
-    final label = episodeRowTitle(episode);
+    final label = episodeRowTitle(episode, shown: number);
+    final shown = place ?? _episodeNumberLabel(number);
+    final meta = _meta(episode);
     // Said with a tick as well as by dimming: an episode that was not
     // downloaded is dimmed the same way in the offline list.
     final watched = read && progress == null && !isManga;
@@ -2648,7 +2922,7 @@ class _EpisodeRow extends StatelessWidget {
                   if (showImage) ...[
                     _EpisodeThumb(
                       image: episode.image,
-                      episode: episode.numberInSeason ?? episode.episode,
+                      number: shown,
                       headers: headers,
                     ),
                     const SizedBox(width: 12),
@@ -2664,15 +2938,13 @@ class _EpisodeRow extends StatelessWidget {
                     ConstrainedBox(
                       constraints: const BoxConstraints(minWidth: 44),
                       child: Text(
-                        _episodeNumberLabel(
-                          episode.numberInSeason ?? episode.episode,
-                        ),
+                        shown,
                         maxLines: 1,
                         style: TextStyle(
-                          color: progress != null
+                          color: isCurrent
                               ? AppColors.primary
                               : AppColors.textHint,
-                          fontSize: episode.episode >= 1000 ? 16 : 22,
+                          fontSize: shown.length > 3 ? 16 : 22,
                           fontWeight: FontWeight.w900,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
@@ -2704,10 +2976,10 @@ class _EpisodeRow extends StatelessWidget {
                               height: 1.25,
                             ),
                           ),
-                        if (showImage && _meta(episode).isNotEmpty) ...[
+                        if ((showImage || isManga) && meta.isNotEmpty) ...[
                           if (label.isNotEmpty) const SizedBox(height: 2),
                           Text(
-                            _meta(episode),
+                            meta,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -2752,7 +3024,7 @@ class _EpisodeRow extends StatelessWidget {
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(
-                        color: progress != null
+                        color: isCurrent
                             ? AppColors.primary.withValues(alpha: 0.15)
                             : AppColors.surfaceVariant,
                         shape: BoxShape.circle,
@@ -2766,7 +3038,7 @@ class _EpisodeRow extends StatelessWidget {
                         semanticLabel: watched
                             ? 'detail.watched'.tr()
                             : null,
-                        color: progress != null
+                        color: isCurrent
                             ? AppColors.primary
                             : AppColors.textPrimary,
                         size: 18,
@@ -2804,6 +3076,8 @@ class _EpisodeRow extends StatelessWidget {
     final parts = <String>[];
     final air = e.airdate;
     final run = e.runtime;
+    final group = e.scanlator;
+    if (isManga && group != null && group.isNotEmpty) parts.add(group);
     if (air != null && air.isNotEmpty) parts.add(air);
     if (run != null && run.isNotEmpty) parts.add(run);
     return parts.join(' · ');
@@ -3126,11 +3400,11 @@ class _DownloadedTick extends StatelessWidget {
 class _EpisodeThumb extends StatelessWidget {
   const _EpisodeThumb({
     required this.image,
-    required this.episode,
+    required this.number,
     required this.headers,
   });
   final String? image;
-  final int episode;
+  final String number;
   final Map<String, String> headers;
 
   /// The slot these are drawn into, and what they are decoded at.
@@ -3183,7 +3457,7 @@ class _EpisodeThumb extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  episode.toString().padLeft(2, '0'),
+                  number,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 10,

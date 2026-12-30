@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/episode_blocks.dart';
 
 void main() {
@@ -178,6 +179,49 @@ void main() {
         firstNumber: 1,
       );
       expect(blocks.last.label, '101');
+    });
+  });
+
+  group('rows that are all loaded', () {
+    List<EpisodeBlock> of(List<EpisodeEntity> rows, {int size = 100}) =>
+        episodeBlocksOf(
+          rows,
+          size: size,
+          shown: (e) => '${e.numberInSeason ?? e.episode}',
+        );
+
+    test('are cut where they stand and named after what they show', () {
+      // Season 2 of a show whose first season had 22 episodes.
+      final blocks = of([
+        for (var n = 1; n <= 150; n++)
+          EpisodeEntity(
+            episode: 22 + n,
+            label: '',
+            mediaRef: '',
+            season: 2,
+            numberInSeason: n,
+          ),
+      ]);
+      expect(labels(blocks), ['1–100', '101–150']);
+      expect([for (final b in blocks) (b.page, b.start)], [(1, 0), (2, 100)]);
+    });
+
+    test('never count below the first, though numbers repeat', () {
+      // 110 entries numbered to 105, newest first: this used to say 5–-4.
+      final rows = [
+        for (var n = 105; n >= 1; n--)
+          for (var i = 0; i < (n % 21 == 0 ? 2 : 1); i++)
+            EpisodeEntity(episode: n, label: '', mediaRef: ''),
+      ];
+      expect(rows, hasLength(110));
+      expect(labels(of(rows)), ['105–11', '10–1']);
+    });
+
+    test('that fit one block have none', () {
+      expect(
+        of([const EpisodeEntity(episode: 1, label: '', mediaRef: '')]),
+        isEmpty,
+      );
     });
   });
 }
