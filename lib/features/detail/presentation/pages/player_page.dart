@@ -121,6 +121,7 @@ import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dar
 import 'package:soplay/features/detail/data/aniskip_service.dart';
 import 'package:soplay/features/detail/presentation/pages/player_controls_page.dart';
 import 'package:soplay/features/detail/presentation/widgets/subtitle_size_control.dart';
+import 'package:soplay/features/detail/presentation/widgets/player_top_bar_row.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_transport_row.dart';
 import 'package:soplay/features/detail/presentation/widgets/alternate_source_sheet.dart';
 import 'package:soplay/features/detail/domain/services/source_failover.dart';
