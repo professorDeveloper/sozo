@@ -342,6 +342,7 @@ class _Source implements DetailRepository {
   Future<Result<DetailEntity>> getDetail(
     String contentUrl, {
     String? provider,
+    bool fresh = false,
   }) async {
     asked.add('detail $provider $contentUrl');
     await loading?.future;
@@ -377,6 +378,7 @@ class _Source implements DetailRepository {
     int size = 100,
     String sort = 'asc',
     String? provider,
+    bool fresh = false,
   }) async {
     asked.add('episodes $provider $contentUrl');
     await hold?.future;

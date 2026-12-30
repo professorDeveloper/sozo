@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
 import 'package:soplay/features/detail/presentation/widgets/tracking_row.dart';
 import 'package:soplay/core/content/catalogue.dart';
@@ -190,7 +191,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
     final ids = record != null && !record.isManga;
     return RecapRequest.fromHistory(
       item,
-      tmdbId: ids ? record.tmdbId : null,
+      tmdbId: record == null ? detail.tmdbId : (ids ? record.tmdbId : null),
       anilistId: ids ? record.anilistId : null,
     );
   }
@@ -469,9 +470,9 @@ class _MetaLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final score = detail.record?.score;
-    final duration = detail.duration?.trim() ?? '';
-    final country = detail.country?.trim() ?? '';
+    final score = detail.record?.score ?? detail.score;
+    final duration = durationText(detail.duration ?? '');
+    final country = countryText(detail.country ?? '');
     final ahead = this.ahead;
 
     // Votes were parsed on every detail request and then dropped on the floor.

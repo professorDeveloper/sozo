@@ -14,6 +14,7 @@ class ViewAllBloc extends Bloc<ViewAllEvent, ViewAllState> {
   final DateTime Function() _now;
   String _key = '';
   String _slug = '';
+  String? _provider;
 
   /// Consecutive failed next-page requests, and when the scroll may try again.
   int _failures = 0;
@@ -40,11 +41,17 @@ class ViewAllBloc extends Bloc<ViewAllEvent, ViewAllState> {
   Future<void> _onLoad(ViewAllLoad event, Emitter<ViewAllState> emit) async {
     _key = event.key;
     _slug = event.slug ?? '';
+    _provider = event.provider;
     _failures = 0;
     _retryAfter = null;
     emit(ViewAllLoading());
 
-    final Result<ViewAllPagingEntity> result = await useCase(_key, _slug, 1);
+    final Result<ViewAllPagingEntity> result = await useCase(
+      _key,
+      _slug,
+      1,
+      provider: _provider,
+    );
     if (result.isSuccess) {
       final data = result.getOrNull()!;
       emit(ViewAllLoaded(
@@ -73,7 +80,12 @@ class ViewAllBloc extends Bloc<ViewAllEvent, ViewAllState> {
       isLoadingMore: true,
     ));
 
-    final result = await useCase(_key, _slug, current.currentPage + 1);
+    final result = await useCase(
+      _key,
+      _slug,
+      current.currentPage + 1,
+      provider: _provider,
+    );
     if (result.isSuccess) {
       _failures = 0;
       _retryAfter = null;

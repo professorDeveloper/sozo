@@ -8,11 +8,17 @@ class ViewAllUseCase {
 
   ViewAllUseCase(this.repository);
 
-  Future<Result<ViewAllPagingEntity>> call(String key ,String slug ,int page) {
+  Future<Result<ViewAllPagingEntity>> call(
+    String key,
+    String slug,
+    int page, {
+    String? provider,
+  }) {
     return repository.loadViewAll(
       key: key,
       slug: slug,
       page: page,
+      provider: provider,
     );
   }
 }

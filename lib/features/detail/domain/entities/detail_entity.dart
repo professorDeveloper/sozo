@@ -42,6 +42,9 @@ class DetailEntity {
   final double? score;
   final int? tmdbId;
 
+  /// A wide picture of the title, for headers wider than a poster.
+  final String? banner;
+
   const DetailEntity({
     required this.provider,
     required this.contentId,
@@ -65,6 +68,7 @@ class DetailEntity {
     this.record,
     this.score,
     this.tmdbId,
+    this.banner,
   });
 
   /// Japanese animation, or null when nothing here says either way.

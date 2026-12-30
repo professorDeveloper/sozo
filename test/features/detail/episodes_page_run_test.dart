@@ -293,11 +293,10 @@ void main() {
       await open(tester, run);
       await tester.enterText(find.byType(TextField), '3');
       await tester.pumpAndSettle();
-      expect(find.text('S2 E3'), findsOneWidget);
-      expect(find.text('S1 E3'), findsOneWidget);
+      expect(find.text('recap.code_season_episode'), findsNWidgets(2));
       expect(
-        tester.getTopLeft(find.text('S2 E3')).dy,
-        lessThan(tester.getTopLeft(find.text('S1 E3')).dy),
+        tester.getTopLeft(find.text('S2-3')).dy,
+        lessThan(tester.getTopLeft(find.text('S1-3')).dy),
       );
     });
 

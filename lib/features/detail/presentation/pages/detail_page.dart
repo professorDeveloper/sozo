@@ -965,13 +965,19 @@ class _DetailViewState extends State<_DetailView>
       title: detail.title,
       year: detail.year,
       isSerial: detail.isSerial,
-      tmdbId: detail.record?.tmdbId,
+      tmdbId: detail.record?.tmdbId ?? detail.tmdbId,
       anilistId: detail.record?.anilistId,
+      isAnime: detail.isAnime,
     ),
-    'Cast' => DetailCastTab(cast: detail.cast, director: detail.director),
+    'Cast' => DetailCastTab(
+      cast: detail.cast,
+      director: detail.director,
+      provider: detail.provider,
+    ),
     'Comments' => DetailCommentsTab(
       provider: detail.provider,
       contentUrl: detail.contentUrl,
+      record: detail.record,
     ),
     'Screenshots' => DetailScreenshotsSection(screenshots: detail.screenshots),
     _ => const SizedBox.shrink(),
@@ -1988,7 +1994,7 @@ class _DetailViewState extends State<_DetailView>
                         child: DetailHeroBackground(
                           thumbnail: poster,
                           preview: widget.previewPoster,
-                          banner: widget.previewBanner,
+                          banner: detail.banner ?? widget.previewBanner,
                           title: detail.title,
                           heroTag: heroActive ? widget.heroTag : null,
                           trailerQuery: widget.offline

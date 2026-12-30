@@ -18,6 +18,7 @@ class _Slow implements DetailRepository {
     int size = 100,
     String sort = 'asc',
     String? provider,
+    bool fresh = false,
   }) => (answers[contentUrl] = Completer()).future;
 
   @override

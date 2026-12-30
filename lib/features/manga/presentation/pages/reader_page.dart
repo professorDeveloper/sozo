@@ -696,7 +696,9 @@ class _ReaderPageState extends State<ReaderPage> {
     // an empty page list is what used to leave novels out of history entirely.
     final isNovel = _html != null;
     if (!isNovel && _pageCount == 0) return;
-    final ch = widget.args.chapters[_chapterIndex];
+    final chapters = widget.args.chapters;
+    final ch = chapters[_chapterIndex];
+    final next = chapters.elementAtOrNull(_chapterIndex + 1);
     getIt<HistoryService>().save(
       HistoryItem(
         contentUrl: widget.args.contentUrl,
@@ -711,6 +713,8 @@ class _ReaderPageState extends State<ReaderPage> {
         durationMs: isNovel ? 1000 : (_pageCount > 1 ? _pageCount - 1 : 0),
         watchedAt: DateTime.now().millisecondsSinceEpoch,
         mediaType: isNovel ? 'novel' : 'manga',
+        nextEpisode: next?.episode,
+        nextPlace: next?.label,
         // The last chapter on offer: reading it finishes the title.
         isFinale:
             widget.args.endsTitle &&

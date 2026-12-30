@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
+import 'package:soplay/features/detail/data/models/detail_model.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_detail.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
 import 'package:soplay/features/detail/presentation/widgets/tracking_row.dart';
@@ -322,5 +323,17 @@ void main() {
       expect(anilistIdFrom('https://anilist.co/manga/30002'), 30002);
       expect(anilistIdFrom('/tv/1399'), isNull);
     });
+  });
+
+  test('the wide picture survives, from a source and from TMDB', () {
+    const banner = 'https://image.tmdb.org/t/p/w1280/wide.jpg';
+    final json = {
+      'contentUrl': 'https://www.themoviedb.org/movie/1',
+      'title': 'T',
+      'banner': banner,
+    };
+    expect(DetailModel.fromJson(json).banner, banner);
+    expect(detailFromTmdb(json).banner, banner);
+    expect(DetailModel.fromJson({...json, 'banner': ''}).banner, isNull);
   });
 }

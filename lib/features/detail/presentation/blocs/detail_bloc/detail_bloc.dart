@@ -100,7 +100,11 @@ class DetailBloc extends Bloc<DetailEvent, DetailState> {
       return;
     }
 
-    final result = await useCase(event.contentUrl, provider: event.provider);
+    final result = await useCase(
+      event.contentUrl,
+      provider: event.provider,
+      fresh: event.silent,
+    );
     switch (result) {
       case Success(:final value):
         send(DetailLoaded(value));
@@ -287,7 +291,11 @@ class DetailBloc extends Bloc<DetailEvent, DetailState> {
       return;
     }
     final settled = found.link == null ? kept?.settled ?? false : found.settled;
-    final result = await useCase(via.contentUrl, provider: via.providerId);
+    final result = await useCase(
+      via.contentUrl,
+      provider: via.providerId,
+      fresh: event.silent,
+    );
     switch (result) {
       case Success(:final value):
         send(DetailLoaded(value, via: via, settled: settled));

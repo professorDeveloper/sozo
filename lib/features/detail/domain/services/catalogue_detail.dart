@@ -186,6 +186,7 @@ DetailEntity detailFromTmdb(Map<String, dynamic> json, {CatalogueLink? via}) {
       base.description,
     ].where((t) => t.trim().isNotEmpty).join('\n\n'),
     thumbnail: base.thumbnail,
+    banner: base.banner,
     year: base.year,
     duration: base.duration,
     country: base.country,

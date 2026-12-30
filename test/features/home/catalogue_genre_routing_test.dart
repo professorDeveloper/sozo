@@ -117,4 +117,35 @@ void main() {
       expect(result.getOrNull()!.page, 2);
     });
   }
+
+  test('a genre from a title page asks that title\'s source', () async {
+    final dio = Dio();
+    final asked = <RequestOptions>[];
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          asked.add(options);
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              data: {'items': [], 'page': 1, 'totalPages': 1},
+            ),
+          );
+        },
+      ),
+    );
+    final repo = HomeRepositoryImp(
+      HomeDataSource(dio: dio),
+      hive: _Hive('cs:Selected'),
+      mangayomi: _Bridge(),
+    );
+    final result = await repo.loadViewAll(
+      key: 'genre',
+      slug: 'science-fiction',
+      provider: 'vidapi',
+    );
+    expect(result.isSuccess, isTrue);
+    expect(asked.single.path, '/contents/genre/science-fiction');
+    expect(asked.single.queryParameters['provider'], 'vidapi');
+  });
 }

@@ -1,3 +1,6 @@
+import 'package:soplay/features/detail/presentation/widgets/load_error_text.dart';
+import 'package:soplay/core/system/app_dates.dart';
+import 'package:soplay/core/format/episode_place.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/features/download/presentation/widgets/download_choice_sheet.dart';
 import 'dart:async';
@@ -168,7 +171,9 @@ class _EpisodesPageState extends State<EpisodesPage> {
       provider: widget.args.provider,
       contentUrl: widget.args.contentUrl,
       episodeKey: EpisodeKey.of(isSerial: true, episodeNumber: episode.episode),
-      title: 'player.episode_comments'.tr(args: [episode.numberLabel]),
+      title: 'player.episode_comments'.tr(
+        args: [episodePlaceText(episode.numberLabel)],
+      ),
     );
     if (mounted) unawaited(_loadCommentCounts());
   }
@@ -767,7 +772,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
     final title = episodeRowTitle(episode, shown: shown);
     return [
       if (episode.season != null)
-        episode.numberLabel
+        episodePlaceText(episode.numberLabel)
       else if (shown != null || title.isEmpty)
         (_isManga ? 'episodes.chapter_n' : 'detail.episode_n').tr(
           args: [shown ?? '${episode.episode}'],
@@ -820,7 +825,9 @@ class _EpisodesPageState extends State<EpisodesPage> {
           SheetAction(
             value: _EpisodeAction.comments,
             icon: Icons.chat_bubble_outline_rounded,
-            label: 'player.episode_comments'.tr(args: [episode.numberLabel]),
+            label: 'player.episode_comments'.tr(
+              args: [episodePlaceText(episode.numberLabel)],
+            ),
           ),
         if (markable)
           SheetAction(
@@ -1028,7 +1035,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
     VoidCallback retry, {
     bool atEnd = false,
   }) => (
-    message: error.toString().replaceFirst('Exception: ', ''),
+    message: loadErrorText(error.toString().replaceFirst('Exception: ', '')),
     retry: retry,
     atEnd: atEnd,
   );
@@ -1133,7 +1140,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
 
   /// [_shownNumber] with the season said, for where no strip above says it.
   String? _placeText(EpisodeEntity e) =>
-      e.season == null ? _shownNumber(e) : e.numberLabel;
+      e.season == null ? _shownNumber(e) : episodePlaceText(e.numberLabel);
 
   /// The rows to draw: everything loaded, or what matches what was typed.
   ///
@@ -1389,9 +1396,9 @@ class _EpisodesPageState extends State<EpisodesPage> {
         ? episode.numberLabel
         : _shownNumber(episode) ?? episode.label;
     if (place != null && double.tryParse(place) == null) {
-      return '${'detail.continue_watching'.tr()} · $place';
+      return '${'detail.continue_watching'.tr()} · ${episodePlaceText(place)}';
     }
-    return (_isManga ? 'episodes.chapter_continue' : 'detail.continue_ep').tr(
+    return (_isManga ? 'detail.continue_ch' : 'detail.continue_ep').tr(
       args: [place ?? '$number'],
     );
   }
@@ -2094,7 +2101,9 @@ class _EpisodesPageState extends State<EpisodesPage> {
                                     _query.isEmpty ||
                                         _episodes[i].season == null
                                     ? null
-                                    : _episodes[i].numberLabel,
+                                    : episodePlaceText(
+                                        _episodes[i].numberLabel,
+                                      ),
                                 showImage: _showImages,
                                 // The headers that unlock the stills are the ones
                                 // the player was handed; a referer-locked source
@@ -2456,6 +2465,7 @@ class _EpisodeFilterField extends StatelessWidget {
                 : IconButton(
                     icon: const Icon(Icons.close_rounded, size: 18),
                     color: AppColors.textHint,
+                    tooltip: 'general.clear'.tr(),
                     onPressed: () {
                       controller.clear();
                       onChanged('');
@@ -2727,6 +2737,7 @@ class _EpisodesAppBar extends StatelessWidget {
   Widget _selectionRow(BuildContext context) => Row(
     children: [
       IconButton(
+        tooltip: 'general.cancel'.tr(),
         onPressed: onCancelSelection,
         icon: const Icon(Icons.close_rounded, size: 22, color: Colors.white),
       ),
@@ -2758,6 +2769,7 @@ class _EpisodesAppBar extends StatelessWidget {
   Widget _titleRow(BuildContext context) => Row(
     children: [
       IconButton(
+        tooltip: 'general.back'.tr(),
         onPressed: onBack,
         icon: const Icon(
           Icons.arrow_back_ios_new_rounded,
@@ -3091,7 +3103,7 @@ class _EpisodeRow extends StatelessWidget {
             args: [number ?? shown],
           );
     }
-    final meta = _meta(episode);
+    final meta = _meta(context, episode);
     final hasComments = commentCount > 0 && onComments != null;
     // Said with a tick as well as by dimming: an episode that was not
     // downloaded is dimmed the same way in the offline list.
@@ -3204,7 +3216,9 @@ class _EpisodeRow extends StatelessWidget {
                               if (hasComments)
                                 _CommentCountChip(
                                   count: commentCount,
-                                  episode: episode.numberLabel,
+                                  episode: episodePlaceText(
+                                    episode.numberLabel,
+                                  ),
                                   // While selecting, the whole row picks.
                                   onTap: selecting ? null : onComments,
                                 ),
@@ -3286,13 +3300,24 @@ class _EpisodeRow extends StatelessWidget {
     );
   }
 
-  String _meta(EpisodeEntity e) {
+  String _meta(BuildContext context, EpisodeEntity e) {
     final parts = <String>[];
     final air = e.airdate;
     final run = e.runtime;
     final group = e.scanlator;
     if (isManga && group != null && group.isNotEmpty) parts.add(group);
-    if (air != null && air.isNotEmpty) parts.add(air);
+    if (air != null && air.isNotEmpty) {
+      final day = DateTime.tryParse(air);
+      parts.add(
+        day == null
+            ? air
+            : AppDates.format(
+                day,
+                locale: Localizations.localeOf(context).toString(),
+                pattern: AppDates.pattern,
+              ),
+      );
+    }
     if (run != null && run.isNotEmpty) parts.add(run);
     return parts.join(' · ');
   }

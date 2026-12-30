@@ -213,7 +213,12 @@ class AppRouter {
               : (slug.isEmpty ? args.type : slug);
           return _bloomPage(
             state,
-            HomeViewAllPage(keyCat: args.type, slug: args.slug, title: title),
+            HomeViewAllPage(
+              keyCat: args.type,
+              slug: args.slug,
+              title: title,
+              provider: args.provider,
+            ),
           );
         },
       ),

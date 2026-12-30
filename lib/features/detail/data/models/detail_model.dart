@@ -28,6 +28,7 @@ class DetailModel extends DetailEntity {
     super.trailerYoutubeId,
     super.score,
     super.tmdbId,
+    super.banner,
   });
 
   factory DetailModel.fromJson(Map<String, dynamic> json) {
@@ -66,6 +67,7 @@ class DetailModel extends DetailEntity {
       thumbnail: json['thumbnail'] is String
           ? json['thumbnail'] as String
           : null,
+      banner: _nonEmpty(json['banner']),
       year: jsonInt(json['year']),
       duration: _nonEmpty(json['duration']),
       country: _nonEmpty(json['country']),

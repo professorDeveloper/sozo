@@ -308,7 +308,7 @@ void main() {
 
     testWidgets('without a picture says when it aired', (tester) async {
       await open(tester, [_ep(1, airdate: '2026-12-30')]);
-      expect(find.text('2026-12-30'), findsOneWidget);
+      expect(find.text('Dec 30, 2026'), findsOneWidget);
     });
 
     testWidgets('leaves the name its width on a small phone', (tester) async {

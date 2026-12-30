@@ -119,12 +119,15 @@ class _Resolver implements CatalogueResolver {
 
 class _Source implements DetailRepository {
   String? error;
+  final fresh = <bool>[];
 
   @override
   Future<Result<DetailEntity>> getDetail(
     String contentUrl, {
     String? provider,
+    bool fresh = false,
   }) async {
+    this.fresh.add(fresh);
     final error = this.error;
     if (error != null) return Failure(Exception(error));
     return Success(
@@ -193,6 +196,18 @@ void main() {
     await sub.cancel();
     return seen;
   }
+
+  test('pulling to refresh asks the source again, opening does not', () async {
+    final page = bloc();
+    addTearDown(page.close);
+    const plain = DetailLoad('https://source/plain', provider: 'src');
+    await run(page, plain);
+    await run(
+      page,
+      DetailLoad(plain.contentUrl, provider: plain.provider, silent: true),
+    );
+    expect(source.fresh, [false, true]);
+  });
 
   group('pull to refresh', () {
     test('keeps the source and the record', () async {

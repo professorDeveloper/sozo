@@ -21,17 +21,21 @@ class HomeViewAllPage extends StatelessWidget {
     required this.keyCat,
     required this.title,
     this.slug = '',
+    this.provider,
   });
 
   final String keyCat;
   final String? slug;
   final String title;
 
+  /// The source to ask, when it is not the one chosen on Home.
+  final String? provider;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider<ViewAllBloc>(
       create: (_) => getIt<ViewAllBloc>()
-        ..add(ViewAllLoad(key: keyCat, slug: slug)),
+        ..add(ViewAllLoad(key: keyCat, slug: slug, provider: provider)),
       child: _HomeViewAllView(keyCat: keyCat, slug: slug, title: title),
     );
   }

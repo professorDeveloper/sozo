@@ -40,6 +40,7 @@ class _Repo implements HomeRepository {
     required String key,
     required String slug,
     int page = 1,
+    String? provider,
   }) => throw UnimplementedError();
 }
 

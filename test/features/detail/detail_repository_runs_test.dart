@@ -58,6 +58,7 @@ class _Server extends DetailDataSource {
     int size = 100,
     String sort = 'asc',
     String? provider,
+    bool fresh = false,
   }) async {
     asked.add((page, size, sort));
     if (page == failsAt) throw Exception('page $page is down');

@@ -350,9 +350,7 @@ class DetailRepositoryImpl implements DetailRepository {
       );
     } on DioException catch (e) {
       if (e.response?.statusCode == 501) {
-        return Failure(
-          Exception('Provider epizodlarni qo\'llab-quvvatlamaydi'),
-        );
+        return Failure(Exception('detail.no_episodes'.tr()));
       }
       return Failure(Exception(_messageFrom(e)));
     } catch (e) {
@@ -496,12 +494,10 @@ class DetailRepositoryImpl implements DetailRepository {
             ),
           );
         }
-        return Failure(Exception('Video URL aniqlanmadi'));
+        return Failure(Exception('player.fault.resolve_failed'.tr()));
       }
       if (code == 501) {
-        return Failure(
-          Exception('Provider media yechishni qo\'llab-quvvatlamaydi'),
-        );
+        return Failure(Exception('detail.no_playable_source'.tr()));
       }
       return Failure(Exception(_messageFrom(e)));
     } catch (e) {
@@ -520,7 +516,7 @@ class DetailRepositoryImpl implements DetailRepository {
         if (_hasReadableContent(map)) {
           return Success(MangaPagesModel.fromJson(map));
         }
-        return Failure(Exception('Manga: sahifalar topilmadi'));
+        return Failure(Exception('manga.no_pages'.tr()));
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
       }
@@ -531,12 +527,12 @@ class DetailRepositoryImpl implements DetailRepository {
         if (_hasReadableContent(map)) {
           return Success(MangaPagesModel.fromJson(map));
         }
-        return Failure(Exception('Mangayomi: sahifalar topilmadi'));
+        return Failure(Exception('manga.no_pages'.tr()));
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
       }
     }
-    return Failure(Exception('Sahifalar faqat manga manbalari uchun'));
+    return Failure(Exception('detail.failed_resolve_pages'.tr()));
   }
 
   /// Whether a host's chapter payload has anything the reader can show.
@@ -686,7 +682,7 @@ class DetailRepositoryImpl implements DetailRepository {
     final msg = data is Map ? data['message'] : null;
     return (msg is String && msg.isNotEmpty)
         ? msg
-        : (e.message ?? 'Xatolik yuz berdi');
+        : (e.message ?? 'errors.unknown'.tr());
   }
 }
 
