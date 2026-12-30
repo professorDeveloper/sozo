@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Instalar repositório de extensões no Sozo</string>
+    <string name="widget_small_label">Continuar assistindo</string>
+    <string name="widget_small_description">O que você estava assistindo, onde parou e sua sequência.</string>
+    <string name="widget_medium_label">Continuar e próximo episódio</string>
+    <string name="widget_medium_description">Continue de onde parou e veja quanto falta para o próximo episódio.</string>
+    <string name="widget_streak_title">Sequência</string>
+    <string name="widget_streak_description">Sua sequência, a semana num relance e um aviso na noite em que ela terminaria.</string>
+    <string name="widget_streak_label">dias seguidos</string>
+</resources>

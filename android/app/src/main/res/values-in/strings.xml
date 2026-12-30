@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Pasang repositori ekstensi di Sozo</string>
+    <string name="widget_small_label">Lanjutkan menonton</string>
+    <string name="widget_small_description">Yang sedang kamu tonton, sampai di mana, dan rentetanmu.</string>
+    <string name="widget_medium_label">Lanjutkan dan episode berikutnya</string>
+    <string name="widget_medium_description">Lanjutkan dari tempat terakhir, dan lihat hitung mundur ke episode berikutnya.</string>
+    <string name="widget_streak_title">Rentetan</string>
+    <string name="widget_streak_description">Rentetanmu, sekilas minggu ini, dan peringatan pada malam saat rentetan akan berakhir.</string>
+    <string name="widget_streak_label">hari rentetan</string>
+</resources>

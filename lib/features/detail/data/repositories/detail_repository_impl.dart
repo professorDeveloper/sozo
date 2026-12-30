@@ -23,6 +23,7 @@ import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
 import 'package:soplay/features/detail/domain/entities/source_notice.dart';
 import 'package:soplay/features/detail/domain/episode_seasons.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 class DetailRepositoryImpl implements DetailRepository {
@@ -217,7 +218,7 @@ class DetailRepositoryImpl implements DetailRepository {
         await dataSource.getDetail(contentUrl, provider: effective),
       );
     } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
+      return Failure(Exception(SourceFailure.requestText(e)));
     } catch (e) {
       return Failure(Exception(e.toString()));
     }
@@ -370,7 +371,7 @@ class DetailRepositoryImpl implements DetailRepository {
       if (e.response?.statusCode == 501) {
         return Failure(Exception('detail.no_episodes'.tr()));
       }
-      return Failure(Exception(_messageFrom(e)));
+      return Failure(Exception(SourceFailure.requestText(e)));
     } catch (e) {
       return Failure(Exception(e.toString()));
     }
@@ -518,7 +519,7 @@ class DetailRepositoryImpl implements DetailRepository {
       if (code == 501) {
         return Failure(Exception('detail.no_playable_source'.tr()));
       }
-      return Failure(Exception(_messageFrom(e)));
+      return Failure(Exception(SourceFailure.requestText(e)));
     } catch (e) {
       return Failure(Exception(e.toString()));
     }
@@ -693,16 +694,11 @@ class DetailRepositoryImpl implements DetailRepository {
     return raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
   }
 
-  String _messageFrom(DioException e) {
-    // e.response?.data is dynamic and is a raw String for non-JSON error bodies
-    // (502/503 HTML, Cloudflare challenge, plain text). A forced `as Map` would
-    // throw a TypeError from inside the catch clause — which the sibling
-    // `catch (e)` cannot catch — hanging the screen on its loading state.
+  /// The body is a plain string for a 502 page or a Cloudflare challenge.
+  String? _messageFrom(DioException e) {
     final data = e.response?.data;
-    final msg = data is Map ? data['message'] : null;
-    return (msg is String && msg.isNotEmpty)
-        ? msg
-        : (e.message ?? 'errors.unknown'.tr());
+    final said = data is Map ? data['message'] : null;
+    return said is String ? said : null;
   }
 }
 

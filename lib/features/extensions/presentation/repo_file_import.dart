@@ -12,6 +12,7 @@ import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/extensions/data/mangayomi_repo_store.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 
 /// Handles "Open with Sozo" on an extension repository index file.
 ///
@@ -204,7 +205,7 @@ class _RepoFileSheetState extends State<_RepoFileSheet> {
       if (!mounted) return;
       setState(() {
         _error = true;
-        _result = 'ext.error'.tr(args: ['$e']);
+        _result = 'ext.error'.tr(args: [SourceFailure.of('$e').headline]);
       });
     } finally {
       if (mounted) setState(() => _busy = false);

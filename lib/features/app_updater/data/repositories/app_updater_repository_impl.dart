@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/app_updater/data/datasources/app_updater_data_source.dart';
 import 'package:soplay/features/app_updater/domain/entities/app_version_check.dart';
@@ -19,14 +19,8 @@ class AppUpdaterRepositoryImpl implements AppUpdaterRepository {
         currentVersion: currentVersion,
       );
       return Success(result);
-    } on DioException catch (e) {
-      final raw = (e.response?.data as Map<String, dynamic>?)?['message']
-              as String? ??
-          e.message ??
-          'Xatolik';
-      return Failure(Exception(raw));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 }

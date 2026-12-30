@@ -13,6 +13,7 @@ import 'package:soplay/features/extensions/presentation/widgets/recommended_repo
 import 'package:soplay/features/cloudstream/presentation/pages/cloudstream_plugins_page.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 
 class CloudStreamSourcesPage extends StatefulWidget {
   const CloudStreamSourcesPage({super.key});
@@ -133,7 +134,7 @@ class _CloudStreamSourcesPageState extends State<CloudStreamSourcesPage> {
       if (!mounted) return;
       setState(() {
         _statusError = true;
-        _status = 'ext.error'.tr(args: ['$e']);
+        _status = 'ext.error'.tr(args: [SourceFailure.of('$e').headline]);
       });
     } finally {
       if (mounted) setState(() => _busy = false);

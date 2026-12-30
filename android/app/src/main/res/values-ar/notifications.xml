@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">تنزيلات Sozo</string>
+    <string name="downloads_channel">التنزيلات</string>
+    <string name="download_running">جارٍ التنزيل</string>
+    <string name="download_done">تم التنزيل</string>
+    <string name="download_paused">متوقّف مؤقتاً</string>
+    <string name="download_paused_at">متوقّف مؤقتاً عند %1$d%%</string>
+    <string name="download_pause">إيقاف مؤقت</string>
+    <string name="download_cancel">إلغاء</string>
+    <string name="now_playing_channel">قيد التشغيل الآن</string>
+    <string name="open_in_player">التشغيل في مشغّل خارجي</string>
+</resources>

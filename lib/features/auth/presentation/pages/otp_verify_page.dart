@@ -129,13 +129,6 @@ class _OtpVerifyPageState extends State<OtpVerifyPage>
     }
   }
 
-  String _formatCooldown(Duration d) {
-    final m = d.inMinutes;
-    final s = d.inSeconds % 60;
-    if (m > 0) return '$m:${s.toString().padLeft(2, '0')}';
-    return '${s}s';
-  }
-
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -234,8 +227,8 @@ class _OtpVerifyPageState extends State<OtpVerifyPage>
                                   height: 1.5,
                                 ),
                                 children: [
-                                  const TextSpan(
-                                    text: 'We sent a 6-digit code to\n',
+                                  TextSpan(
+                                    text: '${'auth.code_sent_to'.tr()}\n',
                                   ),
                                   TextSpan(
                                     text: widget.email,
@@ -300,7 +293,6 @@ class _OtpVerifyPageState extends State<OtpVerifyPage>
                               resending: resending,
                               remaining: _remaining,
                               onResend: _resend,
-                              formatCooldown: _formatCooldown,
                             ),
                             const SizedBox(height: 12),
                           ],
@@ -354,40 +346,41 @@ class _ResendRow extends StatelessWidget {
     required this.resending,
     required this.remaining,
     required this.onResend,
-    required this.formatCooldown,
   });
 
   final bool canResend;
   final bool resending;
   final Duration remaining;
   final VoidCallback onResend;
-  final String Function(Duration) formatCooldown;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const Text(
-          "Didn't receive code?",
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        Text(
+          'auth.code_not_received'.tr(),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
-        const SizedBox(width: 4),
         TextButton(
           onPressed: canResend ? onResend : null,
           style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            minimumSize: const Size(0, 32),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            minimumSize: const Size(0, 44),
             foregroundColor: AppColors.primary,
             disabledForegroundColor: AppColors.textHint,
           ),
           child: Text(
             resending
-                ? 'Sending...'
+                ? 'auth.sending'.tr()
                 : canResend
-                ? 'Resend'
-                : 'Resend in ${formatCooldown(remaining)}',
+                ? 'auth.resend_code'.tr()
+                : 'auth.resend_in'.tr(
+                    namedArgs: {'seconds': '${remaining.inSeconds}'},
+                  ),
+            textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           ),
         ),
@@ -548,14 +541,11 @@ class _CursorDot extends StatefulWidget {
 
 class _CursorDotState extends State<_CursorDot>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+  AnimationController? _ctrl;
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _ctrl?.dispose();
     super.dispose();
   }
 
@@ -563,7 +553,10 @@ class _CursorDotState extends State<_CursorDot>
   Widget build(BuildContext context) {
     if (!widget.visible) return const SizedBox.shrink();
     return FadeTransition(
-      opacity: _ctrl,
+      opacity: _ctrl ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 900),
+      )..repeat(reverse: true),
       child: Container(
         width: 2,
         height: 22,

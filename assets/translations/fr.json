@@ -92,7 +92,16 @@
     "code_resent": "Code renvoyé. Vérifie tes e-mails.",
     "verify": "Vérifier",
     "avatar_bad_format": "Format d’image non pris en charge (jpg, png, webp)",
-    "verification_code": "Code de vérification"
+    "verification_code": "Code de vérification",
+    "error_credentials": "E-mail, nom d’utilisateur ou mot de passe incorrect.",
+    "error_email_taken": "Un compte existe déjà avec cet e-mail.",
+    "error_username_taken": "Ce nom d’utilisateur est déjà pris. Choisis-en un autre.",
+    "error_code": "Ce code est incorrect ou a expiré.",
+    "error_code_tries": "Trop de tentatives. Patiente un peu, puis demande un nouveau code.",
+    "error_signup_gone": "Cette inscription a expiré. Inscris-toi de nouveau.",
+    "code_sent_to": "Nous avons envoyé un code à 6 chiffres à",
+    "code_not_received": "Tu n’as pas reçu le code ?",
+    "sending": "Envoi…"
   },
   "onboarding": {
     "skip": "Passer",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Votre compte, vos listes, votre historique et vos commentaires seront supprimés définitivement. Cette action est irréversible.",
     "delete_account_done": "Votre compte a été supprimé",
     "delete_account_wrong": "Mot de passe incorrect",
-    "delete_account_failed": "Impossible de supprimer le compte. Vérifiez votre connexion et réessayez."
+    "delete_account_failed": "Impossible de supprimer le compte. Vérifiez votre connexion et réessayez.",
+    "nav_security": "Sécurité",
+    "mode_cloud": "Cloud",
+    "mode_hybrid": "Hybride",
+    "mode_local": "Local"
   },
   "appearance": {
     "title": "Apparence",
@@ -1041,7 +1054,12 @@
     "timeout": "Délai dépassé. Réessaie.",
     "empty": "Aucun contenu disponible.",
     "source_http": "Le serveur de la source a répondu par une erreur ({}).",
-    "no_browser": "Aucune application de cet appareil ne peut ouvrir ce lien."
+    "no_browser": "Aucune application de cet appareil ne peut ouvrir ce lien.",
+    "check_input": "Vérifie ce que tu as saisi et réessaie.",
+    "link_expired": "La connexion à {} a expiré. Reconnecte-le.",
+    "link_cancelled": "La connexion à {} a été annulée.",
+    "link_failed": "Impossible de connecter {}. Réessaie.",
+    "account_blocked": "Ce compte est bloqué."
   },
   "navigation": {
     "home": "Accueil",
@@ -1796,7 +1814,8 @@
     "sign_in_prompt": "Connecte-toi pour laisser un commentaire",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · touchez pour afficher",
-    "unwatched_hidden": "Pas encore vu · touchez pour afficher"
+    "unwatched_hidden": "Pas encore vu · touchez pour afficher",
+    "not_allowed": "Tu ne peux pas modifier ce commentaire."
   },
   "downloads": {
     "view_titles": "Titres",
@@ -1920,7 +1939,10 @@
     "reason_copyright": "Droits d’auteur",
     "reason_other": "Autre",
     "note_hint": "Remarque supplémentaire (facultatif)",
-    "submit": "Envoyer"
+    "submit": "Envoyer",
+    "error_new_account": "Les nouveaux comptes ne peuvent pas encore envoyer de signalement. Réessaie plus tard.",
+    "error_already": "Tu as déjà signalé ceci.",
+    "error_limit": "Trop de signalements pour l’instant. Réessaie plus tard."
   },
   "ios": {
     "sources_title": "Sources d’extension",
@@ -2137,7 +2159,8 @@
     "pending_updates_note": "Envoyées automatiquement au retour de la connexion. Touchez pour les envoyer maintenant.",
     "pending_sending": "Envoi…",
     "pending_all_sent": "{} envoyées. Plus rien en attente.",
-    "pending_some_left": "{} encore en attente — elles partiront toutes seules."
+    "pending_some_left": "{} encore en attente — elles partiront toutes seules.",
+    "service_down": "AniList est en panne en ce moment. Réessaie plus tard."
   },
   "mal": {
     "connect": "Connecter MyAnimeList",

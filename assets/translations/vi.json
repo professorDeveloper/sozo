@@ -92,7 +92,16 @@
     "code_resent": "Đã gửi lại mã. Hãy kiểm tra email.",
     "verify": "Xác minh",
     "avatar_bad_format": "Định dạng ảnh không được hỗ trợ (jpg, png, webp)",
-    "verification_code": "Mã xác minh"
+    "verification_code": "Mã xác minh",
+    "error_credentials": "Email, tên người dùng hoặc mật khẩu không đúng.",
+    "error_email_taken": "Đã có tài khoản dùng email này.",
+    "error_username_taken": "Tên người dùng này đã có người dùng. Hãy chọn tên khác.",
+    "error_code": "Mã này không đúng hoặc đã hết hạn.",
+    "error_code_tries": "Thử quá nhiều lần. Hãy đợi một lát rồi yêu cầu mã mới.",
+    "error_signup_gone": "Lượt đăng ký này đã hết hạn. Hãy đăng ký lại.",
+    "code_sent_to": "Chúng tôi đã gửi mã 6 chữ số đến",
+    "code_not_received": "Không nhận được mã?",
+    "sending": "Đang gửi…"
   },
   "onboarding": {
     "skip": "Bỏ qua",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Tài khoản, danh sách, lịch sử xem và bình luận của bạn sẽ bị xóa vĩnh viễn. Không thể hoàn tác.",
     "delete_account_done": "Tài khoản của bạn đã bị xóa",
     "delete_account_wrong": "Mật khẩu không đúng",
-    "delete_account_failed": "Không thể xóa tài khoản. Hãy kiểm tra kết nối và thử lại."
+    "delete_account_failed": "Không thể xóa tài khoản. Hãy kiểm tra kết nối và thử lại.",
+    "nav_security": "Bảo mật",
+    "mode_cloud": "Đám mây",
+    "mode_hybrid": "Kết hợp",
+    "mode_local": "Trên máy"
   },
   "appearance": {
     "title": "Giao diện",
@@ -1041,7 +1054,12 @@
     "timeout": "Hết thời gian chờ. Vui lòng thử lại.",
     "empty": "Không có nội dung.",
     "source_http": "Máy chủ của nguồn trả về lỗi ({}).",
-    "no_browser": "Không có ứng dụng nào trên thiết bị này mở được liên kết đó."
+    "no_browser": "Không có ứng dụng nào trên thiết bị này mở được liên kết đó.",
+    "check_input": "Kiểm tra lại thông tin đã nhập rồi thử lại.",
+    "link_expired": "Kết nối với {} đã hết hạn. Hãy kết nối lại.",
+    "link_cancelled": "Đã hủy kết nối với {}.",
+    "link_failed": "Không kết nối được {}. Hãy thử lại.",
+    "account_blocked": "Tài khoản này đã bị khóa."
   },
   "navigation": {
     "home": "Trang chủ",
@@ -1796,7 +1814,8 @@
     "sign_in_prompt": "Đăng nhập để bình luận",
     "spoiler": "Tiết lộ",
     "spoiler_hidden": "Tiết lộ nội dung · chạm để xem",
-    "unwatched_hidden": "Chưa xem · chạm để xem"
+    "unwatched_hidden": "Chưa xem · chạm để xem",
+    "not_allowed": "Bạn không thể thay đổi bình luận này."
   },
   "downloads": {
     "view_titles": "Theo phim",
@@ -1920,7 +1939,10 @@
     "reason_copyright": "Bản quyền",
     "reason_other": "Khác",
     "note_hint": "Ghi chú thêm (tùy chọn)",
-    "submit": "Gửi"
+    "submit": "Gửi",
+    "error_new_account": "Tài khoản mới chưa thể gửi báo cáo. Hãy thử lại sau.",
+    "error_already": "Bạn đã báo cáo nội dung này rồi.",
+    "error_limit": "Hiện đã gửi quá nhiều báo cáo. Hãy thử lại sau."
   },
   "ios": {
     "sources_title": "Nguồn tiện ích mở rộng",
@@ -2137,7 +2159,8 @@
     "pending_updates_note": "Tự động gửi khi có kết nối lại. Nhấn để gửi ngay.",
     "pending_sending": "Đang gửi…",
     "pending_all_sent": "Đã gửi {}. Không còn gì đang chờ.",
-    "pending_some_left": "{} vẫn đang chờ — sẽ được gửi tự động."
+    "pending_some_left": "{} vẫn đang chờ — sẽ được gửi tự động.",
+    "service_down": "AniList đang gặp sự cố. Hãy thử lại sau."
   },
   "mal": {
     "connect": "Kết nối MyAnimeList",

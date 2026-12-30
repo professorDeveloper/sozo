@@ -577,11 +577,11 @@ class _CategoryFilterButton extends StatelessWidget {
   ];
 
   static const _meta = <String, (String, IconData)>{
-    'all': ('All', Icons.apps_rounded),
-    'favorites': ('Favorites', Icons.star),
-    'cloud': ('Cloud', Icons.cloud_outlined),
-    'hybrid': ('Hybrid', Icons.sync_rounded),
-    'local': ('Local', Icons.smartphone_outlined),
+    'all': ('search.all', Icons.apps_rounded),
+    'favorites': ('profile.favorites', Icons.star),
+    'cloud': ('profile.mode_cloud', Icons.cloud_outlined),
+    'hybrid': ('profile.mode_hybrid', Icons.sync_rounded),
+    'local': ('profile.mode_local', Icons.smartphone_outlined),
     'cloudstream': ('CloudStream', Icons.extension_outlined),
     'aniyomi': ('Aniyomi', Icons.play_circle_outline),
     'manga': ('Manga', Icons.menu_book_outlined),
@@ -590,8 +590,11 @@ class _CategoryFilterButton extends StatelessWidget {
     'stremio': ('Stremio', Icons.widgets_outlined),
   };
 
-  String _label(String key) =>
-      key == 'favorites' ? 'profile.favorites'.tr() : (_meta[key]?.$1 ?? key);
+  /// Names of apps have no dot and stay as they are.
+  String _label(String key) {
+    final name = _meta[key]?.$1 ?? key;
+    return name.contains('.') ? name.tr() : name;
+  }
 
   String _repoShort(String repo) {
     final seg = repo.contains('/') ? repo.split('/').last : repo;
@@ -629,7 +632,7 @@ class _CategoryFilterButton extends StatelessWidget {
         : (counts[selected] ?? 0);
 
     final entries = <(String, String, IconData, int)>[
-      ('all', _meta['all']!.$1, _meta['all']!.$2, providers.length),
+      ('all', _label('all'), _meta['all']!.$2, providers.length),
       ...available.map((cat) {
         final meta = _meta[cat] ?? (cat, Icons.label_outline);
         return (cat, _label(cat), meta.$2, counts[cat] ?? 0);
@@ -1314,10 +1317,13 @@ class _ProviderModeBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final normalized = mode.toLowerCase();
     final (label, color) = switch (normalized) {
-      'client' => ('Local', const Color(0xFF34A853)),
-      'hybrid' => ('Hybrid', const Color(0xFFF59E0B)),
-      'server' => ('Cloud', const Color(0xFF6B7280)),
-      _ => (mode.isEmpty ? 'Cloud' : mode, const Color(0xFF6B7280)),
+      'client' => ('profile.mode_local'.tr(), const Color(0xFF34A853)),
+      'hybrid' => ('profile.mode_hybrid'.tr(), const Color(0xFFF59E0B)),
+      'server' => ('profile.mode_cloud'.tr(), const Color(0xFF6B7280)),
+      _ => (
+        mode.isEmpty ? 'profile.mode_cloud'.tr() : mode,
+        const Color(0xFF6B7280),
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

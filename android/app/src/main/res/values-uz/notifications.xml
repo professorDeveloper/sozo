@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Sozo yuklamalari</string>
+    <string name="downloads_channel">Yuklamalar</string>
+    <string name="download_running">Yuklanmoqda</string>
+    <string name="download_done">Yuklab olindi</string>
+    <string name="download_paused">To‘xtatilgan</string>
+    <string name="download_paused_at">%1$d%% da to‘xtatilgan</string>
+    <string name="download_pause">To‘xtatib turish</string>
+    <string name="download_cancel">Bekor qilish</string>
+    <string name="now_playing_channel">Hozir ijro etilmoqda</string>
+    <string name="open_in_player">Tashqi pleyerda ochish</string>
+</resources>

@@ -92,7 +92,16 @@
     "code_resent": "Código reenviado. Confira seu e-mail.",
     "verify": "Verificar",
     "avatar_bad_format": "Formato de imagem não suportado (jpg, png, webp)",
-    "verification_code": "Código de verificação"
+    "verification_code": "Código de verificação",
+    "error_credentials": "E-mail, nome de usuário ou senha incorretos.",
+    "error_email_taken": "Já existe uma conta com este e-mail.",
+    "error_username_taken": "Este nome de usuário já está em uso. Escolha outro.",
+    "error_code": "Este código está errado ou expirou.",
+    "error_code_tries": "Muitas tentativas. Aguarde um pouco e peça um novo código.",
+    "error_signup_gone": "Este cadastro expirou. Cadastre-se novamente.",
+    "code_sent_to": "Enviamos um código de 6 dígitos para",
+    "code_not_received": "Não recebeu o código?",
+    "sending": "Enviando…"
   },
   "onboarding": {
     "skip": "Pular",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Sua conta, suas listas, seu histórico e seus comentários serão excluídos para sempre. Isso não pode ser desfeito.",
     "delete_account_done": "Sua conta foi excluída",
     "delete_account_wrong": "Senha incorreta",
-    "delete_account_failed": "Não foi possível excluir a conta. Verifique sua conexão e tente de novo."
+    "delete_account_failed": "Não foi possível excluir a conta. Verifique sua conexão e tente de novo.",
+    "nav_security": "Segurança",
+    "mode_cloud": "Nuvem",
+    "mode_hybrid": "Híbrido",
+    "mode_local": "Local"
   },
   "appearance": {
     "title": "Aparência",
@@ -1041,7 +1054,12 @@
     "timeout": "Tempo esgotado. Tente novamente.",
     "empty": "Nenhum conteúdo disponível.",
     "source_http": "O servidor da fonte respondeu com um erro ({}).",
-    "no_browser": "Nenhuma app neste dispositivo consegue abrir esse link."
+    "no_browser": "Nenhuma app neste dispositivo consegue abrir esse link.",
+    "check_input": "Confira o que você digitou e tente novamente.",
+    "link_expired": "A conexão com o {} expirou. Conecte de novo.",
+    "link_cancelled": "A conexão com o {} foi cancelada.",
+    "link_failed": "Não foi possível conectar o {}. Tente novamente.",
+    "account_blocked": "Esta conta está bloqueada."
   },
   "navigation": {
     "home": "Início",
@@ -1796,7 +1814,8 @@
     "sign_in_prompt": "Entre para deixar um comentário",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · toque para ver",
-    "unwatched_hidden": "Ainda não assistido · toque para ver"
+    "unwatched_hidden": "Ainda não assistido · toque para ver",
+    "not_allowed": "Você não pode alterar este comentário."
   },
   "downloads": {
     "view_titles": "Títulos",
@@ -1920,7 +1939,10 @@
     "reason_copyright": "Direitos autorais",
     "reason_other": "Outro",
     "note_hint": "Observação adicional (opcional)",
-    "submit": "Enviar"
+    "submit": "Enviar",
+    "error_new_account": "Contas novas ainda não podem enviar denúncias. Tente mais tarde.",
+    "error_already": "Você já denunciou isto.",
+    "error_limit": "Denúncias demais por enquanto. Tente mais tarde."
   },
   "ios": {
     "sources_title": "Fontes de extensão",
@@ -2137,7 +2159,8 @@
     "pending_updates_note": "Enviadas automaticamente quando a conexão voltar. Toque para enviar agora.",
     "pending_sending": "Enviando…",
     "pending_all_sent": "{} enviadas. Nada mais aguardando.",
-    "pending_some_left": "{} ainda aguardando — serão enviadas sozinhas."
+    "pending_some_left": "{} ainda aguardando — serão enviadas sozinhas.",
+    "service_down": "O AniList está fora do ar agora. Tente mais tarde."
   },
   "mal": {
     "connect": "Conectar o MyAnimeList",

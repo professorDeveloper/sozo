@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
@@ -14,6 +15,7 @@ import 'package:soplay/features/search/data/model/genre_model.dart';
 import 'package:soplay/features/search/data/model/search_model.dart';
 import 'package:soplay/features/search/domain/repositories/search_repository.dart';
 import 'package:soplay/features/search/domain/services/cross_search_engine.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 import '../datasources/search_data_source.dart';
@@ -49,7 +51,7 @@ class SearchRepositoryImp extends SearchRepository
         await dataSource.getCatalogueGenres(catalogueKind!, type: type),
       );
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -62,13 +64,13 @@ class SearchRepositoryImp extends SearchRepository
     int page = 1,
   }) async {
     final kind = catalogueKind;
-    if (kind == null) return Failure(Exception("Select a catalogue"));
+    if (kind == null) return Failure(Exception('errors.empty'.tr()));
     try {
       return Success(
         await dataSource.discoverCatalogue(kind, filters, page: page),
       );
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -140,7 +142,7 @@ class SearchRepositoryImp extends SearchRepository
       final result = await dataSource.getGenres();
       return Success(result);
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -197,6 +199,8 @@ class SearchRepositoryImp extends SearchRepository
         return Success(SearchModel.fromJson(map));
       }
       return Success(await dataSource.getMoviesByGenre(genre, page: page));
+    } on DioException catch (e) {
+      return Failure(Exception(SourceFailure.requestText(e)));
     } catch (e) {
       return Failure(Exception(e.toString()));
     }
@@ -215,7 +219,9 @@ class SearchRepositoryImp extends SearchRepository
   /// dex link failure, HTTP error), which lets a genuinely-unusable source stay
   /// distinguishable from one that simply has no match.
   Result<SearchModel> _fromChannel(Map<String, dynamic> map, String label) {
-    if (map.isEmpty) return Failure(Exception('$label: source unavailable'));
+    if (map.isEmpty) {
+      return Failure(Exception('search.source_failed'.tr()));
+    }
     final error = (map['error'] as String?)?.trim();
     final model = SearchModel.fromJson(map);
     if (model.items.isEmpty && error != null && error.isNotEmpty) {
@@ -276,12 +282,8 @@ class SearchRepositoryImp extends SearchRepository
         return Success(
           await dataSource.searchCatalogue(catalogue.kind, query, page: page),
         );
-      } on DioException catch (e) {
-        final raw = e.response?.data;
-        final message = (raw is Map ? raw['message'] : null) ?? e.message;
-        return Failure(Exception(message.toString()));
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (provider != null && provider.startsWith('cs:')) {
@@ -354,7 +356,9 @@ class SearchRepositoryImp extends SearchRepository
     } catch (e) {
       // Both legs failed. The extractor's reason is the more specific one and
       // the one the reader can act on, so it wins.
-      return Failure(Exception((jsFailure ?? e).toString()));
+      return Failure(
+        Exception(jsFailure?.toString() ?? SourceFailure.requestText(e)),
+      );
     }
   }
 }

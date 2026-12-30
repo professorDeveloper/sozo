@@ -92,7 +92,16 @@
     "code_resent": "Code erneut gesendet. Sieh in deinem Postfach nach.",
     "verify": "Bestätigen",
     "avatar_bad_format": "Bildformat nicht unterstützt (jpg, png, webp)",
-    "verification_code": "Bestätigungscode"
+    "verification_code": "Bestätigungscode",
+    "error_credentials": "E-Mail, Benutzername oder Passwort ist falsch.",
+    "error_email_taken": "Mit dieser E-Mail gibt es schon ein Konto.",
+    "error_username_taken": "Dieser Benutzername ist vergeben. Wähle einen anderen.",
+    "error_code": "Dieser Code ist falsch oder abgelaufen.",
+    "error_code_tries": "Zu viele Versuche. Warte kurz und fordere dann einen neuen Code an.",
+    "error_signup_gone": "Diese Registrierung ist abgelaufen. Registriere dich erneut.",
+    "code_sent_to": "Wir haben einen 6-stelligen Code gesendet an",
+    "code_not_received": "Keinen Code erhalten?",
+    "sending": "Wird gesendet…"
   },
   "onboarding": {
     "skip": "Überspringen",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Dein Konto, deine Listen, dein Verlauf und deine Kommentare werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
     "delete_account_done": "Dein Konto wurde gelöscht",
     "delete_account_wrong": "Das Passwort stimmt nicht",
-    "delete_account_failed": "Das Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut."
+    "delete_account_failed": "Das Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut.",
+    "nav_security": "Sicherheit",
+    "mode_cloud": "Cloud",
+    "mode_hybrid": "Hybrid",
+    "mode_local": "Lokal"
   },
   "appearance": {
     "title": "Darstellung",
@@ -1041,7 +1054,12 @@
     "timeout": "Zeitüberschreitung. Bitte versuche es erneut.",
     "empty": "Keine Inhalte verfügbar.",
     "source_http": "Der Server der Quelle hat mit einem Fehler geantwortet ({}).",
-    "no_browser": "Auf diesem Gerät kann keine App diesen Link öffnen."
+    "no_browser": "Auf diesem Gerät kann keine App diesen Link öffnen.",
+    "check_input": "Prüfe deine Eingaben und versuche es erneut.",
+    "link_expired": "Die Verbindung zu {} ist abgelaufen. Verbinde es erneut.",
+    "link_cancelled": "Die Verbindung zu {} wurde abgebrochen.",
+    "link_failed": "{} konnte nicht verbunden werden. Versuche es erneut.",
+    "account_blocked": "Dieses Konto ist gesperrt."
   },
   "navigation": {
     "home": "Start",
@@ -1796,7 +1814,8 @@
     "sign_in_prompt": "Melde dich an, um zu kommentieren",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · zum Anzeigen tippen",
-    "unwatched_hidden": "Noch nicht gesehen · zum Anzeigen tippen"
+    "unwatched_hidden": "Noch nicht gesehen · zum Anzeigen tippen",
+    "not_allowed": "Du kannst diesen Kommentar nicht ändern."
   },
   "downloads": {
     "view_titles": "Titel",
@@ -1920,7 +1939,10 @@
     "reason_copyright": "Urheberrecht",
     "reason_other": "Sonstiges",
     "note_hint": "Zusätzliche Anmerkung (optional)",
-    "submit": "Absenden"
+    "submit": "Absenden",
+    "error_new_account": "Neue Konten können noch nichts melden. Versuche es später.",
+    "error_already": "Das hast du schon gemeldet.",
+    "error_limit": "Zu viele Meldungen auf einmal. Versuche es später."
   },
   "ios": {
     "sources_title": "Erweiterungsquellen",
@@ -2137,7 +2159,8 @@
     "pending_updates_note": "Werden automatisch gesendet, sobald die Verbindung zurück ist. Tippen, um jetzt zu senden.",
     "pending_sending": "Wird gesendet…",
     "pending_all_sent": "{} gesendet. Nichts wartet mehr.",
-    "pending_some_left": "{} warten noch — sie werden automatisch gesendet."
+    "pending_some_left": "{} warten noch — sie werden automatisch gesendet.",
+    "service_down": "AniList ist gerade außer Betrieb. Versuche es später."
   },
   "mal": {
     "connect": "MyAnimeList verbinden",

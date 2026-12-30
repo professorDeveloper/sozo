@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Depoya pêvekan di Sozo de saz bike</string>
+    <string name="widget_small_label">Temaşekirinê bidomîne</string>
+    <string name="widget_small_description">Tiştê ku te temaşe dikir, cihê ku tu lê rawestiyayî û zincîra te.</string>
+    <string name="widget_medium_label">Bidomîne û beşa din</string>
+    <string name="widget_medium_description">Ji cihê ku tu lê rawestiyayî bidomîne û li benda beşa din bijmêre.</string>
+    <string name="widget_streak_title">Zincîr</string>
+    <string name="widget_streak_description">Zincîra te, ev hefte bi awirekê, û hişyariyek di êvara ku ew ê biqede de.</string>
+    <string name="widget_streak_label">zincîra rojan</string>
+</resources>

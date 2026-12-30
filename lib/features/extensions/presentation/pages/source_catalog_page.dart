@@ -25,6 +25,7 @@ import 'package:soplay/features/extensions/data/catalog_repository.dart';
 import 'package:soplay/features/extensions/data/mangayomi_repo_store.dart';
 import 'package:soplay/features/extensions/domain/entities/catalog_source_entity.dart';
 import 'package:soplay/features/extensions/domain/entities/extension_repo_entity.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 
 /// Find a source by content and language, then install its required extension.
 class SourceCatalogPage extends StatefulWidget {
@@ -221,7 +222,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
       if (!mounted || generation != _generation) return;
       setState(() {
         _loading = false;
-        _error = '$e';
+        _error = SourceFailure.requestText(e);
       });
     }
   }
@@ -317,7 +318,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
           ? 'catalog.installed'.tr(args: ['$count', source.repoName])
           : 'catalog.install_empty'.tr();
     } catch (e) {
-      message = 'catalog.install_failed'.tr(args: ['$e']);
+      message = 'catalog.install_failed'.tr(args: [SourceFailure.of('$e').headline]);
     }
     if (!mounted) return;
     setState(() => _installing = null);

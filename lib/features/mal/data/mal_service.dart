@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -75,15 +76,15 @@ class MalService extends ChangeNotifier {
       final response = await _dio.get('/mal/authorize-url');
       final url = (response.data as Map?)?['url'];
       if (url is! String || url.isEmpty) {
-        _lastError = 'Could not start the MyAnimeList connection';
+        _lastError = 'errors.link_failed'.tr(args: const ['MyAnimeList']);
         notifyListeners();
         return false;
       }
       return await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } on DioException catch (e) {
       _lastError = e.response?.statusCode == 503
-          ? 'MyAnimeList is not configured on the server yet'
-          : 'Could not start the MyAnimeList connection';
+          ? 'mal.not_configured'.tr()
+          : 'errors.link_failed'.tr(args: const ['MyAnimeList']);
       notifyListeners();
       return false;
     }
@@ -98,12 +99,12 @@ class MalService extends ChangeNotifier {
     final denied = uri.queryParameters['error']?.trim();
 
     if (denied != null && denied.isNotEmpty) {
-      _lastError = 'MyAnimeList connection was cancelled';
+      _lastError = 'errors.link_cancelled'.tr(args: const ['MyAnimeList']);
       notifyListeners();
       return;
     }
     if (code == null || code.isEmpty) {
-      _lastError = 'MyAnimeList returned no authorization code';
+      _lastError = 'errors.link_failed'.tr(args: const ['MyAnimeList']);
       notifyListeners();
       return;
     }
@@ -112,9 +113,8 @@ class MalService extends ChangeNotifier {
     notifyListeners();
     try {
       await completeLink(code);
-    } catch (e) {
-      _lastError =
-          e is MalException ? e.message : 'Could not connect to MyAnimeList';
+    } catch (_) {
+      _lastError = 'errors.link_failed'.tr(args: const ['MyAnimeList']);
     } finally {
       _linking = false;
       notifyListeners();

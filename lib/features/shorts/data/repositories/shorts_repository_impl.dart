@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/shorts/data/datasources/shorts_remote_data_source.dart';
 import 'package:soplay/features/shorts/domain/entities/short_entity.dart';
@@ -21,10 +21,8 @@ class ShortsRepositoryImpl implements ShortsRepository {
       return Success(
         await dataSource.getShortsFeed(cursor: cursor, query: query, limit: limit),
       );
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -32,10 +30,8 @@ class ShortsRepositoryImpl implements ShortsRepository {
   Future<Result<ShortEntity>> getShort(String id) async {
     try {
       return Success(await dataSource.getShort(id));
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -45,7 +41,7 @@ class ShortsRepositoryImpl implements ShortsRepository {
       await dataSource.increaseView(id);
       return Success<void>(null);
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -53,23 +49,12 @@ class ShortsRepositoryImpl implements ShortsRepository {
   Future<Result<ShortLikeResult?>> toggleLike(String id) async {
     try {
       return Success(await dataSource.toggleLike(id));
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 401) {
-        return Failure(Exception('Please sign in to like'));
-      }
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(e, byStatus: const {401: 'shorts.sign_in_to_like'}),
+        ),
+      );
     }
-  }
-
-  String _messageFrom(DioException e) {
-    final data = e.response?.data;
-    if (data is Map) {
-      final msg = data['message'];
-      if (msg is String && msg.trim().isNotEmpty) return msg;
-      if (msg is List && msg.isNotEmpty) return msg.first.toString();
-    }
-    return e.message ?? 'Something went wrong';
   }
 }

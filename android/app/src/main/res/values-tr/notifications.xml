@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Sozo indirmeleri</string>
+    <string name="downloads_channel">İndirilenler</string>
+    <string name="download_running">İndiriliyor</string>
+    <string name="download_done">İndirildi</string>
+    <string name="download_paused">Duraklatıldı</string>
+    <string name="download_paused_at">Duraklatıldı: %%%1$d</string>
+    <string name="download_pause">Duraklat</string>
+    <string name="download_cancel">İptal</string>
+    <string name="now_playing_channel">Şimdi oynatılıyor</string>
+    <string name="open_in_player">Harici oynatıcıda oynat</string>
+</resources>

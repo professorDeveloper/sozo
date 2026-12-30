@@ -92,7 +92,16 @@
     "code_resent": "Kod yeniden gönderildi. E-postanı kontrol et.",
     "verify": "Doğrula",
     "avatar_bad_format": "Görsel biçimi desteklenmiyor (jpg, png, webp)",
-    "verification_code": "Doğrulama kodu"
+    "verification_code": "Doğrulama kodu",
+    "error_credentials": "E-posta, kullanıcı adı veya parola yanlış.",
+    "error_email_taken": "Bu e-postayla zaten bir hesap var.",
+    "error_username_taken": "Bu kullanıcı adı alınmış. Başka bir tane seç.",
+    "error_code": "Bu kod yanlış ya da süresi dolmuş.",
+    "error_code_tries": "Çok fazla deneme. Biraz bekle, sonra yeni bir kod iste.",
+    "error_signup_gone": "Bu kaydın süresi doldu. Yeniden kaydol.",
+    "code_sent_to": "6 haneli kodu şu adrese gönderdik:",
+    "code_not_received": "Kod gelmedi mi?",
+    "sending": "Gönderiliyor…"
   },
   "onboarding": {
     "skip": "Atla",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Hesabın, listelerin, izleme geçmişin ve yorumların kalıcı olarak silinecek. Bu işlem geri alınamaz.",
     "delete_account_done": "Hesabın silindi",
     "delete_account_wrong": "Parola yanlış",
-    "delete_account_failed": "Hesap silinemedi. Bağlantını kontrol edip tekrar dene."
+    "delete_account_failed": "Hesap silinemedi. Bağlantını kontrol edip tekrar dene.",
+    "nav_security": "Güvenlik",
+    "mode_cloud": "Bulut",
+    "mode_hybrid": "Karma",
+    "mode_local": "Yerel"
   },
   "appearance": {
     "title": "Görünüm",
@@ -1041,7 +1054,12 @@
     "timeout": "İstek zaman aşımına uğradı. Lütfen tekrar dene.",
     "empty": "Kullanılabilir içerik yok.",
     "source_http": "Kaynağın sunucusu bir hatayla yanıt verdi ({}).",
-    "no_browser": "Bu cihazda bu bağlantıyı açabilecek bir uygulama yok."
+    "no_browser": "Bu cihazda bu bağlantıyı açabilecek bir uygulama yok.",
+    "check_input": "Girdiklerini kontrol et ve tekrar dene.",
+    "link_expired": "{} bağlantısı sona erdi. Yeniden bağla.",
+    "link_cancelled": "{} bağlantısı iptal edildi.",
+    "link_failed": "{} bağlanamadı. Tekrar dene.",
+    "account_blocked": "Bu hesap engellendi."
   },
   "navigation": {
     "home": "Ana sayfa",
@@ -1796,7 +1814,8 @@
     "sign_in_prompt": "Yorum bırakmak için giriş yap",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · görmek için dokun",
-    "unwatched_hidden": "Henüz izlemedin · görmek için dokun"
+    "unwatched_hidden": "Henüz izlemedin · görmek için dokun",
+    "not_allowed": "Bu yorumu değiştiremezsin."
   },
   "downloads": {
     "view_titles": "Başlıklar",
@@ -1920,7 +1939,10 @@
     "reason_copyright": "Telif hakkı",
     "reason_other": "Diğer",
     "note_hint": "Ek not (isteğe bağlı)",
-    "submit": "Gönder"
+    "submit": "Gönder",
+    "error_new_account": "Yeni hesaplar henüz şikâyet gönderemez. Daha sonra dene.",
+    "error_already": "Bunu zaten şikâyet ettin.",
+    "error_limit": "Şimdilik çok fazla şikâyet. Daha sonra dene."
   },
   "ios": {
     "sources_title": "Eklenti kaynakları",
@@ -2137,7 +2159,8 @@
     "pending_updates_note": "Bağlantı gelince kendiliğinden gönderilir. Şimdi göndermek için dokunun.",
     "pending_sending": "Gönderiliyor…",
     "pending_all_sent": "{} gönderildi. Bekleyen yok.",
-    "pending_some_left": "{} hâlâ bekliyor — kendiliğinden gönderilecek."
+    "pending_some_left": "{} hâlâ bekliyor — kendiliğinden gönderilecek.",
+    "service_down": "AniList şu an çalışmıyor. Daha sonra dene."
   },
   "mal": {
     "connect": "MyAnimeList’i bağla",

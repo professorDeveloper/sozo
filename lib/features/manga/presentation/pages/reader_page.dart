@@ -60,6 +60,7 @@ import 'package:soplay/features/manga/presentation/tts/tts_player_bar.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/automation/data/automation_settings.dart';
 import 'package:soplay/features/automation/domain/prefetch_slot.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/manga/domain/entities/manga_pages_entity.dart';
 
 class ReaderPage extends StatefulWidget {
@@ -488,7 +489,7 @@ class _ReaderPageState extends State<ReaderPage> {
       case Failure(:final error):
         _pendingJump = null;
         setState(() {
-          _error = error.toString().replaceFirst('Exception: ', '');
+          _error = SourceFailure.of(error.toString()).headline;
           _loading = false;
         });
     }

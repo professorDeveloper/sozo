@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:soplay/features/trakt/data/trakt_api.dart';
@@ -57,8 +58,14 @@ class TraktHubController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  static String describe(Object e) =>
-      e is TraktException ? e.message : 'Trakt did not answer';
+  static String describe(Object e) => switch (e) {
+    _NothingLeft() => 'trakt.all_caught_up'.tr(),
+    TraktException(status: 401) => 'errors.link_expired'.tr(
+      args: const ['Trakt'],
+    ),
+    TraktException(status: 429) => 'social.error_rate_limited'.tr(),
+    _ => 'trakt.unavailable'.tr(),
+  };
 
   Future<void> _load(
     TraktSection section,
@@ -258,7 +265,9 @@ class TraktHubController extends ChangeNotifier {
     Future<void> Function(String clientId, String token) action,
   ) async {
     final auth = _auth;
-    if (auth == null) return 'Trakt is not connected';
+    if (auth == null) {
+      return 'errors.link_expired'.tr(args: const ['Trakt']);
+    }
     if (!busy.add(media.traktId)) return null;
     _notify();
     try {
@@ -342,7 +351,7 @@ class TraktHubController extends ChangeNotifier {
             token: t,
           );
           ep = p.next;
-          if (ep == null) throw const TraktException('Nothing left to watch');
+          if (ep == null) throw const _NothingLeft();
         }
         if (entry.isMovie || ep == null) {
           await _api.addHistory(
@@ -409,4 +418,8 @@ class TraktHubController extends ChangeNotifier {
     _disposed = true;
     super.dispose();
   }
+}
+
+class _NothingLeft implements Exception {
+  const _NothingLeft();
 }

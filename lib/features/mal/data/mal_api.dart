@@ -268,7 +268,10 @@ class MalApi {
   Map<String, dynamic> _ok(Response<dynamic> res, String whenFailed) {
     final code = res.statusCode ?? 0;
     if (code == 401 || code == 403) {
-      throw const MalException('MyAnimeList connection has expired');
+      throw const MalException(
+        'MyAnimeList connection has expired',
+        expired: true,
+      );
     }
     if (code >= 400) {
       final detail = res.data is Map ? (res.data as Map)['message'] : null;

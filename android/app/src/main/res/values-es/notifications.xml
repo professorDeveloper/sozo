@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Descargas de Sozo</string>
+    <string name="downloads_channel">Descargas</string>
+    <string name="download_running">Descargando</string>
+    <string name="download_done">Descargado</string>
+    <string name="download_paused">En pausa</string>
+    <string name="download_paused_at">En pausa al %1$d%%</string>
+    <string name="download_pause">Pausar</string>
+    <string name="download_cancel">Cancelar</string>
+    <string name="now_playing_channel">Reproduciendo ahora</string>
+    <string name="open_in_player">Reproducir en un reproductor externo</string>
+</resources>

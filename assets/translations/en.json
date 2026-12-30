@@ -92,7 +92,16 @@
     "code_resent": "Code resent. Check your email.",
     "verify": "Verify",
     "avatar_bad_format": "Image format not supported (jpg, png, webp)",
-    "verification_code": "Verification code"
+    "verification_code": "Verification code",
+    "error_credentials": "Wrong email, username or password.",
+    "error_email_taken": "An account with this email already exists.",
+    "error_username_taken": "This username is taken. Choose another one.",
+    "error_code": "This code is wrong or has expired.",
+    "error_code_tries": "Too many tries. Wait a little, then ask for a new code.",
+    "error_signup_gone": "This sign-up has expired. Register again.",
+    "code_sent_to": "We sent a 6-digit code to",
+    "code_not_received": "Didn't receive the code?",
+    "sending": "Sending…"
   },
   "onboarding": {
     "skip": "Skip",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Your account, lists, watch history and comments will be deleted for good. This cannot be undone.",
     "delete_account_done": "Your account has been deleted",
     "delete_account_wrong": "That password isn't right",
-    "delete_account_failed": "Couldn't delete the account. Check your connection and try again."
+    "delete_account_failed": "Couldn't delete the account. Check your connection and try again.",
+    "nav_security": "Security",
+    "mode_cloud": "Cloud",
+    "mode_hybrid": "Hybrid",
+    "mode_local": "Local"
   },
   "appearance": {
     "title": "Appearance",
@@ -1041,7 +1054,12 @@
     "timeout": "Request timed out. Please try again.",
     "empty": "No content available.",
     "source_http": "The source's server answered with an error ({}).",
-    "no_browser": "No app on this device can open that link."
+    "no_browser": "No app on this device can open that link.",
+    "check_input": "Check what you entered and try again.",
+    "link_expired": "The connection to {} has ended. Connect it again.",
+    "link_cancelled": "The connection to {} was cancelled.",
+    "link_failed": "Couldn't connect {}. Try again.",
+    "account_blocked": "This account is blocked."
   },
   "navigation": {
     "home": "Home",
@@ -1796,7 +1814,8 @@
     "sign_in_prompt": "Sign in to leave a comment",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · tap to reveal",
-    "unwatched_hidden": "Not watched yet · tap to reveal"
+    "unwatched_hidden": "Not watched yet · tap to reveal",
+    "not_allowed": "You can't change this comment."
   },
   "downloads": {
     "view_titles": "Titles",
@@ -1920,7 +1939,10 @@
     "reason_copyright": "Copyright",
     "reason_other": "Other",
     "note_hint": "Additional note (optional)",
-    "submit": "Submit"
+    "submit": "Submit",
+    "error_new_account": "New accounts can't send reports yet. Try again later.",
+    "error_already": "You have already reported this.",
+    "error_limit": "Too many reports for now. Try again later."
   },
   "ios": {
     "sources_title": "Extension sources",
@@ -2137,7 +2159,8 @@
     "pending_updates_note": "Sent automatically when the connection is back. Tap to send now.",
     "pending_sending": "Sending…",
     "pending_all_sent": "Sent {}. Nothing is waiting.",
-    "pending_some_left": "{} still waiting — they will be sent automatically."
+    "pending_some_left": "{} still waiting — they will be sent automatically.",
+    "service_down": "AniList is down right now. Try again later."
   },
   "mal": {
     "connect": "Connect MyAnimeList",

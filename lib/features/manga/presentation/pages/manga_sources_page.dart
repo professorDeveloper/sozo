@@ -14,6 +14,7 @@ import 'package:soplay/features/manga/presentation/pages/manga_source_settings_p
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
 import 'package:soplay/features/profile/presentation/widgets/adult_opt_in.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 
 class MangaSourcesPage extends StatefulWidget {
   const MangaSourcesPage({super.key});
@@ -153,7 +154,7 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
       if (!mounted) return;
       setState(() {
         _statusError = true;
-        _status = 'manga.error_prefix'.tr(args: ['$e']);
+        _status = 'manga.error_prefix'.tr(args: [SourceFailure.of('$e').headline]);
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -186,7 +187,9 @@ class _MangaSourcesPageState extends State<MangaSourcesPage> {
       if (!mounted) return;
       setState(() {
         _statusError = true;
-        _status = 'Error: $e';
+        _status = 'manga.error_prefix'.tr(
+          args: [SourceFailure.of('$e').headline],
+        );
       });
     } finally {
       if (mounted) setState(() => _busy = false);

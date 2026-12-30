@@ -835,7 +835,9 @@ class JellyfinBridge {
             );
       subtitles.add({
         'label':
-            (st['DisplayTitle'] ?? st['Language'] ?? 'Subtitle ${index + 1}')
+            (st['DisplayTitle'] ??
+                    st['Language'] ??
+                    'player.subtitle_n'.tr(args: ['${index + 1}']))
                 .toString(),
         'file': file,
         'default': st['IsDefault'] == true || index == defaultSub,

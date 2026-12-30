@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -378,9 +379,9 @@ class _LiveBadge extends StatelessWidget {
               },
             ),
             const SizedBox(width: 5),
-            const Text(
-              'LIVE',
-              style: TextStyle(
+            Text(
+              'player.live'.tr(),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 9,
                 fontWeight: FontWeight.w800,

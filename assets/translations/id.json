@@ -92,7 +92,16 @@
     "code_resent": "Kode dikirim ulang. Periksa emailmu.",
     "verify": "Verifikasi",
     "avatar_bad_format": "Format gambar tidak didukung (jpg, png, webp)",
-    "verification_code": "Kode verifikasi"
+    "verification_code": "Kode verifikasi",
+    "error_credentials": "Email, nama pengguna, atau kata sandi salah.",
+    "error_email_taken": "Sudah ada akun dengan email ini.",
+    "error_username_taken": "Nama pengguna ini sudah dipakai. Pilih yang lain.",
+    "error_code": "Kode ini salah atau sudah kedaluwarsa.",
+    "error_code_tries": "Terlalu banyak percobaan. Tunggu sebentar, lalu minta kode baru.",
+    "error_signup_gone": "Pendaftaran ini sudah kedaluwarsa. Daftar lagi.",
+    "code_sent_to": "Kami mengirim kode 6 digit ke",
+    "code_not_received": "Tidak menerima kode?",
+    "sending": "Mengirim…"
   },
   "onboarding": {
     "skip": "Lewati",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Akun, daftar, riwayat tontonan, dan komentarmu akan dihapus selamanya. Tindakan ini tidak bisa dibatalkan.",
     "delete_account_done": "Akunmu telah dihapus",
     "delete_account_wrong": "Kata sandi salah",
-    "delete_account_failed": "Akun gagal dihapus. Periksa koneksimu lalu coba lagi."
+    "delete_account_failed": "Akun gagal dihapus. Periksa koneksimu lalu coba lagi.",
+    "nav_security": "Keamanan",
+    "mode_cloud": "Cloud",
+    "mode_hybrid": "Hibrida",
+    "mode_local": "Lokal"
   },
   "appearance": {
     "title": "Tampilan",
@@ -1041,7 +1054,12 @@
     "timeout": "Permintaan kehabisan waktu. Coba lagi.",
     "empty": "Tidak ada konten tersedia.",
     "source_http": "Server sumber menjawab dengan kesalahan ({}).",
-    "no_browser": "Tidak ada aplikasi di perangkat ini yang bisa membuka tautan itu."
+    "no_browser": "Tidak ada aplikasi di perangkat ini yang bisa membuka tautan itu.",
+    "check_input": "Periksa isianmu dan coba lagi.",
+    "link_expired": "Koneksi ke {} sudah berakhir. Hubungkan lagi.",
+    "link_cancelled": "Koneksi ke {} dibatalkan.",
+    "link_failed": "Tidak bisa menghubungkan {}. Coba lagi.",
+    "account_blocked": "Akun ini diblokir."
   },
   "navigation": {
     "home": "Beranda",
@@ -1796,7 +1814,8 @@
     "sign_in_prompt": "Masuk untuk meninggalkan komentar",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · ketuk untuk melihat",
-    "unwatched_hidden": "Belum ditonton · ketuk untuk melihat"
+    "unwatched_hidden": "Belum ditonton · ketuk untuk melihat",
+    "not_allowed": "Kamu tidak bisa mengubah komentar ini."
   },
   "downloads": {
     "view_titles": "Judul",
@@ -1920,7 +1939,10 @@
     "reason_copyright": "Hak cipta",
     "reason_other": "Lainnya",
     "note_hint": "Catatan tambahan (opsional)",
-    "submit": "Kirim"
+    "submit": "Kirim",
+    "error_new_account": "Akun baru belum bisa mengirim laporan. Coba lagi nanti.",
+    "error_already": "Kamu sudah melaporkan ini.",
+    "error_limit": "Terlalu banyak laporan untuk saat ini. Coba lagi nanti."
   },
   "ios": {
     "sources_title": "Sumber ekstensi",
@@ -2137,7 +2159,8 @@
     "pending_updates_note": "Dikirim otomatis saat koneksi kembali. Ketuk untuk kirim sekarang.",
     "pending_sending": "Mengirim…",
     "pending_all_sent": "{} terkirim. Tidak ada yang menunggu.",
-    "pending_some_left": "{} masih menunggu — akan dikirim otomatis."
+    "pending_some_left": "{} masih menunggu — akan dikirim otomatis.",
+    "service_down": "AniList sedang tidak berfungsi. Coba lagi nanti."
   },
   "mal": {
     "connect": "Hubungkan MyAnimeList",

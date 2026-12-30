@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
-import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
+import 'package:soplay/features/anilist/domain/anilist_error_text.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 
@@ -134,9 +134,7 @@ class _AnilistLinkSheetState extends State<AnilistLinkSheet> {
       if (!mounted || token != _token) return;
       setState(() {
         _searching = false;
-        _error = e is AnilistException
-            ? e.message
-            : 'anilist.browse_failed'.tr();
+        _error = anilistErrorText(e, 'anilist.browse_failed');
       });
     }
   }

@@ -41,7 +41,7 @@ class AchievementUnlockedDialog extends StatefulWidget {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Achievement',
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black.withValues(alpha: 0.8),
       transitionDuration: const Duration(milliseconds: 320),
       pageBuilder: (_, _, _) => AchievementUnlockedDialog(

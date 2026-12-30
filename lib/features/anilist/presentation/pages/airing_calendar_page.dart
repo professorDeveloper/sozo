@@ -9,8 +9,8 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/data/airing_reminders.dart';
-import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
+import 'package:soplay/features/anilist/domain/anilist_error_text.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/controllers/airing_calendar_controller.dart';
 import 'package:soplay/features/anilist/presentation/controllers/anilist_library_controller.dart';
@@ -418,9 +418,7 @@ class _AiringCalendarPageState extends State<AiringCalendarPage>
           ? 'anilist.calendar_already_on_list'.tr()
           : 'anilist.calendar_added_planning'.tr();
     } catch (e) {
-      message = e is AnilistException
-          ? e.message
-          : 'anilist.calendar_add_failed'.tr();
+      message = anilistErrorText(e, 'anilist.calendar_add_failed');
     }
     if (!mounted) return;
     messenger.showSnackBar(

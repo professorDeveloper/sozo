@@ -12,6 +12,7 @@ import 'package:soplay/features/extensions/domain/entities/extension_repo_entity
 import 'package:soplay/features/extensions/presentation/widgets/recommended_repos_section.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 
 class AniyomiSourcesPage extends StatefulWidget {
   const AniyomiSourcesPage({super.key});
@@ -104,7 +105,7 @@ class _AniyomiSourcesPageState extends State<AniyomiSourcesPage> {
       if (!mounted) return;
       setState(() {
         _statusError = true;
-        _status = 'ext.error'.tr(args: ['$e']);
+        _status = 'ext.error'.tr(args: [SourceFailure.of('$e').headline]);
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -137,7 +138,7 @@ class _AniyomiSourcesPageState extends State<AniyomiSourcesPage> {
       if (!mounted) return;
       setState(() {
         _statusError = true;
-        _status = 'ext.update_check_failed'.tr(args: ['$e']);
+        _status = 'ext.update_check_failed'.tr(args: [SourceFailure.of('$e').headline]);
       });
     } finally {
       if (mounted) setState(() => _busy = false);

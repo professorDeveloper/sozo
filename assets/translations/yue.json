@@ -92,7 +92,16 @@
     "code_resent": "驗證碼已再寄出，請查你嘅電郵。",
     "verify": "驗證",
     "avatar_bad_format": "唔支援呢種圖片格式（jpg、png、webp）",
-    "verification_code": "驗證碼"
+    "verification_code": "驗證碼",
+    "error_credentials": "電郵、用戶名或者密碼唔啱。",
+    "error_email_taken": "呢個電郵已經有帳戶。",
+    "error_username_taken": "呢個用戶名已經有人用，請揀過第二個。",
+    "error_code": "呢個驗證碼唔啱或者已經過期。",
+    "error_code_tries": "試得太多次。等一陣，然後攞過個新嘅驗證碼。",
+    "error_signup_gone": "呢次註冊已經過期，請重新註冊。",
+    "code_sent_to": "我哋已經寄咗 6 位數驗證碼去",
+    "code_not_received": "收唔到驗證碼？",
+    "sending": "傳送緊…"
   },
   "onboarding": {
     "skip": "略過",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "你嘅帳戶、清單、睇片紀錄同留言會永久刪除，之後冇得還原。",
     "delete_account_done": "你嘅帳戶已經刪除咗",
     "delete_account_wrong": "密碼唔啱",
-    "delete_account_failed": "刪除唔到帳戶。檢查下網絡再試過。"
+    "delete_account_failed": "刪除唔到帳戶。檢查下網絡再試過。",
+    "nav_security": "保安",
+    "mode_cloud": "雲端",
+    "mode_hybrid": "混合",
+    "mode_local": "本機"
   },
   "appearance": {
     "title": "外觀",
@@ -1041,7 +1054,12 @@
     "timeout": "請求逾時。請再試一次。",
     "empty": "冇內容可以睇。",
     "source_http": "來源嘅伺服器回應咗一個錯誤（{}）。",
-    "no_browser": "呢部機冇 app 開得到條連結。"
+    "no_browser": "呢部機冇 app 開得到條連結。",
+    "check_input": "檢查下你輸入嘅資料，然後再試一次。",
+    "link_expired": "同 {} 嘅連結已經過期，請重新連結。",
+    "link_cancelled": "已取消連結 {}。",
+    "link_failed": "連結唔到 {}，請再試一次。",
+    "account_blocked": "呢個帳戶已經被封鎖。"
   },
   "navigation": {
     "home": "主頁",
@@ -1796,7 +1814,8 @@
     "sign_in_prompt": "登入嚟留言",
     "spoiler": "劇透",
     "spoiler_hidden": "劇透 · 撳一下顯示",
-    "unwatched_hidden": "未睇 · 撳一下顯示"
+    "unwatched_hidden": "未睇 · 撳一下顯示",
+    "not_allowed": "你改唔到呢個留言。"
   },
   "downloads": {
     "view_titles": "作品",
@@ -1920,7 +1939,10 @@
     "reason_copyright": "版權",
     "reason_other": "其他",
     "note_hint": "補充說明（可選）",
-    "submit": "提交"
+    "submit": "提交",
+    "error_new_account": "新帳戶暫時未可以舉報，請遲啲再試。",
+    "error_already": "你已經舉報過呢個。",
+    "error_limit": "暫時舉報得太多，請遲啲再試。"
   },
   "ios": {
     "sources_title": "擴充功能來源",
@@ -2137,7 +2159,8 @@
     "pending_updates_note": "網絡返嚟就會自動發送，撳一下即刻發。",
     "pending_sending": "發送緊…",
     "pending_all_sent": "已發送 {} 個，冇嘢等緊。",
-    "pending_some_left": "仲有 {} 個等緊 — 會自動發送。"
+    "pending_some_left": "仲有 {} 個等緊 — 會自動發送。",
+    "service_down": "AniList 而家用唔到，請遲啲再試。"
   },
   "mal": {
     "connect": "連結 MyAnimeList",

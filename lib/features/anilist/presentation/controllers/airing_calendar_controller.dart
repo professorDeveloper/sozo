@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
+import 'package:soplay/features/anilist/domain/anilist_error_text.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/sources/domain/source_failure.dart';
 
@@ -223,9 +224,7 @@ class AiringCalendarController extends ChangeNotifier {
       // this and knows the vocabulary of both Dart and Dio, so being offline
       // now says so instead of being reported as the schedule being broken.
       if (e is AnilistException) {
-        _errors[day] = e.rateLimited
-            ? 'anilist.calendar_rate_limited'.tr()
-            : e.message;
+        _errors[day] = anilistErrorText(e, 'anilist.calendar_error');
       } else {
         final failure = SourceFailure.of(e.toString());
         _errors[day] = failure.kind == SourceFailureKind.unknown

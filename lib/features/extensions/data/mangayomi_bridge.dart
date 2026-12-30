@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/network/http_headers.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -465,10 +466,10 @@ class MangayomiBridge {
   }
 
   static String? _statusLabel(int? status) => switch (status) {
-    0 => 'Ongoing',
-    1 => 'Completed',
-    2 => 'On hiatus',
-    3 => 'Cancelled',
+    0 => 'search.discovery.releasing'.tr(),
+    1 => 'search.discovery.finished'.tr(),
+    2 => 'search.discovery.hiatus'.tr(),
+    3 => 'search.discovery.cancelled'.tr(),
     _ => null,
   };
 
