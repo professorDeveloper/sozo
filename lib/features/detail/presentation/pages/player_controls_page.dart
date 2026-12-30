@@ -366,7 +366,7 @@ class _LayoutPreview extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${'downloads.sort_title'.tr()} · ${'home.ep_number'.tr(args: ['2'])}',
+                      '${'trakt.show'.tr()} · ${'home.ep_number'.tr(args: ['2'])}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white, fontSize: 11),
