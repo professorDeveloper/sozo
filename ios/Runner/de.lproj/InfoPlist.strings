@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "Die Kamera wird genutzt, um den QR-Code auf deinem Fernseher zu scannen und ein Profilbild aufzunehmen.";
 
-"NSPhotoLibraryUsageDescription" = "Der Zugriff auf deine Fotos wird gebraucht, um ein Profilbild auszuwählen.";
+"NSPhotoLibraryUsageDescription" = "Der Zugriff auf deine Fotos wird benötigt, um ein Profilbild auszuwählen und Standbilder aus dem Player zu sichern.";
+
+"NSPhotoLibraryAddUsageDescription" = "Wird verwendet, um Standbilder aus dem Player in deinen Fotos zu sichern.";
 
 "NSFaceIDUsageDescription" = "Face ID wird genutzt, um die App ohne PIN zu entsperren.";
 

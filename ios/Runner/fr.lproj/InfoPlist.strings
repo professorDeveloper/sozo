@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "L’appareil photo sert à lire le code QR affiché sur ta télé et à prendre une photo de profil.";
 
-"NSPhotoLibraryUsageDescription" = "L’accès aux photos est nécessaire pour choisir une photo de profil.";
+"NSPhotoLibraryUsageDescription" = "L’accès à vos photos sert à choisir une photo de profil et à enregistrer des images du lecteur.";
+
+"NSPhotoLibraryAddUsageDescription" = "Sert à enregistrer des images du lecteur dans vos photos.";
 
 "NSFaceIDUsageDescription" = "Face ID sert à déverrouiller l’app sans saisir le code PIN.";
 

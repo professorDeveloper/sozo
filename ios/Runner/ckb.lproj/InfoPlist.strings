@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "کامێرا بۆ خوێندنەوەی کۆدی QR ی سەر تەلەڤیزیۆنەکەت و گرتنی وێنەی پرۆفایل بەکاردێت.";
 
-"NSPhotoLibraryUsageDescription" = "بۆ هەڵبژاردنی وێنەی پرۆفایل ڕێگەپێدانی وێنەکان پێویستە.";
+"NSPhotoLibraryUsageDescription" = "دەستگەیشتن بە وێنەکانت پێویستە بۆ هەڵبژاردنی وێنەی پرۆفایل و پاشەکەوتکردنی وێنە لە لێدەرەکەوە.";
+
+"NSPhotoLibraryAddUsageDescription" = "بۆ پاشەکەوتکردنی وێنە لە لێدەرەکەوە بۆ ناو وێنەکانت بەکاردێت.";
 
 "NSFaceIDUsageDescription" = "Face ID بۆ کردنەوەی قوفڵی ئەپەکە بەبێ نووسینی PIN بەکاردێت.";
 

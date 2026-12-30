@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "कैमरा आपके टीवी पर दिख रहे QR कोड को पढ़ने और प्रोफ़ाइल फ़ोटो लेने के लिए इस्तेमाल होता है।";
 
-"NSPhotoLibraryUsageDescription" = "प्रोफ़ाइल फ़ोटो चुनने के लिए आपकी फ़ोटो तक पहुँच चाहिए।";
+"NSPhotoLibraryUsageDescription" = "प्रोफ़ाइल फ़ोटो चुनने और प्लेयर से तस्वीरें सहेजने के लिए आपकी फ़ोटो की अनुमति चाहिए।";
+
+"NSPhotoLibraryAddUsageDescription" = "प्लेयर से तस्वीरें आपकी फ़ोटो में सहेजने के लिए इस्तेमाल होता है।";
 
 "NSFaceIDUsageDescription" = "Face ID ऐप का लॉक बिना PIN डाले खोलने के लिए इस्तेमाल होता है।";
 

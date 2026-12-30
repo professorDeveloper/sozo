@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "Камера нужна, чтобы считать QR-код на телевизоре и снять фото профиля.";
 
-"NSPhotoLibraryUsageDescription" = "Доступ к фото нужен, чтобы выбрать фото профиля.";
+"NSPhotoLibraryUsageDescription" = "Доступ к фото нужен, чтобы выбрать фото профиля и сохранять кадры из плеера.";
+
+"NSPhotoLibraryAddUsageDescription" = "Нужно, чтобы сохранять кадры из плеера в ваши фото.";
 
 "NSFaceIDUsageDescription" = "Face ID используется, чтобы снимать блокировку приложения без ввода PIN-кода.";
 

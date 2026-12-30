@@ -1,11 +1,18 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/comments/domain/entities/comment_entity.dart';
+import 'package:soplay/features/comments/presentation/blocs/comments_bloc/comments_bloc.dart';
 import 'package:soplay/features/progress/presentation/widgets/user_badge_line.dart';
 import 'package:soplay/features/reports/domain/entities/report_payload.dart';
 import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
+import 'package:soplay/features/social/data/social_service.dart';
+import 'package:soplay/features/social/domain/social_models.dart';
+import 'package:soplay/features/social/presentation/pages/friends_page.dart';
+import 'package:soplay/features/social/presentation/widgets/social_widgets.dart';
 import 'comment_avatar.dart';
 
 class CommentCard extends StatelessWidget {
@@ -44,6 +51,27 @@ class CommentCard extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('comments.report_submitted'.tr())),
       );
+    }
+  }
+
+  Future<void> _onBlock(BuildContext context) async {
+    final author = comment.user;
+    final person = SocialUser(
+      id: author.id,
+      username: author.username,
+      displayName: author.displayName,
+      photoURL: author.photoURL,
+    );
+    final bloc = context.read<CommentsBloc>();
+    if (!await confirmBlock(context, person)) return;
+    try {
+      await getIt<SocialService>().block(person.id);
+      bloc.add(CommentsAuthorBlocked(person.id));
+      if (context.mounted) {
+        showSocialSnack(context, 'social.blocked_snack'.tr(args: [person.name]));
+      }
+    } catch (e) {
+      if (context.mounted) showSocialSnack(context, socialErrorText(e));
     }
   }
 
@@ -115,6 +143,7 @@ class CommentCard extends StatelessWidget {
                       onEdit: onEdit,
                       onDelete: onDelete,
                       onReport: () => _onReport(context),
+                      onBlock: () => _onBlock(context),
                     ),
                   ],
                 ),
@@ -226,12 +255,14 @@ class _MoreButton extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onReport,
+    required this.onBlock,
   });
   final bool isOwner;
   final bool canReport;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onReport;
+  final VoidCallback onBlock;
 
   @override
   Widget build(BuildContext context) {
@@ -252,6 +283,8 @@ class _MoreButton extends StatelessWidget {
             onDelete();
           case 'report':
             onReport();
+          case 'block':
+            onBlock();
         }
       },
       itemBuilder: (_) => [
@@ -290,6 +323,19 @@ class _MoreButton extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text('comments.report'.tr(),
                     style: const TextStyle(color: Colors.orangeAccent)),
+              ],
+            ),
+          ),
+        if (canReport)
+          PopupMenuItem(
+            value: 'block',
+            child: Row(
+              children: [
+                const Icon(Icons.block_rounded,
+                    size: 16, color: Colors.redAccent),
+                const SizedBox(width: 8),
+                Text('social.action_block'.tr(),
+                    style: const TextStyle(color: Colors.redAccent)),
               ],
             ),
           ),

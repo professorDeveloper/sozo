@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "Kamera ji bo xwendina koda QR ya li ser televîzyona te û kişandina wêneyê profîlê tê bikaranîn.";
 
-"NSPhotoLibraryUsageDescription" = "Ji bo hilbijartina wêneyê profîlê destûra gihîştina wêneyan pêdivî ye.";
+"NSPhotoLibraryUsageDescription" = "Gihîştina wêneyên te pêwîst e ji bo hilbijartina wêneyê profîlê û tomarkirina dîmenan ji lîstikvanê.";
+
+"NSPhotoLibraryAddUsageDescription" = "Ji bo tomarkirina dîmenan ji lîstikvanê li nav wêneyên te tê bikaranîn.";
 
 "NSFaceIDUsageDescription" = "Face ID ji bo vekirina kilîda sepanê bêyî têketina PINê tê bikaranîn.";
 

@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "تُستخدم الكاميرا لقراءة رمز QR على التلفاز ولالتقاط صورة الملف الشخصي.";
 
-"NSPhotoLibraryUsageDescription" = "الوصول إلى الصور مطلوب لاختيار صورة الملف الشخصي.";
+"NSPhotoLibraryUsageDescription" = "يلزم الوصول إلى صورك لاختيار صورة للملف الشخصي ولحفظ اللقطات من المشغّل.";
+
+"NSPhotoLibraryAddUsageDescription" = "يُستخدم لحفظ اللقطات من المشغّل في صورك.";
 
 "NSFaceIDUsageDescription" = "يُستخدم Face ID لفتح قفل التطبيق دون إدخال رمز PIN.";
 

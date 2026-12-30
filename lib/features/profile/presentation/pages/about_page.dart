@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:soplay/core/constants/legal_links.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/profile/presentation/widgets/contributors_section.dart';
@@ -176,6 +177,18 @@ class AboutSection extends StatelessWidget {
               title: 'profile.developer'.tr(),
               value: 'Azamov X',
               onTap: () => _showDeveloper(context),
+            ),
+            const SettingsDivider(),
+            SettingsNavTile(
+              icon: Icons.privacy_tip_outlined,
+              title: 'profile.privacy_policy'.tr(),
+              onTap: () => _open(LegalLinks.privacy),
+            ),
+            const SettingsDivider(),
+            SettingsNavTile(
+              icon: Icons.description_outlined,
+              title: 'profile.terms'.tr(),
+              onTap: () => _open(LegalLinks.terms),
             ),
             const SettingsDivider(),
             const _ServerCountdownTile(),

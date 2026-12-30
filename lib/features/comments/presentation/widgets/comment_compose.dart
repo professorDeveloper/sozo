@@ -1,8 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
 class CommentCompose extends StatefulWidget {
+  /// The server's limit, in UTF-16 units: an emoji counts as two or more.
+  static const int maxLength = 250;
+
   const CommentCompose({
     super.key,
     required this.onSubmit,
@@ -66,11 +70,25 @@ class _CommentComposeState extends State<CommentCompose> {
 
   Future<void> _submit() async {
     final text = _controller.text.trim();
-    if (text.isEmpty || text.length > 2000 || widget.submitting) return;
+    if (text.isEmpty || widget.submitting) return;
     await widget.onSubmit(text);
     if (!mounted) return;
     _controller.clear();
     _focus.unfocus();
+  }
+
+  Widget? _counter(
+    BuildContext context, {
+    required int currentLength,
+    required bool isFocused,
+    required int? maxLength,
+  }) {
+    final used = _controller.text.length;
+    if (used < CommentCompose.maxLength - 50) return null;
+    return Text(
+      '$used/${CommentCompose.maxLength}',
+      style: const TextStyle(color: AppColors.textHint, fontSize: 11),
+    );
   }
 
   @override
@@ -149,7 +167,9 @@ class _CommentComposeState extends State<CommentCompose> {
                       enabled: widget.enabled && !widget.submitting,
                       maxLines: 4,
                       minLines: 1,
-                      maxLength: 2000,
+                      maxLength: CommentCompose.maxLength,
+                      inputFormatters: const [_Utf16Limit()],
+                      buildCounter: _counter,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 13,
@@ -163,7 +183,6 @@ class _CommentComposeState extends State<CommentCompose> {
                           fontSize: 13,
                         ),
                         border: InputBorder.none,
-                        counterText: '',
                         isCollapsed: true,
                         contentPadding:
                             const EdgeInsets.symmetric(vertical: 10),
@@ -213,6 +232,27 @@ class _CommentComposeState extends State<CommentCompose> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Utf16Limit extends TextInputFormatter {
+  const _Utf16Limit();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.length <= CommentCompose.maxLength) return newValue;
+    // By whole characters, so an emoji is never cut in half.
+    var text = newValue.text.characters;
+    while (text.string.length > CommentCompose.maxLength) {
+      text = text.skipLast(1);
+    }
+    return TextEditingValue(
+      text: text.string,
+      selection: TextSelection.collapsed(offset: text.string.length),
     );
   }
 }

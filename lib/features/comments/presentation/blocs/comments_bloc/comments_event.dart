@@ -62,6 +62,13 @@ class CommentsDelete extends CommentsEvent {
   const CommentsDelete(this.id);
 }
 
+/// The viewer blocked [userId]. The server leaves that person out from now on;
+/// this takes out what is already on screen.
+class CommentsAuthorBlocked extends CommentsEvent {
+  final String userId;
+  const CommentsAuthorBlocked(this.userId);
+}
+
 class CommentsToggleLike extends CommentsEvent {
   final String id;
   const CommentsToggleLike(this.id);

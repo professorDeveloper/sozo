@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "La cámara se usa para leer el código QR de tu tele y hacer una foto de perfil.";
 
-"NSPhotoLibraryUsageDescription" = "Se necesita acceso a tus fotos para elegir una foto de perfil.";
+"NSPhotoLibraryUsageDescription" = "Se necesita acceso a tus fotos para elegir una foto de perfil y guardar capturas del reproductor.";
+
+"NSPhotoLibraryAddUsageDescription" = "Se usa para guardar capturas del reproductor en tus fotos.";
 
 "NSFaceIDUsageDescription" = "Face ID se usa para desbloquear la app sin escribir el PIN.";
 

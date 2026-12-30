@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "Kamera dipakai untuk memindai kode QR di TV-mu dan mengambil foto profil.";
 
-"NSPhotoLibraryUsageDescription" = "Akses ke foto diperlukan untuk memilih foto profil.";
+"NSPhotoLibraryUsageDescription" = "Akses ke foto diperlukan untuk memilih foto profil dan menyimpan tangkapan dari pemutar.";
+
+"NSPhotoLibraryAddUsageDescription" = "Digunakan untuk menyimpan tangkapan dari pemutar ke foto Anda.";
 
 "NSFaceIDUsageDescription" = "Face ID dipakai untuk membuka kunci aplikasi tanpa mengetik PIN.";
 
