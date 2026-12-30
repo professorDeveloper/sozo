@@ -710,7 +710,7 @@ class _TraktLineState extends State<_TraktLine> {
         title: _d.title,
         isSerial: _d.isSerial,
         year: _d.year,
-        tmdbId: _d.record?.tmdbId,
+        tmdbId: _d.record?.tmdbId ?? _d.tmdbId,
       );
       if (!mounted) return;
       if (link == null) {

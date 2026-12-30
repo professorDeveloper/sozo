@@ -463,6 +463,25 @@ class AnilistCharacter {
   final String? voiceActorImage;
 }
 
+/// One of AniList's rankings: how high, by what, and over which season.
+class AnilistRank {
+  const AnilistRank({
+    required this.rank,
+    required this.popular,
+    this.season,
+    this.year,
+  });
+
+  final int rank;
+
+  /// By popularity; by rating otherwise.
+  final bool popular;
+
+  /// WINTER, SPRING, SUMMER or FALL. Null for the all-time ranking.
+  final String? season;
+  final int? year;
+}
+
 /// Everything AniList knows about one title that a detail page can use.
 ///
 /// [AnilistMedia] is the card: enough to list and to search. This is the page:
@@ -475,6 +494,7 @@ class AnilistMediaDetail {
     this.meanScore,
     this.popularity,
     this.rankText,
+    this.rank,
     this.studio,
     this.author,
     this.source,
@@ -494,6 +514,7 @@ class AnilistMediaDetail {
   /// "#2 most popular this season", already worded, or null when AniList
   /// has no ranking for it.
   final String? rankText;
+  final AnilistRank? rank;
   final String? studio;
 
   /// Who wrote it: a manga's author, and on an anime the writer it was

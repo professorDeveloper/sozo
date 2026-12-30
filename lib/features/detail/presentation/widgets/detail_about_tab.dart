@@ -1,8 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/core/widgets/flip_clock.dart';
 import 'package:soplay/features/detail/domain/entities/record_info.dart';
 
@@ -49,11 +51,11 @@ class DetailAboutTab extends StatelessWidget {
   };
 
   /// Status is the one fact that is a STATE, so it is the one that earns a
-  /// colour: still going, done, or stopped. Matched on the English words the
-  /// catalogues emit, lowercased, because that is what reaches here before the
-  /// value is shown — an unrecognised status simply stays neutral.
-  static Color? _statusColor(String value) {
-    final v = value.toLowerCase();
+  /// colour: still going, done, or stopped. Matched on the catalogue's own
+  /// code, never on the translated word — an unrecognised status simply stays
+  /// neutral.
+  static Color? _statusColor(RecordFact fact) {
+    final v = '${fact.raw ?? fact.value}'.toLowerCase().replaceAll('_', ' ');
     if (v.contains('releasing') ||
         v.contains('airing') ||
         v.contains('ongoing') ||
@@ -80,11 +82,8 @@ class DetailAboutTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cells = [
-      for (final f in record.facts) (f.labelKey, f.labelKey.tr(), f.value),
-    ];
-    final airing = record.nextAiringAt != null;
-    if (cells.isEmpty && record.tags.isEmpty && !airing) {
+    final airing = _NextEpisode.shows(record);
+    if (record.facts.isEmpty && record.tags.isEmpty && !airing) {
       // A bare SizedBox here left the tab a viewport-tall void with a strip
       // over it, which reads as a page that failed to draw rather than a
       // record with nothing in it. The detail page no longer offers the tab
@@ -115,17 +114,17 @@ class DetailAboutTab extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 12,
                 children: [
-                  for (final (key, label, value) in cells)
+                  for (final fact in record.facts)
                     SizedBox(
                       width: width,
                       child: _FactCell(
-                        icon: _icons[key] ?? Icons.info_rounded,
-                        label: label,
-                        value: value,
+                        icon: _icons[fact.labelKey] ?? Icons.info_rounded,
+                        label: fact.labelKey.tr(),
+                        value: factText(context, fact),
                         // Only the status cell is coloured; everywhere else a
                         // colour would be decoration pretending to be meaning.
-                        accent: key == 'detail.about_status'
-                            ? _statusColor(value)
+                        accent: fact.labelKey == 'detail.about_status'
+                            ? _statusColor(fact)
                             : null,
                       ),
                     ),
@@ -169,7 +168,6 @@ class DetailAboutTab extends StatelessWidget {
   }
 }
 
-/// One fact: what kind of thing it is, what it is called, and what it says.
 /// When the next episode lands, as a clock that is actually running.
 ///
 /// It began as one line of text — "next episode in 3d 4h" — computed once when
@@ -188,6 +186,23 @@ class _NextEpisode extends StatefulWidget {
 
   final RecordInfo record;
 
+  /// Not once the date is more than a day behind: the record is old then.
+  static bool shows(RecordInfo record) {
+    final at = record.nextAiringAt;
+    if (at == null) return false;
+    final now = DateTime.now();
+    return record.nextAiringIsDateOnly
+        ? _daysUntil(at, now) >= -1
+        : at.isAfter(now.subtract(const Duration(days: 1)));
+  }
+
+  /// By the calendar, so a day the clocks change still counts as one.
+  static int _daysUntil(DateTime day, DateTime now) => DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+
   @override
   State<_NextEpisode> createState() => _NextEpisodeState();
 }
@@ -199,11 +214,86 @@ class _NextEpisodeState extends State<_NextEpisode> {
   /// episode number will not change the instant it airs, so refetching would
   /// spend a request to redraw the same thing. Saying it is airing is both
   /// true and the whole of what a viewer wants at that moment.
-  bool _aired = false;
+  late bool _aired = _isPast;
+
+  bool get _isPast => !widget.record.nextAiringAt!.isAfter(DateTime.now());
+
+  @override
+  void didUpdateWidget(_NextEpisode old) {
+    super.didUpdateWidget(old);
+    if (old.record.nextAiringAt != widget.record.nextAiringAt) _aired = _isPast;
+  }
+
+  /// The day as this viewer writes dates, with its name.
+  String _day(DateTime at) {
+    final locale = Localizations.localeOf(context).toString();
+    final pattern = AppDates.pattern;
+    final day = pattern.isEmpty
+        ? DateFormat.MMMMEEEEd(locale).format(at)
+        : '${DateFormat.EEEE(locale).format(at)}, '
+              '${AppDates.format(at, locale: locale, pattern: pattern)}';
+    return toBeginningOfSentenceCase(day, locale);
+  }
+
+  String _dayAndTime(DateTime at) => 'detail.airs_at'.tr(
+    args: [
+      _day(at),
+      MaterialLocalizations.of(context).formatTimeOfDay(
+        TimeOfDay.fromDateTime(at),
+        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+      ),
+    ],
+  );
+
+  /// TMDB gives a day and no hour, so there is nothing to count down to.
+  Widget _dateOnly(DateTime at, int? episode) {
+    final days = _NextEpisode._daysUntil(at, DateTime.now());
+    final season = widget.record.nextSeason;
+    final place = [
+      if (season != null && season > 0)
+        'episodes.season_n'.tr(args: ['$season']),
+      if (episode != null) 'detail.episode_n'.tr(args: ['$episode']),
+    ].join(' · ');
+    final when = switch (days) {
+      < 0 => 'detail.airing_now'.tr(),
+      0 => 'trakt.today'.tr(),
+      1 => 'trakt.tomorrow'.tr(),
+      _ => 'release_notify.in_days'.tr(args: ['$days']),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 6),
+        Text(
+          toBeginningOfSentenceCase(when),
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            height: 1.25,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          [if (place.isNotEmpty) place, _day(at)].join('\n'),
+          style: _detailStyle,
+        ),
+      ],
+    );
+  }
+
+  static const TextStyle _detailStyle = TextStyle(
+    color: AppColors.textSecondary,
+    fontSize: 13,
+    height: 1.4,
+  );
 
   @override
   Widget build(BuildContext context) {
     final at = widget.record.nextAiringAt!;
+    final number = widget.record.nextEpisode;
+    final episode = number != null && number > 0 ? number : null;
+    final dateOnly = widget.record.nextAiringIsDateOnly;
     final width = MediaQuery.sizeOf(context).width;
 
     return Container(
@@ -230,10 +320,12 @@ class _NextEpisodeState extends State<_NextEpisode> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        _aired
+                        dateOnly || (episode == null && !_aired)
+                            ? 'home.next_episode'.tr()
+                            : _aired
                             ? 'detail.airing_now'.tr()
                             : 'detail.next_episode_label'.tr(
-                                args: ['${widget.record.nextEpisode}'],
+                                args: ['$episode'],
                               ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -247,7 +339,8 @@ class _NextEpisodeState extends State<_NextEpisode> {
                     ),
                   ],
                 ),
-                if (!_aired) ...[
+                if (dateOnly) _dateOnly(at, episode),
+                if (!dateOnly && !_aired) ...[
                   const SizedBox(height: 10),
                   // Scaled down rather than overflowed, whatever is left.
                   //
@@ -273,6 +366,10 @@ class _NextEpisodeState extends State<_NextEpisode> {
                     ),
                   ),
                 ],
+                if (!dateOnly) ...[
+                  const SizedBox(height: 8),
+                  Text(_dayAndTime(at), style: _detailStyle),
+                ],
               ],
             ),
           ),
@@ -282,6 +379,7 @@ class _NextEpisodeState extends State<_NextEpisode> {
   }
 }
 
+/// One fact: what kind of thing it is, what it is called, and what it says.
 class _FactCell extends StatelessWidget {
   const _FactCell({
     required this.icon,

@@ -56,6 +56,7 @@ void main() {
       expect(c.lookupName, 'Tanezaki Atsumi');
       expect(c.lookupName, isNot(contains('·')));
       expect(c.role, 'Frieren');
+      expect(c.isCharacter, isFalse);
       // The picture is still the character's face.
       expect(c.image, 'f.png');
     });
@@ -70,6 +71,7 @@ void main() {
       expect(d.cast.single.name, 'Fern');
       expect(d.cast.single.role, isNull);
       expect(d.cast.single.lookupName, 'Fern');
+      expect(d.cast.single.isCharacter, isTrue);
     });
 
     test('reads as an AniList page with the record in facts', () {
@@ -160,6 +162,8 @@ void main() {
       expect(r.score, 8.45);
       expect(r.nextEpisode, 1);
       expect(r.nextAiringAt, DateTime(2030, 1, 5));
+      expect(r.nextAiringIsDateOnly, isTrue);
+      expect(r.nextSeason, 9);
       expect(
         {for (final f in r.facts) f.labelKey: f.value},
         {
@@ -170,6 +174,38 @@ void main() {
           'detail.about_status': 'Ended',
         },
       );
+    });
+
+    test('the cast can be looked up by their TMDB ids', () {
+      final d = detailFromTmdb({
+        ...json,
+        'cast': [
+          {'id': '1223786', 'name': 'Emilia Clarke'},
+        ],
+      });
+      expect(d.cast.single.tmdbPersonId, 1223786);
+    });
+
+    test('a title nobody has rated has no score', () {
+      final d = detailFromTmdb({
+        ...json,
+        'extra': {'voteAverage': 0},
+      });
+      expect(d.record!.score, isNull);
+    });
+
+    test('Japanese animation is known from the record itself', () {
+      bool? anime(String? language, List<String> genres) => detailFromTmdb({
+        ...json,
+        'genres': genres,
+        'extra': {
+          'about': {'originalLanguage': language},
+        },
+      }).isAnime;
+      expect(anime('ja', ['Animation', 'Drama']), isTrue);
+      expect(anime('ja', ['Drama']), isFalse);
+      expect(anime('en', ['Animation']), isFalse);
+      expect(anime(null, ['Animation']), isNull);
     });
 
     test('money is shortened and only shown when it is known', () {

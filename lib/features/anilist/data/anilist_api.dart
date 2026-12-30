@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:soplay/features/anilist/data/anilist_constants.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
@@ -417,14 +416,6 @@ class AnilistApi {
         .toList(growable: false);
   }
 
-  /// What AniList says is related to [mediaId], best-first.
-  ///
-  /// Its own small query rather than a field on the existing media fetch: this
-  /// is asked once when somebody opens the Relations tab, and adding it to
-  /// every detail load would pay for it on every title nobody looks at.
-  ///
-  /// Empty on any failure. A missing relations list costs a tab that says
-  /// nothing was found; a thrown one would take the detail page with it.
   /// The page for one title. See [AnilistMediaDetail] for what and why.
   ///
   /// [type] is AniList's own split, `ANIME` or `MANGA` (a light novel is
@@ -504,6 +495,7 @@ class AnilistApi {
     // The ranking worth one line: this season's, if AniList has one, else
     // the all-time one. "#2 most popular this season" beats "#1043 all time".
     String? rankText;
+    AnilistRank? rank;
     final rankings = (m['rankings'] as List?)?.whereType<Map>().toList() ?? [];
     Map? pick;
     for (final r in rankings) {
@@ -515,6 +507,14 @@ class AnilistApi {
     pick ??= rankings.where((r) => r['allTime'] == true).firstOrNull;
     if (pick != null && pick['rank'] != null && pick['context'] != null) {
       rankText = '#${pick['rank']} ${pick['context']}';
+      if (pick['rank'] case final num place) {
+        rank = AnilistRank(
+          rank: place.toInt(),
+          popular: pick['type'] == 'POPULAR',
+          season: pick['allTime'] == true ? null : pick['season']?.toString(),
+          year: (pick['year'] as num?)?.toInt(),
+        );
+      }
     }
 
     final studios = (m['studios'] as Map?)?['nodes'] as List?;
@@ -564,6 +564,7 @@ class AnilistApi {
       meanScore: m['meanScore'] as int?,
       popularity: m['popularity'] as int?,
       rankText: rankText,
+      rank: rank,
       studio: studio,
       author: author,
       source: m['source']?.toString(),
@@ -581,6 +582,14 @@ class AnilistApi {
     );
   }
 
+  /// What AniList says is related to [mediaId], best-first.
+  ///
+  /// Its own small query rather than a field on the existing media fetch: this
+  /// is asked once when somebody opens the Relations tab, and adding it to
+  /// every detail load would pay for it on every title nobody looks at.
+  ///
+  /// Throws when AniList could not be asked: an empty list means the title has
+  /// no relations.
   Future<List<AnilistRelation>> relations(int mediaId) async {
     if (mediaId <= 0) return const [];
     const gql = """
@@ -602,28 +611,23 @@ class AnilistApi {
         }
       }
     """;
-    try {
-      final data = await _run(gql, variables: {'id': mediaId});
-      final media = data['Media'];
-      final relations = media is Map ? media['relations'] : null;
-      final edges = relations is Map ? relations['edges'] : null;
-      if (edges is! List) return const [];
-      final out = [
-        for (final e in edges.whereType<Map>())
-          AnilistRelation.fromEdge(e.cast<String, dynamic>()),
-      ].where((r) => r.id > 0 && r.title.isNotEmpty).toList();
-      out.sort((a, b) {
-        final byRank = a.rank.compareTo(b.rank);
-        if (byRank != 0) return byRank;
-        // Within a relation type, oldest first — that is the order they were
-        // made in, and for a sequence it is the order to watch them in.
-        return (a.year ?? 0).compareTo(b.year ?? 0);
-      });
-      return out;
-    } catch (e) {
-      debugPrint('[anilist] relations for $mediaId failed: $e');
-      return const [];
-    }
+    final data = await _run(gql, variables: {'id': mediaId});
+    final media = data['Media'];
+    final relations = media is Map ? media['relations'] : null;
+    final edges = relations is Map ? relations['edges'] : null;
+    if (edges is! List) return const [];
+    final out = [
+      for (final e in edges.whereType<Map>())
+        AnilistRelation.fromEdge(e.cast<String, dynamic>()),
+    ].where((r) => r.id > 0 && r.title.isNotEmpty).toList();
+    out.sort((a, b) {
+      final byRank = a.rank.compareTo(b.rank);
+      if (byRank != 0) return byRank;
+      // Within a relation type, oldest first — that is the order they were
+      // made in, and for a sequence it is the order to watch them in.
+      return (a.year ?? 0).compareTo(b.year ?? 0);
+    });
+    return out;
   }
 
   /// The MyAnimeList id for an AniList media, or null when there is none.
