@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
 
 /// Who announces a new episode: the server or this device.
@@ -45,6 +47,15 @@ class FollowCoverage {
     if (!isCatalogue(t.provider)) return true;
     return _isAnilistAnime(t) || _isTmdbShow(t);
   }
+
+  /// The place in the app's run of the episode the server calls [number].
+  ///
+  /// Its count is the highest number any season reached, so one above it is in
+  /// the newest season and comes right after what the app has counted.
+  static int runNumber(FollowedTitle? t, int number) =>
+      t == null || !t.countedAsRun || !serverCovers(t)
+      ? number
+      : max(1, t.lastEpisodeCount + number - t.sourceCount!);
 
   /// Whether this device should raise the notification for [t] itself.
   ///

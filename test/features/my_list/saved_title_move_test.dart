@@ -20,6 +20,7 @@ import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dart';
 import 'package:soplay/features/my_list/domain/usecases/remove_favorite_usecase.dart';
 import 'package:soplay/features/tracker/data/follow_service.dart';
+import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
 import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
 import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
 
@@ -66,6 +67,13 @@ class _Remote implements MyListRemoteDataSource {
 class _Follows implements FollowService {
   final moved = <String>[];
   @override
+  FollowedTitle? get(String contentUrl) => FollowedTitle(
+    contentUrl: contentUrl,
+    provider: 'cat:anilist',
+    title: 'T',
+    thumbnail: '',
+  );
+  @override
   Future<void> move(
     String from, {
     required String contentUrl,
@@ -106,8 +114,10 @@ void main() {
   late _Lists lists;
   late MyListRepositoryImpl repository;
   late SavedTitleMover mover;
+  var serverWatches = false;
 
   setUp(() async {
+    serverWatches = false;
     await getIt.reset();
     for (final box in [
       AppConstants.favoritesBox,
@@ -128,6 +138,7 @@ void main() {
       private: private,
       follows: follows,
       lists: lists,
+      serverWatches: (_) => serverWatches,
     );
   });
 
@@ -168,6 +179,25 @@ void main() {
     await move();
     expect(local.isFavoriteByUrl(_source.contentUrl), isTrue);
     expect(remote.calls, isEmpty);
+  });
+
+  test('a follow the server pushes for stays where the server sees it', () async {
+    const extension = FavoriteEntity(
+      provider: 'cs:x',
+      contentUrl: 'https://ext.test/a',
+      title: 'T',
+      thumbnail: '',
+    );
+    serverWatches = true;
+    await mover.move([_catalogue.contentUrl], extension);
+    expect(follows.moved, isEmpty);
+
+    await mover.move([_catalogue.contentUrl], _source);
+    expect(follows.moved, hasLength(1), reason: 'the server reaches this one');
+
+    serverWatches = false;
+    await mover.move([_catalogue.contentUrl], extension);
+    expect(follows.moved, hasLength(2));
   });
 
   test('a title that was never saved stays that way', () async {

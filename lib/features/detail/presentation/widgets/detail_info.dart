@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
@@ -78,6 +79,7 @@ class DetailContentHeader extends StatefulWidget {
     this.miss,
     this.onRetrySearch,
     this.filedAs,
+    this.aliases = const {},
     this.unplayable,
     this.run = const KnownRun(),
   });
@@ -110,6 +112,9 @@ class DetailContentHeader extends StatefulWidget {
   /// What a follow goes by, when it is not [detail] itself. See
   /// [DetailLoaded.filedAs].
   final DetailEntity? filedAs;
+
+  /// The title's other addresses: it may be followed under one of them.
+  final Set<String> aliases;
 
   /// The source has said this title cannot be played on it.
   ///
@@ -340,14 +345,14 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                     ),
                   // For things that keep coming. A film has nothing to be told
                   // about.
-                  if (follows) FollowAction(detail: filed),
+                  if (follows) FollowAction(detail: filed, aliases: widget.aliases),
                   // Last, because it comes late: nothing moves aside for it.
                   TrailerAction(detail: widget.detail),
                 ],
               ),
             ),
           ),
-          if (follows) NextAiringLine(detail: filed),
+          if (follows) NextAiringLine(detail: filed, aliases: widget.aliases),
           if (widget.detail.description.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
             ItemAppear(
@@ -493,16 +498,23 @@ class _MetaLine extends StatelessWidget {
     if (parts.isEmpty) return const SizedBox.shrink();
 
     // Wrap, not Row: a long country or runtime string overflowed the line on
-    // narrow phones.
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: 4,
-      children: [
-        for (final (i, part) in parts.indexed) ...[
-          if (i > 0) const _Dot(),
-          part,
-        ],
-      ],
+    // narrow phones. Every part brings its dot along, and the dots that open a
+    // line lie outside the clip.
+    final start = Directionality.of(context) == ui.TextDirection.ltr ? -1 : 1;
+    return ClipRect(
+      child: Transform.translate(
+        offset: Offset(start * _Dot.width, 0),
+        child: Wrap(
+          runSpacing: 4,
+          children: [
+            for (final part in parts)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [const _Dot(), Flexible(child: part)],
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -609,13 +621,19 @@ class _LikeRatio extends StatelessWidget {
 class _Dot extends StatelessWidget {
   const _Dot();
 
+  static const double width = 20;
+
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8),
-      child: Text(
-        '•',
-        style: TextStyle(color: AppColors.textHint, fontSize: 12),
+    return const SizedBox(
+      width: width,
+      child: ExcludeSemantics(
+        child: Text(
+          '•',
+          textAlign: TextAlign.center,
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(color: AppColors.textHint, fontSize: 12),
+        ),
       ),
     );
   }

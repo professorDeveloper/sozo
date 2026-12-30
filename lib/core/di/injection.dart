@@ -1250,6 +1250,7 @@ Future<void> configureDependencies() async {
       private: getIt<PrivateListService>(),
       follows: getIt<FollowService>(),
       lists: getIt<UserListsRepository>(),
+      serverWatches: (title) => getIt<ReleaseWatch>().serverWatches(title),
     ),
   );
   getIt.registerLazySingleton(

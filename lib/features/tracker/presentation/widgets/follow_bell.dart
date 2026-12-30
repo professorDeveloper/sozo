@@ -64,12 +64,19 @@ FollowedTitle followedTitleFor(DetailEntity d) {
 /// Follows or unfollows [d]. A new follow is where notifications start to
 /// matter, so it is also where they are asked for — once, behind the priming
 /// sheet, and not again for a while after a "Not now".
-Future<bool> toggleFollow(BuildContext context, DetailEntity d) async {
+///
+/// [aliases] are the other addresses it may be followed under.
+Future<bool> toggleFollow(
+  BuildContext context,
+  DetailEntity d, {
+  Iterable<String> aliases = const [],
+}) async {
   final service = getIt<FollowService>();
+  final url = service.addressOf(d.contentUrl, aliases);
   final messenger = ScaffoldMessenger.maybeOf(context);
-  if (service.isFollowed(d.contentUrl)) {
-    final was = service.get(d.contentUrl);
-    await service.unfollow(d.contentUrl);
+  if (service.isFollowed(url)) {
+    final was = service.get(url);
+    await service.unfollow(url);
     HapticFeedback.selectionClick();
     messenger
       ?..hideCurrentSnackBar()
@@ -104,16 +111,21 @@ Future<bool> toggleFollow(BuildContext context, DetailEntity d) async {
 }
 
 /// Mute, unmute or unfollow — the long-press menu of the bell.
-Future<void> showFollowMenu(BuildContext context, DetailEntity d) async {
+Future<void> showFollowMenu(
+  BuildContext context,
+  DetailEntity d, {
+  Iterable<String> aliases = const [],
+}) async {
   final service = getIt<FollowService>();
-  if (!service.isFollowed(d.contentUrl)) {
+  final url = service.addressOf(d.contentUrl, aliases);
+  if (!service.isFollowed(url)) {
     await toggleFollow(context, d);
     return;
   }
   await showAdaptiveModal<void>(
     context: context,
     backgroundColor: AppColors.surface,
-    builder: (ctx) => _FollowMenu(detail: d),
+    builder: (ctx) => _FollowMenu(detail: d, url: url),
   );
 }
 
@@ -122,9 +134,14 @@ Future<void> showFollowMenu(BuildContext context, DetailEntity d) async {
 /// Tap follows; once following, tap opens the menu that mutes this one title
 /// or unfollows it.
 class FollowAction extends StatelessWidget {
-  const FollowAction({super.key, required this.detail});
+  const FollowAction({
+    super.key,
+    required this.detail,
+    this.aliases = const {},
+  });
 
   final DetailEntity detail;
+  final Set<String> aliases;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +149,9 @@ class FollowAction extends StatelessWidget {
     return ListenableBuilder(
       listenable: service.revision,
       builder: (context, _) {
-        final title = service.get(detail.contentUrl);
+        final title = service.get(
+          service.addressOf(detail.contentUrl, aliases),
+        );
         final state = title == null
             ? BellState.off
             : title.notify
@@ -151,8 +170,8 @@ class FollowAction extends StatelessWidget {
             BellState.on => 'release_notify.following'.tr(),
             BellState.muted => 'release_notify.muted'.tr(),
           },
-          onTap: () => showFollowMenu(context, detail),
-          onLongPress: () => showFollowMenu(context, detail),
+          onTap: () => showFollowMenu(context, detail, aliases: aliases),
+          onLongPress: () => showFollowMenu(context, detail, aliases: aliases),
         );
       },
     );
@@ -161,9 +180,14 @@ class FollowAction extends StatelessWidget {
 
 /// When the next episode of a followed title airs, if that is known.
 class NextAiringLine extends StatelessWidget {
-  const NextAiringLine({super.key, required this.detail});
+  const NextAiringLine({
+    super.key,
+    required this.detail,
+    this.aliases = const {},
+  });
 
   final DetailEntity detail;
+  final Set<String> aliases;
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +195,9 @@ class NextAiringLine extends StatelessWidget {
     return ListenableBuilder(
       listenable: service.revision,
       builder: (context, _) {
-        final title = service.get(detail.contentUrl);
+        final title = service.get(
+          service.addressOf(detail.contentUrl, aliases),
+        );
         final hint = title == null
             ? null
             : nextAiringHint(
@@ -210,9 +236,10 @@ class NextAiringLine extends StatelessWidget {
 }
 
 class _FollowMenu extends StatefulWidget {
-  const _FollowMenu({required this.detail});
+  const _FollowMenu({required this.detail, required this.url});
 
   final DetailEntity detail;
+  final String url;
 
   @override
   State<_FollowMenu> createState() => _FollowMenuState();
@@ -220,12 +247,12 @@ class _FollowMenu extends StatefulWidget {
 
 class _FollowMenuState extends State<_FollowMenu> {
   final FollowService _service = getIt<FollowService>();
-  late bool _notify = _service.get(widget.detail.contentUrl)?.notify ?? true;
+  late bool _notify = _service.get(widget.url)?.notify ?? true;
 
   Future<void> _setNotify(bool on) async {
     HapticFeedback.selectionClick();
     setState(() => _notify = on);
-    await _service.setNotify(widget.detail.contentUrl, on);
+    await _service.setNotify(widget.url, on);
     if (on && mounted) {
       await showNotificationPriming(context, titleHint: widget.detail.title);
     }
@@ -290,7 +317,7 @@ class _FollowMenuState extends State<_FollowMenu> {
               ),
               onTap: () async {
                 Navigator.of(context).pop();
-                await _service.unfollow(widget.detail.contentUrl);
+                await _service.unfollow(widget.url);
                 HapticFeedback.selectionClick();
               },
             ),

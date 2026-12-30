@@ -156,6 +156,7 @@ mixin _ContinueActions {
             ? item.episodeIndex
             : null,
         startEpisode: entry.nextEpisode,
+        startFromHistory: true,
         provider: item.provider,
       ),
     );

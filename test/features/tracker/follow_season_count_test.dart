@@ -9,6 +9,7 @@ import 'package:soplay/features/notifications/data/services/notification_service
 import 'package:soplay/features/tracker/data/follow_service.dart';
 import 'package:soplay/features/tracker/data/release_inbox.dart';
 import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
+import 'package:soplay/features/tracker/domain/follow_coverage.dart';
 
 class _Hive implements HiveService {
   List<Map<String, dynamic>> raw = [];
@@ -179,10 +180,41 @@ void main() {
     expect(title().lastEpisodeCount, 13);
   });
 
-  test('a push does not move a run, and the merge keeps it', () async {
-    store(last: 57, listed: 24);
+  test('a count that had the specials in it starts over', () async {
+    // 10 episodes and 20 specials, counted as one run of 30.
+    store(last: 30, download: true, provider: 'cs:x');
+    source.seasons = {0: 20, 1: 10};
+    expect(await check(), isEmpty);
+    expect(title().lastEpisodeCount, 10);
+    expect(title().autoDownloadFrom, 10);
+    source.seasons = {0: 20, 1: 11};
+    expect(await check(), [(from: 11, to: 11)]);
+  });
+
+  test("the server's number is found in the run", () {
+    // 7, 13, 13, 13 and 13 episodes; the fifth season goes on to 14.
+    store(last: 59, listed: 13);
+    expect(FollowCoverage.runNumber(title(), 14), 60);
+    expect(FollowCoverage.runNumber(title(), 13), 59);
+    store(last: 59, listed: 13, provider: 'cs:x');
+    expect(FollowCoverage.runNumber(title(), 60), 60);
+    store(last: 13);
+    expect(FollowCoverage.runNumber(title(), 14), 14);
+    expect(FollowCoverage.runNumber(null, 14), 14);
+  });
+
+  test('what a push told of is no news to the next check', () async {
+    store(last: 59, listed: 13);
     await follow.raiseCounts({title().key: (count: 60, label: null)});
-    expect(title().lastEpisodeCount, 57);
+    expect(title().lastEpisodeCount, 60);
+    expect(title().sourceCount, 14);
+    source.seasons = {1: 7, 2: 13, 3: 13, 4: 13, 5: 14};
+    expect(await check(), isEmpty);
+    expect(FollowCoverage.runNumber(title(), 14), 60);
+  });
+
+  test('the merge keeps a run', () async {
+    store(last: 57, listed: 24);
     await follow.adoptRemote([
       const FollowedTitle(
         contentUrl: 'u',

@@ -143,8 +143,12 @@ class _Mal implements MalService {
 }
 
 class _Trailers implements TrailerService {
+  Uri? page;
+  Completer<TrailerResult?>? slow;
   @override
-  Future<TrailerResult?> resolveFor(TrailerQuery query) async => null;
+  Future<TrailerResult?> resolveFor(TrailerQuery query) async => slow?.future;
+  @override
+  Future<Uri?> pageFor(TrailerQuery query) async => page;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -428,6 +432,8 @@ void main() {
   late List<EpisodesArgs> lists;
   late List<Object?> opened;
   late List<PlayerArgs> played;
+  late _Trailers trailers;
+  var serverWatches = false;
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -448,6 +454,8 @@ void main() {
     resolver = _Resolver();
     source = _Source();
     watch = _Watch();
+    trailers = _Trailers();
+    serverWatches = false;
     elsewhere = _Elsewhere();
     lists = [];
     opened = [];
@@ -479,7 +487,7 @@ void main() {
       )
       ..registerSingleton<AnilistService>(_Anilist())
       ..registerSingleton<MalService>(_Mal())
-      ..registerSingleton<TrailerService>(_Trailers())
+      ..registerSingleton<TrailerService>(trailers)
       ..registerSingleton<ReleaseWatch>(watch)
       ..registerSingleton<FollowService>(follows)
       ..registerSingleton<CatalogueResolver>(resolver)
@@ -495,6 +503,7 @@ void main() {
           private: private,
           follows: follows,
           lists: userLists,
+          serverWatches: (_) => serverWatches,
         ),
       )
       ..registerFactory(() => BannersBloc(repository: _Banners()))
@@ -717,6 +726,75 @@ void main() {
     expect(find.byIcon(Icons.check_rounded), findsWidgets);
     expect(find.text('Following'), findsOneWidget);
     expect(watch.opened, containsAll([_cat, _src]));
+  });
+
+  testWidgets('a follow the server pushes for stays, and the bell knows it', (
+    tester,
+  ) async {
+    serverWatches = true;
+    resolver.kept = const CatalogueLink(
+      providerId: 'cs:ext',
+      providerName: 'Extension',
+      contentUrl: _src,
+      catalogueId: 'cat:anilist',
+    );
+    await follows.follow(
+      const FollowedTitle(
+        contentUrl: _cat,
+        provider: 'cat:anilist',
+        title: 'Frieren',
+        thumbnail: '',
+      ),
+    );
+    await open(tester, catalogue);
+    expect(_playsFrom('Extension'), findsOneWidget);
+    expect(follows.list().single.contentUrl, _cat);
+    expect(find.text('Following'), findsOneWidget);
+
+    await tester.tap(find.text('Following'));
+    await settle(tester);
+    await tester.tap(find.text('Unfollow'));
+    await settle(tester);
+    expect(follows.list(), isEmpty);
+    expect(find.text('Follow'), findsOneWidget);
+  });
+
+  testWidgets('a trailer that does not play here is offered on YouTube', (
+    tester,
+  ) async {
+    await open(tester, plain);
+    expect(find.text('Trailer'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    trailers.page = Uri.parse('https://www.youtube.com/watch?v=x');
+    await open(tester, plain);
+    await settle(tester);
+    expect(find.text('Trailer'), findsOneWidget);
+    expect(find.byIcon(Icons.smart_display_outlined), findsOneWidget);
+  });
+
+  testWidgets('a slow one is on YouTube until it can play here', (
+    tester,
+  ) async {
+    trailers
+      ..page = Uri.parse('https://www.youtube.com/watch?v=x')
+      ..slow = Completer<TrailerResult?>();
+    await open(tester, plain);
+    await tester.pump(const Duration(seconds: 4));
+    await settle(tester);
+    expect(find.byIcon(Icons.smart_display_outlined), findsOneWidget);
+
+    trailers.slow!.complete(
+      const TrailerResult(
+        videoId: 'x',
+        title: 't',
+        streamUrl: 'https://example.test/trailer.mp4',
+        thumbnail: '',
+      ),
+    );
+    await settle(tester);
+    expect(find.byIcon(Icons.smart_display_outlined), findsNothing);
+    expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
   });
 
   testWidgets('no source: the page says why, and can ask again', (

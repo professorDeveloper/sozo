@@ -29,7 +29,7 @@ class PrivateMover {
   /// away, here and in the account. True when that included a follow or a
   /// status, which the viewer has to be told of.
   Future<bool> moveIn(FavoriteEntity title, Set<String> urls) async {
-    await private.add(title);
+    await private.add(title, aliases: urls);
     var more = false;
     for (final url in urls) {
       await removeFavorite(url);

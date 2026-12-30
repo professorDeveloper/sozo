@@ -142,6 +142,7 @@ class DetailPage extends StatelessWidget {
         resumeEpisodeIndex: args.resumeEpisodeIndex,
         startEpisode: args.startEpisode,
         startPositionMs: args.startPositionMs,
+        startFromHistory: args.startFromHistory,
         preview: args.preview,
         heroTag: args.heroTag,
         focusEpisode: args.focusEpisode,
@@ -158,6 +159,7 @@ class _DetailScaffold extends StatefulWidget {
     this.resumeEpisodeIndex,
     this.startEpisode,
     this.startPositionMs,
+    this.startFromHistory = false,
     this.preview,
     this.heroTag,
     this.focusEpisode,
@@ -168,6 +170,7 @@ class _DetailScaffold extends StatefulWidget {
   final int? resumeEpisodeIndex;
   final int? startEpisode;
   final int? startPositionMs;
+  final bool startFromHistory;
 
   /// What the caller already knew about this title — poster, name, year.
   /// Enough to draw the top of the page before the request lands.
@@ -231,6 +234,10 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
         await getIt<SavedTitleMover>().move(earlier, _entityOf(filed));
         if (favorites.isClosed) return;
       }
+      await getIt<PrivateListService>().alsoAt(filed.contentUrl, {
+        state.detail.contentUrl,
+      });
+      if (favorites.isClosed) return;
     }
     favorites.add(
       FavoriteLoad(
@@ -343,6 +350,7 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
                         resumeEpisodeIndex: widget.resumeEpisodeIndex,
                         startEpisode: widget.startEpisode,
                         startPositionMs: widget.startPositionMs,
+                        startFromHistory: widget.startFromHistory,
                         heroTag: widget.heroTag,
                         focusEpisode: widget.focusEpisode,
                       );
@@ -538,6 +546,7 @@ class _DetailView extends StatefulWidget {
     this.resumeEpisodeIndex,
     this.startEpisode,
     this.startPositionMs,
+    this.startFromHistory = false,
     this.heroTag,
     this.focusEpisode,
   });
@@ -578,6 +587,7 @@ class _DetailView extends StatefulWidget {
   /// From a `/play` link. See [DetailArgs.startEpisode].
   final int? startEpisode;
   final int? startPositionMs;
+  final bool startFromHistory;
   final String? heroTag;
 
   /// The new episode a release notification was about. See
@@ -700,7 +710,7 @@ class _DetailViewState extends State<_DetailView>
   /// controller has to be rebuilt, or `DetailTabPanes` indexes past the end of
   /// the shorter list.
   void _bindTo(DetailEntity detail) {
-    _isFollowing = getIt<FollowService>().isFollowed(_filed.contentUrl);
+    _isFollowing = _readFollowing();
     // Not put back up once it has been sent away: the card is dismissed for
     // this visit, not for this url.
     if (!_calloutDismissed) {
@@ -1502,10 +1512,16 @@ class _DetailViewState extends State<_DetailView>
     context.push('/player', extra: args);
   }
 
-  Future<void> _toggleFollow() => toggleFollow(context, _filed);
+  Future<void> _toggleFollow() =>
+      toggleFollow(context, _filed, aliases: widget.aliases);
+
+  bool _readFollowing() => {
+    _filed.contentUrl,
+    ...widget.aliases,
+  }.any(getIt<FollowService>().isFollowed);
 
   void _onFollowsChanged() {
-    final now = getIt<FollowService>().isFollowed(_filed.contentUrl);
+    final now = _readFollowing();
     if (mounted && now != _isFollowing) setState(() => _isFollowing = now);
   }
 
@@ -1674,6 +1690,7 @@ class _DetailViewState extends State<_DetailView>
         offline: _episodesOffline,
         focusEpisode: _takeFocus(),
         playEpisode: linkEpisode ?? (resume ? null : action?.episode),
+        playFromHistory: linkEpisode == null || widget.startFromHistory,
         startPositionMs: linkEpisode != null
             ? linkPositionMs
             : action?.kind == MainActionKind.again
@@ -2056,6 +2073,7 @@ class _DetailViewState extends State<_DetailView>
                       miss: widget.miss,
                       onRetrySearch: () => widget.onReload(silent: true),
                       filedAs: widget.filedAs,
+                      aliases: widget.aliases,
                       unplayable: _unplayable,
                       run: _run,
                     ),
@@ -2405,7 +2423,10 @@ class _AnimatedTopBar extends StatelessWidget {
                   child: showPill
                       ? Padding(
                           key: const ValueKey('pill'),
-                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          padding: const EdgeInsetsDirectional.only(
+                            start: 10,
+                            end: 8,
+                          ),
                           child: _ActionPill(
                             onTap: onPrimaryAction,
                             isLoading: isLoading,

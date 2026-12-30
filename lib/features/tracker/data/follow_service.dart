@@ -54,6 +54,10 @@ class FollowService {
   bool isFollowed(String contentUrl) =>
       hive.getFollowedRaw().any((e) => e['contentUrl'] == contentUrl);
 
+  /// Which of a title's addresses it is followed under, or [url].
+  String addressOf(String url, Iterable<String> others) =>
+      [url, ...others].firstWhere(isFollowed, orElse: () => url);
+
   FollowedTitle? get(String contentUrl) {
     for (final e in hive.getFollowedRaw()) {
       if (e['contentUrl'] == contentUrl) return FollowedTitle.fromJson(e);
@@ -154,7 +158,8 @@ class FollowService {
     await _save(items);
   }
 
-  /// Raises known counts from elsewhere — a push, the background check.
+  /// Raises known counts from elsewhere — a push, the background check — in
+  /// the app's own numbers (see [FollowCoverage.runNumber]).
   ///
   /// Never lowers one: a count going down is a source re-listing, not news,
   /// and lowering it would announce the same episodes again later.
@@ -169,11 +174,9 @@ class FollowService {
       final t = FollowedTitle.fromJson(e);
       final next = byKey[t.key];
       if (next == null || next.count <= t.lastEpisodeCount) continue;
-      if (t.countedAsRun) {
-        // The server's number is the source's own, not a place in the run.
-        if (FollowCoverage.serverCovers(t)) continue;
-      } else if (t.sourceCount != null) {
-        e['sourceCount'] = next.count;
+      if (t.sourceCount case final own?
+          when !t.countedAsRun || FollowCoverage.serverCovers(t)) {
+        e['sourceCount'] = own + next.count - t.lastEpisodeCount;
       }
       e['lastEpisodeCount'] = next.count;
       if (next.label != null) e['lastEpisodeLabel'] = next.label;
@@ -309,10 +312,12 @@ class FollowService {
           // Counted before its seasons were one run: the old number means
           // something else, so what is there now is not news.
           final recount =
-              listed != null &&
               t.sourceCount == null &&
               t.lastEpisodeCount > 0 &&
-              t.lastEpisodeCount <= listed;
+              (listed != null && t.lastEpisodeCount <= listed ||
+                  // Specials used to be part of the count.
+                  t.lastEpisodeCount > count &&
+                      pb.episodes.any((e) => e.season == 0));
           if (recount) recounted.add(t.contentUrl);
           final label = newest?.label.trim();
           if (label != null && label.isNotEmpty) newLabels[t.contentUrl] = label;
@@ -361,6 +366,7 @@ class FollowService {
                   'contentUrl': t.contentUrl,
                   'provider': t.provider,
                   'episodeNumber': t.lastEpisodeCount + 1,
+                  'inRun': true,
                 },
               );
             }

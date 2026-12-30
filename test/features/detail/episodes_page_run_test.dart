@@ -148,6 +148,7 @@ void main() {
     int? total,
     bool resume = false,
     int? play,
+    bool counted = false,
   }) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
@@ -161,6 +162,7 @@ void main() {
       totalPages: ((total ?? 1) / 100).ceil(),
       resumeFromHistory: resume,
       playEpisode: play,
+      playFromHistory: counted,
     );
     GoRoute capture(String path) => GoRoute(
       path: path,
@@ -314,9 +316,16 @@ void main() {
       tester,
     ) async {
       await watch(4, label: 'S2-4', place: 'S2 E4', position: 2690000);
-      await open(tester, run, play: 5);
+      await open(tester, run, play: 5, counted: true);
       final args = opened! as PlayerArgs;
       expect(args.episodes[args.initialEpisodeIndex].numberLabel, 'S2 E5');
+    });
+
+    testWidgets("a link's episode is the one it names", (tester) async {
+      await watch(4, label: 'S2-4', place: 'S2 E4', position: 2690000);
+      await open(tester, run, play: 5);
+      final args = opened! as PlayerArgs;
+      expect(args.episodes[args.initialEpisodeIndex].numberLabel, 'S1 E5');
     });
 
     testWidgets('a download filed under the season number is moved', (

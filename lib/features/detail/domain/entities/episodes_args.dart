@@ -33,6 +33,10 @@ class EpisodesArgs {
   final int? playEpisode;
   final int? startPositionMs;
 
+  /// [playEpisode] was counted from history. See
+  /// [DetailArgs.startFromHistory].
+  final bool playFromHistory;
+
   const EpisodesArgs({
     required this.title,
     required this.episodes,
@@ -49,5 +53,6 @@ class EpisodesArgs {
     this.focusEpisode,
     this.playEpisode,
     this.startPositionMs,
+    this.playFromHistory = false,
   });
 }

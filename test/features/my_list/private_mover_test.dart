@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:soplay/core/constants/app_constants.dart';
+import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/history/data/history_service.dart';
@@ -143,6 +144,46 @@ void main() {
       expect(lists.kinds, isEmpty);
     },
   );
+
+  test('played from its other address, it still leaves no history', () async {
+    await mover.moveIn(_title, {_url, _alias});
+    const played = HistoryItem(
+      contentUrl: _alias,
+      provider: 'src',
+      title: 'Frieren',
+      positionMs: 1000,
+      durationMs: 9000,
+      watchedAt: 1,
+    );
+    getIt.registerSingleton<PrivateListService>(private);
+    addTearDown(getIt.reset);
+    await history.save(played);
+    expect(history.getAll(), isEmpty);
+    expect(private.getAll().single.contentUrl, _url);
+
+    await private.alsoAt(_url, {'https://third.test'});
+    expect(private.contains('https://third.test'), isTrue);
+    expect(private.contains(_alias), isTrue);
+
+    await mover.moveOut(_title, {_alias});
+    expect(private.getAll(), isEmpty);
+    expect(private.contains(_alias), isFalse);
+  });
+
+  test('its source settled, the entry moves there whole', () async {
+    await private.add(_title, addedAt: 5, aliases: {_alias});
+    await private.move(
+      _url,
+      const FavoriteEntity(
+        provider: 'src',
+        contentUrl: _alias,
+        title: 'Frieren',
+        thumbnail: 'p',
+      ),
+    );
+    expect(private.getAll().single.contentUrl, _alias);
+    expect(private.contains(_url), isFalse);
+  });
 
   test('nothing to tell when it was only saved', () async {
     await local.add(_title);

@@ -432,7 +432,12 @@ class _EpisodesPageState extends State<EpisodesPage> {
     if (widget.args.playEpisode != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        unawaited(_playLinkedEpisode(_asNumberedNow(widget.args.playEpisode!)));
+        final number = widget.args.playEpisode!;
+        unawaited(
+          _playLinkedEpisode(
+            widget.args.playFromHistory ? _asNumberedNow(number) : number,
+          ),
+        );
       });
     } else if (widget.args.resumeFromHistory) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
