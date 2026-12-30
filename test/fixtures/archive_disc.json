@@ -1,0 +1,227 @@
+{
+ "metadata": {
+  "identifier": "night_of_the_living_dead_dvd",
+  "mediatype": "movies",
+  "title": "Night of the Living Dead",
+  "year": "1968",
+  "date": "1968",
+  "publicdate": "2007-04-23 23:34:45",
+  "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+  "collection": [
+   "SciFi_Horror",
+   "feature_films",
+   "moviesandfilms"
+  ],
+  "subject": "horror, zombies",
+  "description": "I did some digital tweaking on Night of the Living Dead to make it more watchable and made it into a DVD image that you can burn."
+ },
+ "files": [
+  {
+   "name": "Night.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "52611"
+  },
+  {
+   "name": "Night.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Night.iso",
+   "size": "315128"
+  },
+  {
+   "name": "Night.iso",
+   "source": "original",
+   "format": "ISO Image",
+   "size": "2450948252"
+  },
+  {
+   "name": "Night.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Night.iso",
+   "size": "596399542",
+   "length": "5731.83",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Night.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Night.iso",
+   "size": "441276820",
+   "length": "5731.78",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "Night.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "Night.mp3",
+   "size": "11611"
+  },
+  {
+   "name": "VIDEO_TS.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Night.iso",
+   "size": "32721"
+  },
+  {
+   "name": "VIDEO_TS.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "VIDEO_TS.ogv",
+   "size": "879152",
+   "length": "10.01",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "VIDEO_TS.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Night.iso",
+   "size": "487035",
+   "length": "10.01",
+   "width": "400",
+   "height": "304"
+  },
+  {
+   "name": "VIDEO_TS_512Kb.mp4",
+   "source": "derivative",
+   "format": "512Kb MPEG4",
+   "original": "Night.iso",
+   "size": "721545",
+   "length": "10.01",
+   "width": "320",
+   "height": "240"
+  },
+  {
+   "name": "VTS_01_1.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Night.iso",
+   "size": "463229"
+  },
+  {
+   "name": "VTS_01_1.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "VTS_01_1.ogv",
+   "size": "262619874",
+   "length": "2519.89",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "VTS_01_1.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Night.iso",
+   "size": "180271061",
+   "length": "2519.88",
+   "width": "400",
+   "height": "304"
+  },
+  {
+   "name": "VTS_01_1_512Kb.mp4",
+   "source": "derivative",
+   "format": "512Kb MPEG4",
+   "original": "Night.iso",
+   "size": "192671444",
+   "length": "2519.88",
+   "width": "320",
+   "height": "240"
+  },
+  {
+   "name": "VTS_01_2.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Night.iso",
+   "size": "471766"
+  },
+  {
+   "name": "VTS_01_2.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "VTS_01_2.ogv",
+   "size": "264385830",
+   "length": "2535.54",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "VTS_01_2.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Night.iso",
+   "size": "180910753",
+   "length": "2535.53",
+   "width": "400",
+   "height": "304"
+  },
+  {
+   "name": "VTS_01_2_512Kb.mp4",
+   "source": "derivative",
+   "format": "512Kb MPEG4",
+   "original": "Night.iso",
+   "size": "193928396",
+   "length": "2535.53",
+   "width": "320",
+   "height": "240"
+  },
+  {
+   "name": "VTS_01_3.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Night.iso",
+   "size": "459022"
+  },
+  {
+   "name": "VTS_01_3.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "VTS_01_3.ogv",
+   "size": "68807560",
+   "length": "661.76",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "VTS_01_3.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Night.iso",
+   "size": "46809439",
+   "length": "661.76",
+   "width": "400",
+   "height": "304"
+  },
+  {
+   "name": "VTS_01_3_512Kb.mp4",
+   "source": "derivative",
+   "format": "512Kb MPEG4",
+   "original": "Night.iso",
+   "size": "50600259",
+   "length": "661.76",
+   "width": "320",
+   "height": "240"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "source": "original",
+   "format": "Item Tile",
+   "size": "6461"
+  },
+  {
+   "name": "night_of_the_living_dead_dvd.thumbs/Night_000001.jpg",
+   "source": "derivative",
+   "format": "Thumbnail",
+   "original": "Night.iso",
+   "size": "5776"
+  }
+ ]
+}
