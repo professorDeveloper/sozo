@@ -1046,6 +1046,26 @@ extension _PlayerMedia on _PlayerPageState {
     }
   }
 
+  /// A film from the Internet Archive, read for the player over several
+  /// connections. Null for everything else, which plays as it is.
+  Future<_ProxiedTarget?> _maybeReadInPieces(
+    String url,
+    Map<String, String> headers,
+  ) async {
+    if (!ArchiveBridge.isFilm(widget.args.provider, url)) return null;
+    try {
+      final local = await getIt<RangeRelay>().register(
+        url,
+        headers: _mergedStreamHeaders(Uri.parse(url), headers),
+      );
+      _plog('reading in pieces: $url');
+      return _ProxiedTarget(url: local, headers: const {});
+    } catch (e) {
+      _plog('range relay failed: $e — using direct url', level: LogLevel.warn);
+      return null;
+    }
+  }
+
   /// Swap a sniffed url for the one the server says is worth playing.
   ///
   /// Players that request a single rendition leave the sniffer holding one
@@ -1610,16 +1630,21 @@ extension _PlayerMedia on _PlayerPageState {
     _isHls = isHls;
     _isDash = isDash && !isHls;
 
+    final relayed = isLocal || isHls || isDash
+        ? null
+        : await _maybeReadInPieces(url, headers);
     final proxied = !isLocal && isHls
         ? await _maybeRouteThroughLocalProxy(url: url, headers: headers)
-        : null;
+        : relayed;
     if (!mounted || generation != _mediaGeneration) return;
     final effectiveUrl = proxied?.url ?? url;
     final effectiveHeaders = proxied?.headers ?? headers;
     _downloadUpstream =
-        proxied != null && MediaSegmentRelay.needsManifestProxy(url)
+        relayed != null ||
+            proxied != null && MediaSegmentRelay.needsManifestProxy(url)
         ? (url: url, headers: headers)
         : null;
+    _relayedUrl = relayed == null ? null : url;
 
     final fmt = isHls
         ? 'hls'
@@ -1755,6 +1780,7 @@ extension _PlayerMedia on _PlayerPageState {
       torrent: torrent,
       sniffed: sniffed,
       live: _isLive,
+      relayed: relayed != null,
     );
     try {
       final init = controller.initialize();
@@ -2870,7 +2896,7 @@ extension _PlayerMedia on _PlayerPageState {
   }
 
   Future<void> _playWithSystemPlayer() async {
-    final url = _videoUrl;
+    final url = _publicUrl;
     if (url == null || _preferPlatformPlayer) return;
     final headers = Map<String, String>.of(_headers);
     final type = _mediaType;
@@ -3073,6 +3099,8 @@ extension _PlayerMedia on _PlayerPageState {
   /// the grid), for live streams, and for anything shorter than a minute.
   void _schedulePreviewWarm(int generation, {int waits = 0}) {
     _previewWarm?.cancel();
+    // A server that hardly keeps up with the film has nothing to spare.
+    if (_relayedUrl != null) return;
     bool sprites() =>
         (_vttThumbnails.isNotEmpty || _storyboard != null) &&
         !_thumbnailsFailed;

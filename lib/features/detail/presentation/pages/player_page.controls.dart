@@ -533,7 +533,7 @@ extension _PlayerControls on _PlayerPageState {
       if (_isCodecError && _videoUrl != null)
         _PlayerGlassButton(
           onPressed: () => launchUrl(
-            Uri.parse(_videoUrl!),
+            Uri.parse(_publicUrl!),
             mode: LaunchMode.externalApplication,
           ),
           icon: Icons.open_in_browser_rounded,
@@ -2906,7 +2906,7 @@ extension _PlayerControls on _PlayerPageState {
             serverLabel: _currentServer,
             mediaType: _mediaType,
             source: source,
-            streamUrl: _videoUrl,
+            streamUrl: _publicUrl,
             fields: _infoFields,
           ),
           onClose: () => setState(() => _showPlayerInfo = false),
