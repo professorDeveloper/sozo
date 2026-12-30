@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "Kamera, televizyonundaki QR kodu okumak ve profil fotoğrafı çekmek için kullanılır.";
 
-"NSPhotoLibraryUsageDescription" = "Profil fotoğrafı seçmek için fotoğraflarına erişim gerekir.";
+"NSPhotoLibraryUsageDescription" = "Profil fotoğrafı seçmek ve oynatıcıdan alınan kareleri kaydetmek için fotoğraflarına erişim gerekir.";
+
+"NSPhotoLibraryAddUsageDescription" = "Oynatıcıdan alınan kareleri fotoğraflarına kaydetmek için kullanılır.";
 
 "NSFaceIDUsageDescription" = "Face ID, uygulama kilidini PIN girmeden açmak için kullanılır.";
 

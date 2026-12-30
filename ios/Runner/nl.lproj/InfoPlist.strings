@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "De camera wordt gebruikt om de QR-code op je tv te scannen en een profielfoto te maken.";
 
-"NSPhotoLibraryUsageDescription" = "Toegang tot je foto's is nodig om een profielfoto te kiezen.";
+"NSPhotoLibraryUsageDescription" = "Toegang tot je foto’s is nodig om een profielfoto te kiezen en beelden uit de speler te bewaren.";
+
+"NSPhotoLibraryAddUsageDescription" = "Wordt gebruikt om beelden uit de speler in je foto’s te bewaren.";
 
 "NSFaceIDUsageDescription" = "Face ID wordt gebruikt om de app te ontgrendelen zonder je pincode.";
 

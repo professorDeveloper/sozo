@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "A câmara é usada para ler o código QR na sua TV e tirar uma foto de perfil.";
 
-"NSPhotoLibraryUsageDescription" = "O acesso às fotos é necessário para escolher uma foto de perfil.";
+"NSPhotoLibraryUsageDescription" = "O acesso às suas fotos é necessário para escolher uma foto de perfil e salvar capturas do player.";
+
+"NSPhotoLibraryAddUsageDescription" = "Usado para salvar capturas do player nas suas fotos.";
 
 "NSFaceIDUsageDescription" = "O Face ID é usado para desbloquear a aplicação sem escrever o PIN.";
 

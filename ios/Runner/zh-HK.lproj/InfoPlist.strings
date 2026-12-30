@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "相機用嚟掃電視上嘅 QR 碼同影個人頭像。";
 
-"NSPhotoLibraryUsageDescription" = "要揀個人頭像就需要存取你嘅相片。";
+"NSPhotoLibraryUsageDescription" = "需要存取你的相片，用嚟揀個人頭像同儲存播放器截圖。";
+
+"NSPhotoLibraryAddUsageDescription" = "用嚟將播放器截圖儲存到你的相片。";
 
 "NSFaceIDUsageDescription" = "Face ID 用嚟唔使輸入 PIN 就解鎖 App。";
 

@@ -9,6 +9,7 @@ import 'package:soplay/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:soplay/features/auth/presentation/bloc/auth_event.dart';
 import 'package:soplay/features/auth/presentation/bloc/auth_state.dart';
 import 'package:soplay/features/auth/presentation/widgets/auth_widgets.dart';
+import 'package:soplay/features/auth/presentation/widgets/terms_note.dart';
 import 'package:soplay/features/onboarding/presentation/onboarding_navigation.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -197,15 +198,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ],
               const SizedBox(height: 18),
-              Text(
-                'auth.terms_agree'.tr(),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textHint,
-                  fontSize: 11.5,
-                  height: 1.4,
-                ),
-              ),
+              const TermsNote(),
               const SizedBox(height: 6),
               AuthSwitchPrompt(
                 text: 'auth.already_have_account'.tr(),

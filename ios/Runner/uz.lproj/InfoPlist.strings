@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "Kamera televizoringizdagi QR kodni o'qish va profil rasmini olish uchun ishlatiladi.";
 
-"NSPhotoLibraryUsageDescription" = "Profil rasmini tanlash uchun galereyaga ruxsat kerak.";
+"NSPhotoLibraryUsageDescription" = "Profil rasmini tanlash va pleyerdan olingan kadrni saqlash uchun galereyaga ruxsat kerak.";
+
+"NSPhotoLibraryAddUsageDescription" = "Pleyerdan olingan kadrni galereyaga saqlash uchun ishlatiladi.";
 
 "NSFaceIDUsageDescription" = "Face ID ilova qulfini PIN-kod kiritmasdan ochish uchun ishlatiladi.";
 

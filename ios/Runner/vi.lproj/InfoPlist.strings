@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "Máy ảnh dùng để quét mã QR trên TV và chụp ảnh đại diện.";
 
-"NSPhotoLibraryUsageDescription" = "Cần quyền truy cập ảnh để chọn ảnh đại diện.";
+"NSPhotoLibraryUsageDescription" = "Cần quyền truy cập ảnh để chọn ảnh hồ sơ và lưu ảnh chụp từ trình phát.";
+
+"NSPhotoLibraryAddUsageDescription" = "Dùng để lưu ảnh chụp từ trình phát vào ảnh của bạn.";
 
 "NSFaceIDUsageDescription" = "Face ID dùng để mở khoá ứng dụng mà không cần nhập mã PIN.";
 

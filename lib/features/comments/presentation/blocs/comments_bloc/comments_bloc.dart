@@ -29,6 +29,7 @@ class CommentsBloc extends Bloc<CommentsEvent, CommentsState> {
     on<CommentsEdit>(_onEdit);
     on<CommentsDelete>(_onDelete);
     on<CommentsToggleLike>(_onToggleLike);
+    on<CommentsAuthorBlocked>(_onAuthorBlocked);
   }
 
   String? get currentUserId => hiveService.getUser()?.id;
@@ -236,6 +237,21 @@ class CommentsBloc extends Bloc<CommentsEvent, CommentsState> {
       case Failure(:final error):
         emit(state.copyWith(error: _msg(error)));
     }
+  }
+
+  void _onAuthorBlocked(
+    CommentsAuthorBlocked event,
+    Emitter<CommentsState> emit,
+  ) {
+    var next = state;
+    final gone = [
+      ...state.items,
+      for (final replies in state.repliesByParent.values) ...replies,
+    ].where((c) => c.user.id == event.userId);
+    for (final comment in gone) {
+      next = _removeComment(next, comment.id);
+    }
+    emit(next);
   }
 
   Future<void> _onToggleLike(

@@ -6,6 +6,8 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/progress/presentation/widgets/user_badge_line.dart';
+import 'package:soplay/features/reports/domain/entities/report_payload.dart';
+import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
 import 'package:soplay/features/social/data/social_service.dart';
 import 'package:soplay/features/social/domain/social_models.dart';
 import 'package:soplay/features/social/presentation/cursor_pager.dart';
@@ -78,6 +80,19 @@ class _UserProfilePageState extends State<UserProfilePage> {
     _load();
   }
 
+  Future<void> _report() async {
+    final p = _profile;
+    if (p == null) return;
+    final sent = await showReportSheet(
+      context,
+      targetType: ReportTargetType.user,
+      targetId: p.user.id,
+    );
+    if (sent && mounted) {
+      showSocialSnack(context, 'comments.report_submitted'.tr());
+    }
+  }
+
   Future<void> _block() async {
     final p = _profile;
     if (p == null) return;
@@ -128,8 +143,15 @@ class _UserProfilePageState extends State<UserProfilePage> {
           if (p != null && !self)
             PopupMenuButton<String>(
               color: AppColors.surface,
-              onSelected: (_) => _block(),
+              onSelected: (v) => v == 'report' ? _report() : _block(),
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'report',
+                  child: Text(
+                    'comments.report'.tr(),
+                    style: const TextStyle(color: AppColors.textPrimary),
+                  ),
+                ),
                 PopupMenuItem(
                   value: 'block',
                   child: Text(

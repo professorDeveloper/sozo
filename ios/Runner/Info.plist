@@ -39,8 +39,10 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Kamera televizoringizdagi QR kodni o'qish va profil rasmini olish uchun ishlatiladi.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Pleyerdan olingan kadrni galereyaga saqlash uchun ishlatiladi.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Profil rasmini tanlash uchun galereyaga ruxsat kerak.</string>
+	<string>Profil rasmini tanlash va pleyerdan olingan kadrni saqlash uchun galereyaga ruxsat kerak.</string>
 	<!-- The app lock authenticates with `biometricOnly`, and iOS terminates the
 	     app at the first Face ID request when this key is absent — with the app
 	     lock on, that is every cold start on a Face ID iPhone. -->

@@ -6,7 +6,9 @@
 
 "NSCameraUsageDescription" = "The camera is used to scan the QR code on your TV and to take a profile picture.";
 
-"NSPhotoLibraryUsageDescription" = "Access to your photos is needed to choose a profile picture.";
+"NSPhotoLibraryUsageDescription" = "Access to your photos is needed to choose a profile picture and to save shots from the player.";
+
+"NSPhotoLibraryAddUsageDescription" = "Used to save shots from the player to your photos.";
 
 "NSFaceIDUsageDescription" = "Face ID is used to unlock the app without typing your PIN.";
 
