@@ -12,6 +12,8 @@
 /// given. The typed fields are the few the header reads directly.
 class RecordInfo {
   const RecordInfo({
+    this.catalogueId,
+    this.contentUrl,
     this.anilistId,
     this.malId,
     this.tmdbId,
@@ -25,6 +27,10 @@ class RecordInfo {
     this.facts = const [],
     this.tags = const [],
   });
+
+  /// The title's own address in the catalogue, whichever source it plays from.
+  final String? catalogueId;
+  final String? contentUrl;
 
   final int? anilistId;
   final int? malId;

@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "Đăng nhập để bình luận",
     "empty_title": "Chưa có bình luận",
     "empty_subtitle": "Hãy là người đầu tiên chia sẻ suy nghĩ",
+    "load_failed": "Không tải được bình luận.",
     "count_one": "1 bình luận",
     "count_other": "{} bình luận",
     "show_more": "Xem thêm",

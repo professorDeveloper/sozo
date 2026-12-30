@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "Izoh qoldirish uchun kiring",
     "empty_title": "Hozircha izohlar yo'q",
     "empty_subtitle": "Fikringizni birinchi bo'lib bildiring",
+    "load_failed": "Izohlarni yuklab bo‘lmadi.",
     "count_one": "1 ta izoh",
     "count_other": "{} ta izoh",
     "show_more": "Ko'proq ko'rsatish",

@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "Yorum yapmak için giriş yap",
     "empty_title": "Henüz yorum yok",
     "empty_subtitle": "Ne düşündüğünü ilk sen söyle",
+    "load_failed": "Yorumlar yüklenemedi.",
     "count_one": "1 yorum",
     "count_other": "{} yorum",
     "show_more": "Daha fazla göster",

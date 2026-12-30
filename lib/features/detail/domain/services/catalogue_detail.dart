@@ -24,11 +24,11 @@ DetailEntity detailFromAnilist(AnilistMediaDetail d, {CatalogueLink? via}) {
       ? Catalogue.anilist
       : (m.format == 'NOVEL' ? Catalogue.anilistNovel : Catalogue.anilistManga);
   final path = m.isManga ? 'manga' : 'anime';
+  final ownUrl = m.siteUrl ?? 'https://anilist.co/$path/${m.id}';
   return DetailEntity(
     provider: via?.providerId ?? catalogue.id,
     contentId: '${m.id}',
-    contentUrl:
-        via?.contentUrl ?? (m.siteUrl ?? 'https://anilist.co/$path/${m.id}'),
+    contentUrl: via?.contentUrl ?? ownUrl,
     title: title,
     description: plainDescription(m.description ?? ''),
     thumbnail: m.coverImage,
@@ -81,6 +81,8 @@ DetailEntity detailFromAnilist(AnilistMediaDetail d, {CatalogueLink? via}) {
     ],
     trailerYoutubeId: d.trailerYoutubeId,
     record: RecordInfo(
+      catalogueId: catalogue.id,
+      contentUrl: ownUrl,
       anilistId: m.id,
       malId: m.idMal,
       isManga: m.isManga,
@@ -223,6 +225,8 @@ DetailEntity detailFromTmdb(Map<String, dynamic> json, {CatalogueLink? via}) {
     ],
     trailerYoutubeId: base.trailerYoutubeId,
     record: RecordInfo(
+      catalogueId: Catalogue.tmdb.id,
+      contentUrl: base.contentUrl,
       tmdbId: int.tryParse(base.contentId),
       score: DetailModel.scoreIn(extra),
       nextEpisode: nextEp,

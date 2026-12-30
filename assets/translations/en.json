@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "Sign in to comment",
     "empty_title": "No comments yet",
     "empty_subtitle": "Be the first to share your thoughts",
+    "load_failed": "Couldn't load the comments.",
     "count_one": "1 comment",
     "count_other": "{} comments",
     "show_more": "Show more",

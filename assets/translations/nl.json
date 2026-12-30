@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "Log in om te reageren",
     "empty_title": "Nog geen reacties",
     "empty_subtitle": "Deel als eerste wat je ervan vindt",
+    "load_failed": "De reacties konden niet worden geladen.",
     "count_one": "1 reactie",
     "count_other": "{} reacties",
     "show_more": "Meer tonen",

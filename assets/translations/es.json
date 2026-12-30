@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "Inicia sesión para comentar",
     "empty_title": "Aún no hay comentarios",
     "empty_subtitle": "Sé el primero en decir lo que piensas",
+    "load_failed": "No se pudieron cargar los comentarios.",
     "count_one": "1 comentario",
     "count_other": "{} comentarios",
     "show_more": "Ver más",

@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "سجّل الدخول للتعليق",
     "empty_title": "لا توجد تعليقات بعد",
     "empty_subtitle": "كن أوّل من يشارك رأيه",
+    "load_failed": "تعذّر تحميل التعليقات.",
     "count_one": "تعليق واحد",
     "count_other": "{} تعليقات",
     "show_more": "عرض المزيد",

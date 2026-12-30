@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/format/age_text.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/comments/domain/entities/comment_entity.dart';
 import 'package:soplay/features/comments/presentation/blocs/comments_bloc/comments_bloc.dart';
@@ -80,7 +81,7 @@ class CommentCard extends StatelessWidget {
     final hasReplies = comment.replyCount > 0 && comment.isTopLevel;
 
     return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(compact ? 0 : 16, 10, 16, 10),
+      padding: EdgeInsetsDirectional.fromSTEB(compact ? 0 : 16, 10, 16, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -106,37 +107,39 @@ class CommentCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Flexible(
-                      child: UserBadgeLine(
-                        name: comment.user.nameOrUsername,
-                        decoration: comment.user.decoration,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          UserBadgeLine(
+                            name: comment.user.nameOrUsername,
+                            decoration: comment.user.decoration,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            ageText(context, comment.createdAt),
+                            style: const TextStyle(
+                              color: AppColors.textHint,
+                              fontSize: 11,
+                            ),
+                          ),
+                          if (comment.edited)
+                            Text(
+                              'comments.edited'.tr(),
+                              style: const TextStyle(
+                                color: AppColors.textHint,
+                                fontSize: 11,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _relativeTime(comment.createdAt),
-                      style: const TextStyle(
-                        color: AppColors.textHint,
-                        fontSize: 11,
-                      ),
-                    ),
-                    if (comment.edited) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        'comments.edited'.tr(),
-                        style: const TextStyle(
-                          color: AppColors.textHint,
-                          fontSize: 11,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ],
-                    const Spacer(),
                     _MoreButton(
                       isOwner: isOwner,
                       canReport: canInteract && !isOwner,
@@ -156,8 +159,7 @@ class CommentCard extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Row(
+                Wrap(
                   children: [
                     _ActionButton(
                       icon: comment.likedByMe
@@ -220,24 +222,26 @@ class _ActionButton extends StatelessWidget {
         : active
             ? AppColors.primary
             : AppColors.textSecondary;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          padding: const EdgeInsetsDirectional.only(start: 4, end: 18),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, color: color, size: 16),
               const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 12,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -342,15 +346,4 @@ class _MoreButton extends StatelessWidget {
       ],
     );
   }
-}
-
-String _relativeTime(DateTime t) {
-  final diff = DateTime.now().difference(t);
-  if (diff.inSeconds < 60) return 'now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-  if (diff.inHours < 24) return '${diff.inHours}h';
-  if (diff.inDays < 7) return '${diff.inDays}d';
-  if (diff.inDays < 30) return '${diff.inDays ~/ 7}w';
-  if (diff.inDays < 365) return '${diff.inDays ~/ 30}mo';
-  return '${diff.inDays ~/ 365}y';
 }

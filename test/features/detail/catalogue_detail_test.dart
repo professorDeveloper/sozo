@@ -117,6 +117,9 @@ void main() {
       expect(d.contentUrl, 'https://allanime.to/frieren');
       // The record still says where the page came from.
       expect(d.record!.anilistId, 154587);
+      final unresolved = detailFromAnilist(detail);
+      expect(d.record!.catalogueId, unresolved.provider);
+      expect(d.record!.contentUrl, unresolved.contentUrl);
     });
   });
 
@@ -159,6 +162,8 @@ void main() {
 
       final r = d.record!;
       expect(r.tmdbId, 1399);
+      expect(r.catalogueId, 'cat:tmdb');
+      expect(r.contentUrl, '/tv/1399');
       expect(r.score, 8.45);
       expect(r.nextEpisode, 1);
       expect(r.nextAiringAt, DateTime(2030, 1, 5));

@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "登入先可以留言",
     "empty_title": "仲未有留言",
     "empty_subtitle": "第一個分享你嘅諗法啦",
+    "load_failed": "載入唔到留言。",
     "count_one": "1 則留言",
     "count_other": "{} 則留言",
     "show_more": "顯示更多",

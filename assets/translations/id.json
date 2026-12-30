@@ -1755,6 +1755,7 @@
     "sign_in_to_comment": "Masuk untuk berkomentar",
     "empty_title": "Belum ada komentar",
     "empty_subtitle": "Jadilah yang pertama menyampaikan pendapat",
+    "load_failed": "Komentar tidak bisa dimuat.",
     "count_one": "1 komentar",
     "count_other": "{} komentar",
     "show_more": "Tampilkan lebih banyak",

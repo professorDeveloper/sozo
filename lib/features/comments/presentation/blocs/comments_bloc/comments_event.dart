@@ -4,16 +4,22 @@ abstract class CommentsEvent {
   const CommentsEvent();
 }
 
+/// Shows a title's threads. Sent again when an address changes or a read
+/// failed: what is already on screen is kept, and only the rest is read.
 class CommentsInit extends CommentsEvent {
   final String provider;
   final String contentUrl;
 
   /// Null keeps the title-level thread.
   final String? episodeKey;
+
+  /// Threads shown in the same list. New comments never go to them.
+  final List<CommentThread> also;
   const CommentsInit({
     required this.provider,
     required this.contentUrl,
     this.episodeKey,
+    this.also = const [],
   });
 }
 
@@ -37,15 +43,19 @@ class CommentsLoadReplies extends CommentsEvent {
 
 class CommentsCreate extends CommentsEvent {
   final String text;
-  final String? parentId;
+
+  /// The comment this replies to, whose thread the reply goes to.
+  final CommentEntity? parent;
   final bool spoiler;
   final int? atSec;
   const CommentsCreate({
     required this.text,
-    this.parentId,
+    this.parent,
     this.spoiler = false,
     this.atSec,
   });
+
+  String? get parentId => parent?.id;
 }
 
 class CommentsEdit extends CommentsEvent {
