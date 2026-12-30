@@ -691,27 +691,42 @@ class _DetailViewState extends State<_DetailView>
         !Catalogue.isId(widget.detail.provider);
     _preparing = asks && _loaded == null;
     if (!asks || (_loaded != null && !again)) return;
+    void ask() => context.read<EpisodesBloc>().add(
+      EpisodesPrepare(
+        widget.detail.contentUrl,
+        provider: widget.provider,
+        again: again,
+        // The reload asked the catalogue anew, not the source.
+        fresh: again && widget.via != null,
+      ),
+    );
+    // At once after a refresh: a tap must not be answered with the old list.
+    if (again) return ask();
     _prepareTimer = Timer(_prepareAfter, () {
-      if (!mounted) return;
-      context.read<EpisodesBloc>().add(
-        EpisodesPrepare(
-          widget.detail.contentUrl,
-          provider: widget.provider,
-          again: again,
-        ),
-      );
+      if (mounted) ask();
     });
   }
 
-  void _onPrepared(EpisodesInitial state) => setState(() {
-    _preparing = false;
-    final playback = state.prepared;
-    if (playback == null) return;
-    _loaded = playback;
-    final notice = playback.notice ?? SourceNotice.noPlayer;
-    if (!playback.playable && !notice.playable) _unplayable = notice;
-    unawaited(_prepareStream(playback));
-  });
+  void _onPrepared(EpisodesInitial state) {
+    // Asked for before the source changed.
+    if (state.contentUrl != widget.detail.contentUrl ||
+        state.provider != widget.provider) {
+      return;
+    }
+    setState(() {
+      _preparing = false;
+      final playback = state.prepared;
+      if (playback == null) return;
+      _loaded = playback;
+      _episodesOffline = false;
+      final notice = playback.notice ?? SourceNotice.noPlayer;
+      if (!playback.playable && !notice.playable) {
+        _unplayable = notice;
+        _showPill.value = false;
+      }
+      unawaited(_prepareStream(playback));
+    });
+  }
 
   /// Looks up the stream of something already begun. A title being looked at
   /// for the first time is left alone: most of those are never played.
@@ -926,15 +941,24 @@ class _DetailViewState extends State<_DetailView>
     // A reload can also bring other tabs under the same url.
     final reloaded = !identical(old.detail, widget.detail);
     if (reloaded) _unplayable = null;
+    final moved =
+        old.detail.contentUrl != widget.detail.contentUrl ||
+        old.provider != widget.provider;
+    if (moved) _loaded = null;
     if (old.detail.contentUrl != widget.detail.contentUrl) {
-      _loaded = null;
       _bindTo(widget.detail);
     } else if (old.filedAs?.contentUrl != widget.filedAs?.contentUrl ||
         !listEquals(_tabs, _tabsOf(widget.detail))) {
       _bindTo(widget.detail);
     }
-    if (reloaded || old.resolvingSource != widget.resolvingSource) {
+    if (reloaded || moved || old.resolvingSource != widget.resolvingSource) {
       _prepareEpisodes(again: _loaded != null);
+    }
+    // A tap is waiting for the list of the source before this one.
+    if (moved && _loadingEpisodes) {
+      Catalogue.isId(widget.detail.provider)
+          ? _cancelPlaybackLoad()
+          : _loadEpisodes();
     }
     // Opened to play, but a catalogue title had no source to play from yet.
     if (widget.autoPlay && old.resolvingSource && !widget.resolvingSource) {
@@ -1138,9 +1162,17 @@ class _DetailViewState extends State<_DetailView>
   bool get _loadingEpisodes =>
       context.read<EpisodesBloc>().state is EpisodesLoading;
 
-  void _loadEpisodes() => context.read<EpisodesBloc>().add(
-    EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
-  );
+  void _loadEpisodes({bool again = false}) {
+    // One request does for both.
+    _prepareTimer?.cancel();
+    context.read<EpisodesBloc>().add(
+      EpisodesLoad(
+        widget.detail.contentUrl,
+        provider: widget.provider,
+        again: again,
+      ),
+    );
+  }
 
   void _onBrowseEpisodes() {
     if (_loadingEpisodes) return;
@@ -1215,6 +1247,7 @@ class _DetailViewState extends State<_DetailView>
   void _cancelPlaybackLoad() {
     _clearPlayIntent();
     context.read<EpisodesBloc>().add(const EpisodesReset());
+    _prepareEpisodes();
   }
 
   /// Play or Download came back with nothing. What was asked for is kept until
@@ -1254,11 +1287,11 @@ class _DetailViewState extends State<_DetailView>
     if (!mounted) return;
     switch (next) {
       case _AfterFailure.retry:
-        _loadEpisodes();
+        _loadEpisodes(again: true);
       case _AfterFailure.solve:
         final solved = await requestCloudflareSolve(context, provider);
         if (!mounted) return;
-        solved ? _loadEpisodes() : _clearPlayIntent();
+        solved ? _loadEpisodes(again: true) : _clearPlayIntent();
       case _AfterFailure.findOther:
         _clearPlayIntent();
         await _onFindOtherSources();
@@ -1728,13 +1761,17 @@ class _DetailViewState extends State<_DetailView>
   }
 
   /// Finds this title on another source, keeping the viewer's place in it.
-  Future<void> _onFindOtherSources() => _findOtherSources(
-    context,
-    title: widget.detail.title,
-    provider: widget.detail.provider,
-    from: _resumePoint,
-    onPicked: widget.onSourcePicked,
-  );
+  Future<void> _onFindOtherSources() {
+    // Its list would open over whatever is picked here.
+    if (_loadingEpisodes) _cancelPlaybackLoad();
+    return _findOtherSources(
+      context,
+      title: widget.detail.title,
+      provider: widget.detail.provider,
+      from: _resumePoint,
+      onPicked: widget.onSourcePicked,
+    );
+  }
 
   ResumePoint get _resumePoint {
     final item = getIt<HistoryService>().get(widget.detail.contentUrl);

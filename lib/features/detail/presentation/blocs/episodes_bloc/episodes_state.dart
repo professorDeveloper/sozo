@@ -5,7 +5,16 @@ abstract class EpisodesState {
 }
 
 class EpisodesInitial extends EpisodesState {
-  const EpisodesInitial({this.prepared, this.failed = false});
+  const EpisodesInitial({
+    this.contentUrl,
+    this.provider,
+    this.prepared,
+    this.failed = false,
+  });
+
+  /// What [EpisodesPrepare] asked for: the page may have moved on since.
+  final String? contentUrl;
+  final String? provider;
 
   /// What [EpisodesPrepare] brought.
   final PlaybackEntity? prepared;

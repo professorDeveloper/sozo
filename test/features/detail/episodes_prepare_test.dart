@@ -38,6 +38,16 @@ const _list = PlaybackEntity(
   headers: {},
 );
 
+const _film = PlaybackEntity(
+  provider: 'src',
+  contentUrl: 'a',
+  isSerial: false,
+  episodes: [],
+  videoSources: [],
+  playerSrc: 'https://cdn.test/once.mp4',
+  headers: {},
+);
+
 void main() {
   late _Source source;
   late EpisodesBloc bloc;
@@ -93,6 +103,49 @@ void main() {
 
     await send(const EpisodesLoad('a', provider: 'src'));
     expect(source.answers, hasLength(2));
+  });
+
+  test('a second failure is said as well', () async {
+    for (var i = 0; i < 2; i++) {
+      await send(const EpisodesPrepare('a', provider: 'src'));
+      source.answers.last.complete(Failure(Exception('down')));
+      await pumpEventQueue();
+    }
+    expect(states, hasLength(2));
+  });
+
+  test('a page built anew is given the list that is held', () async {
+    await send(const EpisodesPrepare('a', provider: 'src'));
+    source.answers.single.complete(const Success(_list));
+    await pumpEventQueue();
+    await send(const EpisodesLoad('a', provider: 'src'));
+    await send(const EpisodesReset());
+
+    await send(const EpisodesPrepare('a', provider: 'src'));
+    expect((states.last as EpisodesInitial).prepared, _list);
+    expect(source.answers, hasLength(1));
+  });
+
+  test('a film is asked for every time: its links may work once', () async {
+    await send(const EpisodesPrepare('a', provider: 'src'));
+    source.answers.single.complete(const Success(_film));
+    await pumpEventQueue();
+    await send(const EpisodesLoad('a', provider: 'src'));
+    expect(source.answers, hasLength(1));
+    await send(const EpisodesReset());
+
+    await send(const EpisodesLoad('a', provider: 'src'));
+    expect(source.answers, hasLength(2));
+  });
+
+  test('the answer to a Play that was cancelled is still a list', () async {
+    await send(const EpisodesLoad('a', provider: 'src'));
+    await send(const EpisodesReset());
+    await send(const EpisodesPrepare('a', provider: 'src'));
+    source.answers.first.complete(const Success(_list));
+    await pumpEventQueue();
+    expect(source.answers, hasLength(1));
+    expect((states.last as EpisodesInitial).prepared, _list);
   });
 
   test('a refresh fetches a new one', () async {
