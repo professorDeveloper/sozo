@@ -7,6 +7,7 @@ import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
@@ -31,6 +32,7 @@ class SearchRepositoryImp extends SearchRepository
     required this.mangayomi,
     this.jellyfin,
     this.stremio,
+    this.archive,
     this.jsRuntime,
     this.hive,
   });
@@ -38,6 +40,7 @@ class SearchRepositoryImp extends SearchRepository
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
 
   String? get _currentProvider {
     final id = hive?.getCurrentProvider();
@@ -115,6 +118,10 @@ class SearchRepositoryImp extends SearchRepository
       final list = await st.genres(provider);
       return Success(list.map(GenreModel.fromJson).toList());
     }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      return Success(ia.genres().map(GenreModel.fromJson).toList());
+    }
     final hostGenres = switch (provider) {
       final p? when p.startsWith('cs:') => CloudStreamChannel.getGenres,
       final p? when p.startsWith('an:') => AniyomiChannel.getGenres,
@@ -188,6 +195,15 @@ class SearchRepositoryImp extends SearchRepository
           return Success(SearchModel.fromJson(map));
         } catch (e) {
           return Failure(Exception(st.describe(e)));
+        }
+      }
+      final ia = archive;
+      if (ia != null && provider != null && provider.startsWith('ia:')) {
+        try {
+          final map = await ia.getSection('genre:$genre', page: page);
+          return Success(SearchModel.fromJson(map));
+        } catch (e) {
+          return Failure(Exception(ia.describe(e)));
         }
       }
       if (section != null && provider != null) {
@@ -321,6 +337,10 @@ class SearchRepositoryImp extends SearchRepository
     final st = stremio;
     if (st != null && provider != null && provider.startsWith('st:')) {
       return _viaHost('Stremio', () => st.search(provider, query, page: page));
+    }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      return _viaHost(ArchiveBridge.name, () => ia.search(query, page: page));
     }
     // Why the JS extractor said no, when it said no at all. Kept so that if
     // the backend cannot answer either, the reader is told the real reason —

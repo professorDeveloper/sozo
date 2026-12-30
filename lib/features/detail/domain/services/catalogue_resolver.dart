@@ -9,6 +9,7 @@ import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/matching/title_match.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/archive/domain/archive_rights.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
@@ -346,6 +347,7 @@ class CatalogueResolver {
   /// deliberate score for anything real.
   double _fit(Catalogue? catalogue, ProviderEntity? p) {
     if (catalogue == null || p == null) return 0;
+    if (p.isOnlyPickedByHand) return _wrongKind;
     final anime = p.category == 'anime' || p.id.startsWith('an:');
     final film = p.category == 'movies' || p.category == 'tmdb';
     return switch (catalogue) {
@@ -566,7 +568,11 @@ class CatalogueResolver {
     }
     final candidates = [
       for (final p in all)
-        if (!p.browseOnly && kinds.contains(_kindOf(p.id))) p,
+        if (!p.browseOnly &&
+            kinds.contains(_kindOf(p.id)) &&
+            !(p.isOnlyPickedByHand &&
+                (hint.year ?? 0) > ArchiveRights.lastRenewalYear))
+          p,
     ];
     if (candidates.isEmpty) {
       // Not "nobody has it" — nobody was asked, and this is the common way to
@@ -678,7 +684,13 @@ class CatalogueResolver {
     // a manga source scores 1.00 against the novel and is still not the novel.
     // Pinning it would turn one caveated offer into the permanent answer, with
     // no search left to find the novel source the viewer installs tomorrow.
-    final settled = match.isTrustworthy && !approximate;
+    //
+    // Nor is one from the Archive, which answers when nobody else has yet:
+    // remembering it would move the title there for good.
+    final settled =
+        match.isTrustworthy &&
+        !approximate &&
+        !(byId[pick.provider.id]?.isOnlyPickedByHand ?? false);
     if (settled) {
       await _hive.setCatalogueLink(
         _key(catalogueId, contentUrl),

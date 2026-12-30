@@ -270,6 +270,47 @@ void main() {
       expect(link?.providerId, 'asilmedia');
     });
 
+    test('the Archive answers only when nobody else does', () async {
+      final hive = _Hive();
+      final asked = <String>[];
+      CatalogueResolver resolver(List<AlternateSource> answers) =>
+          CatalogueResolver(
+            hive: hive,
+            providers: () async => [
+              _provider('vidapi', category: 'tmdb'),
+              _provider('ia:archive', category: 'archive'),
+            ],
+            finder: ({required title, required candidates, onOutcome}) {
+              asked.addAll(candidates.map((p) => p.id));
+              return Stream.fromIterable(answers);
+            },
+          );
+      final archive = _found('ia:archive', 'Detour', 1, year: 1945);
+      Future<CatalogueLink?> open(
+        List<AlternateSource> answers, {
+        int year = 1945,
+      }) => resolver(answers).resolve(
+        catalogueId: 'cat:tmdb',
+        contentUrl: 'u$year',
+        hint: _movie('Detour', year: year, category: 'movie'),
+      );
+
+      final alone = await open([archive]);
+      expect(alone?.providerId, 'ia:archive');
+      expect(hive.links, isEmpty, reason: 'the title does not stay there');
+
+      final both = await open([
+        archive,
+        _found('vidapi', 'Detour', 1, year: 1945),
+      ]);
+      expect(both?.providerId, 'vidapi');
+      expect(hive.links, hasLength(1));
+
+      asked.clear();
+      await open(const [], year: 2020);
+      expect(asked.toSet(), {'vidapi'}, reason: 'it has nothing that new');
+    });
+
     test('a weak match opens once but is not remembered', () async {
       final hive = _Hive();
       final resolver = CatalogueResolver(

@@ -1,0 +1,92 @@
+{
+ "metadata": {
+  "identifier": "CosmosLaundromatFirstCycle",
+  "mediatype": "movies",
+  "title": "Cosmos Laundromat: First Cycle",
+  "year": "2015",
+  "date": "2015-07-10",
+  "publicdate": "2015-09-05 15:31:13",
+  "licenseurl": "http://creativecommons.org/licenses/by/4.0/",
+  "collection": [
+   "opensource_movies",
+   "community",
+   "open-film-trust"
+  ],
+  "subject": [
+   "Blender Foundation",
+   "Open Movie",
+   "Cosmos Laundromat"
+  ],
+  "creator": "Blender Foundation",
+  "description": "<p style=\"margin:0px;\">On a desolate island, suicidal sheep Franck meets his fate in a quirky salesman, who offers him the gift of a lifetime. Little does he know that he can only handle so much lifetime.</p>\n<p style=\"margin:0px;\"><br /></p>"
+ },
+ "files": [
+  {
+   "name": "Cosmos Laundromat - First Cycle (1080p).gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Cosmos Laundromat - First Cycle (1080p).mp4",
+   "size": "223580"
+  },
+  {
+   "name": "Cosmos Laundromat - First Cycle (1080p).mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "size": "220087570",
+   "length": "730.62",
+   "width": "1920",
+   "height": "804"
+  },
+  {
+   "name": "Cosmos Laundromat - First Cycle (1080p).ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Cosmos Laundromat - First Cycle (1080p).mp4",
+   "size": "56832560",
+   "length": "730.62",
+   "width": "716",
+   "height": "300"
+  },
+  {
+   "name": "CosmosLaundromat-FirstCycle1080p.en.srt",
+   "source": "original",
+   "format": "SubRip",
+   "title": "Cosmos Laundromat - First Cycle (1080p).en",
+   "size": "3949"
+  },
+  {
+   "name": "CosmosLaundromat-FirstCycle1080p.es.srt",
+   "source": "original",
+   "format": "SubRip",
+   "title": "Cosmos Laundromat - First Cycle (1080p).es",
+   "size": "3907"
+  },
+  {
+   "name": "CosmosLaundromat-FirstCycle1080p.fr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "title": "Cosmos Laundromat - First Cycle (1080p).fr",
+   "size": "4119"
+  },
+  {
+   "name": "CosmosLaundromat-FirstCycle1080p.it.srt",
+   "source": "original",
+   "format": "SubRip",
+   "title": "Cosmos Laundromat - First Cycle (1080p).it",
+   "size": "3941"
+  },
+  {
+   "name": "CosmosLaundromatFirstCycle.thumbs/Cosmos Laundromat - First Cycle (1080p)_000001.jpg",
+   "source": "derivative",
+   "format": "Thumbnail",
+   "original": "Cosmos Laundromat - First Cycle (1080p).mp4",
+   "size": "1633"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "source": "original",
+   "format": "Item Tile",
+   "size": "5751"
+  }
+ ]
+}

@@ -5,6 +5,7 @@ import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
@@ -32,6 +33,7 @@ class HomeRepositoryImp implements HomeRepository {
     required this.mangayomi,
     this.jellyfin,
     this.stremio,
+    this.archive,
     this.jsRuntime,
     this.hive,
     this.onOutcome,
@@ -45,6 +47,7 @@ class HomeRepositoryImp implements HomeRepository {
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
 
   String? get _currentProvider {
     final id = hive?.getCurrentProvider();
@@ -148,6 +151,10 @@ class HomeRepositoryImp implements HomeRepository {
     final st = stremio;
     if (st != null && provider != null && provider.startsWith('st:')) {
       return _fromHost(() => st.getMainPage(provider), 'Stremio');
+    }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      return _fromHost(ia.getMainPage, ArchiveBridge.name);
     }
     if (js != null && provider != null) {
       try {
@@ -332,6 +339,18 @@ class HomeRepositoryImp implements HomeRepository {
         return Failure(Exception(st.describe(e)));
       }
     }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      try {
+        final map = await ia.getSection(
+          key == 'genre' ? 'genre:$slug' : slug,
+          page: page,
+        );
+        return Success(ViewAllPagingModel.fromJson(map));
+      } catch (e) {
+        return Failure(Exception(ia.describe(e)));
+      }
+    }
     if (js != null && provider != null && key == 'category') {
       try {
         final map = await js.tryGetCategory(provider, slug, page);
@@ -406,6 +425,10 @@ class HomeRepositoryImp implements HomeRepository {
     if (st != null && provider != null && provider.startsWith('st:')) {
       final list = await st.genres(provider);
       return Success(list.map(GenreModel.fromJson).toList());
+    }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      return Success(ia.genres().map(GenreModel.fromJson).toList());
     }
     if (provider != null && provider.startsWith('mn:')) {
       try {

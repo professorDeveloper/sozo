@@ -32,6 +32,7 @@ import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/core/widgets/mode_switch_overlay.dart';
 import 'package:flutter/rendering.dart';
+import 'package:soplay/core/widgets/bundled_logo.dart';
 import 'package:soplay/core/widgets/edge_fade.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
@@ -124,16 +125,17 @@ List<ProviderEntity> _resolveFavorites(ProviderLoaded state) {
       ((rememberedCatalogue != null && rememberedCatalogue.mode == mode) ||
           candidates.any((p) => p.id == remembered));
   if (available) return (id: remembered, remember: true);
+  final offered = [
+    for (final p in candidates)
+      if (!p.isOnlyPickedByHand || favorites.contains(p.id)) p,
+  ];
   final String id;
-  if ((Catalogue.isId(currentId) || candidates.isEmpty) &&
-      catalogues.isNotEmpty) {
+  if ((Catalogue.isId(currentId) || offered.isEmpty) && catalogues.isNotEmpty) {
     id = catalogues.first.id;
   } else {
-    id = candidates
-        .firstWhere(
-          (p) => favorites.contains(p.id),
-          orElse: () => candidates.first,
-        )
+    final pool = offered.isEmpty ? candidates : offered;
+    id = pool
+        .firstWhere((p) => favorites.contains(p.id), orElse: () => pool.first)
         .id;
   }
   return (id: id, remember: remembered.isEmpty);
@@ -1614,6 +1616,8 @@ class ProviderLogo extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: image.isEmpty
           ? fallback
+          : BundledLogo.owns(image)
+          ? BundledLogo(asset: image, size: size)
           : Image.network(
               image,
               width: size,

@@ -114,7 +114,12 @@ class ProviderEntity {
       id.startsWith('mn:') ||
       id.startsWith('my:') ||
       id.startsWith('jf:') ||
-      id.startsWith('st:');
+      id.startsWith('st:') ||
+      id.startsWith('ia:');
+
+  /// The Internet Archive comes with the app, so it is always in the list. An
+  /// outage or a change of mode must not move anybody onto it.
+  bool get isOnlyPickedByHand => id.startsWith('ia:');
 
   bool get scopesResolveMedia =>
       extractor != null &&

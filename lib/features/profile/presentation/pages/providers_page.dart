@@ -10,6 +10,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/extensions/source_language.dart' as srclang;
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/bundled_logo.dart';
 import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
 import 'package:soplay/features/cloudstream/presentation/pages/cloudstream_sources_page.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
@@ -25,6 +26,7 @@ String providerGroup(ProviderEntity p) {
   if (p.category == 'mangayomi') return 'mangayomi';
   if (p.category == 'jellyfin') return 'jellyfin';
   if (p.category == 'stremio') return 'stremio';
+  if (p.category == 'archive') return 'archive';
   return switch (p.mode) {
     'hybrid' => 'hybrid',
     'client' => 'local',
@@ -574,6 +576,7 @@ class _CategoryFilterButton extends StatelessWidget {
     'mangayomi',
     'jellyfin',
     'stremio',
+    'archive',
   ];
 
   static const _meta = <String, (String, IconData)>{
@@ -588,6 +591,7 @@ class _CategoryFilterButton extends StatelessWidget {
     'mangayomi': ('Mangayomi', Icons.javascript_outlined),
     'jellyfin': ('Jellyfin', Icons.dns_outlined),
     'stremio': ('Stremio', Icons.widgets_outlined),
+    'archive': ('Internet Archive', Icons.local_movies_outlined),
   };
 
   /// Names of apps have no dot and stay as they are.
@@ -1545,6 +1549,8 @@ class _ProviderLogo extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: provider.image.isEmpty
           ? _ProviderFallback(name: provider.name, size: size)
+          : BundledLogo.owns(provider.image)
+          ? BundledLogo(asset: provider.image, size: size)
           : CachedNetworkImage(
               imageUrl: provider.image,
               width: size,

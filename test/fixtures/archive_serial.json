@@ -1,0 +1,287 @@
+{
+ "metadata": {
+  "identifier": "Tih-Minh",
+  "mediatype": "movies",
+  "title": "Tih-Minh",
+  "year": "1918",
+  "date": "1918",
+  "publicdate": "2012-08-24 03:17:32",
+  "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "collection": [
+   "silent_films",
+   "feature_films",
+   "moviesandfilms"
+  ],
+  "subject": "silent movie; serial; louis feuillade",
+  "creator": "Louis Feuillade",
+  "runtime": "6:58:00",
+  "description": "French silent movie serial in 12 parts directed by Louis Feuillade in 1918. As the single episodes are not identified by intertitles, the video file has been split into segments of 650MB."
+ },
+ "files": [
+  {
+   "name": "Tih-Minh.01.avi",
+   "source": "original",
+   "format": "Cinepack",
+   "size": "679470734",
+   "length": "2963.4",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.01.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Tih-Minh.01.avi",
+   "size": "354532"
+  },
+  {
+   "name": "Tih-Minh.01.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Tih-Minh.01.avi",
+   "size": "307246865",
+   "length": "2963.42",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.01.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Tih-Minh.01.avi",
+   "size": "222061249",
+   "length": "2963.4",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "Tih-Minh.02.avi",
+   "source": "original",
+   "format": "Cinepack",
+   "size": "680170100",
+   "length": "2967.6",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.02.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Tih-Minh.02.avi",
+   "size": "346045"
+  },
+  {
+   "name": "Tih-Minh.02.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Tih-Minh.02.avi",
+   "size": "307969292",
+   "length": "2967.62",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.02.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Tih-Minh.02.avi",
+   "size": "222350411",
+   "length": "2967.6",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "Tih-Minh.03.avi",
+   "source": "original",
+   "format": "Cinepack",
+   "size": "680944416",
+   "length": "2970",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.03.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Tih-Minh.03.avi",
+   "size": "322596"
+  },
+  {
+   "name": "Tih-Minh.03.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Tih-Minh.03.avi",
+   "size": "307661299",
+   "length": "2970.02",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.03.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Tih-Minh.03.avi",
+   "size": "222524860",
+   "length": "2970",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "Tih-Minh.04.avi",
+   "source": "original",
+   "format": "Cinepack",
+   "size": "680632652",
+   "length": "3236.66",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.04.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Tih-Minh.04.avi",
+   "size": "293844"
+  },
+  {
+   "name": "Tih-Minh.04.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Tih-Minh.04.avi",
+   "size": "335878025",
+   "length": "3236.67",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.04.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Tih-Minh.04.avi",
+   "size": "242466033",
+   "length": "3236.6",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "Tih-Minh.05.avi",
+   "source": "original",
+   "format": "Cinepack",
+   "size": "680985594",
+   "length": "2899.6",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.05.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Tih-Minh.05.avi",
+   "size": "322974"
+  },
+  {
+   "name": "Tih-Minh.05.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Tih-Minh.05.avi",
+   "size": "300720832",
+   "length": "2899.59",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.05.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Tih-Minh.05.avi",
+   "size": "219289471",
+   "length": "2899.53",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "Tih-Minh.06.avi",
+   "source": "original",
+   "format": "Cinepack",
+   "size": "679963904",
+   "length": "2965.6",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.06.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Tih-Minh.06.avi",
+   "size": "324248"
+  },
+  {
+   "name": "Tih-Minh.06.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Tih-Minh.06.avi",
+   "size": "308009289",
+   "length": "2965.53",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.06.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Tih-Minh.06.avi",
+   "size": "232932571",
+   "length": "2965.53",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "Tih-Minh.07.avi",
+   "source": "original",
+   "format": "Cinepack",
+   "size": "614735462",
+   "length": "2351.13",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.07.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Tih-Minh.07.avi",
+   "size": "344993"
+  },
+  {
+   "name": "Tih-Minh.07.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Tih-Minh.07.avi",
+   "size": "243568673",
+   "length": "2351.06",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Tih-Minh.07.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "Tih-Minh.07.avi",
+   "size": "184741627",
+   "length": "2351.06",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "Tih-Minh.thumbs/Tih-Minh.01_000001.jpg",
+   "source": "derivative",
+   "format": "Thumbnail",
+   "original": "Tih-Minh.01.avi",
+   "size": "3868"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "source": "original",
+   "format": "Item Tile",
+   "size": "3716"
+  }
+ ]
+}

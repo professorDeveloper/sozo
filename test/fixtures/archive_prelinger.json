@@ -1,0 +1,147 @@
+{
+ "metadata": {
+  "identifier": "PrivateL1947",
+  "mediatype": "movies",
+  "title": "Private Life of a Cat",
+  "date": "1947",
+  "publicdate": "2002-07-16 00:00:00",
+  "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+  "collection": [
+   "prelinger"
+  ],
+  "subject": "Animals: Cats;Animals: Behavior;Psychology",
+  "creator": "Hammid (Alexander) and Deren (Maya)",
+  "runtime": "22:01",
+  "description": "Alexander Hammid's intimate study of a female cat and the birth and maturation of her five kittens."
+ },
+ "files": [
+  {
+   "name": "PrivateL1947.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "0"
+  },
+  {
+   "name": "PrivateL1947.avi",
+   "source": "original",
+   "format": "Cinepack",
+   "size": "68851552",
+   "length": "1321.72",
+   "width": "320",
+   "height": "240"
+  },
+  {
+   "name": "PrivateL1947.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "PrivateL1947.mpeg",
+   "size": "249191"
+  },
+  {
+   "name": "PrivateL1947.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "PrivateL1947.mpeg",
+   "size": "137473304",
+   "length": "1321.42",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "PrivateL1947.mpeg",
+   "source": "original",
+   "format": "MPEG2",
+   "size": "525719848",
+   "length": "1321.42",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "PrivateL1947.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "PrivateL1947.mpeg",
+   "size": "92865172",
+   "length": "1321.42",
+   "width": "400",
+   "height": "304"
+  },
+  {
+   "name": "PrivateL1947.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "PrivateL1947.mp3",
+   "size": "6015"
+  },
+  {
+   "name": "PrivateL1947.thumbs/PrivateL1947_000001.jpg",
+   "source": "derivative",
+   "format": "Thumbnail",
+   "original": "PrivateL1947.mpeg",
+   "size": "1002"
+  },
+  {
+   "name": "PrivateL1947_256kb.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "PrivateL1947_256kb.rm",
+   "size": "115527229",
+   "length": "1321.62",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "PrivateL1947_256kb.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "PrivateL1947_256kb.rm",
+   "size": "85127466",
+   "length": "1321.59",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "PrivateL1947_256kb.rm",
+   "source": "original",
+   "format": "Real Media",
+   "size": "230802310",
+   "length": "1322.61",
+   "width": "320",
+   "height": "240"
+  },
+  {
+   "name": "PrivateL1947_512kb.mp4",
+   "source": "derivative",
+   "format": "512Kb MPEG4",
+   "original": "PrivateL1947.mpeg",
+   "size": "92036815",
+   "length": "1321.42",
+   "width": "320",
+   "height": "240"
+  },
+  {
+   "name": "PrivateL1947_64kb.rm",
+   "source": "original",
+   "format": "Real Media",
+   "size": "97046520",
+   "length": "1323.54",
+   "width": "160",
+   "height": "120"
+  },
+  {
+   "name": "PrivateL1947_edit.mp4",
+   "source": "original",
+   "format": "HiRes MPEG4",
+   "size": "165912524",
+   "length": "1321.35",
+   "width": "320",
+   "height": "240"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "source": "original",
+   "format": "Item Tile",
+   "size": "6402"
+  }
+ ]
+}
