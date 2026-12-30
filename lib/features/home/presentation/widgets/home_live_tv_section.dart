@@ -93,6 +93,7 @@ class _LiveTvSectionState extends State<LiveTvSection> {
   Widget build(BuildContext context) {
     if (_channels.isEmpty) return const SizedBox.shrink();
 
+    final text = MediaQuery.textScalerOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Column(
@@ -110,24 +111,44 @@ class _LiveTvSectionState extends State<LiveTvSection> {
                     size: 18,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'live_tv.title'.tr(),
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'live_tv.title'.tr(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Large text needs the room for the title itself.
+                        if (text.scale(10) < 14) ...[
+                          const _LiveBadge(),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const _LiveBadge(),
-                  const Spacer(),
-                  Text(
-                    'home.view_all'.tr(),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.32,
+                    ),
+                    child: Text(
+                      'home.view_all'.tr(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   const Icon(
@@ -140,7 +161,7 @@ class _LiveTvSectionState extends State<LiveTvSection> {
             ),
           ),
           SizedBox(
-            height: 104,
+            height: 88 + text.scale(16),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 14),
