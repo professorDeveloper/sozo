@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/banners/data/datasources/banners_data_source.dart';
 import 'package:soplay/features/banners/domain/entities/banner_item.dart';
@@ -6,10 +7,13 @@ import 'package:soplay/features/banners/domain/repositories/banners_repository.d
 
 class BannersRepositoryImpl implements BannersRepository {
   final BannersDataSource dataSource;
-  const BannersRepositoryImpl(this.dataSource);
+  final Edition edition;
+
+  const BannersRepositoryImpl(this.dataSource, {this.edition = Edition.app});
 
   @override
   Future<Result<List<BannerItem>>> list(String placement) async {
+    if (edition.store) return const Success([]);
     try {
       final items = await dataSource.list(placement);
       return Success(items);

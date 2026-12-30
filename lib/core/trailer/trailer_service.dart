@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/trailer/trailer_query.dart';
 import 'package:soplay/core/trailer/trailer_title_lookup.dart';
 
@@ -130,6 +131,7 @@ class TrailerService {
 
   /// The playable stream for [youtubeId], or null when it cannot be resolved.
   Future<TrailerResult?> resolve(String youtubeId, {String title = ''}) {
+    if (kStoreEdition) return Future.value();
     final id = youtubeId.trim();
     if (id.isEmpty) return Future.value(null);
 

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show PlatformException, rootBundle;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/dart_fetch.dart';
 import 'package:soplay/core/js/js_log.dart';
 import 'package:soplay/core/js/js_timeouts.dart';
@@ -61,7 +62,8 @@ class MangayomiRuntime {
   /// touch the runtime itself, but they were silently skipped on the Linux CI
   /// runner and exercised on a Mac — so they passed for one of us and failed
   /// for the other, over a platform neither was testing.
-  static bool get isSupported => debugSupportedSet ?? !Platform.isLinux;
+  static bool get isSupported =>
+      !kStoreEdition && (debugSupportedSet ?? !Platform.isLinux);
 
   @visibleForTesting
   static bool? debugSupportedSet;

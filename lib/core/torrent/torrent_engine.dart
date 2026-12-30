@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/torrent/torrent_status.dart';
 import 'package:soplay/core/torrent/torrent_stream_url.dart';
 
@@ -51,7 +52,7 @@ class TorrentEngine {
   /// `libgojni.so`, and there is no iOS or desktop equivalent bundled. Callers
   /// check this before offering torrent playback at all — an unavailable
   /// feature should be absent, not a button that errors.
-  bool get isSupported => !kIsWeb && Platform.isAndroid;
+  bool get isSupported => !kStoreEdition && !kIsWeb && Platform.isAndroid;
 
   bool get isRunning => _port != null;
 

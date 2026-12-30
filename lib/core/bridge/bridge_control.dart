@@ -1,13 +1,14 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 class BridgeControl {
   BridgeControl._();
 
   static const MethodChannel _ch = MethodChannel('soplay/bridge');
 
-  static bool get canHost => Platform.isAndroid;
+  static bool get canHost => !kStoreEdition && Platform.isAndroid;
 
   static Future<BridgeStatus> getStatus() async {
     if (!canHost) return const BridgeStatus(enabled: false, link: null);

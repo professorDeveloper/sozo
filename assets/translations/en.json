@@ -2689,6 +2689,28 @@
     "approximate_source": "Best guess",
     "approximate_source_hint": "No light-novel source is installed, so this manga source was used. It may be the adaptation rather than the novel."
   },
+  "edition": {
+    "unavailable": "This isn't part of this app",
+    "unavailable_body": "The link or title you opened belongs to something this app doesn't have. You can look the title up in the catalogue.",
+    "search_catalogue": "Search the catalogue",
+    "open_title": "Open the title page",
+    "not_here": "Not available to play here",
+    "not_here_body": "Sozo doesn't have this title. You can still see where to watch it, play the trailer, track it and keep it in your lists.",
+    "not_here_read": "Not available to read here",
+    "not_here_read_body": "Sozo doesn't have this title. You can still track it and keep it in your lists.",
+    "where_to_watch": "Where to watch",
+    "looking": "Checking your libraries…",
+    "no_libraries": "No libraries connected yet.",
+    "sources_note": "What Home and Search show: a catalogue to browse, or a library that plays, such as your own Jellyfin server.",
+    "weak_results": "Nothing here looks like “{query}”.",
+    "party_not_here": "This party is watching something Sozo can't play here.",
+    "backup_note": "Watch history, lists and settings. Sign-ins are not included.",
+    "slide_1_title": "Films and series in one place",
+    "slide_1_body": "Look up a title, see who plays in it, watch the trailer and find out where it streams.",
+    "slide_2_title": "Your lists and your library",
+    "slide_2_body": "Keep track of what you watch, link AniList, MyAnimeList or Trakt, and play from your own Jellyfin server.",
+    "credits": "Film and series details and pictures: TMDB. Where to watch: JustWatch, through TMDB. Anime and manga: AniList."
+  },
   "watch": {
     "services_title": "Streaming services",
     "services_entry_hint": "See what Netflix, Disney+ and the rest carry where you are",

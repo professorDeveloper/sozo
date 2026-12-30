@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/js_value.dart';
 import 'package:soplay/features/stremio/data/stremio_addon_store.dart';
 import 'package:soplay/features/stremio/data/stremio_client.dart';
@@ -100,7 +101,7 @@ class StremioBridge {
   String describe(Object error) => stremioErrorText(error, _label);
 
   bool _allowed(StremioAddon a) =>
-      a.enabled && (!a.manifest.adult || adultAllowed());
+      !kStoreEdition && a.enabled && (!a.manifest.adult || adultAllowed());
 
   List<StremioAddon> get _enabled => [
     for (final a in store.addons())

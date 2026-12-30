@@ -11,6 +11,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:soplay/core/constants/app_constants.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/network/external_dio.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -35,7 +36,10 @@ class UpdateChecker {
   UpdateChecker({required this.repository});
 
   /// Whether it showed anything.
-  Future<bool> run(BuildContext context) async {
+  Future<bool> run(BuildContext context) =>
+      kStoreEdition ? Future.value(false) : _run(context);
+
+  Future<bool> _run(BuildContext context) async {
     if (_running) return false;
     _running = true;
     try {

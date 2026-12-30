@@ -4,6 +4,7 @@ import 'package:soplay/core/content/catalogue.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
@@ -45,12 +46,14 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
   final HiveService hiveService;
   final ProviderManager providerManager;
   final ProviderRegistry providerRegistry;
+  final Edition edition;
 
   ProviderBloc({
     required this.useCase,
     required this.hiveService,
     required this.providerManager,
     required this.providerRegistry,
+    this.edition = Edition.app,
   }) : super(ProviderInitial()) {
     on<ProviderLoad>(
       _onLoad,
@@ -112,12 +115,14 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
               .catchError((Object _) => null);
 
     final locals = Future.wait<void>([
-      _appendCloudStreamProviders(localCloudStream),
-      _appendAniyomiProviders(localAniyomi),
-      _appendMangaProviders(localManga),
-      _appendMangayomiProviders(localMangayomi),
+      if (!kStoreEdition) ...[
+        _appendCloudStreamProviders(localCloudStream),
+        _appendAniyomiProviders(localAniyomi),
+        _appendMangaProviders(localManga),
+        _appendMangayomiProviders(localMangayomi),
+        _appendStremioProviders(localStremio),
+      ],
       _appendJellyfinProviders(localJellyfin),
-      _appendStremioProviders(localStremio),
     ]);
 
     final result = await backend;
@@ -151,9 +156,10 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     );
     providers
       ..clear()
-      ..addAll(withZangetsu);
+      ..addAll(withZangetsu)
+      ..removeWhere((p) => !edition.allowsProvider(p.id));
 
-    if (providers.isEmpty) {
+    if (providers.isEmpty && edition.full) {
       if (previous is! ProviderLoaded) {
         emit(ProviderError());
       }
@@ -166,7 +172,8 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     );
     // Seeds the memory for installs from before it existed: the source in use
     // is the one its mode should come back to, unless it is a stand-in.
-    if (hiveService.getPreOutageProvider().isEmpty) {
+    if (hiveService.getPreOutageProvider().isEmpty &&
+        (edition.full || hiveService.pickedProvider.isNotEmpty)) {
       final modeId = resolvedId.contentMode.id;
       if (hiveService.providerForMode(modeId) == null) {
         await hiveService.rememberProviderForMode(modeId, resolvedId);
@@ -190,6 +197,7 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     ProviderSelect event,
     Emitter<ProviderState> emit,
   ) async {
+    if (!edition.allowsProvider(event.providerId)) return;
     await hiveService.saveCurrentProvider(event.providerId);
     final mode = event.providerId.contentMode;
     // Remembered for its mode, so switching to Manga and back returns here —
@@ -452,6 +460,7 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     List<ProviderEntity> providers, {
     required bool offline,
   }) async {
+    if (edition.store) return _startOnStore(providers);
     final savedId = hiveService.getCurrentProvider();
     // A catalogue is not in the provider list and never will be — it is the
     // backend's view of what exists, not a source. Left alone here, or every
@@ -509,5 +518,16 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     }
     await hiveService.saveCurrentProvider(local.id);
     return local.id;
+  }
+
+  /// Nothing is saved for a catalogue nobody chose, so the archive takes over
+  /// the day it is in the list.
+  Future<String> _startOnStore(List<ProviderEntity> providers) async {
+    final picked = hiveService.pickedProvider;
+    final start = edition.startOn(picked, providers.map((p) => p.id));
+    if (start != picked) {
+      await hiveService.saveCurrentProvider(Catalogue.isId(start) ? '' : start);
+    }
+    return start;
   }
 }

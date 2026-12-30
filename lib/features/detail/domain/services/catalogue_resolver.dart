@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/content_mode.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/matching/title_match.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -191,6 +192,7 @@ class CatalogueResolver {
     required Future<List<ProviderEntity>> Function() providers,
     List<ProviderEntity> Function()? installed,
     ContentMode Function(String providerId)? providerKind,
+    this.edition = Edition.app,
   }) : _find = finder,
        _hive = hive,
        _providers = providers,
@@ -244,6 +246,7 @@ class CatalogueResolver {
     },
   );
 
+  final Edition edition;
   final AlternateFinder _find;
   final HiveService _hive;
   final Future<List<ProviderEntity>> Function() _providers;
@@ -296,10 +299,14 @@ class CatalogueResolver {
   static String _key(String catalogueId, String contentUrl) =>
       '$catalogueId|$contentUrl';
 
-  CatalogueLink? remembered(String catalogueId, String contentUrl) =>
-      CatalogueLink.decode(
-        _hive.getCatalogueLink(_key(catalogueId, contentUrl)),
-      )?.withCatalogue(catalogueId);
+  CatalogueLink? remembered(String catalogueId, String contentUrl) {
+    final link = CatalogueLink.decode(
+      _hive.getCatalogueLink(_key(catalogueId, contentUrl)),
+    );
+    return link != null && edition.allowsProvider(link.providerId)
+        ? link.withCatalogue(catalogueId)
+        : null;
+  }
 
   Future<void> forget(String catalogueId, String contentUrl) =>
       _hive.setCatalogueLink(_key(catalogueId, contentUrl), null);

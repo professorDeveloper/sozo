@@ -2689,6 +2689,28 @@
     "approximate_source": "Perkiraan terbaik",
     "approximate_source_hint": "Tidak ada sumber light novel yang terpasang, jadi sumber manga ini yang dipakai. Ini mungkin adaptasinya, bukan novelnya."
   },
+  "edition": {
+    "unavailable": "Ini bukan bagian dari aplikasi ini",
+    "unavailable_body": "Tautan atau judul yang kamu buka milik sesuatu yang tidak ada di aplikasi ini. Kamu bisa mencari judulnya di katalog.",
+    "search_catalogue": "Cari di katalog",
+    "open_title": "Buka halaman judul",
+    "not_here": "Tidak bisa diputar di sini",
+    "not_here_body": "Sozo tidak punya judul ini. Kamu tetap bisa melihat di mana menontonnya, memutar trailer, melacaknya, dan menyimpannya di daftarmu.",
+    "not_here_read": "Tidak bisa dibaca di sini",
+    "not_here_read_body": "Sozo tidak punya judul ini. Kamu tetap bisa melacaknya dan menyimpannya di daftarmu.",
+    "where_to_watch": "Tempat menonton",
+    "looking": "Memeriksa pustakamu…",
+    "no_libraries": "Belum ada pustaka yang terhubung.",
+    "sources_note": "Yang tampil di Beranda dan Cari: katalog untuk dijelajahi, atau pustaka yang bisa diputar, seperti server Jellyfin milikmu.",
+    "weak_results": "Tidak ada yang mirip “{query}” di sini.",
+    "party_not_here": "Pesta ini menonton sesuatu yang tidak bisa diputar Sozo di sini.",
+    "backup_note": "Riwayat tontonan, daftar, dan pengaturan. Sesi login tidak termasuk.",
+    "slide_1_title": "Film dan serial di satu tempat",
+    "slide_1_body": "Cari judul, lihat pemerannya, tonton trailernya, dan cari tahu di mana ditayangkan.",
+    "slide_2_title": "Daftar dan pustakamu",
+    "slide_2_body": "Catat yang kamu tonton, hubungkan AniList, MyAnimeList, atau Trakt, dan putar dari server Jellyfin milikmu.",
+    "credits": "Detail dan gambar film serta serial: TMDB. Tempat menonton: JustWatch, melalui TMDB. Anime dan manga: AniList."
+  },
   "watch": {
     "services_title": "Layanan streaming",
     "services_entry_hint": "Lihat apa yang ada di Netflix, Disney+, dan lainnya di wilayahmu",

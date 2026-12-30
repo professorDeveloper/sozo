@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 import 'discord_activity.dart';
 import 'discord_gateway_client.dart';
@@ -89,6 +90,7 @@ class DiscordPresenceService {
   /// Returns whether presence is actually live, so a settings screen can say
   /// "connected" only when it is.
   Future<bool> start() async {
+    if (kStoreEdition) return false;
     if (_enabled && isConnected) return true;
     _enabled = true;
 

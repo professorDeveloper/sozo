@@ -1,3 +1,4 @@
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import '../../domain/entities/providers_snapshot.dart';
@@ -9,10 +10,19 @@ class ProviderRepositoryImpl implements ProviderRepository {
   final ProviderDataSource dataSource;
   final HiveService hiveService;
 
-  const ProviderRepositoryImpl(this.dataSource, this.hiveService);
+  final Edition edition;
+
+  const ProviderRepositoryImpl(
+    this.dataSource,
+    this.hiveService, {
+    this.edition = Edition.app,
+  });
 
   @override
   Future<Result<ProvidersSnapshot>> getProviders() async {
+    if (edition.store) {
+      return const Success(ProvidersSnapshot(providers: [], fromCache: false));
+    }
     try {
       final providers = await dataSource.getProviders();
       // Only overwrite the cache with a list that actually has something in

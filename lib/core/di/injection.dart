@@ -1,3 +1,5 @@
+import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/network/edition_interceptor.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/player/download_media_probe.dart';
 import 'package:soplay/features/detail/domain/entities/extractor_config_entity.dart';
@@ -380,6 +382,7 @@ Future<void> configureDependencies() async {
   );
 
   final dio = DioClient.instance;
+  if (kStoreEdition) dio.interceptors.add(EditionInterceptor());
   dio.interceptors.add(ProviderInterceptor(hiveService: getIt<HiveService>()));
   dio.interceptors.add(
     ProfileInterceptor(
@@ -407,9 +410,11 @@ Future<void> configureDependencies() async {
     ),
   );
   getIt.registerSingleton<CfBypassService>(CfBypassService());
-  dio.interceptors.add(
-    CfBypassInterceptor(dio: dio, service: getIt<CfBypassService>()),
-  );
+  if (!kStoreEdition) {
+    dio.interceptors.add(
+      CfBypassInterceptor(dio: dio, service: getIt<CfBypassService>()),
+    );
+  }
   getIt.registerSingleton<Dio>(dio);
 
   // Watch history sync. Registered after Dio because it rides the authenticated
@@ -508,7 +513,8 @@ Future<void> configureDependencies() async {
       episodes: getIt<GetEpisodesUseCase>(),
       // A Stremio stream addon borrows Cinemeta's list, so it "has" every
       // title there is until it is asked for a stream.
-      confirm: (s, at) => s.provider.id.startsWith(StremioAddon.prefix)
+      confirm: (s, at) =>
+          !kStoreEdition && s.provider.id.startsWith(StremioAddon.prefix)
           ? getIt<StremioBridge>().hasStreams(
               s.provider.id,
               s.item.url,
@@ -708,24 +714,26 @@ Future<void> configureDependencies() async {
     ),
   );
 
-  getIt.registerLazySingleton<StremioAddonStore>(StremioAddonStore.new);
-  getIt.registerLazySingleton<StremioClient>(StremioClient.new);
-  getIt.registerLazySingleton<StremioBridge>(
-    () => StremioBridge(
-      client: getIt<StremioClient>(),
-      store: getIt<StremioAddonStore>(),
-      youtube: (id) async =>
-          (await getIt<TrailerService>().resolve(id))?.streamUrl,
-      torrents: () => TorrentEngine().isSupported,
-      playsMatroska: () => PlayableContainer.playsEbml,
-      adultAllowed: () => getIt<HiveService>().showAdultContent,
-      onPrivateLink: PlayerLog.hide,
-    ),
-  );
-  PlayerLog.privateParts = () => [
-    for (final a in getIt<StremioAddonStore>().addons())
-      ...StremioUrls.privateParts(a.manifestUrl),
-  ];
+  if (!kStoreEdition) {
+    getIt.registerLazySingleton<StremioAddonStore>(StremioAddonStore.new);
+    getIt.registerLazySingleton<StremioClient>(StremioClient.new);
+    getIt.registerLazySingleton<StremioBridge>(
+      () => StremioBridge(
+        client: getIt<StremioClient>(),
+        store: getIt<StremioAddonStore>(),
+        youtube: (id) async =>
+            (await getIt<TrailerService>().resolve(id))?.streamUrl,
+        torrents: () => TorrentEngine().isSupported,
+        playsMatroska: () => PlayableContainer.playsEbml,
+        adultAllowed: () => getIt<HiveService>().showAdultContent,
+        onPrivateLink: PlayerLog.hide,
+      ),
+    );
+    PlayerLog.privateParts = () => [
+      for (final a in getIt<StremioAddonStore>().addons())
+        ...StremioUrls.privateParts(a.manifestUrl),
+    ];
+  }
 
   // Browsing a source without becoming it: both kinds of catalogue answer
   // through one repository, so the hub renders them with one widget.
@@ -734,7 +742,7 @@ Future<void> configureDependencies() async {
       dio: getIt<Dio>(),
       bridge: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
     ),
   );
   getIt.registerSingleton<SourceCheckStore>(SourceCheckStore.shared);
@@ -761,7 +769,7 @@ Future<void> configureDependencies() async {
       getIt<HomeDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
       onOutcome: (id, ok, error) =>
@@ -800,7 +808,7 @@ Future<void> configureDependencies() async {
       dataSource: getIt<SearchDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
     ),
@@ -833,7 +841,7 @@ Future<void> configureDependencies() async {
       dataSource: getIt<SearchDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
       health: getIt<SourceHealthStore>(),
     ),
   );
@@ -843,7 +851,7 @@ Future<void> configureDependencies() async {
       getIt<DetailDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
     ),

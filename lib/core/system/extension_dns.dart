@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 /// Who answers "what is the address of this host" for the extension runtimes.
 ///
@@ -40,7 +41,8 @@ class ExtensionDns {
 
   /// Android only: the resolver belongs to the extension runtimes, and those
   /// are Android. Elsewhere this is a no-op rather than a broken switch.
-  static bool get isSupported => !kIsWeb && Platform.isAndroid;
+  static bool get isSupported =>
+      !kStoreEdition && !kIsWeb && Platform.isAndroid;
 
   /// Applies [provider] and returns what is actually in force.
   ///

@@ -2689,6 +2689,28 @@
     "approximate_source": "Beste gok",
     "approximate_source_hint": "Er is geen light-novelbron geïnstalleerd, dus is deze mangabron gebruikt. Dit kan de bewerking zijn in plaats van de roman."
   },
+  "edition": {
+    "unavailable": "Dit hoort niet bij deze app",
+    "unavailable_body": "De link of titel die je opende hoort bij iets wat deze app niet heeft. Je kunt de titel in de catalogus opzoeken.",
+    "search_catalogue": "Zoeken in de catalogus",
+    "open_title": "Titelpagina openen",
+    "not_here": "Hier niet af te spelen",
+    "not_here_body": "Sozo heeft deze titel niet. Je kunt nog steeds zien waar je hem kunt kijken, de trailer afspelen, hem bijhouden en in je lijsten bewaren.",
+    "not_here_read": "Hier niet te lezen",
+    "not_here_read_body": "Sozo heeft deze titel niet. Je kunt hem nog steeds bijhouden en in je lijsten bewaren.",
+    "where_to_watch": "Waar te kijken",
+    "looking": "Je bibliotheken worden bekeken…",
+    "no_libraries": "Nog geen bibliotheek gekoppeld.",
+    "sources_note": "Wat Start en Zoeken laten zien: een catalogus om door te bladeren, of een bibliotheek die afspeelt, zoals je eigen Jellyfin-server.",
+    "weak_results": "Niets hier lijkt op „{query}”.",
+    "party_not_here": "Deze party kijkt iets wat Sozo hier niet kan afspelen.",
+    "backup_note": "Kijkgeschiedenis, lijsten en instellingen. Aanmeldingen horen er niet bij.",
+    "slide_1_title": "Films en series op één plek",
+    "slide_1_body": "Zoek een titel op, zie wie erin speelt, bekijk de trailer en ontdek waar hij te zien is.",
+    "slide_2_title": "Je lijsten en je bibliotheek",
+    "slide_2_body": "Houd bij wat je kijkt, koppel AniList, MyAnimeList of Trakt en speel af vanaf je eigen Jellyfin-server.",
+    "credits": "Gegevens en afbeeldingen van films en series: TMDB. Waar te kijken: JustWatch, via TMDB. Anime en manga: AniList."
+  },
   "watch": {
     "services_title": "Streamingdiensten",
     "services_entry_hint": "Bekijk wat Netflix, Disney+ en de rest bij jou aanbieden",

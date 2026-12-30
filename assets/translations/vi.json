@@ -2689,6 +2689,28 @@
     "approximate_source": "Đoán gần đúng",
     "approximate_source_hint": "Chưa cài nguồn light novel nên đã dùng nguồn manga này. Đây có thể là bản chuyển thể chứ không phải tiểu thuyết."
   },
+  "edition": {
+    "unavailable": "Mục này không có trong ứng dụng",
+    "unavailable_body": "Liên kết hoặc tựa phim bạn mở thuộc về thứ ứng dụng này không có. Bạn có thể tìm tựa phim đó trong danh mục.",
+    "search_catalogue": "Tìm trong danh mục",
+    "open_title": "Mở trang tựa phim",
+    "not_here": "Không phát được ở đây",
+    "not_here_body": "Sozo không có tựa này. Bạn vẫn có thể xem nơi chiếu, mở trailer, theo dõi và lưu vào danh sách của mình.",
+    "not_here_read": "Không đọc được ở đây",
+    "not_here_read_body": "Sozo không có tựa này. Bạn vẫn có thể theo dõi và lưu vào danh sách của mình.",
+    "where_to_watch": "Xem ở đâu",
+    "looking": "Đang kiểm tra thư viện của bạn…",
+    "no_libraries": "Chưa kết nối thư viện nào.",
+    "sources_note": "Những gì Trang chủ và Tìm kiếm hiển thị: một danh mục để duyệt, hoặc một thư viện phát được, như máy chủ Jellyfin của riêng bạn.",
+    "weak_results": "Không có gì giống “{query}” ở đây.",
+    "party_not_here": "Phòng này đang xem nội dung mà Sozo không phát được ở đây.",
+    "backup_note": "Lịch sử xem, danh sách và cài đặt. Không bao gồm thông tin đăng nhập.",
+    "slide_1_title": "Phim lẻ và phim bộ ở một nơi",
+    "slide_1_body": "Tra cứu một tựa phim, xem ai đóng, xem trailer và biết phim chiếu ở đâu.",
+    "slide_2_title": "Danh sách và thư viện của bạn",
+    "slide_2_body": "Theo dõi những gì bạn xem, kết nối AniList, MyAnimeList hoặc Trakt, và phát từ máy chủ Jellyfin của riêng bạn.",
+    "credits": "Thông tin và hình ảnh phim lẻ, phim bộ: TMDB. Xem ở đâu: JustWatch, qua TMDB. Anime và manga: AniList."
+  },
   "watch": {
     "services_title": "Dịch vụ phát trực tuyến",
     "services_entry_hint": "Xem Netflix, Disney+ và các dịch vụ khác có gì ở khu vực của bạn",

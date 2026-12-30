@@ -2689,6 +2689,28 @@
     "approximate_source": "最有可能",
     "approximate_source_hint": "冇安裝輕小說來源，所以用咗呢個漫畫來源。可能係改編版而唔係原著小說。"
   },
+  "edition": {
+    "unavailable": "呢個 App 冇呢樣嘢",
+    "unavailable_body": "你開嘅連結或者作品屬於呢個 App 冇嘅嘢。你可以喺目錄度搵返個作品。",
+    "search_catalogue": "搜尋目錄",
+    "open_title": "開啟作品頁面",
+    "not_here": "呢度播唔到",
+    "not_here_body": "Sozo 冇呢套作品。你仲可以睇下喺邊度有得睇、播預告片、追蹤進度，同埋加入清單。",
+    "not_here_read": "呢度睇唔到",
+    "not_here_read_body": "Sozo 冇呢套作品。你仲可以追蹤進度同埋加入清單。",
+    "where_to_watch": "喺邊度睇",
+    "looking": "檢查緊你嘅媒體庫…",
+    "no_libraries": "仲未連接媒體庫。",
+    "sources_note": "主頁同搜尋顯示嘅內容：可以瀏覽嘅目錄，或者播得嘅媒體庫，例如你自己嘅 Jellyfin 伺服器。",
+    "weak_results": "呢度啲結果唔似係「{query}」。",
+    "party_not_here": "呢個派對睇緊 Sozo 喺呢度播唔到嘅嘢。",
+    "backup_note": "睇片紀錄、清單同設定。唔包括登入資料。",
+    "slide_1_title": "電影同劇集，一個地方搞掂",
+    "slide_1_body": "搵作品、睇演員、睇預告片，仲知道喺邊度有得睇。",
+    "slide_2_title": "你嘅清單同媒體庫",
+    "slide_2_body": "記低你睇過嘅嘢，連接 AniList、MyAnimeList 或者 Trakt，再由你自己嘅 Jellyfin 伺服器播放。",
+    "credits": "電影同劇集嘅資料同圖片：TMDB。喺邊度睇：JustWatch，經 TMDB 提供。動畫同漫畫：AniList。"
+  },
   "watch": {
     "services_title": "串流服務",
     "services_entry_hint": "睇吓 Netflix、Disney+ 同其他平台喺你嗰度有咩睇",

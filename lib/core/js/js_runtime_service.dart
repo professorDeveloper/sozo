@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/webview_env.dart';
 
 import 'dart_fetch.dart';
@@ -67,7 +68,7 @@ class JsRuntimeService {
 
   /// flutter_inappwebview ships no Linux implementation, so client/hybrid
   /// providers (which run their extractor inside a webview) can't work there.
-  static bool get isSupported => !Platform.isLinux;
+  static bool get isSupported => !kStoreEdition && !Platform.isLinux;
 
   Future<void> ensureReady() {
     if (!isSupported) return Future<void>.value();
@@ -143,6 +144,7 @@ class JsRuntimeService {
     required bool requireAll,
     List<Object?> args = const [],
   }) async {
+    if (kStoreEdition) return null;
     final tag = 'js:$provider';
     final entity = await providers.getById(provider);
     if (entity == null) {

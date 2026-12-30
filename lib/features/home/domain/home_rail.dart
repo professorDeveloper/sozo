@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 /// A movable band on the home screen.
 ///
@@ -117,14 +118,23 @@ enum HomeRail {
 ///    named in [HomeRail.arrivesAfter], placed after its anchor;
 ///  * an empty result falls back to the defaults, because a home screen with no
 ///    bands is not a preference, it is a broken screen.
-List<HomeRail> sanitizeRailOrder(List<String> stored) {
+List<HomeRail> sanitizeRailOrder(
+  List<String> stored, {
+  Edition edition = Edition.app,
+}) {
+  final defaults = [
+    for (final rail in HomeRail.defaults)
+      if (edition.allowsRail(rail.id)) rail,
+  ];
   final out = <HomeRail>[];
   for (final id in stored) {
     final rail = HomeRail.fromId(id);
-    if (rail != null && !out.contains(rail)) out.add(rail);
+    if (rail != null && defaults.contains(rail) && !out.contains(rail)) {
+      out.add(rail);
+    }
   }
-  if (out.isEmpty) return List.of(HomeRail.defaults);
-  for (final rail in HomeRail.defaults) {
+  if (out.isEmpty) return defaults;
+  for (final rail in defaults) {
     if (out.contains(rail)) continue;
     final anchor = HomeRail.arrivesAfter[rail];
     if (anchor != null && out.contains(anchor)) {

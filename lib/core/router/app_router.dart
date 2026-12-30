@@ -2,7 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/edition/unavailable_page.dart';
+import 'package:soplay/core/router/edition_redirect.dart';
 import 'package:soplay/features/notifications/presentation/pages/notification_settings_page.dart';
+import 'package:soplay/features/profile/presentation/pages/sources_page.dart';
 import 'package:soplay/features/tracker/presentation/pages/release_feed_page.dart';
 import 'package:soplay/features/trakt/presentation/trakt_hub_page.dart';
 import 'package:soplay/features/watch_services/presentation/pages/watch_service_browse_page.dart';
@@ -197,12 +201,20 @@ class AppRouter {
       debugPrint('[Router] no route for ${state.uri} — falling back to /main');
       router.go('/main');
     },
+    redirect: kStoreEdition
+        ? (_, state) => editionRedirect(Edition.app, state.uri, state.extra)
+        : null,
     observers: [
       if (Platform.isAndroid)
         FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
       PlayerDock.popups,
     ],
     routes: [
+      if (kStoreEdition)
+        GoRoute(
+          path: Edition.unavailablePath,
+          builder: (context, state) => const UnavailablePage(),
+        ),
       GoRoute(
         path: '/view-all',
         pageBuilder: (context, state) {
@@ -299,36 +311,39 @@ class AppRouter {
         path: '/downloads',
         builder: (context, state) => const DownloadsPage(),
       ),
-      GoRoute(
-        path: '/desktop-share',
-        builder: (context, state) => const DesktopSharePage(),
-      ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/desktop-share',
+          builder: (context, state) => const DesktopSharePage(),
+        ),
       GoRoute(
         path: '/no-internet',
         builder: (context, state) => const NoInternetPage(),
       ),
-      GoRoute(
-        path: '/cross-search',
-        builder: (context, state) {
-          // Either a bare query, or a query with the sources to search.
-          final extra = state.extra;
-          if (extra is CrossSearchRequest) {
-            return CrossSearchPage(
-              initialQuery: extra.query,
-              initialProviderIds: extra.providerIds,
-            );
-          }
-          return CrossSearchPage(initialQuery: extra as String?);
-        },
-      ),
-      GoRoute(
-        // Pops a `TorrentStreamHandle` when the user picks a torrent, so the
-        // caller decides what to do with the stream. `extra` pre-fills the
-        // search box — set when arriving from a title's detail page.
-        path: '/torrents',
-        builder: (context, state) =>
-            TorrentSearchPage(initialQuery: state.extra as String?),
-      ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/cross-search',
+          builder: (context, state) {
+            // Either a bare query, or a query with the sources to search.
+            final extra = state.extra;
+            if (extra is CrossSearchRequest) {
+              return CrossSearchPage(
+                initialQuery: extra.query,
+                initialProviderIds: extra.providerIds,
+              );
+            }
+            return CrossSearchPage(initialQuery: extra as String?);
+          },
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          // Pops a `TorrentStreamHandle` when the user picks a torrent, so the
+          // caller decides what to do with the stream. `extra` pre-fills the
+          // search box — set when arriving from a title's detail page.
+          path: '/torrents',
+          builder: (context, state) =>
+              TorrentSearchPage(initialQuery: state.extra as String?),
+        ),
       GoRoute(
         path: '/following',
         builder: (context, state) => const FollowingPage(),
@@ -342,10 +357,11 @@ class AppRouter {
         path: '/notification-settings',
         builder: (context, state) => const NotificationSettingsPage(),
       ),
-      GoRoute(
-        path: '/live-tv',
-        builder: (context, state) => const LiveTvPage(),
-      ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/live-tv',
+          builder: (context, state) => const LiveTvPage(),
+        ),
       GoRoute(
         path: '/genres',
         // A url with no list is a link from nowhere: Home is where the genres
@@ -367,10 +383,11 @@ class AppRouter {
           return WatchServiceBrowsePage(args: extra);
         },
       ),
-      GoRoute(
-        path: '/tv-remote',
-        builder: (context, state) => const TvRemotePage(),
-      ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/tv-remote',
+          builder: (context, state) => const TvRemotePage(),
+        ),
       GoRoute(
         path: '/connections',
         builder: (context, state) => const ConnectionsPage(),
@@ -422,18 +439,21 @@ class AppRouter {
         path: '/automation',
         builder: (context, state) => const AutomationSettingsPage(),
       ),
-      GoRoute(
-        path: '/discord',
-        builder: (context, state) => const DiscordSettingsPage(),
-      ),
-      GoRoute(
-        path: '/discord/login',
-        builder: (context, state) => const DiscordWebLoginPage(),
-      ),
-      GoRoute(
-        path: '/providers',
-        builder: (context, state) => const ProvidersPage(),
-      ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/discord',
+          builder: (context, state) => const DiscordSettingsPage(),
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/discord/login',
+          builder: (context, state) => const DiscordWebLoginPage(),
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/providers',
+          builder: (context, state) => const ProvidersPage(),
+        ),
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsPage(),
@@ -449,7 +469,8 @@ class AppRouter {
       GoRoute(path: '/backup', builder: (context, state) => const BackupPage()),
       GoRoute(
         path: '/sources',
-        builder: (context, state) => const SourcesHubPage(),
+        builder: (context, state) =>
+            kStoreEdition ? const SourcesPage() : const SourcesHubPage(),
       ),
       GoRoute(
         path: '/profile/connections',
@@ -521,11 +542,12 @@ class AppRouter {
         builder: (context, state) =>
             SupportTicketPage(id: state.pathParameters['id'] ?? ''),
       ),
-      GoRoute(
-        path: '/link-tv',
-        builder: (context, state) =>
-            LinkTvPage(initialCode: state.uri.queryParameters['code']),
-      ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/link-tv',
+          builder: (context, state) =>
+              LinkTvPage(initialCode: state.uri.queryParameters['code']),
+        ),
       GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
       GoRoute(path: '/main', builder: (context, state) => const MainPage()),
       GoRoute(
@@ -611,53 +633,60 @@ class AppRouter {
         path: '/private-list',
         builder: (context, state) => const PrivateListPage(),
       ),
-      GoRoute(
-        path: '/trivia/cast',
-        builder: (context, state) => const CastPickerPage(),
-      ),
-      GoRoute(
-        path: '/trivia/actor',
-        builder: (context, state) =>
-            ActorHeroPage(person: state.extra as CastPersonEntity),
-      ),
-      GoRoute(
-        path: '/trivia/game',
-        builder: (context, state) => GamePage(args: state.extra as GameArgs),
-      ),
-      GoRoute(
-        path: '/trivia/result',
-        builder: (context, state) {
-          // `extra` carries the actor alongside the result; a bare result is
-          // still accepted (legacy pushes) and degrades to a brand-only share
-          // card with an actor-less replay.
-          final extra = state.extra;
-          if (extra is ResultArgs) {
-            return ResultPage(result: extra.result, actor: extra.actor);
-          }
-          return ResultPage(result: extra as TriviaResultEntity);
-        },
-      ),
-      GoRoute(
-        path: '/trivia/leaderboard',
-        builder: (context, state) => const LeaderboardPage(),
-      ),
-      GoRoute(
-        path: '/trivia/top-fans',
-        builder: (context, state) {
-          // `extra` carries the kind alongside the id; a bare int is still
-          // accepted (legacy pushes) and falls back to the live-actor kind.
-          final extra = state.extra;
-          if (extra is TopFansArgs) {
-            return TopFansPage(actorId: extra.actorId, kind: extra.kind);
-          }
-          return TopFansPage(actorId: extra is int ? extra : 0);
-        },
-      ),
-      GoRoute(
-        path: '/trivia/challenge/:code',
-        builder: (context, state) =>
-            ChallengeLandingPage(code: state.pathParameters['code']!),
-      ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/trivia/cast',
+          builder: (context, state) => const CastPickerPage(),
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/trivia/actor',
+          builder: (context, state) =>
+              ActorHeroPage(person: state.extra as CastPersonEntity),
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/trivia/game',
+          builder: (context, state) => GamePage(args: state.extra as GameArgs),
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/trivia/result',
+          builder: (context, state) {
+            // `extra` carries the actor alongside the result; a bare result is
+            // still accepted (legacy pushes) and degrades to a brand-only share
+            // card with an actor-less replay.
+            final extra = state.extra;
+            if (extra is ResultArgs) {
+              return ResultPage(result: extra.result, actor: extra.actor);
+            }
+            return ResultPage(result: extra as TriviaResultEntity);
+          },
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/trivia/leaderboard',
+          builder: (context, state) => const LeaderboardPage(),
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/trivia/top-fans',
+          builder: (context, state) {
+            // `extra` carries the kind alongside the id; a bare int is still
+            // accepted (legacy pushes) and falls back to the live-actor kind.
+            final extra = state.extra;
+            if (extra is TopFansArgs) {
+              return TopFansPage(actorId: extra.actorId, kind: extra.kind);
+            }
+            return TopFansPage(actorId: extra is int ? extra : 0);
+          },
+        ),
+      if (!kStoreEdition)
+        GoRoute(
+          path: '/trivia/challenge/:code',
+          builder: (context, state) =>
+              ChallengeLandingPage(code: state.pathParameters['code']!),
+        ),
     ],
   );
 }

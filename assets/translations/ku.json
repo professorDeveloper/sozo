@@ -2689,6 +2689,28 @@
     "approximate_source": "Texmîna herî baş",
     "approximate_source_hint": "Tu çavkaniyeke light novel sazkirî nîne, ji ber vê ev çavkaniya mangayê hat bikaranîn. Dibe ku ew adaptasyon be, ne roman."
   },
+  "edition": {
+    "unavailable": "Ev ne beşek ji vê sepanê ye",
+    "unavailable_body": "Girêdan an sernavê ku te vekir aîdî tiştekî ye ku di vê sepanê de tune. Tu dikarî sernavê di katalogê de bigerî.",
+    "search_catalogue": "Di katalogê de bigere",
+    "open_title": "Rûpela sernavê veke",
+    "not_here": "Li vir nayê lîstin",
+    "not_here_body": "Sozo vî sernavî nîne. Dîsa jî tu dikarî bibînî li ku tê temaşekirin, trailerê lê bidî, bişopînî û di lîsteyên xwe de bihêlî.",
+    "not_here_read": "Li vir nayê xwendin",
+    "not_here_read_body": "Sozo vî sernavî nîne. Dîsa jî tu dikarî bişopînî û di lîsteyên xwe de bihêlî.",
+    "where_to_watch": "Li ku tê temaşekirin",
+    "looking": "Pirtûkxaneyên te tên kontrolkirin…",
+    "no_libraries": "Hêj tu pirtûkxane nehatiye girêdan.",
+    "sources_note": "Tiştê ku Serûpel û Lêgerîn nîşan didin: katalogek ji bo gerê, an pirtûkxaneyek ku tê lîstin, wek serverê te yê Jellyfin.",
+    "weak_results": "Tiştek li vir wek “{query}” naxuye.",
+    "party_not_here": "Ev partî li tiştekî temaşe dike ku Sozo li vir nikare lê bide.",
+    "backup_note": "Dîroka temaşekirinê, lîste û mîheng. Têketin tê de nînin.",
+    "slide_1_title": "Fîlm û rêzefîlm li yek cihî",
+    "slide_1_body": "Li sernavekî bigere, lîstikvanan bibîne, trailerê temaşe bike û fêr bibe li ku tê weşandin.",
+    "slide_2_title": "Lîsteyên te û pirtûkxaneya te",
+    "slide_2_body": "Tiştên ku tu temaşe dikî bişopîne, AniList, MyAnimeList an Trakt girê bide, û ji serverê xwe yê Jellyfin lê bide.",
+    "credits": "Agahî û wêneyên fîlm û rêzefîlman: TMDB. Li ku tê temaşekirin: JustWatch, bi rêya TMDB. Anîme û manga: AniList."
+  },
   "watch": {
     "services_title": "Xizmetên streamingê",
     "services_entry_hint": "Bibîne ka Netflix, Disney+ û yên din li cihê te çi pêşkêş dikin",

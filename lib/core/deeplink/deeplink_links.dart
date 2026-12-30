@@ -1,3 +1,5 @@
+import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/router/edition_redirect.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/watch_party/presentation/party_entry.dart';
 
@@ -33,7 +35,18 @@ String deeplinkPath(Uri uri) {
 ///
 /// `/play?url&provider&ep&t` plays: `ep` is the episode number as the viewer
 /// sees it, `t` the position in seconds (`95`, `1:35` and `1h2m5s` all read).
-DeeplinkTarget? parseDeeplink(Uri uri) {
+DeeplinkTarget? parseDeeplink(Uri uri, {Edition edition = Edition.app}) {
+  final target = _parse(uri);
+  if (target == null) return null;
+  final moved = editionRedirect(
+    edition,
+    Uri.parse(target.location),
+    target.extra,
+  );
+  return moved == null ? target : DeeplinkTarget(moved);
+}
+
+DeeplinkTarget? _parse(Uri uri) {
   if (!isSozoLink(uri)) return null;
   final segments = deeplinkPath(
     uri,

@@ -2689,6 +2689,28 @@
     "approximate_source": "Meilleure estimation",
     "approximate_source_hint": "Aucune source de light novels n’est installée, donc cette source de manga a été utilisée. Il peut s’agir de l’adaptation plutôt que du roman."
   },
+  "edition": {
+    "unavailable": "Cela ne fait pas partie de cette app",
+    "unavailable_body": "Le lien ou le titre ouvert appartient à quelque chose que cette app n’a pas. Vous pouvez chercher le titre dans le catalogue.",
+    "search_catalogue": "Chercher dans le catalogue",
+    "open_title": "Ouvrir la fiche du titre",
+    "not_here": "Lecture non disponible ici",
+    "not_here_body": "Sozo n’a pas ce titre. Vous pouvez quand même voir où le regarder, lancer la bande-annonce, le suivre et le garder dans vos listes.",
+    "not_here_read": "Pas disponible à la lecture ici",
+    "not_here_read_body": "Sozo n’a pas ce titre. Vous pouvez quand même le suivre et le garder dans vos listes.",
+    "where_to_watch": "Où regarder",
+    "looking": "Recherche dans vos bibliothèques…",
+    "no_libraries": "Aucune bibliothèque connectée pour l’instant.",
+    "sources_note": "Ce qu’affichent Accueil et Recherche : un catalogue à parcourir, ou une bibliothèque à lire, comme votre propre serveur Jellyfin.",
+    "weak_results": "Rien ici ne ressemble à « {query} ».",
+    "party_not_here": "Cette séance regarde quelque chose que Sozo ne peut pas lire ici.",
+    "backup_note": "Historique, listes et réglages. Les connexions ne sont pas incluses.",
+    "slide_1_title": "Films et séries au même endroit",
+    "slide_1_body": "Cherchez un titre, voyez qui y joue, regardez la bande-annonce et trouvez où il est diffusé.",
+    "slide_2_title": "Vos listes et votre bibliothèque",
+    "slide_2_body": "Suivez ce que vous regardez, connectez AniList, MyAnimeList ou Trakt, et lisez depuis votre propre serveur Jellyfin.",
+    "credits": "Informations et images des films et séries : TMDB. Où regarder : JustWatch, via TMDB. Anime et manga : AniList."
+  },
   "watch": {
     "services_title": "Services de streaming",
     "services_entry_hint": "Voyez ce que proposent Netflix, Disney+ et les autres chez vous",

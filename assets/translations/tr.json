@@ -2689,6 +2689,28 @@
     "approximate_source": "En iyi tahmin",
     "approximate_source_hint": "Light novel kaynağı yüklü değil, bu yüzden bir manga kaynağı kullanıldı. Roman yerine uyarlaması olabilir."
   },
+  "edition": {
+    "unavailable": "Bu, bu uygulamanın bir parçası değil",
+    "unavailable_body": "Açtığın bağlantı veya yapım, bu uygulamada olmayan bir şeye ait. Yapımı katalogda arayabilirsin.",
+    "search_catalogue": "Katalogda ara",
+    "open_title": "Yapım sayfasını aç",
+    "not_here": "Burada oynatılamıyor",
+    "not_here_body": "Sozo’da bu yapım yok. Yine de nerede izleneceğini görebilir, fragmanı açabilir, takip edebilir ve listelerinde tutabilirsin.",
+    "not_here_read": "Burada okunamıyor",
+    "not_here_read_body": "Sozo’da bu yapım yok. Yine de takip edebilir ve listelerinde tutabilirsin.",
+    "where_to_watch": "Nerede izlenir",
+    "looking": "Kitaplıkların kontrol ediliyor…",
+    "no_libraries": "Henüz bağlı kitaplık yok.",
+    "sources_note": "Ana sayfa ve Ara’nın gösterdiği şey: göz atılacak bir katalog ya da kendi Jellyfin sunucun gibi oynatılan bir kitaplık.",
+    "weak_results": "Buradaki hiçbir şey “{query}” gibi görünmüyor.",
+    "party_not_here": "Bu parti, Sozo’nun burada oynatamadığı bir şey izliyor.",
+    "backup_note": "İzleme geçmişi, listeler ve ayarlar. Oturumlar dâhil değildir.",
+    "slide_1_title": "Filmler ve diziler tek yerde",
+    "slide_1_body": "Bir yapım ara, oyuncularına bak, fragmanını izle ve nerede yayınlandığını öğren.",
+    "slide_2_title": "Listelerin ve kitaplığın",
+    "slide_2_body": "İzlediklerini takip et, AniList, MyAnimeList veya Trakt bağla ve kendi Jellyfin sunucundan oynat.",
+    "credits": "Film ve dizi bilgileri ile görselleri: TMDB. Nerede izlenir: TMDB üzerinden JustWatch. Anime ve manga: AniList."
+  },
   "watch": {
     "services_title": "Yayın servisleri",
     "services_entry_hint": "Netflix, Disney+ ve diğerlerinde bölgenizde ne olduğuna bakın",

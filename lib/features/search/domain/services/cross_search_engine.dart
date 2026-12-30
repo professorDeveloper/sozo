@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
@@ -74,6 +75,7 @@ class CrossSearchEngine implements SearchFanOut {
     this.jellyfin,
     this.stremio,
     SourceHealthStore? health,
+    this.edition = Edition.app,
   }) : health = health ?? SourceHealthStore();
 
   final JsRuntimeService jsRuntime;
@@ -81,6 +83,7 @@ class CrossSearchEngine implements SearchFanOut {
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final Edition edition;
 
   /// What each source did last time. Decides who is asked first and for how
   /// long — see [SourceHealthStore].
@@ -308,6 +311,9 @@ class CrossSearchEngine implements SearchFanOut {
 
   Future<_Leg> _dispatch(ProviderRef ref, String query, int page) async {
     final id = ref.id;
+    if (!edition.allowsProvider(id)) {
+      throw Exception('edition.unavailable'.tr());
+    }
     if (id.startsWith('cs:')) {
       return _unwrap(
         await CloudStreamChannel.search(id.substring(3), query, page: page),

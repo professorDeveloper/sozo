@@ -2689,6 +2689,28 @@
     "approximate_source": "Eng yaqin taxmin",
     "approximate_source_hint": "Ranobe manbasi o‘rnatilmagan, shuning uchun manga manbasi ishlatildi. Bu ranobe emas, uning ekranlashtirilgani bo‘lishi mumkin."
   },
+  "edition": {
+    "unavailable": "Bu ilovada bunday bo‘lim yo‘q",
+    "unavailable_body": "Siz ochgan havola yoki asar bu ilovada yo‘q narsaga tegishli. Asarni katalogdan qidirib ko‘rishingiz mumkin.",
+    "search_catalogue": "Katalogdan qidirish",
+    "open_title": "Asar sahifasini ochish",
+    "not_here": "Bu yerda ko‘rib bo‘lmaydi",
+    "not_here_body": "Sozo’da bu asar yo‘q. Shunda ham uni qayerda ko‘rish mumkinligini bilishingiz, treylerini ochishingiz, kuzatib borishingiz va ro‘yxatlaringizda saqlashingiz mumkin.",
+    "not_here_read": "Bu yerda o‘qib bo‘lmaydi",
+    "not_here_read_body": "Sozo’da bu asar yo‘q. Shunda ham uni kuzatib borishingiz va ro‘yxatlaringizda saqlashingiz mumkin.",
+    "where_to_watch": "Qayerda ko‘rish mumkin",
+    "looking": "Kutubxonalaringiz tekshirilmoqda…",
+    "no_libraries": "Hali kutubxona ulanmagan.",
+    "sources_note": "Asosiy va Qidirish nimani ko‘rsatadi: ko‘zdan kechirish uchun katalog yoki ijro etiladigan kutubxona, masalan, o‘zingizning Jellyfin serveringiz.",
+    "weak_results": "Bu yerda “{query}” ga o‘xshagan narsa yo‘q.",
+    "party_not_here": "Bu xonada Sozo bu yerda ijro eta olmaydigan narsa ko‘rilmoqda.",
+    "backup_note": "Tomosha tarixi, ro‘yxatlar va sozlamalar. Akkaunt kirishlari kirmaydi.",
+    "slide_1_title": "Filmlar va seriallar bir joyda",
+    "slide_1_body": "Asarni toping, kim o‘ynaganini ko‘ring, treylerini tomosha qiling va qayerda ko‘rsatilishini biling.",
+    "slide_2_title": "Ro‘yxatlaringiz va kutubxonangiz",
+    "slide_2_body": "Ko‘rganlaringizni kuzatib boring, AniList, MyAnimeList yoki Trakt’ni ulang va o‘zingizning Jellyfin serveringizdan tomosha qiling.",
+    "credits": "Film va seriallar haqidagi ma’lumot va rasmlar: TMDB. Qayerda ko‘rish mumkin: TMDB orqali JustWatch. Anime va manga: AniList."
+  },
   "watch": {
     "services_title": "Striming servislar",
     "services_entry_hint": "Netflix, Disney+ va boshqalarda o'z hududingizda nima borligini ko'ring",

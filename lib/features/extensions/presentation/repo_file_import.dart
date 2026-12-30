@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/extensions/data/mangayomi_repo_store.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -30,7 +31,13 @@ class RepoFileImport {
   /// Android and iOS both implement the `soplay/repo_file` channel — on iOS via
   /// `RepoFileImport.swift` and the scene delegate's URL contexts. Desktop has
   /// no document-open plumbing, so it opts out.
-  static bool get isSupported => Platform.isAndroid || Platform.isIOS;
+  static bool get isSupported =>
+      !kStoreEdition &&
+      opensFiles(Edition.app, mobile: Platform.isAndroid || Platform.isIOS);
+
+  @visibleForTesting
+  static bool opensFiles(Edition edition, {required bool mobile}) =>
+      edition.full && mobile;
 
   static bool _listening = false;
   static BuildContext? Function()? _contextProvider;

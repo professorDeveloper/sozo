@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/content/catalogue.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
@@ -23,6 +25,7 @@ class HomeRepositoryImp implements HomeRepository {
   final HomeDataSource dataSource;
   final JsRuntimeService? jsRuntime;
   final HiveService? hive;
+  final Edition edition;
 
   const HomeRepositoryImp(
     this.dataSource, {
@@ -32,6 +35,7 @@ class HomeRepositoryImp implements HomeRepository {
     this.jsRuntime,
     this.hive,
     this.onOutcome,
+    this.edition = Edition.app,
   });
 
   /// Told how each home load went, for the source health record: opening a
@@ -181,6 +185,9 @@ class HomeRepositoryImp implements HomeRepository {
     final js = jsRuntime;
     final asked = provider;
     provider ??= _currentProvider;
+    if (!edition.allowsProvider(provider)) {
+      return Failure(Exception('edition.unavailable'.tr()));
+    }
     // A streaming service is not any source's section — it is TMDB's answer
     // about a country, asked the same way whichever source happens to be
     // current. Ahead of the prefix branches for that reason: the active source

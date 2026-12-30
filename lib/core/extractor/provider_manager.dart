@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/extractor/extractor_entity.dart';
 import 'package:soplay/core/extractor/extractor_runner.dart';
@@ -29,6 +30,7 @@ class ProviderManager {
   final SearchDataSource _searchDataSource;
   final ExtractorRunner _extractor;
   final HiveService _hiveService;
+  final Edition edition;
   final List<ProviderEntity> _providers = [];
 
   ProviderManager({
@@ -37,6 +39,7 @@ class ProviderManager {
     required SearchDataSource searchDataSource,
     required ExtractorRunner extractor,
     required HiveService hiveService,
+    this.edition = Edition.app,
   }) : _detailDataSource = detailDataSource,
        _homeDataSource = homeDataSource,
        _searchDataSource = searchDataSource,
@@ -49,7 +52,7 @@ class ProviderManager {
   void updateProviders(List<ProviderEntity> providers, {bool offline = false}) {
     _providers
       ..clear()
-      ..addAll(providers);
+      ..addAll(providers.where((p) => edition.allowsProvider(p.id)));
     _offline = offline;
     if (!_listed.isCompleted) _listed.complete();
   }

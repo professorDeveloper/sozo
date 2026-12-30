@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:soplay/core/constants/app_constants.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 /// Where the GitHub star prompt stands: episodes finished, the count at which
 /// it may show next, and whether the viewer has answered for good.
@@ -89,7 +90,8 @@ abstract final class StarPrompt {
   static StarPromptState get state =>
       StarPromptState.fromMap(_box?.get(AppConstants.starPromptKey));
 
-  static bool get shouldShow => StarPromptRules.shouldShow(state);
+  static bool get shouldShow =>
+      !kStoreEdition && StarPromptRules.shouldShow(state);
 
   static Future<void> _apply(
     StarPromptState Function(StarPromptState) change,

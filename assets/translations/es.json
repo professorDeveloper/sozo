@@ -2689,6 +2689,28 @@
     "approximate_source": "Mejor suposición",
     "approximate_source_hint": "No hay ninguna fuente de novelas ligeras instalada, así que se usó esta fuente de manga. Puede ser la adaptación y no la novela."
   },
+  "edition": {
+    "unavailable": "Esto no forma parte de esta app",
+    "unavailable_body": "El enlace o título que abriste pertenece a algo que esta app no tiene. Puedes buscar el título en el catálogo.",
+    "search_catalogue": "Buscar en el catálogo",
+    "open_title": "Abrir la ficha del título",
+    "not_here": "No se puede reproducir aquí",
+    "not_here_body": "Sozo no tiene este título. Aun así puedes ver dónde verlo, poner el tráiler, seguirlo y guardarlo en tus listas.",
+    "not_here_read": "No se puede leer aquí",
+    "not_here_read_body": "Sozo no tiene este título. Aun así puedes seguirlo y guardarlo en tus listas.",
+    "where_to_watch": "Dónde verlo",
+    "looking": "Buscando en tus bibliotecas…",
+    "no_libraries": "Aún no hay bibliotecas conectadas.",
+    "sources_note": "Lo que muestran Inicio y Buscar: un catálogo para explorar o una biblioteca para reproducir, como tu propio servidor Jellyfin.",
+    "weak_results": "Nada de esto se parece a «{query}».",
+    "party_not_here": "Esta sala está viendo algo que Sozo no puede reproducir aquí.",
+    "backup_note": "Historial, listas y ajustes. Las sesiones iniciadas no se incluyen.",
+    "slide_1_title": "Películas y series en un solo lugar",
+    "slide_1_body": "Busca un título, mira quién actúa, pon el tráiler y descubre dónde se puede ver.",
+    "slide_2_title": "Tus listas y tu biblioteca",
+    "slide_2_body": "Lleva la cuenta de lo que ves, conecta AniList, MyAnimeList o Trakt y reproduce desde tu propio servidor Jellyfin.",
+    "credits": "Datos e imágenes de películas y series: TMDB. Dónde verlo: JustWatch, a través de TMDB. Anime y manga: AniList."
+  },
   "watch": {
     "services_title": "Servicios de streaming",
     "services_entry_hint": "Mira qué ofrecen Netflix, Disney+ y los demás donde estás",

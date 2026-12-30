@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/stremio/data/stremio_addon_store.dart';
 import 'package:soplay/features/stremio/data/stremio_client.dart';
@@ -104,7 +105,14 @@ class ExtensionBackup {
   ExtensionBackup({List<ExtensionHost>? hosts})
     : _hosts =
           hosts ??
-          [_CloudStreamHost(), _AniyomiHost(), _MangaHost(), StremioHost()];
+          (kStoreEdition
+              ? const []
+              : [
+                  _CloudStreamHost(),
+                  _AniyomiHost(),
+                  _MangaHost(),
+                  StremioHost(),
+                ]);
 
   final List<ExtensionHost> _hosts;
 

@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
@@ -28,6 +29,7 @@ class DetailRepositoryImpl implements DetailRepository {
   final DetailDataSource dataSource;
   final JsRuntimeService? jsRuntime;
   final HiveService? hive;
+  final Edition edition;
 
   DetailRepositoryImpl(
     this.dataSource, {
@@ -36,6 +38,7 @@ class DetailRepositoryImpl implements DetailRepository {
     this.stremio,
     this.jsRuntime,
     this.hive,
+    this.edition = Edition.app,
   });
 
   final MangayomiBridge mangayomi;
@@ -116,6 +119,9 @@ class DetailRepositoryImpl implements DetailRepository {
     return null;
   }
 
+  static Failure<T> _notHere<T>() =>
+      Failure(Exception('edition.unavailable'.tr()));
+
   @override
   Future<Result<DetailEntity>> getDetail(
     String contentUrl, {
@@ -124,6 +130,7 @@ class DetailRepositoryImpl implements DetailRepository {
   }) async {
     final js = jsRuntime;
     final effective = _resolveProvider(provider);
+    if (!edition.allowsProvider(effective)) return _notHere();
     if (effective != null && effective.startsWith('cs:')) {
       try {
         final map = await _load(
@@ -251,6 +258,7 @@ class DetailRepositoryImpl implements DetailRepository {
   }) async {
     final js = jsRuntime;
     final effective = _resolveProvider(provider);
+    if (!edition.allowsProvider(effective)) return _notHere();
     if (effective != null && effective.startsWith('cs:')) {
       try {
         final map = await _load(
@@ -364,6 +372,7 @@ class DetailRepositoryImpl implements DetailRepository {
     required String provider,
     String? lang,
   }) async {
+    if (!edition.allowsProvider(provider)) return _notHere();
     if (provider.startsWith('cs:')) {
       try {
         final map = await CloudStreamChannel.loadLinks(
@@ -510,6 +519,7 @@ class DetailRepositoryImpl implements DetailRepository {
     required String ref,
     required String provider,
   }) async {
+    if (!edition.allowsProvider(provider)) return _notHere();
     if (provider.startsWith('mn:')) {
       try {
         final map = await MangaChannel.pageList(provider.substring(3), ref);

@@ -2689,6 +2689,28 @@
     "approximate_source": "Beste Vermutung",
     "approximate_source_hint": "Es ist keine Light-Novel-Quelle installiert, also wurde diese Manga-Quelle genommen. Es kann die Adaption statt des Romans sein."
   },
+  "edition": {
+    "unavailable": "Das gehört nicht zu dieser App",
+    "unavailable_body": "Der geöffnete Link oder Titel gehört zu etwas, das es in dieser App nicht gibt. Du kannst den Titel im Katalog suchen.",
+    "search_catalogue": "Katalog durchsuchen",
+    "open_title": "Titelseite öffnen",
+    "not_here": "Hier nicht abspielbar",
+    "not_here_body": "Sozo hat diesen Titel nicht. Du kannst trotzdem sehen, wo er läuft, den Trailer abspielen, ihn tracken und in deinen Listen behalten.",
+    "not_here_read": "Hier nicht lesbar",
+    "not_here_read_body": "Sozo hat diesen Titel nicht. Du kannst ihn trotzdem tracken und in deinen Listen behalten.",
+    "where_to_watch": "Wo ansehen",
+    "looking": "Deine Bibliotheken werden geprüft…",
+    "no_libraries": "Noch keine Bibliothek verbunden.",
+    "sources_note": "Was Start und Suche zeigen: einen Katalog zum Stöbern oder eine Bibliothek zum Abspielen, etwa deinen eigenen Jellyfin-Server.",
+    "weak_results": "Nichts hier sieht nach „{query}“ aus.",
+    "party_not_here": "Diese Party schaut etwas, das Sozo hier nicht abspielen kann.",
+    "backup_note": "Wiedergabeverlauf, Listen und Einstellungen. Anmeldungen sind nicht enthalten.",
+    "slide_1_title": "Filme und Serien an einem Ort",
+    "slide_1_body": "Such einen Titel, sieh die Besetzung, schau den Trailer und finde heraus, wo er läuft.",
+    "slide_2_title": "Deine Listen, deine Bibliothek",
+    "slide_2_body": "Behalte im Blick, was du schaust, verbinde AniList, MyAnimeList oder Trakt und spiele von deinem eigenen Jellyfin-Server ab.",
+    "credits": "Angaben und Bilder zu Filmen und Serien: TMDB. Wo ansehen: JustWatch, über TMDB. Anime und Manga: AniList."
+  },
   "watch": {
     "services_title": "Streamingdienste",
     "services_entry_hint": "Sieh, was Netflix, Disney+ und Co. bei dir im Angebot haben",

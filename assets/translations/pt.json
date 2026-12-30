@@ -2689,6 +2689,28 @@
     "approximate_source": "Melhor palpite",
     "approximate_source_hint": "Não há nenhuma fonte de light novels instalada, por isso foi usada esta fonte de manga. Pode ser a adaptação e não o romance."
   },
+  "edition": {
+    "unavailable": "Isto não faz parte deste app",
+    "unavailable_body": "O link ou título que você abriu pertence a algo que este app não tem. Você pode procurar o título no catálogo.",
+    "search_catalogue": "Buscar no catálogo",
+    "open_title": "Abrir a página do título",
+    "not_here": "Não disponível para assistir aqui",
+    "not_here_body": "O Sozo não tem este título. Você ainda pode ver onde assistir, abrir o trailer, acompanhar e guardar nas suas listas.",
+    "not_here_read": "Não disponível para ler aqui",
+    "not_here_read_body": "O Sozo não tem este título. Você ainda pode acompanhar e guardar nas suas listas.",
+    "where_to_watch": "Onde assistir",
+    "looking": "Procurando nas suas bibliotecas…",
+    "no_libraries": "Nenhuma biblioteca conectada ainda.",
+    "sources_note": "O que Início e Buscar mostram: um catálogo para explorar ou uma biblioteca para reproduzir, como o seu próprio servidor Jellyfin.",
+    "weak_results": "Nada aqui parece “{query}”.",
+    "party_not_here": "Esta festa está assistindo a algo que o Sozo não consegue reproduzir aqui.",
+    "backup_note": "Histórico, listas e configurações. Os logins não entram.",
+    "slide_1_title": "Filmes e séries em um só lugar",
+    "slide_1_body": "Procure um título, veja o elenco, assista ao trailer e descubra onde ele está disponível.",
+    "slide_2_title": "Suas listas e sua biblioteca",
+    "slide_2_body": "Acompanhe o que você assiste, conecte AniList, MyAnimeList ou Trakt e reproduza do seu próprio servidor Jellyfin.",
+    "credits": "Dados e imagens de filmes e séries: TMDB. Onde assistir: JustWatch, pelo TMDB. Anime e mangá: AniList."
+  },
   "watch": {
     "services_title": "Serviços de streaming",
     "services_entry_hint": "Veja o que a Netflix, o Disney+ e os outros têm onde você está",
