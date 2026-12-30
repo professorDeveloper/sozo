@@ -118,6 +118,7 @@ abstract final class ArchiveFiles {
   static final RegExp _encoding = RegExp(
     r'(?:^|[\s._()\[\]-])(?:\d+\s?kb(?:ps)?|\d{3,4}[pi]|\d{3,4}x\d{3,4}|'
     r'320|480|512|640|720|1024|1080|1280|1440|2048|2160|3840|4096|[248]k|'
+    r'128|256|'
     r'edit|ia|hd|sd|hq|uhd|hdr|large|medium|small|low|high|mobile|ipod|'
     r'stereo|surround|5\.1|mono|h\.?26[45]|x26[45]|xvid|divx|mpe?g[124]?|mp4|'
     r'avi|mkv|dvd|dvdrip|bluray|ntsc|pal|final|web|vbr)(?=$|[\s._()\[\]-])',
@@ -141,12 +142,36 @@ abstract final class ArchiveFiles {
     return (a - b).abs().inMilliseconds <= longer.inMilliseconds * share;
   }
 
-  /// "part 1" and "part 2": the same name with another number in it.
+  static final RegExp _digits = RegExp(r'\d+');
+  static final RegExp _upToNumber = RegExp(r'^(\D*)(\d{1,3})(?!\d)');
+
+  /// "part 1" and "part 2", the same name with another number in it, or
+  /// "chapter 1 the trap" and "chapter 2 the chase".
   static bool _numbered(String a, String b) {
-    final digits = RegExp(r'\d+');
-    return a != b &&
-        digits.hasMatch(a) &&
-        a.replaceAll(digits, '#') == b.replaceAll(digits, '#');
+    if (a == b) return false;
+    final x = _upToNumber.firstMatch(a), y = _upToNumber.firstMatch(b);
+    if (x != null && y != null && x[1] == y[1] && x[2] != y[2]) return true;
+    return _digits.hasMatch(a) &&
+        a.replaceAll(_digits, '#') == b.replaceAll(_digits, '#');
+  }
+
+  static final RegExp _numbering = RegExp(
+    r'^(?:part|pt|vol|volume|reel|dis[ck]|cd|chapter|episode|\d{1,3}|[ivx]+|'
+    r'one|two|three|four|first|second|third|fourth)$',
+  );
+
+  /// One name inside the other, with nothing left over that counts parts:
+  /// "strange woman" and "strange woman 1946".
+  static bool _sameFilm(String a, String b) {
+    if (ArchiveText.sameName(a, b)) return true;
+    final short = a.length < b.length ? a : b;
+    final long = identical(short, a) ? b : a;
+    if (!' $long '.contains(' $short ')) return false;
+    return !' $long '
+        .replaceFirst(' $short ', ' ')
+        .trim()
+        .split(' ')
+        .any(_numbering.hasMatch);
   }
 
   static List<ArchivePart> parts(List<ArchiveFile> files) {
@@ -195,25 +220,45 @@ abstract final class ArchiveFiles {
             when _near(l, whole, 0.005) && !_numbered(p.key, longest.key))
           p,
     ];
-    final rest = others.fold(
+    // The same film from another print, which runs a little shorter. Switching
+    // between the two would jump, so only the sharper one stays.
+    final prints = [
+      for (final p in others)
+        if (p.length case final l?
+            when whole.inMinutes >= 40 &&
+                !twins.contains(p) &&
+                _near(l, whole, 0.1) &&
+                _sameFilm(p.key, longest.key))
+          p,
+    ];
+    final rest = [
+      for (final p in others)
+        if (!twins.contains(p) && !prints.contains(p)) p,
+    ];
+    final hasCopy =
+        prints.isNotEmpty || twins.isNotEmpty && whole.inMinutes >= 5;
+    final restLength = rest.fold(
       Duration.zero,
       (sum, p) => sum + (p.length ?? Duration.zero),
     );
-    final hasTwin = twins.isNotEmpty && whole.inMinutes >= 5;
-    final isSum = others.length > 1 && _near(rest, whole, 0.03);
+    final isSum = rest.length > 1 && _near(restLength, whole, 0.03);
+    // Next to a copy even a long piece is an extra; without one it may be the
+    // short last part of a film.
     final hasOnlyExtras =
-        whole.inMinutes >= 40 &&
-        others.every((p) => (p.length ?? Duration.zero) < whole * 0.25);
-    if (hasTwin || isSum || hasOnlyExtras) {
-      return [
-        ArchivePart(
-          longest.key,
-          _qualities([
-            ...longest.qualities,
-            for (final t in twins) ...t.qualities,
-          ]),
-        ),
-      ];
+        (hasCopy || whole.inMinutes >= 40) &&
+        rest.every(
+          (p) => (p.length ?? Duration.zero) < whole * (hasCopy ? 0.5 : 0.25),
+        );
+    if (isSum || hasOnlyExtras) {
+      final film = ArchivePart(
+        longest.key,
+        _qualities([
+          ...longest.qualities,
+          for (final t in twins) ...t.qualities,
+        ]),
+      );
+      int worth(ArchivePart p) => p.preferred.lines * 10 + p.qualities.length;
+      return [prints.fold(film, (a, b) => worth(b) > worth(a) ? b : a)];
     }
     return [
       for (final p in parts)
@@ -259,8 +304,14 @@ abstract final class ArchiveFiles {
   }
 
   static List<ArchiveFile> _qualities(List<ArchiveFile> files) {
+    final longest = files
+        .map((f) => f.length)
+        .nonNulls
+        .fold(Duration.zero, (a, b) => b > a ? b : a);
     final byLines = <int, ArchiveFile>{};
     for (final f in files) {
+      // An encoding that broke off in the middle of the film.
+      if ((f.length ?? longest) < longest * 0.9) continue;
       final known = byLines[f.lines];
       final better =
           known == null ||

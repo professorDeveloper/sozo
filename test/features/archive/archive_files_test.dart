@@ -84,6 +84,68 @@ void main() {
     expect(parts, hasLength(2));
   });
 
+  test('chapters of the same length are not copies either', () {
+    final parts = _parts([
+      _file('Chapter01-Murder.mp4', length: 1116),
+      _file('Chapter02-Treachery.mp4', length: 1115),
+      _file('Chapter03-Rides.mp4', length: 1065),
+    ]);
+    expect(parts, hasLength(3));
+    expect(
+      _parts([
+        _file('Chapter01-Murder.mp4', length: 1116),
+        _file('Chapter02-Treachery.mp4', length: 1115),
+      ]),
+      hasLength(2),
+    );
+  });
+
+  test('two prints of one film are one film, the sharper', () {
+    final film = _parts([
+      _file('secret_weapon_ipod.mp4', length: 4113, height: 240),
+      _file('holmes_and_the_secret_weapon.mp4', length: 4071),
+    ]).single;
+    expect(
+      film.qualities.map((f) => f.name),
+      ['holmes_and_the_secret_weapon.mp4'],
+      reason: 'the other runs differently, so it is no quality of this one',
+    );
+    expect(
+      _parts([
+        _file('hometown_story.mp4', length: 3830),
+        _file('hometownstory.mp4', length: 3658),
+      ]),
+      hasLength(1),
+    );
+  });
+
+  test('two long parts of a film stay two', () {
+    for (final (a, b) in [
+      ('nibelungen.mp4', 'nibelungen_part_two.mp4'),
+      ('siegfried.mp4', 'kriemhilds_revenge.mp4'),
+    ]) {
+      final parts = _parts([_file(a, length: 5400), _file(b, length: 5500)]);
+      expect(parts, hasLength(2), reason: '$a, $b');
+    }
+  });
+
+  test('a bit rate in the name is no part', () {
+    final film = _parts([
+      _file('128/fair_128.mp4', length: 3283, height: 180),
+      _file('256/fair_256.mp4', length: 3283, height: 240),
+      _file('ipod/fair_ipod.mp4', length: 3283),
+    ]).single;
+    expect(film.qualities.map((f) => f.lines), [480, 240, 144]);
+  });
+
+  test('an encoding that broke off is not a quality', () {
+    final film = _parts([
+      _file('pied.mp4', length: 5220),
+      _file('pied_512kb.mp4', length: 1392, height: 240),
+    ]).single;
+    expect(film.qualities.single.name, 'pied.mp4');
+  });
+
   test('samples, trailers and thumbnails are skipped', () {
     final parts = _parts([
       _file('Film.mp4', length: 5400),
