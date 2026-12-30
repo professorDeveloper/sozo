@@ -1,7 +1,7 @@
 // The follow list travels to the account when there is one, survives being
 // offline, and carries on locally when the server has no /follows yet.
 import 'dart:async';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,8 +126,8 @@ void main() {
   var signedIn = true;
 
   setUpAll(() async {
-    Hive.init('${Directory.systemTemp.path}/sozo_follow_sync');
-    box = await Hive.openBox('sozo_follow_sync');
+    // In memory: written to a file, the queue goes up at the disk's own pace.
+    box = await Hive.openBox('sozo_follow_sync', bytes: Uint8List(0));
   });
   tearDownAll(() async => Hive.close());
 
