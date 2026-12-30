@@ -23,6 +23,19 @@ class DownloadKeepAlive {
   final Set<String> _done = {};
   bool _on = false;
 
+  /// [onExpiring] is told the app is about to be suspended with files still
+  /// under way, and is waited for, briefly.
+  void listen({required Future<void> Function() onExpiring}) {
+    if (!isSupported) return;
+    channel.setMethodCallHandler((call) async {
+      if (call.method == 'expiring') await onExpiring();
+    });
+  }
+
+  /// Whether the system has promised to keep the app running after it is left
+  /// (iOS 26).
+  Future<bool> isHeld() async => await _invoke<bool>('isHeld') ?? false;
+
   /// [item] is under way, with [waiting] more behind it.
   void running(DownloadItem item, {required int waiting}) {
     if (!isSupported) return;
@@ -35,7 +48,7 @@ class DownloadKeepAlive {
     }
     final total = _done.length + _live.length + waiting;
     final fraction = (done / total).clamp(0.0, 1.0);
-    _invoke('update', {
+    _invoke<void>('update', {
       'title': _live.values.first.title,
       'subtitle': [
         if (total > 1) '${(_done.length + 1).clamp(1, total)} / $total',
@@ -55,16 +68,18 @@ class DownloadKeepAlive {
     if (!_on || more || _live.isNotEmpty) return;
     _on = false;
     _done.clear();
-    _invoke('end');
+    _invoke<void>('end');
   }
 
-  Future<void> _invoke(String method, [Map<String, Object>? args]) async {
+  Future<T?> _invoke<T>(String method, [Map<String, Object>? args]) async {
+    if (!isSupported) return null;
     try {
-      await channel.invokeMethod<void>(method, args);
+      return await channel.invokeMethod<T>(method, args);
     } on PlatformException catch (e) {
       debugPrint('[downloads] keep-alive $method: ${e.message}');
     } on MissingPluginException {
       // An older host.
     }
+    return null;
   }
 }
