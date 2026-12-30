@@ -6,6 +6,9 @@ class GetDetailUseCase {
   final DetailRepository repository;
   const GetDetailUseCase(this.repository);
 
-  Future<Result<DetailEntity>> call(String contentUrl, {String? provider}) =>
-      repository.getDetail(contentUrl, provider: provider);
+  Future<Result<DetailEntity>> call(
+    String contentUrl, {
+    String? provider,
+    bool fresh = false,
+  }) => repository.getDetail(contentUrl, provider: provider, fresh: fresh);
 }

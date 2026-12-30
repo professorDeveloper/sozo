@@ -387,6 +387,7 @@ class _FakeRepo implements DetailRepository {
     int size = 100,
     String sort = 'asc',
     String? provider,
+    bool fresh = false,
   }) async =>
       playback!(contentUrl);
 

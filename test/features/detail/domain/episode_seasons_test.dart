@@ -95,4 +95,41 @@ void main() {
       expect(indexOfSeasonEpisode(flat, (season: 2, number: 4)), -1);
     });
   });
+
+  group('a run numbered on through its seasons', () {
+    test('takes the number within the season from the label', () {
+      final out = EpisodeSeasons.number([
+        for (var n = 1; n <= 10; n++) ep(n, season: 1, label: 'S1E$n · a'),
+        for (var n = 1; n <= 3; n++) ep(10 + n, season: 2, label: 'S2E$n · b'),
+      ]);
+      expect(out[10].episode, 11, reason: 'history and downloads go by this');
+      expect(out[10].numberInSeason, 1);
+      expect(out[10].numberLabel, 'S2 E1');
+    });
+
+    test('counts it where a season starts right after the last', () {
+      final out = EpisodeSeasons.number([
+        for (var n = 1; n <= 10; n++) ep(n, season: 1),
+        for (var n = 11; n <= 13; n++) ep(n, season: 2),
+      ]);
+      expect(out[10].numberLabel, 'S2 E1');
+      expect(out.last.numberLabel, 'S2 E3');
+    });
+
+    test('is left alone where neither can be told', () {
+      final out = EpisodeSeasons.number([
+        ep(1, season: 1),
+        ep(12, season: 1),
+        ep(13, season: 2),
+      ]);
+      expect(out.last.numberLabel, 'S2 E13');
+    });
+  });
+
+  test('a place is read out of a label', () {
+    expect(EpisodeSeasons.placeIn('S2E1 · Pilot'), (season: 2, number: 1));
+    expect(EpisodeSeasons.placeIn('S03 E04'), (season: 3, number: 4));
+    expect(EpisodeSeasons.placeIn('Episode 4'), isNull);
+    expect(EpisodeSeasons.placeIn(null), isNull);
+  });
 }
