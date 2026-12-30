@@ -26,11 +26,14 @@ class FavoriteBloc extends Bloc<FavoriteEvent, FavoriteState> {
   final AddFavoriteUseCase _addFavorite;
   final RemoveFavoriteUseCase _removeFavorite;
   final MyListLocalDataSource _local;
+  Set<String> _aliases = const {};
 
   Future<void> _onLoad(FavoriteLoad event, Emitter<FavoriteState> emit) async {
+    _aliases = event.aliases.difference({event.contentUrl});
     final inPrivate = getIt<PrivateListService>().contains(event.contentUrl);
     final isIn =
         _local.isFavorite(event.provider, event.contentUrl) ||
+        event.aliases.any(_local.isFavoriteByUrl) ||
         (event.isFavorited ?? false);
     emit(FavoriteReady(isInList: isIn || inPrivate, inPrivate: inPrivate));
   }
@@ -51,6 +54,9 @@ class FavoriteBloc extends Bloc<FavoriteEvent, FavoriteState> {
     emit(current.copyWith(isInList: nextIsInList, isLoading: true));
 
     if (current.isInList) {
+      for (final url in _aliases.where(_local.isFavoriteByUrl).toList()) {
+        await _removeFavorite(url);
+      }
       final result = await _removeFavorite(event.contentUrl);
       switch (result) {
         case Success():

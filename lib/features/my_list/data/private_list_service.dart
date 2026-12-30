@@ -38,14 +38,26 @@ class PrivateListService {
 
   bool contains(String contentUrl) => _box.containsKey(contentUrl);
 
-  Future<void> add(FavoriteEntity e) async {
+  /// Files what is kept under [fromUrl] as [to], keeping its date.
+  Future<void> move(String fromUrl, FavoriteEntity to) async {
+    if (fromUrl == to.contentUrl) return;
+    final raw = _box.get(fromUrl);
+    if (raw is! String) return;
+    if (!contains(to.contentUrl)) {
+      final old = jsonDecode(raw) as Map<String, dynamic>;
+      await add(to, addedAt: (old['addedAt'] as num?)?.toInt());
+    }
+    await remove(fromUrl);
+  }
+
+  Future<void> add(FavoriteEntity e, {int? addedAt}) async {
     final model = FavoriteModel(
       provider: e.provider,
       contentUrl: e.contentUrl,
       title: e.title,
       thumbnail: e.thumbnail,
       description: e.description,
-      addedAt: DateTime.now().millisecondsSinceEpoch,
+      addedAt: addedAt ?? DateTime.now().millisecondsSinceEpoch,
     );
     await _box.put(e.contentUrl, jsonEncode(model.toJson()));
     revision.value++;

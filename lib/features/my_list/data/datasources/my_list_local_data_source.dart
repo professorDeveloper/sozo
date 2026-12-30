@@ -47,14 +47,30 @@ class MyListLocalDataSource {
     return false;
   }
 
-  Future<void> add(FavoriteEntity e, {bool synced = false}) async {
+  /// Files what is saved under [fromUrl] as [to], keeping its date. False when
+  /// nothing is saved there.
+  Future<bool> move(String fromUrl, FavoriteEntity to) async {
+    final old = getAll().where((m) => m.contentUrl == fromUrl).firstOrNull;
+    if (old == null || fromUrl == to.contentUrl) return false;
+    if (!isFavoriteByUrl(to.contentUrl)) {
+      await add(to, addedAt: old.addedAt);
+    }
+    await removeByUrl(fromUrl);
+    return true;
+  }
+
+  Future<void> add(
+    FavoriteEntity e, {
+    bool synced = false,
+    int? addedAt,
+  }) async {
     final model = FavoriteModel(
       provider: e.provider,
       contentUrl: e.contentUrl,
       title: e.title,
       thumbnail: e.thumbnail,
       description: e.description,
-      addedAt: DateTime.now().millisecondsSinceEpoch,
+      addedAt: addedAt ?? DateTime.now().millisecondsSinceEpoch,
       synced: synced,
     );
     await _box.put(_key(e.provider, e.contentUrl), jsonEncode(model.toJson()));

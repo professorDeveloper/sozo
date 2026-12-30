@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
@@ -53,6 +55,32 @@ class MyListRepositoryImpl implements MyListRepository {
       } catch (_) {}
     }
     return Success<void>(null);
+  }
+
+  @override
+  Future<void> moveFavorite(String fromUrl, FavoriteEntity to) async {
+    final alreadyThere = local.isFavoriteByUrl(to.contentUrl);
+    if (!await local.move(fromUrl, to)) return;
+    if (hive.isLoggedIn) unawaited(_moveOnServer(fromUrl, to, alreadyThere));
+  }
+
+  Future<void> _moveOnServer(
+    String fromUrl,
+    FavoriteEntity to,
+    bool alreadyThere,
+  ) async {
+    try {
+      if (!alreadyThere) {
+        await remote.addFavorite(
+          provider: to.provider,
+          contentUrl: to.contentUrl,
+          title: to.title,
+          thumbnail: to.thumbnail,
+        );
+        await local.markSynced(to.contentUrl);
+      }
+      await remote.removeFavorite(fromUrl);
+    } catch (_) {}
   }
 
   @override

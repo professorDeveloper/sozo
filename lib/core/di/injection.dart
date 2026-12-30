@@ -22,6 +22,7 @@ import 'package:soplay/features/watch_services/domain/repositories/watch_service
 import 'package:soplay/features/watch_services/domain/usecase/watch_services_usecase.dart';
 import 'package:soplay/features/watch_services/presentation/bloc/watch_services/watch_services_bloc.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
+import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
 import 'package:dio/dio.dart';
 import 'package:soplay/features/tracker/data/follow_sync_remote_data_source.dart';
 import 'package:soplay/features/tracker/data/follow_sync_service.dart';
@@ -1226,6 +1227,14 @@ Future<void> configureDependencies() async {
       getIt<HiveService>(),
       getIt<GetProvidersUseCase>(),
       getIt<ProviderManager>(),
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => SavedTitleMover(
+      myList: getIt<MyListRepository>(),
+      private: getIt<PrivateListService>(),
+      follows: getIt<FollowService>(),
+      lists: getIt<UserListsRepository>(),
     ),
   );
   getIt.registerFactory(

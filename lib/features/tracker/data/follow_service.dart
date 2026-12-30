@@ -88,6 +88,36 @@ class FollowService {
     }
   }
 
+  /// Follows the title at [from] at another address instead, with its date
+  /// and its switches. What was counted there stays behind: another source
+  /// numbers its episodes its own way, and the next check counts anew.
+  Future<void> move(
+    String from, {
+    required String contentUrl,
+    required String provider,
+  }) async {
+    if (from == contentUrl) return;
+    final items = hive.getFollowedRaw();
+    final at = items.indexWhere((e) => e['contentUrl'] == from);
+    if (at < 0) return;
+    final old = FollowedTitle.fromJson(items[at]);
+    final already = items.any((e) => e['contentUrl'] == contentUrl);
+    final json = old.toJson()
+      ..remove('lastEpisodeLabel')
+      ..remove('lastCheckedAt')
+      ..remove('autoDownloadFrom')
+      ..addAll({
+        'contentUrl': contentUrl,
+        'provider': provider,
+        'lastEpisodeCount': 0,
+        'updatedAt': DateTime.now().millisecondsSinceEpoch,
+      });
+    already ? items.removeAt(at) : items[at] = json;
+    await _save(items);
+    sink?.unfollowed(old);
+    if (!already) sink?.followed(FollowedTitle.fromJson(json));
+  }
+
   /// Mutes or unmutes one title. It stays followed either way.
   Future<void> setNotify(String contentUrl, bool on) async {
     final items = hive.getFollowedRaw();
@@ -153,7 +183,7 @@ class FollowService {
   ///
   /// What only this device keeps — automatic downloads, the last check — is
   /// carried over, and a count is never lowered by the merge. Follows added
-  /// while the sync was in flight ([keepAddedAfter]) survive it.
+  /// or moved while the sync was in flight ([keepAddedAfter]) survive it.
   Future<void> adoptRemote(
     List<FollowedTitle> remote, {
     int keepAddedAfter = 0,
@@ -186,7 +216,10 @@ class FollowService {
       );
     }
     for (final l in local.values) {
-      if (!seen.contains(l.key) && l.addedAt > keepAddedAfter) merged.add(l);
+      if (seen.contains(l.key)) continue;
+      if (l.addedAt > keepAddedAfter || l.updatedAt > keepAddedAfter) {
+        merged.add(l);
+      }
     }
     merged.sort((a, b) => b.addedAt.compareTo(a.addedAt));
     await _save([for (final t in merged) t.toJson()]);
