@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/rating_text.dart';
 import 'package:soplay/core/deeplink/deeplink_links.dart';
@@ -9,11 +8,15 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/detail/domain/main_action.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_detail.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
+import 'package:soplay/features/detail/presentation/widgets/main_action_text.dart';
+import 'package:soplay/features/history/data/chapter_read.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
@@ -42,6 +45,7 @@ Future<void> showTitleActions(
   if (movie.url.isEmpty) return;
   final router = GoRouter.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  final share = ShareSheet.of(context);
 
   final asked = provider ?? (movie.provider.isNotEmpty ? movie.provider : null);
   final current = getIt<HiveService>().getCurrentProvider();
@@ -56,6 +60,11 @@ Future<void> showTitleActions(
 
   final history = getIt<HistoryService>();
   final started = urls.map(history.get).nonNulls.firstOrNull;
+  final play = mainActionOf(
+    started,
+    reader: (started?.provider ?? source).opensReader,
+    read: started != null && chapterRead(started),
+  );
   final list = getIt<MyListLocalDataSource>();
   final saved = urls.where(list.isFavoriteByUrl).toList();
   final private = urls.any(getIt<PrivateListService>().contains);
@@ -76,16 +85,9 @@ Future<void> showTitleActions(
     actions: [
       SheetAction(
         value: _TitleAction.play,
-        icon: source.opensReader
-            ? Icons.menu_book_rounded
-            : Icons.play_arrow_rounded,
+        icon: play.icon,
         iconColor: AppColors.primary,
-        label: switch (started) {
-          null => source.opensReader ? 'detail.read'.tr() : 'detail.play'.tr(),
-          _ when started.isSerial && started.episodeNumber != null =>
-            'detail.continue_ep'.tr(args: ['${started.episodeNumber}']),
-          _ => 'detail.continue_watching'.tr(),
-        },
+        label: play.label,
       ),
       if (!private)
         saved.isEmpty
@@ -158,7 +160,7 @@ Future<void> showTitleActions(
       }
     case _TitleAction.share:
       final url = buildShareLink(contentUrl: movie.url, provider: source);
-      await Share.share('${movieTitle(movie)}\n$url');
+      await share.text('${movieTitle(movie)}\n$url');
     case null:
       break;
   }

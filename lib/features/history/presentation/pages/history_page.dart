@@ -8,6 +8,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/profile/presentation/widgets/library_accents.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/data/history_sync_service.dart';
@@ -193,7 +194,9 @@ class _HistoryPageState extends State<HistoryPage> {
                         '/detail',
                         extra: DetailArgs(
                           contentUrl: item.contentUrl,
-                          autoPlay: true,
+                          // A series that is over would start from the top.
+                          autoPlay:
+                              !item.isSerial || continueEntry(item) != null,
                           resumeEpisodeIndex: item.episodeIndex,
                           provider: item.provider,
                           preview: MovieEntity.brief(

@@ -7,9 +7,10 @@ import 'package:soplay/features/home/domain/continue_watching.dart';
 class ResumePoint {
   const ResumePoint({this.episode, this.place, this.at = Duration.zero});
 
-  factory ResumePoint.of(HistoryItem? item) {
+  /// [read] is whether the chapter [item] was left in is marked as read.
+  factory ResumePoint.of(HistoryItem? item, {bool read = false}) {
     if (item == null) return const ResumePoint();
-    final entry = continueEntry(item);
+    final entry = continueEntry(item, read: read);
     final shown = entry ?? ContinueEntry(item);
     return ResumePoint(
       episode: shown.episode,

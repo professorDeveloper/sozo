@@ -58,11 +58,35 @@ void main() {
     await _show(tester, [_item(1)]);
     expect(
       tester.getSemantics(
-        find.bySemanticsLabel(RegExp(r'^player\.resume\. Title 1\. S1 E1')),
+        find.bySemanticsLabel(
+          RegExp(r'^player\.resume\. Title 1\. recap\.code_season_episode'),
+        ),
       ),
       isSemantics(isButton: true, hasTapAction: true, hasLongPressAction: true),
     );
     semantics.dispose();
+  });
+
+  testWidgets('a chapter is something to read', (tester) async {
+    await _show(tester, [
+      const HistoryItem(
+        contentUrl: 'm',
+        provider: 'mn:x',
+        title: 'Manga',
+        isSerial: true,
+        episodeNumber: 34,
+        episodeLabel: 'Chapter 34',
+        positionMs: 5,
+        durationMs: 20,
+        watchedAt: 1,
+        mediaType: 'manga',
+      ),
+    ]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byIcon(Icons.menu_book_rounded), findsWidgets);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+    expect(find.textContaining('social.chapter_one'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   for (final direction in TextDirection.values) {
@@ -77,12 +101,14 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
-      final badge = tester.getCenter(find.text('S1 E2')).dx;
+      final badge = tester.getRect(
+        find.text('recap.code_season_episode').last,
+      );
       final title = tester.getRect(find.text('Title 2'));
       expect(
         direction == TextDirection.ltr
-            ? badge < title.left + 71
-            : badge > title.right - 71,
+            ? badge.left < title.left + 30
+            : badge.right > title.right - 30,
         isTrue,
       );
     });

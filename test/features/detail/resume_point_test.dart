@@ -49,6 +49,22 @@ void main() {
     expect(point.at, Duration.zero);
   });
 
+  test('a chapter that was read goes on to the next one', () {
+    const row = HistoryItem(
+      contentUrl: 'u',
+      provider: 'mn:x',
+      title: 't',
+      isSerial: true,
+      episodeNumber: 34,
+      positionMs: 19,
+      durationMs: 20,
+      watchedAt: 1,
+      mediaType: 'manga',
+    );
+    expect(ResumePoint.of(row, read: true).episode, 35);
+    expect(ResumePoint.of(row).episode, 34);
+  });
+
   test('an episode keeps its season and its minute', () {
     final point = ResumePoint.of(
       _row(episode: 17, at: 9 * 60000, place: 'S2 E5'),

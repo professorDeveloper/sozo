@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/format/duration_text.dart';
+import 'package:soplay/core/format/episode_place.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/core/widgets/tinted_card.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/history/data/chapter_read.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/home/domain/continue_watching.dart';
@@ -29,7 +32,7 @@ class HistorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = continueWatching(items);
+    final entries = continueWatching(items, read: chapterRead);
     if (entries.isEmpty) return const SizedBox.shrink();
     final rest = entries.skip(1).take(20).toList();
     final showViewAll = entries.length >= 3;
@@ -115,6 +118,11 @@ mixin _ContinueActions {
 
   HistoryItem get item => entry.item;
 
+  bool get reader => item.provider.contentMode != ContentMode.video;
+
+  String get _next =>
+      (reader ? 'manga.next_chapter' : 'home.next_episode').tr();
+
   /// What history already knows, so the detail page can draw the poster and
   /// the title at once instead of a grey skeleton.
   ///
@@ -161,9 +169,13 @@ mixin _ContinueActions {
       actions: [
         SheetAction(
           value: _HistoryAction.resume,
-          icon: Icons.play_arrow_rounded,
+          icon: reader ? Icons.menu_book_rounded : Icons.play_arrow_rounded,
           iconColor: AppColors.primary,
-          label: entry.isUpNext ? 'detail.play'.tr() : 'player.resume'.tr(),
+          label: !entry.isUpNext
+              ? 'player.resume'.tr()
+              : reader
+              ? 'detail.read'.tr()
+              : 'detail.play'.tr(),
         ),
         if (recap != null)
           SheetAction(
@@ -193,10 +205,22 @@ mixin _ContinueActions {
     }
   }
 
-  /// "S2 E5", "EP 5", or nothing for a film.
+  /// "S2 · E5", "EP 5", "Chapter 5", or nothing for a film. Which chapter comes
+  /// next only the list can tell.
   String? get _place {
     if (!item.isSerial || entry.episode == null) return null;
-    return entry.place ?? 'home.ep_number'.tr(args: ['${entry.episode}']);
+    if (reader) {
+      if (entry.nextEpisode != null) return null;
+      final name = item.episodeLabel?.trim() ?? '';
+      final number = name.isEmpty
+          ? '${entry.episode}'
+          : plainChapterNumber(name);
+      return number == null ? name : 'social.chapter_one'.tr(args: [number]);
+    }
+    final place = entry.place;
+    return place != null
+        ? episodePlaceText(place)
+        : 'home.ep_number'.tr(args: ['${entry.episode}']);
   }
 }
 
@@ -210,12 +234,11 @@ class _UpNextCard extends StatelessWidget with _ContinueActions {
   static String _left(Duration left) {
     final minutes = (left.inSeconds / 60).ceil();
     if (minutes < 60) return 'home.minutes_left'.tr(args: ['$minutes']);
-    return 'detail.time_left'.tr(args: ['${minutes ~/ 60}h ${minutes % 60}m']);
+    return 'detail.time_left'.tr(args: [durationText(left)]);
   }
 
   @override
   Widget build(BuildContext context) {
-    final reader = item.provider.contentMode != ContentMode.video;
     final left = reader ? null : entry.left;
     final where = [?_place, if (left != null) _left(left)].join(' · ');
     return Padding(
@@ -230,9 +253,7 @@ class _UpNextCard extends StatelessWidget with _ContinueActions {
               onTap: () => _openDetail(context),
               onLongPress: () => _showActions(context),
               label: [
-                entry.isUpNext
-                    ? 'home.next_episode'.tr()
-                    : 'player.resume'.tr(),
+                entry.isUpNext ? _next : 'player.resume'.tr(),
                 item.title,
                 if (where.isNotEmpty) where,
               ].join('. '),
@@ -246,7 +267,7 @@ class _UpNextCard extends StatelessWidget with _ContinueActions {
                   haptic: true,
                   child: TintedCard(
                     imageUrl: item.thumbnail,
-                    child: _body(reader: reader, where: where),
+                    child: _body(where),
                   ),
                 ),
               ),
@@ -273,7 +294,7 @@ class _UpNextCard extends StatelessWidget with _ContinueActions {
     );
   }
 
-  Widget _body({required bool reader, required String where}) => Padding(
+  Widget _body(String where) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
       children: [
@@ -294,7 +315,7 @@ class _UpNextCard extends StatelessWidget with _ContinueActions {
             children: [
               if (entry.isUpNext) ...[
                 Text(
-                  'home.next_episode'.tr(),
+                  _next,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -391,7 +412,7 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
     final episodeLabel = !item.isSerial
         ? null
         : entry.nextEpisode != null
-        ? 'home.next_episode'.tr()
+        ? _next
         : label != null && label.isNotEmpty
         ? label
         : null;
@@ -435,26 +456,33 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
                           ),
                         ),
                       ),
-                      if (place != null)
+                      // A chapter's name is the line under the title already.
+                      if (place != null && place != episodeLabel)
                         PositionedDirectional(
                           top: 8,
                           start: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: ShapeDecoration(
-                              color: Colors.black.withValues(alpha: 0.6),
-                              shape: const StadiumBorder(),
-                            ),
-                            child: Text(
-                              place,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                height: 1,
+                          end: 8,
+                          child: Align(
+                            alignment: AlignmentDirectional.topStart,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: ShapeDecoration(
+                                color: Colors.black.withValues(alpha: 0.6),
+                                shape: const StadiumBorder(),
+                              ),
+                              child: Text(
+                                place,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1,
+                                ),
                               ),
                             ),
                           ),
