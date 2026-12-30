@@ -54,6 +54,9 @@ class ProviderManager {
     if (!_listed.isCompleted) _listed.complete();
   }
 
+  /// The last list came without the backend. It says nothing of now.
+  bool get offline => _offline;
+
   /// Every source the app knows, installed extensions included.
   List<ProviderEntity> get providers => List.unmodifiable(_providers);
 

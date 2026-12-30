@@ -222,10 +222,25 @@ class CatalogueResolver {
     installed: () => manager.providers,
     providers: () async {
       final reachable = await manager.reachable(within: _listWait);
-      if (reachable.isNotEmpty) return reachable;
-      final snapshot = (await providers().timeout(_backendWait)).getOrNull();
-      return snapshot?.providers ??
-          (throw StateError('the provider list did not load'));
+      if (reachable.isEmpty) {
+        final snapshot = (await providers().timeout(_backendWait)).getOrNull();
+        return snapshot?.providers ??
+            (throw StateError('the provider list did not load'));
+      }
+      if (!manager.offline) return reachable;
+      // The backend may have come back since the app started.
+      try {
+        final snapshot = (await providers().timeout(_backendWait)).getOrNull();
+        if (snapshot == null || snapshot.fromCache) return reachable;
+        final listed = {for (final p in snapshot.providers) p.id};
+        return [
+          ...snapshot.providers,
+          for (final p in reachable)
+            if (!listed.contains(p.id)) p,
+        ];
+      } catch (_) {
+        return reachable;
+      }
     },
   );
 

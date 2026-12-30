@@ -149,6 +149,29 @@ void main() {
     expect(search.asked, ['an:here']);
   });
 
+  test('a backend that came back since is asked again', () async {
+    manager.updateProviders([
+      _provider('old', category: 'anime'),
+      _provider('an:here', category: 'aniyomi'),
+    ], offline: true);
+    var fromCache = true;
+    final backend = _Backend(
+      () => Success(
+        ProvidersSnapshot(
+          providers: [_provider('anime1', category: 'anime')],
+          fromCache: fromCache,
+        ),
+      ),
+    );
+    await locate(using(backend));
+    expect(search.asked, ['an:here'], reason: 'a saved list proves nothing');
+
+    search.asked.clear();
+    fromCache = false;
+    await locate(using(backend));
+    expect(search.asked, unorderedEquals(['anime1', 'an:here']));
+  });
+
   test('a cold start waits for the list, then takes the backend one', () {
     fakeAsync((time) {
       final backend = _Backend(
