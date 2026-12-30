@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/glass_circle_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
@@ -137,7 +137,7 @@ class _ActorHeroPageState extends State<ActorHeroPage> {
     switch (result) {
       case Success<ChallengeEntity>(:final value):
         final link = value.deepLink.isNotEmpty ? value.deepLink : value.webLink;
-        Share.share(
+        ShareSheet.of(context).text(
           '${'trivia.challenge_share_text'.tr(namedArgs: {'name': _person.name})}\n$link',
         );
       case Failure<ChallengeEntity>(:final error):

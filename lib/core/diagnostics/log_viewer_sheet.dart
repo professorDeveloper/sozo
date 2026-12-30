@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/system/responsive.dart';
 
 import 'crash_log.dart';
@@ -97,9 +97,10 @@ class _LogViewerSheetState extends State<LogViewerSheet> {
   }
 
   Future<void> _share() async {
-    await Share.share(
+    await ShareSheet.of(context).text(
       _shareText,
       subject: _crash ? 'Sozo crash log' : 'Sozo player logs',
+      copied: 'player.logs_copied',
     );
   }
 

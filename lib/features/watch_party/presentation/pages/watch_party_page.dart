@@ -5,7 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -332,7 +332,8 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
                 IconButton(
                   tooltip: 'watch_party.share_invite'.tr(),
                   icon: const Icon(Icons.ios_share_rounded),
-                  onPressed: () => Share.share(partyInviteLink(room.code)),
+                  onPressed: () =>
+                      ShareSheet.of(context).text(partyInviteLink(room.code)),
                 ),
             ],
           ),

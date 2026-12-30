@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
@@ -130,7 +130,9 @@ class _AchievementUnlockedDialogState extends State<AchievementUnlockedDialog>
   }
 
   Future<void> _share() async {
-    await Share.share('achievements.share_text'.tr(args: [_headline(_hero)]));
+    await ShareSheet.of(
+      context,
+    ).text('achievements.share_text'.tr(args: [_headline(_hero)]));
   }
 
   @override

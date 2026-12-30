@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
@@ -71,7 +71,7 @@ class _PartyCreateSheetState extends State<PartyCreateSheet> {
   }
 
   void _share(String code) {
-    Share.share(partyInviteLink(code));
+    ShareSheet.of(context).text(partyInviteLink(code));
   }
 
   void _openLobby(String code) {

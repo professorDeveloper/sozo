@@ -4,7 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/system/app_dates.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:soplay/core/system/share_sheet.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -44,9 +44,9 @@ class _BackupPageState extends State<BackupPage> {
     try {
       final file = await _service.export();
       if (!mounted) return;
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], subject: 'backup.file_subject'.tr());
+      await ShareSheet.of(
+        context,
+      ).files([XFile(file.path)], subject: 'backup.file_subject'.tr());
     } catch (_) {
       if (mounted) _say('backup.export_failed'.tr());
     } finally {

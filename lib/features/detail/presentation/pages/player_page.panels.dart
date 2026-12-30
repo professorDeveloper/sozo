@@ -1063,7 +1063,10 @@ extension _PlayerPanels on _PlayerPageState {
         '-${DateTime.now().millisecondsSinceEpoch}.jpg',
       );
       await file.writeAsBytes(bytes, flush: true);
-      await Share.shareXFiles([XFile(file.path)], text: widget.args.title);
+      if (!mounted) return;
+      await ShareSheet.of(
+        context,
+      ).files([XFile(file.path)], text: widget.args.title);
     } catch (e) {
       _plog('share frame failed: $e', level: LogLevel.warn);
       if (mounted) _toast('player.share_frame_failed'.tr());
