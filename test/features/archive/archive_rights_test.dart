@@ -104,6 +104,22 @@ void main() {
   test('a studio or foreign film that is still claimed is left out', () {
     expect(rights.allows(_film(title: "It's a Wonderful Life")), isFalse);
     expect(rights.allows(_film(title: 'The Lady Vanishes (1938)')), isFalse);
+    expect(
+      rights.allows(_film(title: 'There Goes the Bride', year: '1932')),
+      isFalse,
+    );
+  });
+
+  test('a name is known by however it is written', () {
+    for (final title in [
+      'blondeinbondage',
+      'Maniac 1947',
+      'Niemandsland -- Hell on Earth',
+      'Extra!! Scoop! - First Actual Pictures - Assassination,  1934/10/17',
+    ]) {
+      expect(rights.allows(_film(title: title)), isFalse, reason: title);
+    }
+    expect(rights.allows(_film(title: 'The Hole in the Wall')), isTrue);
   });
 
   test('newer films pass only by name', () {
@@ -132,6 +148,7 @@ void main() {
   test('the query asks for what the rule allows', () {
     final q = rights.query('subject:western');
     expect(q, contains('mediatype:movies'));
+    expect(q, contains('format:(*MPEG4* OR *264*)'));
     expect(q, contains('publicdate:[1996-01-01 TO 2012-12-31]'));
     expect(q, contains('year:[1870 TO 1930]'));
     expect(q, contains('year:[1931 TO 1963]'));

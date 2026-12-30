@@ -95,6 +95,8 @@ class ArchiveRights {
         'AND NOT access-restricted-item:true';
     return [
       'mediatype:movies',
+      // Without an MP4 there is nothing the app could play.
+      'format:(*MPEG4* OR *264*)',
       '(($rule) OR identifier:(${_anyOf(checkedByHand)}))',
       if (within != null) '($within)',
     ].join(' AND ');
@@ -119,13 +121,15 @@ class ArchiveRights {
   bool _isUnsuitable(ArchiveItem item, int year) {
     final words = '${item.rawTitle} | ${item.subjects.join(' | ')}';
     if (_adult.hasMatch(words) || _reworked.hasMatch(words)) return true;
-    final title = ArchiveText.key(ArchiveText.title(item.rawTitle));
+    final title = ArchiveText.key(item.title);
     return _named(title, _unsuitable) ||
         year > lastFreeYear && _named(title, _claimed);
   }
 
   static bool _named(String title, Set<String> names) {
     if (names.contains(title)) return true;
+    // Some titles are a file name with no spaces left in it.
+    if (names.any((n) => ArchiveText.sameName(n, title))) return true;
     final words = title.split(' ');
     for (var n = 2; n < words.length; n++) {
       if (names.contains(words.take(n).join(' '))) return true;
@@ -137,13 +141,17 @@ class ArchiveRights {
   /// [ArchiveText.key]. A name of two words or more also matches at the start
   /// of a longer title.
   static const Set<String> _unsuitable = {
+    'argentine admitted to world parley',
     'auschwitz',
     'auschwitz oświęcim',
+    'beaten nazis sign historic surrender',
     'betty boop bamboo isle',
     'betty boop ill be glad when youre dead',
+    'big three confer',
     'birth of a nation',
     'blonde captive',
     'blonde in bondage',
+    'boys beware',
     'chained for life',
     'child bride',
     'cocaine fiends',
@@ -152,12 +160,14 @@ class ArchiveRights {
     'dance hall racket',
     'diary of a nudist',
     'experiments in the revival of organisms',
+    'extra scoop first actual pictures assassination',
     'five minutes to love',
     'gambling with souls',
     'here is germany',
     'hon dansade en sommar',
     'horrors of spider island',
     'house on bare mountain',
+    'japoteurs',
     'jungle jitters',
     'kid in africa',
     'kid n africa',
@@ -166,14 +176,19 @@ class ArchiveRights {
     'liane das madchen',
     'mad youth',
     'maniac',
+    'manila free of japanese domination',
     'marihuana',
     'minstrel man',
+    'molotov here for security conference',
+    'mr hook tokyo woes',
     'mussolini executed',
+    'my japan',
     'naked youth',
     'nazi concentration camps',
     'nazi murder mills',
     'nazi plan',
     'one summer of happiness',
+    'plane dumb',
     'plantation act',
     'polly tix in washington',
     'rally for castro',
@@ -181,6 +196,7 @@ class ArchiveRights {
     'scrub me mama',
     'she shoulda said no',
     'slaves in bondage',
+    'take heed mr tojo',
     'teaserama',
     'teenage devil dolls',
     'test tube babies',
@@ -206,6 +222,7 @@ class ArchiveRights {
     'assignment outer space',
     'atom age vampire',
     'attack from space',
+    'avenging hand',
     'back room boy',
     'baltiytsi',
     'baltiytsi балтийцы',
@@ -223,11 +240,13 @@ class ArchiveRights {
     'close call for boston blackie',
     'clouds over europe',
     'colossus and the amazon queen',
+    'conceited general',
     'crossroads 十字街頭',
     'dark journey',
     'dark tower',
     'del odio nace el amor',
     'desert victory',
+    'devils caveliers',
     'die verkaufte braut',
     'divorce of lady x',
     'elephant boy',
@@ -235,6 +254,7 @@ class ArchiveRights {
     'face at the window',
     'first of the few',
     'first spaceship on venus',
+    'frank sinatra timex show',
     'friday the thirteenth',
     'gasbags',
     'ghost train',
@@ -243,11 +263,13 @@ class ArchiveRights {
     'going spanish',
     'good time girl',
     'great expectations',
+    'gumbasia',
     'harvard here i come',
     'hercules and the captive women',
     'hercules unchained',
     'high command',
     'his royal highness',
+    'hole',
     'horror hotel',
     'i thank you',
     'in melbourne tonight',
@@ -265,8 +287,10 @@ class ArchiveRights {
     'limping man',
     'miss london ltd',
     'murder at the baskervilles',
+    'mush and milk',
     'napoleon',
     'niemandsland',
+    'niemandsland hell on earth',
     'non stop new york',
     'o kay for sound',
     'oh mr porter',
@@ -299,6 +323,7 @@ class ArchiveRights {
     'song of the fishermen',
     'sons of hercules',
     'speckled band',
+    'spellbound',
     'spitfire',
     'spring in a small town',
     'spring river flows east',
@@ -307,6 +332,7 @@ class ArchiveRights {
     'street angel',
     'sword of lancelot',
     'teenage thunder',
+    'there goes the bride',
     'things happen at night',
     'things to come',
     'this life of mine',
@@ -321,6 +347,7 @@ class ArchiveRights {
     'waves washing the sand',
     'we dive at dawn',
     'werewolf in a girls dormitory',
+    'what price vengeance',
     'white haired girl',
     'white warrior',
     'young and innocent',
