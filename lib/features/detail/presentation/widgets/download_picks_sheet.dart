@@ -7,11 +7,16 @@ import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/presentation/widgets/season_sheet.dart';
 import 'package:soplay/features/download/domain/download_picks.dart';
 
-/// "E5–E9", in the order they are numbered.
+/// "S1 · E5–9", or both ends in full when they are in different seasons.
 String episodeRangeText(List<EpisodeEntity> episodes) {
-  final from = episodePlaceText(episodes.first.numberLabel);
-  final to = episodePlaceText(episodes.last.numberLabel);
-  return from == to ? from : '$from–$to';
+  final first = episodes.first;
+  final last = episodes.last;
+  final from = episodePlaceText(first.numberLabel);
+  if (first.episode == last.episode) return from;
+  if (first.season == last.season) {
+    return '$from–${last.numberInSeason ?? last.episode}';
+  }
+  return '$from – ${episodePlaceText(last.numberLabel)}';
 }
 
 /// Which episodes to download. An empty list means they are to be chosen from

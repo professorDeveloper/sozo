@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/detail/domain/entities/record_info.dart';
 
@@ -36,6 +37,18 @@ String durationText(String duration) {
   return minutes == null
       ? duration.trim()
       : 'notifications.time_minutes'.tr(args: [minutes.group(1)!]);
+}
+
+/// The day an episode came out. Anything but a date is a source's own words.
+String airDateText(BuildContext context, String airdate) {
+  final day = DateTime.tryParse(airdate.trim());
+  return day == null
+      ? airdate.trim()
+      : AppDates.format(
+          day,
+          locale: Localizations.localeOf(context).toString(),
+          pattern: AppDates.pattern,
+        );
 }
 
 /// A country as TMDB or AniList names it. A source's own spelling stays.

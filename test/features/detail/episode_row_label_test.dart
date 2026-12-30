@@ -102,4 +102,25 @@ void main() {
     // It is handled before the rule runs; the rule itself must not claim it.
     expect(redundant.hasMatch(''), isFalse);
   });
+
+  group('a place before the name', () {
+    EpisodeEntity at(String label) => EpisodeEntity(
+      episode: 9,
+      label: label,
+      mediaRef: '',
+      season: 2,
+      numberInSeason: 2,
+    );
+
+    test('is left out when the row says it already', () {
+      expect(episodeRowTitle(at('S2E2 · Grilled')), 'Grilled');
+      expect(episodeRowTitle(at('S02E02 - Grilled')), 'Grilled');
+      expect(episodeRowTitle(at('S2 E2')), '');
+    });
+
+    test('and stays when it is another one', () {
+      expect(episodeRowTitle(at('S1E2 · Grilled')), 'S1E2 · Grilled');
+      expect(episodeRowTitle(at('S2E22 · Grilled')), 'S2E22 · Grilled');
+    });
+  });
 }

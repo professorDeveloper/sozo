@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 
 /// What an episode is about. Opened from its menu and never shown on the row,
 /// where it would spoil the ones still to come.
@@ -37,8 +38,9 @@ class _EpisodeAbout extends StatelessWidget {
   Widget build(BuildContext context) {
     final image = episode.image ?? '';
     final facts = [
-      for (final fact in [episode.airdate, episode.runtime])
-        if (fact != null && fact.isNotEmpty) fact,
+      if (episode.airdate?.isNotEmpty ?? false)
+        airDateText(context, episode.airdate!),
+      if (episode.runtime?.isNotEmpty ?? false) durationText(episode.runtime!),
     ].join(' · ');
 
     return SafeArea(

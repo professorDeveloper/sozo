@@ -454,16 +454,17 @@ class _EpisodeCard extends StatelessWidget {
         : '$number. $title';
   }
 
-  String get _facts => [
+  String _facts(BuildContext context) => [
     if (episode.runtime?.trim().isNotEmpty ?? false)
       durationText(episode.runtime!),
-    if (episode.airdate?.trim().isNotEmpty ?? false) episode.airdate!.trim(),
+    if (episode.airdate?.trim().isNotEmpty ?? false)
+      airDateText(context, episode.airdate!),
   ].join(' · ');
 
   @override
   Widget build(BuildContext context) {
     final name = nameOf(episode);
-    final facts = _facts;
+    final facts = _facts(context);
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

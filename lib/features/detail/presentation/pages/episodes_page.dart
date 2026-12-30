@@ -1,6 +1,5 @@
 import 'package:soplay/features/detail/domain/services/episode_row_title.dart';
 import 'package:soplay/features/detail/presentation/widgets/load_error_text.dart';
-import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/format/episode_place.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/features/download/presentation/widgets/download_choice_sheet.dart';
@@ -16,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/features/notifications/presentation/widgets/notification_priming.dart';
 import 'package:soplay/features/detail/presentation/widgets/episode_about_sheet.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_engine_sheet.dart';
 import 'package:soplay/features/detail/domain/episode_blocks.dart';
 import 'package:soplay/core/error/result.dart';
@@ -3229,19 +3229,8 @@ class _EpisodeRow extends StatelessWidget {
     final run = e.runtime;
     final group = e.scanlator;
     if (isManga && group != null && group.isNotEmpty) parts.add(group);
-    if (air != null && air.isNotEmpty) {
-      final day = DateTime.tryParse(air);
-      parts.add(
-        day == null
-            ? air
-            : AppDates.format(
-                day,
-                locale: Localizations.localeOf(context).toString(),
-                pattern: AppDates.pattern,
-              ),
-      );
-    }
-    if (run != null && run.isNotEmpty) parts.add(run);
+    if (air != null && air.isNotEmpty) parts.add(airDateText(context, air));
+    if (run != null && run.isNotEmpty) parts.add(durationText(run));
     return parts.join(' · ');
   }
 }

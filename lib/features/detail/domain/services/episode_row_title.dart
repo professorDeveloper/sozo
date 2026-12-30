@@ -30,7 +30,7 @@ final RegExp _redundantEpisodeLabel = RegExp(
 /// [shown] is what the number column says, when that is not the episode's
 /// number: a chapter goes by its own.
 String episodeRowTitle(EpisodeEntity episode, {String? shown}) {
-  final label = episode.label.trim();
+  final label = _withoutPlace(episode);
   if (label.isEmpty) return '';
   final said = shown ?? '${episode.numberInSeason ?? episode.episode}';
   if (int.tryParse(label) case final int bare when bare == int.tryParse(said)) {
@@ -48,4 +48,21 @@ String episodeRowTitle(EpisodeEntity episode, {String? shown}) {
   return number != null && int.tryParse(number) == int.tryParse(said)
       ? ''
       : label;
+}
+
+final RegExp _place = RegExp(
+  r'^S0*(\d+)\s*E0*(\d+)(?:\s*[·:.–—-]\s*|\s+|$)',
+  caseSensitive: false,
+);
+
+/// "S1E1 · Pilot" without the place, when the place is this episode's own.
+String _withoutPlace(EpisodeEntity episode) {
+  final label = episode.label.trim();
+  final match = _place.firstMatch(label);
+  if (match == null ||
+      int.parse(match[1]!) != episode.season ||
+      int.parse(match[2]!) != (episode.numberInSeason ?? episode.episode)) {
+    return label;
+  }
+  return label.substring(match.end).trim();
 }
