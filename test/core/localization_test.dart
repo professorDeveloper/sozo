@@ -87,6 +87,19 @@ void main() {
         expect(broken, isEmpty);
       });
 
+      test('leaves no sentence in English', () {
+        // Loan words that are the same in both are single words or names, so
+        // three words or more, letter for letter, is one nobody translated.
+        const same = {'onboarding.genre_names.slice-of-life', 'player.pip'};
+        final word = RegExp('[A-Za-z]{2,}');
+        final left = translated.entries
+            .where((e) => english[e.key] == e.value && !same.contains(e.key))
+            .where((e) => word.allMatches(e.value).length >= 3)
+            .map((e) => e.key)
+            .toList();
+        expect(left, isEmpty);
+      });
+
       test('has nothing blank', () {
         final blank = translated.entries
             .where((e) => e.value.trim().isEmpty)

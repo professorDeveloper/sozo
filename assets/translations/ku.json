@@ -2202,7 +2202,7 @@
     "title": "Kontrola TV",
     "no_devices": "Hîn TV-yên girêdayî tune. Pêşî yekê ji sepana TV girê bide.",
     "load_failed": "TV-yên te nehatin barkirin.",
-    "tv_offline": "TV offline e",
+    "tv_offline": "TV derhêl e",
     "idle": "Tiştek nayê lêdan",
     "command_failed": "Ev negihîşt TV",
     "search_on_tv": "LI SER TV BIGERE",
@@ -2218,8 +2218,8 @@
     "navigation": "NAVÎGASYON",
     "playback": "LÊDAN",
     "pick_device": "Kîjan TV?",
-    "device_online": "Online",
-    "device_offline": "Offline — Sozo li ser wê veke"
+    "device_online": "Serhêl",
+    "device_offline": "Derhêl — Sozo li ser wê veke"
   },
   "live_tv": {
     "channels": "Kanal",
@@ -2653,8 +2653,8 @@
     "v_blocked": "Astengkirî",
     "v_dead": "Naxebite",
     "v_empty": "Vala",
-    "v_empty_body": "This source answered, but its catalogue came back empty. That is often what a site looks like once it has shut the app out.",
-    "v_failing_body": "The last check of this source failed. One failure can be a bad minute — check again to find out.",
+    "v_empty_body": "Vê çavkaniyê bersiv da, lê kataloga wê vala hat. Malperek ku rê li ber sepanê girtiye pir caran wiha xuya dike.",
+    "v_failing_body": "Kontrola dawî ya vê çavkaniyê bi ser neket. Yek têkçûn dikare tenê bêşansî be — ji bo zanînê dîsa kontrol bike.",
     "v_failing": "Bersiv nade",
     "v_outdated": "Nûkirin pêwîst e",
     "v_unknown": "Hîn nehatiye kontrolkirin",
