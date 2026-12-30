@@ -62,20 +62,24 @@ class PrefetchSlot<T> {
         _loadingKey = null;
         _loading = null;
       }
+      // [fill] was waiting first, and has kept it.
+      if (_key == key) _forget();
       return value;
     }
     if (_key != key) return null;
     final value = _fresh() ? _value : null;
-    _key = null;
-    _value = null;
-    _at = null;
+    _forget();
     return value;
   }
 
-  void clear() {
+  void _forget() {
     _key = null;
     _value = null;
     _at = null;
+  }
+
+  void clear() {
+    _forget();
     _loadingKey = null;
     _loading = null;
   }
