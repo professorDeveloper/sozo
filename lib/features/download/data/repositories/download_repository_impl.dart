@@ -435,6 +435,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     }
     _tokens.clear();
     if (_useNative) await _native.cancelAll();
+    _dropped.addAll(_carried.keys);
     _carried.clear();
     await _background.cancelAll();
     await _storage.deleteEverything();
@@ -568,8 +569,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
   Future<void> _launch(DownloadItem item, {bool offline = false}) {
     final id = item.id;
     _running.add(id);
+    if (offline) _offline.add(id);
     return _start(item, offline: offline).whenComplete(() {
       _running.remove(id);
+      _offline.remove(id);
       // A transfer stopped because the network changed under it goes back
       // in the queue. This is the first moment it can: until the transfer
       // let go of its slot the id was still running, and the queue refuses
@@ -638,6 +641,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     for (final id in _tokens.keys.toList()) {
       final item = _local.get(id);
       if (item == null || item.status == DownloadStatus.completed) continue;
+      if (_offline.contains(id)) continue;
       _held.add(id);
       _tokens.remove(id)?.cancel('wifi-only');
       // Written now rather than when the slot frees, so the row stops showing
@@ -666,6 +670,14 @@ class DownloadRepositoryImpl implements DownloadRepository {
   /// Downloads the system could not finish or would not take. They run here
   /// for as long as the app is awake, which also names what is wrong.
   final Set<String> _notCarried = <String>{};
+
+  /// Downloads the viewer stopped or removed since the system was last asked
+  /// for its own: its answer may still name them.
+  final Set<String> _dropped = <String>{};
+
+  /// Downloads being put together from what is on disk. They use no network,
+  /// so waiting for Wi-Fi does not stop them.
+  final Set<String> _offline = <String>{};
 
   /// Queued behind this many files, another download waits in its turn. The
   /// system slows down over thousands of transfers, and links wait badly.
@@ -753,15 +765,18 @@ class DownloadRepositoryImpl implements DownloadRepository {
   /// Takes downloads back from the system, the unfinished ones to the head of
   /// the queue. Answers with those that have every file.
   Future<List<String>> _takeBack({bool finishedOnly = false}) async {
+    _dropped.clear();
     final taken = await _background.take(finishedOnly: finishedOnly);
     if (!finishedOnly) _carried.clear();
     for (final id in [...taken.done, ...taken.left]) {
       _carried.remove(id);
     }
     _carried.addAll(taken.kept);
+    _dropped.forEach(_carried.remove);
 
     final back = <DownloadItem>[];
     for (final id in taken.left) {
+      if (_dropped.contains(id)) continue;
       if (_presence != _Presence.here) _notCarried.add(id);
       final item = _local.get(id);
       if (item == null || !item.status.isActive || _queue.contains(id)) {
@@ -784,7 +799,11 @@ class DownloadRepositoryImpl implements DownloadRepository {
   Future<void> _putTogether(List<String> ids) async {
     for (final id in ids) {
       final item = _local.get(id);
-      if (item == null || !item.status.isActive || _running.contains(id)) {
+      if (item == null || !item.status.isActive || _dropped.contains(id)) {
+        continue;
+      }
+      if (_running.contains(id)) {
+        _held.add(id);
         continue;
       }
       _queue.remove(id);
@@ -792,8 +811,13 @@ class DownloadRepositoryImpl implements DownloadRepository {
     }
   }
 
-  /// Gives the system what is [left] of [item]. False when it did not take it.
-  Future<bool> _carry(DownloadItem item, List<BackgroundFile> left) async {
+  /// Gives the system what is [left] of [item], a single file of [size] bytes
+  /// if that is known. False when it did not take it.
+  Future<bool> _carry(
+    DownloadItem item,
+    List<BackgroundFile> left, {
+    required int size,
+  }) async {
     if (left.isEmpty || _presence == _Presence.here) return false;
     _carried[item.id] = left.length;
     final exact = left.fold(0, (sum, file) => sum + (file.length ?? 0));
@@ -805,7 +829,11 @@ class DownloadRepositoryImpl implements DownloadRepository {
       files: left,
       wifiOnly: _hive.downloadWifiOnly,
       oneByOne: item.kind == DownloadKind.video,
-      expectedBytes: exact > 0 ? exact : each * left.length,
+      expectedBytes: exact > 0
+          ? exact
+          : size > 0
+          ? size
+          : each * left.length,
     );
     if (!started) {
       _carried.remove(item.id);
@@ -815,6 +843,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   Future<void> _dropCarried(String id) async {
+    _dropped.add(id);
     _carried.remove(id);
     await _background.cancel(id);
   }
@@ -840,8 +869,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
 
   Future<void> _start(DownloadItem item, {bool offline = false}) async {
     var current = _stamp(item.copyWith(status: DownloadStatus.downloading));
-    current = await _resolveMangaPages(current);
-    current = await _cacheThumbnail(current);
+    if (!offline) {
+      current = await _resolveMangaPages(current);
+      current = await _cacheThumbnail(current);
+    }
     await _local.put(current, notify: true);
 
     // A novel chapter stays in-process even on Android.
@@ -939,6 +970,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
         leaving: _presence != _Presence.here && !_notCarried.contains(item.id),
         offline: offline,
         onProgress: (p) {
+          if (cancel.isCancelled) return;
           latest = latest.copyWith(
             completedUnits: p.completedUnits,
             totalUnits: p.totalUnits,
@@ -957,7 +989,12 @@ class DownloadRepositoryImpl implements DownloadRepository {
 
       final left = result.left;
       if (left != null) {
-        if (!await _carry(latest, left)) _held.add(item.id);
+        // The system said it had everything and it does not. Asked again it
+        // would bring the same.
+        if (offline && _presence != _Presence.here) _notCarried.add(item.id);
+        if (!await _carry(latest, left, size: result.sizeBytes)) {
+          _held.add(item.id);
+        }
         return;
       }
       if (!result.ok) {

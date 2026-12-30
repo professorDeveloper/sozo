@@ -50,13 +50,15 @@ class TransferResult {
       left = null;
 
   /// Stopped because the app is leaving, with [left] still to fetch.
-  const TransferResult.stopped(List<BackgroundFile> this.left)
-    : artefactPath = '',
-      completedUnits = 0,
-      totalUnits = 0,
-      sizeBytes = 0,
-      failure = null,
-      detail = '';
+  /// [sizeBytes] is the whole size of a single file, when the server said.
+  const TransferResult.stopped(
+    List<BackgroundFile> this.left, {
+    this.sizeBytes = 0,
+  }) : artefactPath = '',
+       completedUnits = 0,
+       totalUnits = 0,
+       failure = null,
+       detail = '';
 
   /// Absolute path of what was written. Empty on failure.
   final String artefactPath;
@@ -177,6 +179,7 @@ class DownloadTransferDataSource {
     unawaited(cancel.whenCancel.then((_) => run.cancel()));
     try {
       final away = await _adopt(
+        run: run,
         dirPath: dirPath,
         kind: kind,
         url: sourceUrl,
@@ -208,7 +211,7 @@ class DownloadTransferDataSource {
       if (!run.isLeaving || cancel.isCancelled) return result;
       final files = await run.left!();
       await _writeAway(dirPath, url: sourceUrl, run: run, files: files);
-      return TransferResult.stopped(files);
+      return TransferResult.stopped(files, sizeBytes: run.size);
     } on FileSystemException catch (e) {
       final detail = '${e.message} ${e.osError?.message ?? ''}'.trim();
       return TransferResult.failed(
@@ -445,6 +448,7 @@ class DownloadTransferDataSource {
             : (response.headers.value('accept-ranges') ?? '').contains(
                 'bytes',
               ));
+    run.size = total;
     run.total = cuts ? total : 0;
     run.offer(
       () => _leftOfFile(part, url, headers, total: run.total),
@@ -1090,6 +1094,7 @@ class DownloadTransferDataSource {
   /// Puts in place what the system fetched while the app was away. Null when
   /// nothing had been handed to it.
   Future<_Away?> _adopt({
+    required _Run run,
     required String dirPath,
     required DownloadKind kind,
     required String url,
@@ -1120,7 +1125,7 @@ class DownloadTransferDataSource {
     var total = (json['total'] as num?)?.toInt() ?? 0;
     if (kind == DownloadKind.video) {
       final part = File(DownloadLayout.partOf(_videoFile(dirPath, url).path));
-      final complete = await _stitch(part, files, total, onProgress);
+      final complete = await _stitch(run, part, files, total, onProgress);
       final have = await _sizeOf(part);
       if (total <= 0 && complete) total = have;
       return _Away(total: total, whole: total > 0 && have >= total);
@@ -1137,6 +1142,9 @@ class DownloadTransferDataSource {
         await file.delete();
       } else {
         await file.rename(place.path);
+        // What Dart had of it when it stopped.
+        final part = File(DownloadLayout.partOf(place.path));
+        if (await part.exists()) await part.delete();
       }
     }
     var whole = true;
@@ -1153,6 +1161,7 @@ class DownloadTransferDataSource {
   /// True when one of them was the whole file. A piece is deleted only once it
   /// is in, so being killed half way through one costs nothing.
   static Future<bool> _stitch(
+    _Run run,
     File part,
     List<File> files,
     int total,
@@ -1170,6 +1179,7 @@ class DownloadTransferDataSource {
     final pieces = [for (final file in files) (from: fromOf(file), file: file)]
       ..sort((a, b) => a.from.compareTo(b.from));
     for (final (:from, :file) in pieces) {
+      if (run.stop.isCancelled) break;
       final have = await _sizeOf(part);
       final size = await _sizeOf(file);
       if (from == 0 && size >= have && await _isMedia(file)) {
@@ -1724,7 +1734,9 @@ class _Run {
   /// What is still to fetch, once the transfer knows.
   Future<List<BackgroundFile>> Function()? left;
 
-  /// Size of a single file served in ranges, else 0.
+  /// Size of a single file as the server gave it, and the same again only if
+  /// it is served in ranges.
+  int size = 0;
   int total = 0;
 
   /// The playlists as they were read, by url.
@@ -1742,8 +1754,10 @@ class _Run {
     bool startsOver = false,
   }) {
     this.left = left;
-    _startsOver = startsOver;
+    // Nothing has arrived yet, so nothing is lost by leaving now.
+    _startsOver = false;
     _go();
+    _startsOver = startsOver;
   }
 
   void leave({required bool lastCall}) {

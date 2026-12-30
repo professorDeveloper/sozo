@@ -50,6 +50,12 @@ class _Phone {
   bool held = false;
   bool away = false;
 
+  /// What happens before `start` is answered.
+  Future<void> Function(String id)? onStart;
+
+  /// Holds the answer to `take` until something is cancelled.
+  Completer<void>? takeWaits;
+
   List<_File> files(String id) => handed[id] ?? const [];
 
   Future<Object?> answer(MethodCall call) async {
@@ -62,6 +68,7 @@ class _Phone {
         final id = args['id'] as String;
         starts[id] = args.cast<Object?, Object?>();
         handed[id] = (args['files'] as List).cast<_File>();
+        await onStart?.call(id);
         return true;
       case 'take':
         final all = args['finishedOnly'] != true;
@@ -71,6 +78,7 @@ class _Phone {
         ];
         final done = taken.where(_isDone).toList();
         taken.forEach(handed.remove);
+        await takeWaits?.future;
         return {
           'done': done,
           'left': [
@@ -81,6 +89,7 @@ class _Phone {
         };
       case 'cancel':
         handed.remove(args['id']);
+        takeWaits?.complete();
       case 'cancelAll':
         handed.clear();
     }
@@ -458,6 +467,7 @@ void main() {
       await phone.tell(DownloadKeepAlive.channel, 'expiring');
       final file = phone.files(id).single;
       expect(file['from'], isNull);
+      expect(phone.starts[id], containsPair('expectedBytes', film.length));
       gate.complete();
       expect(await phone.fetch(file), isTrue);
       hits.clear();
@@ -465,6 +475,18 @@ void main() {
       await completed(id);
       expect(hits, isEmpty);
       whole(id);
+    });
+
+    test('a queued one from such a server goes over as it starts', () async {
+      handle = (r) => serve(r, ranges: false);
+      for (var e = 1; e <= 3; e++) {
+        await download('/$e.mp4', episode: e);
+      }
+      await _until(() => hits.length == 2, 'two running');
+      await leave();
+      await goHome();
+      await phone.tell(DownloadKeepAlive.channel, 'expiring');
+      await _until(() => phone.handed.length == 3, 'the queued one');
     });
 
     test(
@@ -514,6 +536,80 @@ void main() {
       await repo.resume(id);
       await completed(id);
       expect(hits, ['/film.mp4 bytes=${first + _pieceBytes}-']);
+      whole(id);
+    });
+
+    test('removed or paused just as it is taken back, it does not start '
+        'again', () async {
+      handle = serve;
+      for (final (remove, fetched) in [
+        (true, false),
+        (true, true),
+        (false, false),
+        (false, true),
+      ]) {
+        final id = await halfWay();
+        await leave();
+        await _until(() => phone.files(id).isNotEmpty, 'the hand-over');
+        await goHome();
+        if (fetched) {
+          for (final file in phone.files(id).toList()) {
+            await phone.fetch(file);
+          }
+        }
+        hits.clear();
+        phone.takeWaits = Completer<void>();
+        await comeBack();
+        await _until(() => phone.calls.last == 'take', 'the return');
+        await (remove ? repo.remove(id) : repo.pause(id));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        phone.takeWaits = null;
+        expect(status(id), remove ? isNull : DownloadStatus.paused);
+        expect(hits, isEmpty);
+        await repo.remove(id);
+      }
+    });
+
+    test('paused while its pieces are being joined, it stays paused', () async {
+      handle = serve;
+      final id = await halfWay();
+      await leave();
+      await _until(() => phone.files(id).isNotEmpty, 'the hand-over');
+      await goHome();
+      for (final file in phone.files(id).toList()) {
+        expect(await phone.fetch(file), isTrue);
+      }
+      await comeBack();
+      final part = File('${folder(id)}/video.mp4.part');
+      await _until(() => part.lengthSync() > first, 'the first piece');
+      await repo.pause(id);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(status(id), DownloadStatus.paused);
+
+      hits.clear();
+      await repo.resume(id);
+      await completed(id);
+      expect(hits, isEmpty);
+      whole(id);
+    });
+
+    test('waiting for Wi-Fi does not stop pieces being joined', () async {
+      handle = serve;
+      final id = await halfWay();
+      await leave();
+      await _until(() => phone.files(id).isNotEmpty, 'the hand-over');
+      await goHome();
+      for (final file in phone.files(id).toList()) {
+        expect(await phone.fetch(file), isTrue);
+      }
+      network = 'mobile';
+      hits.clear();
+      await comeBack();
+      final part = File('${folder(id)}/video.mp4.part');
+      await _until(() => part.lengthSync() > first, 'the first piece');
+      await hive.setDownloadWifiOnly(true);
+      await completed(id);
+      expect(hits, isEmpty);
       whole(id);
     });
 
@@ -805,6 +901,49 @@ video.m3u8
       expect(status(two), DownloadStatus.pending);
       expect(hits, isEmpty);
     });
+
+    test('a web page the system took for a segment is not asked of it again '
+        'and again', () async {
+      final id = await started('/v/index.m3u8');
+      await leave();
+      await _until(() => phone.files(id).isNotEmpty, 'the hand-over');
+      await goHome();
+      final serving = handle;
+      handle = (r) async => r.uri.path.endsWith('-7.ts')
+          ? r.response.write('<html>no</html>')
+          : await serving(r);
+      gate.complete();
+      phone.onStart = (id) async {
+        for (final file in phone.files(id).toList()) {
+          await phone.fetch(file);
+        }
+        unawaited(phone.tell(DownloadBackgroundSession.channel, 'finished'));
+      };
+      await phone.onStart!(id);
+      await _until(() => status(id) == DownloadStatus.failed, 'the failure');
+      expect(repo.byId(id)!.failure, DownloadFailureKind.notMedia);
+      expect(phone.calls.where((c) => c == 'start'), hasLength(1));
+    });
+
+    test('finished before Dart has let go of it, it still completes', () async {
+      gate.complete();
+      allowed = 0;
+      gate = Completer<void>();
+      phone.onStart = (id) async {
+        if (!gate.isCompleted) gate.complete();
+        for (final file in phone.files(id).toList()) {
+          await phone.fetch(file);
+        }
+        unawaited(phone.tell(DownloadBackgroundSession.channel, 'finished'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      };
+      final id = await download('/v/index.m3u8');
+      await _until(() => hits.any((h) => h.endsWith('.ts')), 'a segment');
+      await leave();
+      await goHome();
+      await completed(id);
+      whole(id, '/v/index');
+    });
   });
 
   test('pages of a chapter go over with the headers each one needs', () async {
@@ -846,5 +985,45 @@ video.m3u8
     await completed(id);
     expect(hits, isEmpty);
     expect((await repo.localMangaPages(id)), hasLength(6));
+  });
+
+  test('a page Dart had half of when it left is one page, not two', () async {
+    final page = Uint8List.fromList([0xff, 0xd8, ...List.filled(2000, 7)]);
+    handle = (r) async {
+      r.response
+        ..bufferOutput = false
+        ..contentLength = page.length
+        ..add(Uint8List.sublistView(page, 0, 1000));
+      await r.response.flush();
+      await gate.future;
+      r.response.add(Uint8List.sublistView(page, 1000));
+    };
+    final request = DownloadRequest.mangaChapter(
+      contentUrl: 'https://site.test/manga',
+      provider: 'p',
+      title: 'Manga',
+      chapterRef: 'c1',
+      pageUrls: [for (var i = 0; i < 3; i++) '$_site/$i.jpg'],
+    );
+    await repo.enqueue(request);
+    final id = request.id;
+    await _until(
+      () => File('${folder(id)}/p_002.jpg.part').existsSync(),
+      'half a page',
+    );
+    await leave();
+    await _until(() => phone.files(id).length == 3, 'the hand-over');
+    gate.complete();
+    for (final file in phone.files(id).toList()) {
+      expect(await phone.fetch(file), isTrue);
+    }
+    await goHome();
+    await comeBack();
+    await completed(id);
+    final pages = await repo.localMangaPages(id);
+    expect(
+      [for (final p in pages) p.imageUrl.split('/').last],
+      ['p_000.jpg', 'p_001.jpg', 'p_002.jpg'],
+    );
   });
 }
