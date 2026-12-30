@@ -1,3 +1,4 @@
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/player/media_segment_relay.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/player/solo_sound.dart';

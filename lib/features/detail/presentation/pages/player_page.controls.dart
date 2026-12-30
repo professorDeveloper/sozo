@@ -548,14 +548,15 @@ extension _PlayerControls on _PlayerPageState {
           icon: Icons.dns_rounded,
           label: 'player.change_server'.tr(),
         ),
-      if (!_isLive && !guest)
+      if (!_isLive && !guest && !kStoreEdition)
         _PlayerGlassButton(
           onPressed: _openAlternateSources,
           icon: Icons.swap_horiz_rounded,
           label: 'player.alt_sources'.tr(),
         ),
       // Tested against the RAW failure, not the translated one.
-      if (_cfWall != null || isCloudflareError(_errorRaw ?? _errorMessage))
+      if (!kStoreEdition &&
+          (_cfWall != null || isCloudflareError(_errorRaw ?? _errorMessage)))
         _PlayerGlassButton(
           onPressed: () async {
             final ok = _cfWall != null

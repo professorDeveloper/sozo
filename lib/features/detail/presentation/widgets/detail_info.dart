@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
+import 'package:soplay/features/detail/presentation/widgets/not_here_card.dart';
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
 import 'package:soplay/features/detail/presentation/widgets/tracking_row.dart';
 import 'package:soplay/core/content/catalogue.dart';
@@ -76,6 +78,7 @@ class DetailContentHeader extends StatefulWidget {
     this.resolvingSource = false,
     this.onChangeSource,
     this.onFindSource,
+    this.onSave,
     this.miss,
     this.onRetrySearch,
     this.filedAs,
@@ -102,6 +105,9 @@ class DetailContentHeader extends StatefulWidget {
 
   /// For a catalogue title with no source yet: opens the search.
   final VoidCallback? onFindSource;
+
+  /// Opens the lists the title can be saved to.
+  final VoidCallback? onSave;
 
   /// Why the finished search found no source.
   final CatalogueMiss? miss;
@@ -239,7 +245,17 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
             ),
           ),
           const SizedBox(height: 14),
-          if (Catalogue.isId(widget.detail.provider)) ...[
+          if (kStoreEdition && Catalogue.isId(widget.detail.provider))
+            ItemAppear(
+              index: 1,
+              child: widget.resolvingSource
+                  ? _ReasonLine(text: 'edition.looking'.tr())
+                  : NotHereCard(
+                      detail: widget.detail,
+                      onSave: widget.onSave ?? () {},
+                    ),
+            )
+          else if (Catalogue.isId(widget.detail.provider)) ...[
             if (miss != null) ...[
               _ReasonLine(
                 text: miss.messageKey.tr(),

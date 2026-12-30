@@ -218,7 +218,10 @@ extension _PlayerMini on _PlayerPageState {
     final message =
         _errorMessage ??
         (_pluginRequired != null
-            ? 'watch_party.plugin_required_title'.tr()
+            ? (kStoreEdition
+                      ? 'edition.not_here'
+                      : 'watch_party.plugin_required_title')
+                  .tr()
             : null);
     return ColoredBox(
       color: Colors.black,

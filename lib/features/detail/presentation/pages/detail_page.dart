@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/edition/title_address.dart';
 import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_about_tab.dart';
@@ -56,7 +58,6 @@ import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/private_list/data/private_mover.dart';
 import 'package:soplay/features/private_list/presentation/private_unlock.dart';
 import 'package:soplay/core/system/share_sheet.dart';
-import 'package:soplay/core/deeplink/deeplink_links.dart';
 import 'package:soplay/features/download/domain/repositories/download_repository.dart';
 import 'package:soplay/features/notifications/presentation/widgets/notification_priming.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_engine_sheet.dart';
@@ -257,10 +258,12 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        bottomNavigationBar: const StarPromptBanner(
-          margin: EdgeInsets.fromLTRB(12, 0, 12, 12),
-          safeBottom: true,
-        ),
+        bottomNavigationBar: kStoreEdition
+            ? null
+            : const StarPromptBanner(
+                margin: EdgeInsets.fromLTRB(12, 0, 12, 12),
+                safeBottom: true,
+              ),
         // The scaffold takes the bottom inset away for its bottom bar, and the
         // star prompt is there, at no height, on every visit.
         body: _KeepBottomInset(
@@ -306,7 +309,9 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
                           preview: preview,
                           heroTag: widget.heroTag,
                           source: _awaitedName,
-                          onFindOther: () => _findOther(context, _awaited),
+                          onFindOther: kStoreEdition
+                              ? null
+                              : () => _findOther(context, _awaited),
                         )
                       else
                         const DetailSkeleton(),
@@ -413,7 +418,9 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
       provider: widget.provider,
       content: widget.contentUrl,
       onRetry: _reload,
-      onFindOther: title.isEmpty ? null : () => _findOther(context, provider),
+      onFindOther: kStoreEdition || title.isEmpty
+          ? null
+          : () => _findOther(context, provider),
       onSolveCloudflare: _canSolve(message, provider)
           ? () async {
               final ok = await requestCloudflareSolve(context, provider);
@@ -442,6 +449,7 @@ FavoriteEntity _entityOf(DetailEntity detail) => FavoriteEntity(
 
 /// Whether [message] is a challenge on a source the solver can open.
 bool _canSolve(String message, String provider) =>
+    !kStoreEdition &&
     isCloudflareError(message) &&
     const {'an:', 'mn:', 'cs:', 'my:'}.any(provider.startsWith);
 
@@ -473,6 +481,7 @@ Future<void> _findOtherSources(
   required Future<void> Function(String providerId, String contentUrl) onPicked,
   ResumePoint from = const ResumePoint(),
 }) async {
+  if (kStoreEdition) return;
   final category = getIt<HiveService>().providerCategory(provider);
   if (provider.contentMode != ContentMode.video) {
     final source = await AlternateSourceSheet.pickToRead(
@@ -1130,11 +1139,12 @@ class _DetailViewState extends State<_DetailView>
           icon: Icons.refresh_rounded,
           label: 'general.try_again'.tr(),
         ),
-        SheetAction(
-          value: _AfterFailure.findOther,
-          icon: Icons.travel_explore_rounded,
-          label: 'detail.find_other_sources'.tr(),
-        ),
+        if (!kStoreEdition)
+          SheetAction(
+            value: _AfterFailure.findOther,
+            icon: Icons.travel_explore_rounded,
+            label: 'detail.find_other_sources'.tr(),
+          ),
       ],
     );
     if (!mounted) return;
@@ -1484,7 +1494,8 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _playElsewhere(String message) async {
     final detail = widget.detail;
     final failover = SourceFailover.instance;
-    if (detail.provider.contentMode != ContentMode.video ||
+    if (kStoreEdition ||
+        detail.provider.contentMode != ContentMode.video ||
         !failover.shouldMove(detail.title, null, detail.provider)) {
       await _onPlayFailed(message);
       return;
@@ -1535,7 +1546,7 @@ class _DetailViewState extends State<_DetailView>
   }
 
   /// The public link to this title — the one Share sends and Copy hands over.
-  String get _shareLink => buildShareLink(
+  String? get _shareLink => titleShareLink(
     contentUrl: widget.detail.contentUrl,
     provider: widget.detail.provider,
   );
@@ -1543,7 +1554,7 @@ class _DetailViewState extends State<_DetailView>
   void _onShare() {
     ShareSheet.of(
       _moreButtonKey.currentContext ?? context,
-    ).text('${widget.detail.title}\n$_shareLink');
+    ).text([widget.detail.title, ?_shareLink].join('\n'));
   }
 
   /// Everything this title could be saved into, from the tick that already
@@ -1573,7 +1584,7 @@ class _DetailViewState extends State<_DetailView>
       showFollow: detail.isSerial,
       isFollowing: _isFollowing,
       onToggleFollow: _toggleFollow,
-      onFindSources: _onFindOtherSources,
+      onFindSources: kStoreEdition ? null : _onFindOtherSources,
       onShare: _onShare,
       shareUrl: _shareLink,
       // Moving a title to the private list was a long-press on the + button and
@@ -1641,6 +1652,10 @@ class _DetailViewState extends State<_DetailView>
         playback != null &&
         playback.episodes.isNotEmpty) {
       _openEpisodes(playback);
+      return;
+    }
+    if (kStoreEdition) {
+      unawaited(_onPlayFailed('detail.no_playable_source'));
       return;
     }
     if (!notice.playable && _unplayable != notice) {
@@ -2014,7 +2029,7 @@ class _DetailViewState extends State<_DetailView>
                           banner: detail.banner ?? widget.previewBanner,
                           title: detail.title,
                           heroTag: heroActive ? widget.heroTag : null,
-                          trailerQuery: widget.offline
+                          trailerQuery: kStoreEdition || widget.offline
                               ? null
                               : detail.trailerQuery,
                           // The same threshold the hero uses: once the header is
@@ -2066,10 +2081,11 @@ class _DetailViewState extends State<_DetailView>
                       playButtonKey: _bodyPlayKey,
                       via: widget.via,
                       resolvingSource: widget.resolvingSource,
-                      onChangeSource: widget.via == null
+                      onChangeSource: kStoreEdition || widget.via == null
                           ? null
                           : _onFindOtherSources,
                       onFindSource: _onFindOtherSources,
+                      onSave: _openSaveSheet,
                       miss: widget.miss,
                       onRetrySearch: () => widget.onReload(silent: true),
                       filedAs: widget.filedAs,
@@ -2088,12 +2104,13 @@ class _DetailViewState extends State<_DetailView>
                   ),
                 // Sponsor/CMS banner (detail_top placement). Opt-in: self-collapses
                 // to nothing unless an admin creates a detail_top banner. Guest-safe.
-                const SliverToBoxAdapter(
-                  child: BannersCarousel(
-                    placement: BannerPlacement.detailTop,
-                    padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
+                if (!kStoreEdition)
+                  const SliverToBoxAdapter(
+                    child: BannersCarousel(
+                      placement: BannerPlacement.detailTop,
+                      padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
+                    ),
                   ),
-                ),
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: DetailTabStrip(
@@ -2585,7 +2602,7 @@ class _LoadingPreview extends StatefulWidget {
   final MovieEntity preview;
   final String? heroTag;
   final String Function() source;
-  final VoidCallback onFindOther;
+  final VoidCallback? onFindOther;
 
   static const Duration patience = Duration(seconds: 8);
 

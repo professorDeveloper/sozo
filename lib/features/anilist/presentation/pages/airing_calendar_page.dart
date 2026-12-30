@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/data/airing_reminders.dart';
 import 'package:soplay/features/anilist/data/anilist_api.dart';
@@ -13,6 +14,7 @@ import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/controllers/airing_calendar_controller.dart';
 import 'package:soplay/features/anilist/presentation/controllers/anilist_library_controller.dart';
+import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_entry_sheet.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_logo.dart';
@@ -1074,10 +1076,28 @@ class _MediaActions extends StatelessWidget {
               Divider(color: AppColors.divider, height: 1),
               _SheetAction(
                 icon: Icons.travel_explore_rounded,
-                label: 'anilist.find_in_sources'.tr(),
-                subtitle: 'anilist.find_in_sources_hint'.tr(),
+                label:
+                    (kStoreEdition
+                            ? 'edition.open_title'
+                            : 'anilist.find_in_sources')
+                        .tr(),
+                subtitle: kStoreEdition
+                    ? null
+                    : 'anilist.find_in_sources_hint'.tr(),
                 onTap: () {
                   Navigator.of(context).pop();
+                  if (kStoreEdition) {
+                    openAnilistTitle(
+                      context,
+                      id: media.id,
+                      title: media.displayTitle,
+                      type: media.type,
+                      format: media.format,
+                      cover: media.coverImage,
+                      year: media.seasonYear,
+                    );
+                    return;
+                  }
                   context.push('/cross-search', extra: media.displayTitle);
                 },
               ),

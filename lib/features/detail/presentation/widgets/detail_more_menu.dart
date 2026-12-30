@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/glass/app_glass.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:flutter/services.dart';
@@ -33,9 +34,9 @@ Future<void> showDetailMoreMenu(
   required bool showFollow,
   required bool isFollowing,
   required VoidCallback onToggleFollow,
-  required VoidCallback onFindSources,
+  required VoidCallback? onFindSources,
   required VoidCallback onShare,
-  required String shareUrl,
+  required String? shareUrl,
   required bool inPrivate,
   required VoidCallback onMoveToPrivate,
   required VoidCallback onPrivateActions,
@@ -161,12 +162,12 @@ class _DetailMoreMenu extends StatefulWidget {
   final bool showFollow;
   final bool isFollowing;
   final VoidCallback onToggleFollow;
-  final VoidCallback onFindSources;
+  final VoidCallback? onFindSources;
   final VoidCallback onShare;
 
   /// The same link Share sends — held here so Copy can hand it over without
   /// opening the system sheet, which is three taps for something people paste.
-  final String shareUrl;
+  final String? shareUrl;
 
   /// Already in the PIN-locked list, so the row offers the way out instead.
   final bool inPrivate;
@@ -326,7 +327,7 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
   Future<void> _copyLink() async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    await Clipboard.setData(ClipboardData(text: widget.shareUrl));
+    await Clipboard.setData(ClipboardData(text: widget.shareUrl ?? ''));
     navigator.pop();
     messenger.showSnackBar(
       SnackBar(
@@ -504,37 +505,39 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                       indent: 16,
                       endIndent: 16,
                     ),
-                    _MenuRow(
-                      icon: Icons.travel_explore_rounded,
-                      label: 'detail.find_other_sources'.tr(),
-                      trailing: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.textHint,
-                        size: 20,
+                    if (widget.onFindSources != null)
+                      _MenuRow(
+                        icon: Icons.travel_explore_rounded,
+                        label: 'detail.find_other_sources'.tr(),
+                        trailing: const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textHint,
+                          size: 20,
+                        ),
+                        onTap: () => _run(widget.onFindSources!),
                       ),
-                      onTap: () => _run(widget.onFindSources),
-                    ),
-                    _MenuRow(
-                      icon: Icons.cast_rounded,
-                      label: 'remote.open_on_tv'.tr(),
-                      // Looking up the linked TVs is a network round trip; without
-                      // a spinner the row looked dead until the picker appeared.
-                      trailing: _sendingToTv
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.textSecondary,
+                    if (!kStoreEdition)
+                      _MenuRow(
+                        icon: Icons.cast_rounded,
+                        label: 'remote.open_on_tv'.tr(),
+                        // Looking up the linked TVs is a network round trip; without
+                        // a spinner the row looked dead until the picker appeared.
+                        trailing: _sendingToTv
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.textSecondary,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.textHint,
+                                size: 20,
                               ),
-                            )
-                          : const Icon(
-                              Icons.chevron_right_rounded,
-                              color: AppColors.textHint,
-                              size: 20,
-                            ),
-                      onTap: _sendingToTv ? null : _playOnTv,
-                    ),
+                        onTap: _sendingToTv ? null : _playOnTv,
+                      ),
                     _MenuRow(
                       icon: Icons.ios_share_rounded,
                       label: 'movie.share'.tr(),
@@ -545,11 +548,12 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                       ),
                       onTap: () => _run(widget.onShare),
                     ),
-                    _MenuRow(
-                      icon: Icons.link_rounded,
-                      label: 'detail.copy_link'.tr(),
-                      onTap: _copyLink,
-                    ),
+                    if (widget.shareUrl != null)
+                      _MenuRow(
+                        icon: Icons.link_rounded,
+                        label: 'detail.copy_link'.tr(),
+                        onTap: _copyLink,
+                      ),
                     Divider(
                       color: AppColors.divider,
                       height: 13,

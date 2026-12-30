@@ -355,22 +355,23 @@ extension _PlayerSubtitles on _PlayerPageState {
                   ),
                 ),
               const Divider(color: Colors.white12, height: 1),
-              ListTile(
-                focusColor: _kTvFocusFill,
-                leading: const Icon(
-                  Icons.travel_explore_rounded,
-                  color: Colors.white70,
-                  size: 20,
+              if (!kStoreEdition)
+                ListTile(
+                  focusColor: _kTvFocusFill,
+                  leading: const Icon(
+                    Icons.travel_explore_rounded,
+                    color: Colors.white70,
+                    size: 20,
+                  ),
+                  title: Text(
+                    'player.search_online'.tr(),
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _searchOnlineSubtitles();
+                  },
                 ),
-                title: Text(
-                  'player.search_online'.tr(),
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                ),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _searchOnlineSubtitles();
-                },
-              ),
               // Below the online search, because it is the answer when that
               // one fails — but not hidden behind it, because for anybody who
               // downloads their own subtitles it is the only row here that
@@ -394,32 +395,36 @@ extension _PlayerSubtitles on _PlayerPageState {
                 ),
               // AI translate, surfaced in the main menu — tinted so it reads as
               // the standout action, not another neutral row.
-              ListTile(
-                focusColor: _kTvFocusFill,
-                leading: Icon(
-                  Icons.auto_awesome_rounded,
-                  color: AppColors.primaryLight,
-                  size: 20,
-                ),
-                title: Text(
-                  'player.ai_translate_menu'.tr(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+              if (!kStoreEdition)
+                ListTile(
+                  focusColor: _kTvFocusFill,
+                  leading: Icon(
+                    Icons.auto_awesome_rounded,
+                    color: AppColors.primaryLight,
+                    size: 20,
                   ),
-                ),
-                subtitle: Text(
-                  'player.ai_translate_menu_desc'.tr(
-                    args: [_hive.getSubtitleTranslateLang().toUpperCase()],
+                  title: Text(
+                    'player.ai_translate_menu'.tr(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  style: const TextStyle(color: Colors.white54, fontSize: 11.5),
+                  subtitle: Text(
+                    'player.ai_translate_menu_desc'.tr(
+                      args: [_hive.getSubtitleTranslateLang().toUpperCase()],
+                    ),
+                    style: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _autoTranslateBestSubtitle();
+                  },
                 ),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _autoTranslateBestSubtitle();
-                },
-              ),
               // Size, font, colour and position, from where the subtitles
               // are chosen — it was only in the settings panel, and only
               // when a downloaded track was listed.
@@ -1081,6 +1086,7 @@ extension _PlayerSubtitles on _PlayerPageState {
   /// every episode, and an episode that already has subtitles in the viewer's
   /// language must not produce a toast saying so.
   Future<void> _maybeAutoTranslate() async {
+    if (kStoreEdition) return;
     final target = _hive.getSubtitleTranslateLang();
     if (target.isEmpty || _isLive || _autoTranslateDone) return;
     // Already in the picture: a second copy would be drawn over the first.

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
 import 'package:soplay/core/matching/title_match.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -15,6 +16,7 @@ import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
+import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
 import 'package:soplay/features/detail/data/tmdb_relations.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
@@ -254,6 +256,18 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
   }
 
   void _open(AnilistRelation relation) {
+    if (kStoreEdition) {
+      openAnilistTitle(
+        context,
+        id: relation.id,
+        title: relation.title,
+        type: relation.type,
+        format: relation.format,
+        cover: relation.coverImage,
+        year: relation.year,
+      );
+      return;
+    }
     // Across every source, not the current one: a sequel is very often on a
     // different source than the season somebody just finished.
     context.push('/cross-search', extra: relation.title);

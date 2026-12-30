@@ -393,7 +393,7 @@ extension _PlayerPanels on _PlayerPageState {
                   //
                   // Not for live: a channel is one stream, and there is no other
                   // provider carrying the same minute of it.
-                  if (!_isLive)
+                  if (!_isLive && !kStoreEdition)
                     _SettingsTile(
                       icon: Icons.swap_horiz_rounded,
                       label: 'player.change_source'.tr(),

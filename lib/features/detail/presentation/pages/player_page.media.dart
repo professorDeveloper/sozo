@@ -1575,7 +1575,7 @@ extension _PlayerMedia on _PlayerPageState {
     // deeplink all behave identically, instead of each growing its own version.
     final torrent =
         TorrentLinks.isTorrentLink(url) || TorrentStreamUrl.parse(url) != null;
-    if (torrent) {
+    if (!kStoreEdition && torrent) {
       final handle = await TorrentPlayback.prepareLink(
         context,
         url,
@@ -2905,6 +2905,7 @@ extension _PlayerMedia on _PlayerPageState {
   /// "Solve Cloudflare" there that opens the solver on this host. Returns true
   /// when it has taken over, so the caller stops.
   Future<bool> _solveStreamCloudflare(int generation) async {
+    if (kStoreEdition) return false;
     final url = _videoUrl;
     final uri = url == null ? null : Uri.tryParse(url);
     if (uri == null || !uri.scheme.startsWith('http')) return false;
@@ -2941,14 +2942,16 @@ extension _PlayerMedia on _PlayerPageState {
   Future<bool> _solveStreamWall() async {
     final wall = _cfWall;
     if (wall == null) return false;
-    final ok = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => CloudflareSolverPage(
-          baseUrl: wall.toString(),
-          userAgent: kSozoUserAgent,
-        ),
-      ),
-    );
+    final ok = kStoreEdition
+        ? null
+        : await Navigator.of(context).push<bool>(
+            MaterialPageRoute<bool>(
+              builder: (_) => CloudflareSolverPage(
+                baseUrl: wall.toString(),
+                userAgent: kSozoUserAgent,
+              ),
+            ),
+          );
     if (ok != true) return false;
     _cfSolved.add(wall.host);
     return true;

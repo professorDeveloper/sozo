@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/trailer/trailer_query.dart';
 import 'package:soplay/core/trailer/trailer_service.dart';
@@ -71,6 +72,7 @@ class _TrailerActionState extends State<TrailerAction> {
     // backend by name when there is not. A null answer leaves the button
     // absent, which is what it already did for a video that would not resolve.
     final query = widget.detail.trailerQuery;
+    if (kStoreEdition) return _offerPage(query);
     _late = Timer(TrailerAction.pageAfter, () => _offerPage(query));
     final result = await getIt<TrailerService>().resolveFor(query);
     _late?.cancel();

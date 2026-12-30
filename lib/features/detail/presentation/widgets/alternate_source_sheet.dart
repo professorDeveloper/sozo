@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/extensions/presentation/pages/source_catalog_page.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -133,17 +134,19 @@ class AlternateSourceSheet extends StatefulWidget {
     bool auto = false,
     Set<String> skip = const {},
   }) async {
-    final picked = await _open(
-      context,
-      title: title,
-      provider: provider,
-      category: category,
-      episodeNumber: episodeNumber,
-      seasonEpisode: seasonEpisode,
-      resumeAt: resumeAt,
-      auto: auto,
-      skip: skip,
-    );
+    final picked = kStoreEdition
+        ? null
+        : await _open(
+            context,
+            title: title,
+            provider: provider,
+            category: category,
+            episodeNumber: episodeNumber,
+            seasonEpisode: seasonEpisode,
+            resumeAt: resumeAt,
+            auto: auto,
+            skip: skip,
+          );
     return picked is PlayerArgs ? picked : null;
   }
 
@@ -157,13 +160,15 @@ class AlternateSourceSheet extends StatefulWidget {
     required String provider,
     required String category,
   }) async {
-    final picked = await _open(
-      context,
-      title: title,
-      provider: provider,
-      category: category,
-      episodeNumber: null,
-    );
+    final picked = kStoreEdition
+        ? null
+        : await _open(
+            context,
+            title: title,
+            provider: provider,
+            category: category,
+            episodeNumber: null,
+          );
     return picked is AlternateSource ? picked : null;
   }
 

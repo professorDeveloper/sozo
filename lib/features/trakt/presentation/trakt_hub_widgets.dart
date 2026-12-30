@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/content/catalogue.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -14,6 +15,7 @@ import 'package:soplay/features/trakt/data/trakt_api.dart';
 import 'package:soplay/features/trakt/data/trakt_hub_models.dart';
 import 'package:soplay/features/trakt/presentation/trakt_brand.dart';
 import 'package:soplay/features/trakt/presentation/trakt_hub_controller.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Opens a Trakt title in the app: the TMDB catalogue's page when Trakt
 /// knows the TMDB id — which finds the sources that carry it — and a search
@@ -21,6 +23,16 @@ import 'package:soplay/features/trakt/presentation/trakt_hub_controller.dart';
 void openTraktTitle(BuildContext context, TraktMedia media) {
   final url = media.tmdbUrl;
   if (url == null) {
+    if (kStoreEdition) {
+      if (media.slug case final slug?) {
+        final kind = media.isMovie ? 'movies' : 'shows';
+        launchUrl(
+          Uri.https('trakt.tv', '/$kind/$slug'),
+          mode: LaunchMode.externalApplication,
+        );
+      }
+      return;
+    }
     context.push('/cross-search', extra: media.title);
     return;
   }

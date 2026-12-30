@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/controllers/anilist_library_controller.dart';
+import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 
 /// Everything you can do to one library entry, on one sheet.
@@ -260,10 +262,28 @@ class _AnilistEntrySheetState extends State<AnilistEntrySheet> {
               const SizedBox(height: 8),
               _Action(
                 icon: Icons.travel_explore_rounded,
-                label: 'anilist.find_in_sources'.tr(),
-                subtitle: 'anilist.find_in_sources_hint'.tr(),
+                label:
+                    (kStoreEdition
+                            ? 'edition.open_title'
+                            : 'anilist.find_in_sources')
+                        .tr(),
+                subtitle: kStoreEdition
+                    ? null
+                    : 'anilist.find_in_sources_hint'.tr(),
                 onTap: () {
                   Navigator.of(context).pop();
+                  if (kStoreEdition) {
+                    openAnilistTitle(
+                      context,
+                      id: media.id,
+                      title: media.displayTitle,
+                      type: media.type,
+                      format: media.format,
+                      cover: media.coverImage,
+                      year: media.seasonYear,
+                    );
+                    return;
+                  }
                   context.push('/cross-search', extra: media.displayTitle);
                 },
               ),
