@@ -1058,7 +1058,8 @@
     "check_input": "Prüfe deine Eingaben und versuche es erneut.",
     "link_expired": "Die Verbindung zu {} ist abgelaufen. Verbinde es erneut.",
     "link_cancelled": "Die Verbindung zu {} wurde abgebrochen.",
-    "link_failed": "{} konnte nicht verbunden werden. Versuche es erneut."
+    "link_failed": "{} konnte nicht verbunden werden. Versuche es erneut.",
+    "account_blocked": "Dieses Konto ist gesperrt."
   },
   "navigation": {
     "home": "Start",

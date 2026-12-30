@@ -1058,7 +1058,8 @@
     "check_input": "Periksa isianmu dan coba lagi.",
     "link_expired": "Koneksi ke {} sudah berakhir. Hubungkan lagi.",
     "link_cancelled": "Koneksi ke {} dibatalkan.",
-    "link_failed": "Tidak bisa menghubungkan {}. Coba lagi."
+    "link_failed": "Tidak bisa menghubungkan {}. Coba lagi.",
+    "account_blocked": "Akun ini diblokir."
   },
   "navigation": {
     "home": "Beranda",

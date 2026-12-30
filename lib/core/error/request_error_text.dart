@@ -16,9 +16,15 @@ String requestErrorText(Object error, {Map<int, String> byStatus = const {}}) {
     return 'errors.unknown'.tr();
   }
   final status = error.response?.statusCode;
+  if (status == 403 && _accountBlocked(error.response?.data)) {
+    return 'errors.account_blocked'.tr();
+  }
   final key = byStatus[status] ?? _keyFor(status, error);
   return key.tr();
 }
+
+/// Only the refusal of a banned account carries a `reason`, null or not.
+bool _accountBlocked(Object? body) => body is Map && body.containsKey('reason');
 
 String _keyFor(int? status, DioException error) => switch (status) {
   null => switch (error.type) {

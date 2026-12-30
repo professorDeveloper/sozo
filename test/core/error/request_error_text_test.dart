@@ -70,6 +70,7 @@ DioException _error({
   int? status,
   DioExceptionType type = DioExceptionType.badResponse,
   Object? error,
+  Object? data = const {'message': 'Topilmadi'},
 }) {
   final options = RequestOptions(path: '/x');
   return DioException(
@@ -79,11 +80,7 @@ DioException _error({
     message: 'This exception was thrown because of validateStatus',
     response: status == null
         ? null
-        : Response(
-            requestOptions: options,
-            statusCode: status,
-            data: const {'message': 'Topilmadi'},
-          ),
+        : Response(requestOptions: options, statusCode: status, data: data),
   );
 }
 
@@ -129,6 +126,19 @@ void main() {
           byStatus: const {409: 'auth.error_username_taken'},
         ),
         'auth.error_username_taken',
+      );
+    });
+
+    test('a blocked account is told so, whatever 403 means to the call', () {
+      const own = {403: 'comments.not_allowed'};
+      const blocked = {'message': 'Hisobingiz bloklangan', 'reason': null};
+      expect(
+        requestErrorText(_error(status: 403, data: blocked), byStatus: own),
+        'errors.account_blocked',
+      );
+      expect(
+        requestErrorText(_error(status: 403), byStatus: own),
+        'comments.not_allowed',
       );
     });
 

@@ -200,9 +200,7 @@ class SubtitleTranslationService {
       }
       final status = e.response?.statusCode;
       if (status == 401) throw const TranslationNeedsSignIn();
-      if (status == 429) {
-        throw SubtitleDailyLimitReached('manga.translate_daily_limit'.tr());
-      }
+      if (status == 429) throw SubtitleDailyLimitReached(_limitText(e));
       throw Exception(requestErrorText(e));
     }
   }
@@ -239,10 +237,15 @@ class SubtitleTranslationService {
       );
     } on DioException catch (e) {
       final status = e.response?.statusCode;
-      if (status == 429) {
-        throw SubtitleDailyLimitReached('manga.translate_daily_limit'.tr());
-      }
+      if (status == 429) throw SubtitleDailyLimitReached(_limitText(e));
       throw Exception(requestErrorText(e));
     }
   }
 }
+
+/// Both limits answer 429, but only the short one, on requests per minute,
+/// says when to come back.
+String _limitText(DioException error) =>
+    error.response?.headers.value('retry-after') == null
+    ? 'manga.translate_daily_limit'.tr()
+    : 'social.error_rate_limited'.tr();

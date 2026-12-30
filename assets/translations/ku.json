@@ -99,7 +99,7 @@
     "error_code": "Ev kod şaş e an dema wê derbas bûye.",
     "error_code_tries": "Pir hewldan. Hinekî bisekine, paşê kodeke nû bixwaze.",
     "error_signup_gone": "Dema vê qeydkirinê derbas bû. Ji nû ve qeyd bibe.",
-    "code_sent_to": "Me kodeke 6 reqemî şand",
+    "code_sent_to": "Me kodeke 6 reqemî şand bo",
     "code_not_received": "Kod negihîşt te?",
     "sending": "Tê şandin…"
   },
@@ -1058,7 +1058,8 @@
     "check_input": "Tiştên ku te nivîsandine kontrol bike û dîsa biceribîne.",
     "link_expired": "Girêdana bi {} re qediya. Dîsa girê bide.",
     "link_cancelled": "Girêdana bi {} re hat betalkirin.",
-    "link_failed": "{} nehat girêdan. Dîsa biceribîne."
+    "link_failed": "{} nehat girêdan. Dîsa biceribîne.",
+    "account_blocked": "Ev hesab hatiye astengkirin."
   },
   "navigation": {
     "home": "Serûpel",

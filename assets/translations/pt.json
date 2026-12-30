@@ -1058,7 +1058,8 @@
     "check_input": "Confira o que você digitou e tente novamente.",
     "link_expired": "A conexão com o {} expirou. Conecte de novo.",
     "link_cancelled": "A conexão com o {} foi cancelada.",
-    "link_failed": "Não foi possível conectar o {}. Tente novamente."
+    "link_failed": "Não foi possível conectar o {}. Tente novamente.",
+    "account_blocked": "Esta conta está bloqueada."
   },
   "navigation": {
     "home": "Início",

@@ -1058,7 +1058,8 @@
     "check_input": "Kiểm tra lại thông tin đã nhập rồi thử lại.",
     "link_expired": "Kết nối với {} đã hết hạn. Hãy kết nối lại.",
     "link_cancelled": "Đã hủy kết nối với {}.",
-    "link_failed": "Không kết nối được {}. Hãy thử lại."
+    "link_failed": "Không kết nối được {}. Hãy thử lại.",
+    "account_blocked": "Tài khoản này đã bị khóa."
   },
   "navigation": {
     "home": "Trang chủ",

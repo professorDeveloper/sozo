@@ -1058,7 +1058,8 @@
     "check_input": "Controleer wat je hebt ingevuld en probeer het opnieuw.",
     "link_expired": "De koppeling met {} is verlopen. Koppel opnieuw.",
     "link_cancelled": "De koppeling met {} is geannuleerd.",
-    "link_failed": "{} koppelen is niet gelukt. Probeer het opnieuw."
+    "link_failed": "{} koppelen is niet gelukt. Probeer het opnieuw.",
+    "account_blocked": "Dit account is geblokkeerd."
   },
   "navigation": {
     "home": "Start",

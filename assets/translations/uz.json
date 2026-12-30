@@ -1058,7 +1058,8 @@
     "check_input": "Kiritganlaringizni tekshirib, qayta urinib ko'ring.",
     "link_expired": "{} bilan ulanish tugadi. Qaytadan ulang.",
     "link_cancelled": "{} bilan ulanish bekor qilindi.",
-    "link_failed": "{} ulanmadi. Qayta urinib ko'ring."
+    "link_failed": "{} ulanmadi. Qayta urinib ko'ring.",
+    "account_blocked": "Bu hisob bloklangan."
   },
   "navigation": {
     "home": "Asosiy",
@@ -2613,7 +2614,7 @@
     "filter_title": "Qaysi manbalar ko‘rsatilsin",
     "repo_any": "Istalgan repozitoriy",
     "repo_pick": "Repozitoriy tanlash",
-    "filter_type": "Source turi",
+    "filter_type": "Manba turi",
     "filter_language": "Til",
     "health_down": "Ishlamayapti",
     "health_cloudflare": "Cloudflare",

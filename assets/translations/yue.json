@@ -1058,7 +1058,8 @@
     "check_input": "檢查下你輸入嘅資料，然後再試一次。",
     "link_expired": "同 {} 嘅連結已經過期，請重新連結。",
     "link_cancelled": "已取消連結 {}。",
-    "link_failed": "連結唔到 {}，請再試一次。"
+    "link_failed": "連結唔到 {}，請再試一次。",
+    "account_blocked": "呢個帳戶已經被封鎖。"
   },
   "navigation": {
     "home": "主頁",

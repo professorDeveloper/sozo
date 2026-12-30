@@ -1058,7 +1058,8 @@
     "check_input": "Girdiklerini kontrol et ve tekrar dene.",
     "link_expired": "{} bağlantısı sona erdi. Yeniden bağla.",
     "link_cancelled": "{} bağlantısı iptal edildi.",
-    "link_failed": "{} bağlanamadı. Tekrar dene."
+    "link_failed": "{} bağlanamadı. Tekrar dene.",
+    "account_blocked": "Bu hesap engellendi."
   },
   "navigation": {
     "home": "Ana sayfa",
