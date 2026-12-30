@@ -6,6 +6,7 @@ import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/system/extension_dns.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/bundled_logo.dart';
 import 'package:soplay/core/bridge/bridge_control.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
@@ -201,14 +202,16 @@ class ProviderMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
-      child: CachedNetworkImage(
-        imageUrl: url,
-        width: 22,
-        height: 22,
-        fit: BoxFit.cover,
-        placeholder: (_, _) => const SizedBox(width: 22, height: 22),
-        errorWidget: (_, _, _) => const SizedBox(width: 22, height: 22),
-      ),
+      child: BundledLogo.owns(url)
+          ? BundledLogo(asset: url, size: 22)
+          : CachedNetworkImage(
+              imageUrl: url,
+              width: 22,
+              height: 22,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => const SizedBox(width: 22, height: 22),
+              errorWidget: (_, _, _) => const SizedBox(width: 22, height: 22),
+            ),
     );
   }
 }
