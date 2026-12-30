@@ -101,12 +101,15 @@ String _plainSpaces(String text) => text.replaceAll('\u202F', ' ');
 
 Finder _playsFrom(String source) => find.text(source, findRichText: true);
 
+/// Arabic is here for its direction: its words stay English.
 class _Translations extends AssetLoader {
   const _Translations();
   @override
-  Future<Map<String, dynamic>> load(String path, Locale locale) async =>
-      jsonDecode(File('assets/translations/en.json').readAsStringSync())
-          as Map<String, dynamic>;
+  Future<Map<String, dynamic>> load(String path, Locale locale) async {
+    final code = locale.languageCode == 'ar' ? 'en' : locale.languageCode;
+    return jsonDecode(File('assets/translations/$code.json').readAsStringSync())
+        as Map<String, dynamic>;
+  }
 }
 
 class _Hive implements HiveService {
@@ -1321,6 +1324,15 @@ void main() {
         expect(find.text('Watch Party'), findsNothing);
       });
     }
+  });
+
+  testWidgets('a genre is in the language of the app', (tester) async {
+    await open(tester, plain, language: 'ru');
+    expect(find.text('Фантастика & Фэнтези'), findsOneWidget);
+    await tester.ensureVisible(find.text('Фантастика & Фэнтези'));
+    await tester.tap(find.text('Фантастика & Фэнтези'));
+    await settle(tester);
+    expect((opened.single! as ViewAllEntity).slug, 'sci-fi-fantasy');
   });
 
   testWidgets('a genre opens on the source the title is from', (tester) async {

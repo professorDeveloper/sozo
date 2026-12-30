@@ -655,7 +655,7 @@ class _GenresRow extends StatelessWidget {
               (g) => Padding(
                 padding: const EdgeInsetsDirectional.only(end: 6),
                 child: _Chip(
-                  label: g,
+                  label: genreText(g),
                   onTap: () {
                     final page = genrePage(
                       g,
