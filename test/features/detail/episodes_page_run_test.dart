@@ -19,6 +19,7 @@ import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/detail/domain/episode_seasons.dart';
 import 'package:soplay/features/detail/domain/usecases/get_episodes_usecase.dart';
 import 'package:soplay/features/detail/presentation/pages/episodes_page.dart';
+import 'package:soplay/features/download/data/download_batch_queue.dart';
 import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
@@ -125,6 +126,13 @@ void main() {
       ..registerSingleton<GetDownloadsUseCase>(GetDownloadsUseCase(downloads))
       ..registerSingleton<EnqueueDownloadUseCase>(_Nothing())
       ..registerSingleton<DownloadRequestBuilder>(_Nothing())
+      ..registerSingleton<DownloadBatchQueue>(
+        DownloadBatchQueue(
+          builder: _Nothing(),
+          enqueue: _Nothing(),
+          downloads: GetDownloadsUseCase(downloads),
+        ),
+      )
       ..registerSingleton<GetEpisodesUseCase>(server);
   });
 

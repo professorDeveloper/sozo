@@ -68,6 +68,7 @@ import 'package:soplay/features/download/data/datasources/download_transfer_data
 import 'package:soplay/features/download/data/repositories/download_repository_impl.dart';
 import 'package:soplay/features/download/data/subtitle_sidecar.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:soplay/features/download/data/download_batch_queue.dart';
 import 'package:soplay/features/download/data/offline_title_store.dart';
 import 'package:soplay/features/download/data/relink_progress_migrator.dart';
 import 'package:soplay/features/download/data/storage/download_storage.dart';
@@ -1099,6 +1100,13 @@ Future<void> configureDependencies() async {
           subtitles: media.subtitles,
         );
       },
+    ),
+  );
+  getIt.registerSingleton<DownloadBatchQueue>(
+    DownloadBatchQueue(
+      builder: getIt<DownloadRequestBuilder>(),
+      enqueue: getIt<EnqueueDownloadUseCase>(),
+      downloads: getIt<GetDownloadsUseCase>(),
     ),
   );
   getIt.registerSingleton<AutomationSettings>(AutomationSettings());
