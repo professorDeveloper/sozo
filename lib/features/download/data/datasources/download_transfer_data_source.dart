@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data' show BytesBuilder;
 
 import 'package:dio/dio.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:soplay/core/player/hls_variants.dart';
 import 'package:soplay/core/network/http_headers.dart';
 import 'package:soplay/core/network/web_page_sniff.dart';
+import 'package:soplay/features/download/data/datasources/download_background_session.dart';
 import 'package:soplay/features/download/domain/download_layout.dart';
 import 'package:soplay/features/download/domain/entities/download_failure.dart';
 import 'package:soplay/features/download/domain/entities/download_kind.dart';
@@ -37,13 +39,26 @@ class TransferResult {
     required this.totalUnits,
     required this.sizeBytes,
   }) : failure = null,
-       detail = '';
+       detail = '',
+       left = null;
 
   const TransferResult.failed(this.failure, this.detail)
     : artefactPath = '',
       completedUnits = 0,
       totalUnits = 0,
-      sizeBytes = 0;
+      sizeBytes = 0,
+      left = null;
+
+  /// Stopped because the app is leaving, with [left] still to fetch.
+  /// [sizeBytes] is the whole size of a single file, when the server said.
+  const TransferResult.stopped(
+    List<BackgroundFile> this.left, {
+    this.sizeBytes = 0,
+  }) : artefactPath = '',
+       completedUnits = 0,
+       totalUnits = 0,
+       failure = null,
+       detail = '';
 
   /// Absolute path of what was written. Empty on failure.
   final String artefactPath;
@@ -53,7 +68,11 @@ class TransferResult {
   final DownloadFailureKind? failure;
   final String detail;
 
-  bool get ok => failure == null;
+  /// What the system has to fetch for this transfer to be whole. Null unless
+  /// the transfer was asked to leave.
+  final List<BackgroundFile>? left;
+
+  bool get ok => failure == null && left == null;
 }
 
 /// Thrown internally when a response is not the media it claimed to be.
@@ -114,8 +133,99 @@ class DownloadTransferDataSource {
   /// has, this many times, before the download is called failed.
   static const int _fileResumes = 3;
 
+  /// A single file goes to the system in pieces, so that the finished ones
+  /// count when the app is back before the end. Few enough of them to be
+  /// queued at once.
+  static const int _pieceBytes = 16 * 1024 * 1024;
+  static const int _maxPieces = 200;
+
+  final Map<String, _Run> _runs = {};
+
+  /// Asks transfer [id] to stop and answer with what it has left, as soon as
+  /// it knows. A file that would have to be fetched again from its start is
+  /// given up only on the [lastCall].
+  void leave(String id, {bool lastCall = false}) =>
+      _runs[id]?.leave(lastCall: lastCall);
+
+  /// Takes [leave] back for the transfers that have not stopped yet.
+  void stay() {
+    for (final run in _runs.values) {
+      run.stay();
+    }
+  }
+
+  /// [leaving] starts a transfer only to find out what it consists of: it
+  /// stops as [leave] would stop it. [offline] puts together what is already
+  /// on disk and never opens a connection.
   Future<TransferResult> run({
     required String id,
+    required String dirPath,
+    required DownloadKind kind,
+    required String sourceUrl,
+    int? videoHeight,
+    required Map<String, String> headers,
+    required List<String> pageUrls,
+    String? chapterHtml,
+    List<Map<String, String>> imageHeaders = const [],
+    required CancelToken cancel,
+    required void Function(TransferProgress) onProgress,
+    bool leaving = false,
+    bool offline = false,
+  }) async {
+    final run = _runs[id] = _Run(
+      leaving: leaving,
+      stays: [sourceUrl, ...pageUrls].any(_servedByApp),
+    );
+    unawaited(cancel.whenCancel.then((_) => run.cancel()));
+    try {
+      final away = await _adopt(
+        run: run,
+        dirPath: dirPath,
+        kind: kind,
+        url: sourceUrl,
+        onProgress: onProgress,
+      );
+      if (away?.whole ?? false) {
+        run.stay();
+      } else if (offline) {
+        return const TransferResult.stopped([]);
+      }
+      final result = await _fetch(
+        run: run,
+        away: away,
+        dirPath: dirPath,
+        kind: kind,
+        sourceUrl: sourceUrl,
+        videoHeight: videoHeight,
+        headers: headers,
+        pageUrls: pageUrls,
+        chapterHtml: chapterHtml,
+        imageHeaders: imageHeaders,
+        cancel: run.stop,
+        onProgress: onProgress,
+      );
+      if (result.ok) {
+        if (away != null) await _awayRecord(dirPath).delete();
+        return result;
+      }
+      if (!run.isLeaving || cancel.isCancelled) return result;
+      final files = await run.left!();
+      await _writeAway(dirPath, url: sourceUrl, run: run, files: files);
+      return TransferResult.stopped(files, sizeBytes: run.size);
+    } on FileSystemException catch (e) {
+      final detail = '${e.message} ${e.osError?.message ?? ''}'.trim();
+      return TransferResult.failed(
+        DownloadFailureKind.classify(detail),
+        detail,
+      );
+    } finally {
+      if (identical(_runs[id], run)) _runs.remove(id);
+    }
+  }
+
+  Future<TransferResult> _fetch({
+    required _Run run,
+    required _Away? away,
     required String dirPath,
     required DownloadKind kind,
     required String sourceUrl,
@@ -131,6 +241,8 @@ class DownloadTransferDataSource {
       await Directory(dirPath).create(recursive: true);
       return switch (kind) {
         DownloadKind.video => await _direct(
+          run: run,
+          away: away,
           dirPath: dirPath,
           url: sourceUrl,
           headers: headers,
@@ -138,6 +250,8 @@ class DownloadTransferDataSource {
           onProgress: onProgress,
         ),
         DownloadKind.hls => await _hls(
+          run: run,
+          away: away,
           videoHeight: videoHeight,
           dirPath: dirPath,
           url: sourceUrl,
@@ -159,6 +273,7 @@ class DownloadTransferDataSource {
                   onProgress: onProgress,
                 )
               : await _pages(
+                  run: run,
                   dirPath: dirPath,
                   pageUrls: pageUrls,
                   imageHeaders: imageHeaders,
@@ -198,24 +313,26 @@ class DownloadTransferDataSource {
   // --- one file ------------------------------------------------------------
 
   Future<TransferResult> _direct({
+    required _Run run,
+    required _Away? away,
     required String dirPath,
     required String url,
     required Map<String, String> headers,
     required CancelToken cancel,
     required void Function(TransferProgress) onProgress,
   }) async {
-    final extension = DownloadLayout.videoExtensionFor(url);
-    final target = File('$dirPath/${DownloadLayout.videoStemName}$extension');
+    final target = _videoFile(dirPath, url);
     final part = File(DownloadLayout.partOf(target.path));
 
     var written = 0;
-    var total = 0;
+    var total = away?.total ?? 0;
     // A dropped connection used to fail the whole file and wait out the
     // queue's retry backoff before a new request resumed it. It resumes here,
     // at once, from the bytes already on disk.
     for (var round = 0; ; round++) {
       try {
         final got = await _directOnce(
+          run: run,
           url: url,
           part: part,
           headers: headers,
@@ -282,6 +399,7 @@ class DownloadTransferDataSource {
   /// One request for the rest of [part]: from the bytes it already holds, or
   /// from the start when the server will not serve a range.
   Future<({int written, int total})> _directOnce({
+    required _Run run,
     required String url,
     required File part,
     required Map<String, String> headers,
@@ -323,6 +441,20 @@ class DownloadTransferDataSource {
         : knownTotal;
     var written = append ? existing : 0;
 
+    final cuts =
+        total > 0 &&
+        (existing > 0
+            ? append
+            : (response.headers.value('accept-ranges') ?? '').contains(
+                'bytes',
+              ));
+    run.size = total;
+    run.total = cuts ? total : 0;
+    run.offer(
+      () => _leftOfFile(part, url, headers, total: run.total),
+      startsOver: !cuts,
+    );
+
     // Reported every quarter second rather than per chunk: a fast link
     // delivers hundreds of chunks a second, and each report is a row rebuilt
     // on the other side.
@@ -360,6 +492,37 @@ class DownloadTransferDataSource {
     return (written: written, total: total);
   }
 
+  /// The rest of [part] in pieces, or the whole file in one when the server
+  /// gave no [total] or does not serve ranges.
+  static Future<List<BackgroundFile>> _leftOfFile(
+    File part,
+    String url,
+    Map<String, String> headers, {
+    required int total,
+  }) async {
+    String pieceAt(int from) => DownloadLayout.awayOf('${part.path}.$from');
+    if (total <= 0) {
+      return [BackgroundFile(url: url, headers: headers, path: pieceAt(0))];
+    }
+    final have = await part.exists() ? await part.length() : 0;
+    final size = math.max(_pieceBytes, ((total - have) / _maxPieces).ceil());
+    return [
+      for (var from = have; from < total; from += size)
+        BackgroundFile(
+          url: url,
+          headers: headers,
+          path: pieceAt(from),
+          from: from,
+          length: math.min(size, total - from),
+        ),
+    ];
+  }
+
+  static File _videoFile(String dirPath, String url) => File(
+    '$dirPath/${DownloadLayout.videoStemName}'
+    '${DownloadLayout.videoExtensionFor(url)}',
+  );
+
   /// A failure the bytes already on disk can recover from: the connection,
   /// not the answer.
   static bool _resumable(DioException e) => switch (e.type) {
@@ -378,6 +541,8 @@ class DownloadTransferDataSource {
   // --- playlist ------------------------------------------------------------
 
   Future<TransferResult> _hls({
+    required _Run run,
+    required _Away? away,
     int? videoHeight,
     required String dirPath,
     required String url,
@@ -385,8 +550,14 @@ class DownloadTransferDataSource {
     required CancelToken cancel,
     required void Function(TransferProgress) onProgress,
   }) async {
+    // With every part on disk, the playlists kept from last time will do: the
+    // link may have expired since.
+    final kept = away != null && away.whole ? away.texts : const {};
+    Future<String> text(String url) async =>
+        run.texts[url] = kept[url] ?? await _text(url, headers, cancel);
+
     var playlistUrl = url;
-    var playlist = await _text(url, headers, cancel);
+    var playlist = await text(url);
     String? master;
     ({String url, String mediaTag, String streamTag})? audio;
 
@@ -401,7 +572,7 @@ class DownloadTransferDataSource {
       master = playlist;
       audio = audioRendition(playlist, _baseOf(url), variant);
       playlistUrl = variant;
-      playlist = await _text(variant, headers, cancel);
+      playlist = await text(variant);
     }
 
     final video = _HlsPart(
@@ -424,11 +595,11 @@ class DownloadTransferDataSource {
     // which finished, verified, and played without a sound.
     _HlsPart? sound;
     if (audio != null) {
-      final text = await _text(audio.url, headers, cancel);
-      final segments = mediaSegments(text, _baseOf(audio.url));
+      final playlist = await text(audio.url);
+      final segments = mediaSegments(playlist, _baseOf(audio.url));
       if (segments.isNotEmpty) {
         sound = _HlsPart(
-          playlist: text,
+          playlist: playlist,
           url: audio.url,
           segments: segments,
           segmentName: DownloadLayout.audioSegmentName,
@@ -489,6 +660,31 @@ class DownloadTransferDataSource {
       for (final part in parts)
         for (var i = 0; i < part.segments.length; i++) (part: part, index: i),
     ];
+    Future<List<BackgroundFile>> left() async {
+      final files = <BackgroundFile>[];
+      for (final (:part, :index) in jobs) {
+        final file = File('$dirPath/${part.segmentName(index)}');
+        if (await _isThere(file)) continue;
+        final segment = part.segments[index];
+        files.add(
+          BackgroundFile(
+            url: segment.url,
+            headers: headers,
+            path: DownloadLayout.awayOf(file.path),
+            from: segment.range?.offset,
+            length: segment.range?.length,
+          ),
+        );
+      }
+      return files;
+    }
+
+    // Slices only once the server has cut one: from a server that ignores
+    // ranges the system would fetch the whole file for each of them.
+    if (parts.every((p) => p.segments.every((s) => s.range == null))) {
+      run.offer(left);
+    }
+
     var bytes = 0;
     var done = 0;
     await _pool(jobs.length, _segmentWorkers, cancel, (j) async {
@@ -500,7 +696,7 @@ class DownloadTransferDataSource {
       // process was never re-fetched and the episode played to that point and
       // stopped.
       if (!await file.exists() || await file.length() <= 0) {
-        await _fetchToFile(
+        final status = await _fetchToFile(
           url: segment.url,
           file: file,
           headers: headers,
@@ -508,6 +704,7 @@ class DownloadTransferDataSource {
           attempts: _segmentAttempts,
           range: segment.range,
         );
+        if (status == HttpStatus.partialContent) run.offer(left);
       }
       if (cancel.isCancelled) return;
       bytes += await file.length();
@@ -809,6 +1006,7 @@ class DownloadTransferDataSource {
   // --- pages ---------------------------------------------------------------
 
   Future<TransferResult> _pages({
+    required _Run run,
     required String dirPath,
     required List<String> pageUrls,
     List<Map<String, String>> imageHeaders = const [],
@@ -823,22 +1021,37 @@ class DownloadTransferDataSource {
       );
     }
 
+    File fileOf(int i) {
+      final extension = DownloadLayout.imageExtensionFor(pageUrls[i]);
+      return File('$dirPath/${DownloadLayout.pageName(i, extension)}');
+    }
+
+    Map<String, String> headersOf(int i) => mergeHttpHeaders([
+      headers,
+      if (i < imageHeaders.length) imageHeaders[i],
+    ]);
+
+    run.offer(
+      () async => [
+        for (var i = 0; i < pageUrls.length; i++)
+          if (!await _isThere(fileOf(i)))
+            BackgroundFile(
+              url: pageUrls[i],
+              headers: headersOf(i),
+              path: DownloadLayout.awayOf(fileOf(i).path),
+            ),
+      ],
+    );
+
     var bytes = 0;
     var done = 0;
     await _pool(pageUrls.length, _pageWorkers, cancel, (i) async {
-      final name = DownloadLayout.pageName(
-        i,
-        DownloadLayout.imageExtensionFor(pageUrls[i]),
-      );
-      final file = File('$dirPath/$name');
+      final file = fileOf(i);
       if (!await file.exists() || await file.length() <= 0) {
         await _fetchToFile(
           url: pageUrls[i],
           file: file,
-          headers: mergeHttpHeaders([
-            headers,
-            if (i < imageHeaders.length) imageHeaders[i],
-          ]),
+          headers: headersOf(i),
           cancel: cancel,
           attempts: _segmentAttempts,
         );
@@ -876,15 +1089,175 @@ class DownloadTransferDataSource {
     );
   }
 
+  // --- away ----------------------------------------------------------------
+
+  /// Puts in place what the system fetched while the app was away. Null when
+  /// nothing had been handed to it.
+  Future<_Away?> _adopt({
+    required _Run run,
+    required String dirPath,
+    required DownloadKind kind,
+    required String url,
+    required void Function(TransferProgress) onProgress,
+  }) async {
+    final record = _awayRecord(dirPath);
+    if (!await record.exists()) return null;
+    var json = const <String, dynamic>{};
+    try {
+      json = jsonDecode(await record.readAsString()) as Map<String, dynamic>;
+    } catch (e) {
+      debugPrint('[downloads] hand-over record unreadable: $e');
+    }
+    final files = [
+      await for (final entity in Directory(dirPath).list(followLinks: false))
+        if (entity is File && entity.path.endsWith(DownloadLayout.awaySuffix))
+          entity,
+    ];
+    if (json['url'] != url) {
+      // The row has another link now, and these may be of another rendition.
+      for (final file in files) {
+        await file.delete();
+      }
+      await record.delete();
+      return null;
+    }
+
+    var total = (json['total'] as num?)?.toInt() ?? 0;
+    if (kind == DownloadKind.video) {
+      final part = File(DownloadLayout.partOf(_videoFile(dirPath, url).path));
+      final complete = await _stitch(run, part, files, total, onProgress);
+      final have = await _sizeOf(part);
+      if (total <= 0 && complete) total = have;
+      return _Away(total: total, whole: total > 0 && have >= total);
+    }
+
+    for (final file in files) {
+      final place = File(
+        file.path.substring(
+          0,
+          file.path.length - DownloadLayout.awaySuffix.length,
+        ),
+      );
+      if (await _isThere(place) || !await _isMedia(file)) {
+        await file.delete();
+      } else {
+        await file.rename(place.path);
+        // What Dart had of it when it stopped.
+        final part = File(DownloadLayout.partOf(place.path));
+        if (await part.exists()) await part.delete();
+      }
+    }
+    var whole = true;
+    for (final name in json['left'] as List? ?? const []) {
+      whole = whole && await _isThere(File('$dirPath/$name'));
+    }
+    return _Away(
+      whole: whole,
+      texts: Map<String, String>.from(json['texts'] as Map? ?? const {}),
+    );
+  }
+
+  /// Adds to [part] the pieces that follow on from it and drops the others.
+  /// True when one of them was the whole file. A piece is deleted only once it
+  /// is in, so being killed half way through one costs nothing.
+  static Future<bool> _stitch(
+    _Run run,
+    File part,
+    List<File> files,
+    int total,
+    void Function(TransferProgress) onProgress,
+  ) async {
+    int fromOf(File file) {
+      final name = file.path.substring(
+        0,
+        file.path.length - DownloadLayout.awaySuffix.length,
+      );
+      return int.tryParse(name.substring(name.lastIndexOf('.') + 1)) ?? -1;
+    }
+
+    var complete = false;
+    final pieces = [for (final file in files) (from: fromOf(file), file: file)]
+      ..sort((a, b) => a.from.compareTo(b.from));
+    for (final (:from, :file) in pieces) {
+      if (run.stop.isCancelled) break;
+      final have = await _sizeOf(part);
+      final size = await _sizeOf(file);
+      if (from == 0 && size >= have && await _isMedia(file)) {
+        await file.rename(part.path);
+        complete = total <= 0;
+      } else {
+        if (from > 0 && from <= have && from + size > have) {
+          await file
+              .openRead(have - from)
+              .pipe(part.openWrite(mode: FileMode.append));
+        }
+        await file.delete();
+      }
+      final now = await _sizeOf(part);
+      onProgress(
+        TransferProgress(
+          completedUnits: now,
+          totalUnits: total,
+          sizeBytes: now,
+        ),
+      );
+    }
+    return complete;
+  }
+
+  static Future<void> _writeAway(
+    String dirPath, {
+    required String url,
+    required _Run run,
+    required List<BackgroundFile> files,
+  }) => _awayRecord(dirPath).writeAsString(
+    jsonEncode({
+      'url': url,
+      'total': run.total,
+      'texts': run.texts,
+      'left': [
+        for (final file in files)
+          file.path.substring(
+            file.path.lastIndexOf('/') + 1,
+            file.path.length - DownloadLayout.awaySuffix.length,
+          ),
+      ],
+    }),
+    flush: true,
+  );
+
+  static File _awayRecord(String dirPath) =>
+      File('$dirPath/${DownloadLayout.awayRecordName}');
+
+  /// A url the app itself answers, which nothing can fetch once it is
+  /// suspended.
+  static bool _servedByApp(String url) {
+    final host = Uri.tryParse(url)?.host;
+    return host == '127.0.0.1' || host == 'localhost';
+  }
+
+  static Future<int> _sizeOf(File file) async =>
+      await file.exists() ? await file.length() : 0;
+
+  static Future<bool> _isThere(File file) async => await _sizeOf(file) > 0;
+
+  /// The test [_mediaBody] makes, for a file that is already here.
+  static Future<bool> _isMedia(File file) async {
+    final head = BytesBuilder(copy: false);
+    await file.openRead(0, webPageSniffBytes).forEach(head.add);
+    return head.isNotEmpty && !looksLikeWebPage(head.takeBytes());
+  }
+
   // --- helpers -------------------------------------------------------------
 
   /// Fetches one part, retrying a transient failure with a short backoff.
+  /// Answers with the status it came under, or 0 when it was stopped.
   ///
   /// Streamed to the `.part` file as it arrives. It used to be read whole into
   /// memory first — every segment and every page a full byte array on the
   /// heap before a single byte reached the disk, which on a 4K segment is tens
   /// of megabytes held for nothing.
-  Future<void> _fetchToFile({
+  Future<int> _fetchToFile({
     required String url,
     required File file,
     required Map<String, String> headers,
@@ -896,7 +1269,7 @@ class DownloadTransferDataSource {
     final part = File(DownloadLayout.partOf(file.path));
     Object? lastError;
     for (var attempt = 0; attempt < attempts; attempt++) {
-      if (cancel.isCancelled) return;
+      if (cancel.isCancelled) return 0;
       try {
         final response = await _dio.get<ResponseBody>(
           url,
@@ -950,20 +1323,20 @@ class DownloadTransferDataSource {
         }
         if (cancel.isCancelled) {
           if (await part.exists()) await part.delete();
-          return;
+          return 0;
         }
         if (written <= 0) {
           throw const _NotMediaException('empty part');
         }
         if (await file.exists()) await file.delete();
         await part.rename(file.path);
-        return;
+        return response.statusCode ?? 0;
       } on _NotMediaException {
         rethrow;
       } catch (e) {
         lastError = e;
         // A cancel is not a failure to retry; it is the viewer asking to stop.
-        if (e is DioException && CancelToken.isCancel(e)) return;
+        if (e is DioException && CancelToken.isCancel(e)) return 0;
         // 400ms, 800ms, 1600ms. Long enough to ride out a blip, short enough
         // that a thousand-segment episode does not stall for minutes on a
         // host that is genuinely gone.
@@ -1347,6 +1720,76 @@ class DownloadTransferDataSource {
 /// Kept out of the class so `debugPrint` has somewhere to live without pulling
 /// Flutter into the transfer path's signatures.
 void logTransfer(String message) => debugPrint('[downloads] $message');
+
+/// A transfer under way, and how it is asked to leave.
+class _Run {
+  _Run({required bool leaving, required this.stays}) : _leaving = leaving;
+
+  /// Nobody else could go on with it.
+  final bool stays;
+
+  /// Ends what is in flight, for a cancel and for leaving alike.
+  final CancelToken stop = CancelToken();
+
+  /// What is still to fetch, once the transfer knows.
+  Future<List<BackgroundFile>> Function()? left;
+
+  /// Size of a single file as the server gave it, and the same again only if
+  /// it is served in ranges.
+  int size = 0;
+  int total = 0;
+
+  /// The playlists as they were read, by url.
+  final Map<String, String> texts = {};
+
+  bool _leaving;
+  bool _lastCall = false;
+  bool _startsOver = false;
+
+  /// Whether it stopped to leave, rather than for good.
+  bool isLeaving = false;
+
+  void offer(
+    Future<List<BackgroundFile>> Function() left, {
+    bool startsOver = false,
+  }) {
+    this.left = left;
+    // Nothing has arrived yet, so nothing is lost by leaving now.
+    _startsOver = false;
+    _go();
+    _startsOver = startsOver;
+  }
+
+  void leave({required bool lastCall}) {
+    _leaving = true;
+    _lastCall |= lastCall;
+    _go();
+  }
+
+  void stay() => _leaving = _lastCall = false;
+
+  void cancel() {
+    if (!stop.isCancelled) stop.cancel('cancelled');
+  }
+
+  void _go() {
+    if (!_leaving || stays || left == null || stop.isCancelled) return;
+    if (_startsOver && !_lastCall) return;
+    isLeaving = true;
+    stop.cancel('leaving');
+  }
+}
+
+/// What was found of a transfer that had been handed to the system.
+class _Away {
+  const _Away({this.total = 0, this.texts = const {}, required this.whole});
+
+  final int total;
+  final Map<String, String> texts;
+
+  /// Nothing is missing any more.
+  final bool whole;
+}
 
 /// One media playlist of a download — the video's, or its separate audio's —
 /// and the names its files take on disk.
