@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/content/catalogue.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
@@ -194,7 +196,8 @@ class _ProfileViewState extends State<_ProfileView> {
                           // Flutter would skip rebuilding it and the Watch
                           // Party row would not appear until something else
                           // disturbed the tree.
-                          _HubWatch(signedIn: signedIn),
+                          if (!kStoreEdition || signedIn)
+                            _HubWatch(signedIn: signedIn),
                           const _HubApp(),
                           if (signedIn) const _SignOutSection(),
                         ];

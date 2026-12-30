@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
@@ -29,7 +30,7 @@ class SearchContentView extends StatelessWidget {
     required this.onGenre,
     required this.onRemoveRecent,
     required this.onClearRecents,
-    required this.onTryAllSources,
+    this.onTryAllSources,
     this.onSearchTorrents,
   });
 
@@ -53,7 +54,7 @@ class SearchContentView extends StatelessWidget {
   final ValueChanged<String> onGenre;
   final ValueChanged<String> onRemoveRecent;
   final VoidCallback onClearRecents;
-  final VoidCallback onTryAllSources;
+  final VoidCallback? onTryAllSources;
 
   /// Sends the current query to the torrent search. Null where torrents are
   /// unavailable (iOS, desktop), so the option is simply absent rather than
@@ -384,7 +385,7 @@ class _SearchEmptyView extends StatelessWidget {
     required this.label,
     required this.suggestions,
     required this.onSuggestion,
-    required this.onTryAllSources,
+    this.onTryAllSources,
     required this.onClearGenre,
     this.onSearchTorrents,
   });
@@ -397,7 +398,7 @@ class _SearchEmptyView extends StatelessWidget {
 
   final List<String> suggestions;
   final ValueChanged<String> onSuggestion;
-  final VoidCallback onTryAllSources;
+  final VoidCallback? onTryAllSources;
 
   /// Drops the genre and goes back to the landing screen.
   final VoidCallback onClearGenre;
@@ -433,11 +434,12 @@ class _SearchEmptyView extends StatelessWidget {
             _DidYouMean(suggestions: suggestions, onTap: onSuggestion),
           if (criteria.text.isNotEmpty) ...[
             const SizedBox(height: 20),
-            _ActionChip(
-              icon: Icons.travel_explore_rounded,
-              label: 'search.try_all_sources'.tr(),
-              onTap: onTryAllSources,
-            ),
+            if (onTryAllSources != null)
+              _ActionChip(
+                icon: Icons.travel_explore_rounded,
+                label: 'search.try_all_sources'.tr(),
+                onTap: onTryAllSources!,
+              ),
             // Torrents are the honest last resort, and this is the moment they
             // are worth offering: the catalogue sources have all been asked and
             // none of them has it. Offering it earlier would push people onto
@@ -479,14 +481,14 @@ class _WeakResultsBanner extends StatelessWidget {
     required this.query,
     required this.suggestions,
     required this.onSuggestion,
-    required this.onTryAllSources,
+    this.onTryAllSources,
     this.onSearchTorrents,
   });
 
   final String query;
   final List<String> suggestions;
   final ValueChanged<String> onSuggestion;
-  final VoidCallback onTryAllSources;
+  final VoidCallback? onTryAllSources;
   final VoidCallback? onSearchTorrents;
 
   @override
@@ -513,7 +515,10 @@ class _WeakResultsBanner extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'search.weak_results'.tr(namedArgs: {'query': query}),
+                  (kStoreEdition
+                          ? 'edition.weak_results'
+                          : 'search.weak_results')
+                      .tr(namedArgs: {'query': query}),
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12.5,
@@ -534,11 +539,12 @@ class _WeakResultsBanner extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _ActionChip(
-                icon: Icons.travel_explore_rounded,
-                label: 'search.try_all_sources'.tr(),
-                onTap: onTryAllSources,
-              ),
+              if (onTryAllSources != null)
+                _ActionChip(
+                  icon: Icons.travel_explore_rounded,
+                  label: 'search.try_all_sources'.tr(),
+                  onTap: onTryAllSources!,
+                ),
               if (onSearchTorrents != null)
                 _ActionChip(
                   icon: Icons.hub_rounded,

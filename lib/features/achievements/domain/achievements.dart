@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 /// The four tiers a family climbs, plus the look of something not yet earned.
 ///
@@ -334,7 +335,9 @@ class AchievementsView {
         ],
         singles: [
           for (final s in (json['singles'] as List? ?? const []))
-            if (s is Map) AchievementSingle.fromJson(s.cast<String, dynamic>()),
+            // Asks for ten sources, which the store build does not have.
+            if (s is Map && !(kStoreEdition && s['id'] == 'explorer'))
+              AchievementSingle.fromJson(s.cast<String, dynamic>()),
         ],
         showcase: [
           for (final s in (json['showcase'] as List? ?? const []))

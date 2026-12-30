@@ -55,7 +55,9 @@ class _WatchHistorySectionState extends State<_WatchHistorySection> {
   void _reload() {
     if (!mounted) return;
     setState(() {
-      _historyCount = _historyService.count;
+      _historyCount = kStoreEdition
+          ? _historyService.visible().length
+          : _historyService.count;
       _downloadCount = _downloadService().length;
     });
   }
@@ -127,23 +129,25 @@ class _ConnectionsSection extends StatelessWidget {
           SettingsCard(
             children: [
               const _ConnectionsTile(),
-              const SettingsDivider(),
-              SettingsNavTile(
-                icon: Icons.cast_connected_rounded,
-                title: 'link_tv.title'.tr(),
-                subtitle: 'link_tv.tile_subtitle'.tr(),
-                onTap: () => context.push('/link-tv'),
-              ),
-              const SettingsDivider(),
-              SettingsNavTile(
-                icon: Icons.devices_rounded,
-                title: BridgeControl.canHost
-                    ? 'profile.share_sources_desktop'.tr()
-                    : Platform.isIOS
-                    ? 'ios.sources_title'.tr()
-                    : 'profile.desktop_sources'.tr(),
-                onTap: () => context.push('/desktop-share'),
-              ),
+              if (!kStoreEdition) ...[
+                const SettingsDivider(),
+                SettingsNavTile(
+                  icon: Icons.cast_connected_rounded,
+                  title: 'link_tv.title'.tr(),
+                  subtitle: 'link_tv.tile_subtitle'.tr(),
+                  onTap: () => context.push('/link-tv'),
+                ),
+                const SettingsDivider(),
+                SettingsNavTile(
+                  icon: Icons.devices_rounded,
+                  title: BridgeControl.canHost
+                      ? 'profile.share_sources_desktop'.tr()
+                      : Platform.isIOS
+                      ? 'ios.sources_title'.tr()
+                      : 'profile.desktop_sources'.tr(),
+                  onTap: () => context.push('/desktop-share'),
+                ),
+              ],
               const SettingsDivider(),
               SettingsNavTile(
                 icon: Icons.backup_outlined,

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -102,7 +103,7 @@ class _UserListTabState extends State<_UserListTab>
     setState(() {
       final items = result.getOrNull();
       if (items != null) {
-        _items = items;
+        _items = Edition.app.only(items, (e) => e.provider);
         _failed = false;
       } else if (_items == null) {
         // Nothing cached: an empty list here would claim the list is empty.

@@ -54,7 +54,7 @@ class LibraryAccents {
   }
 
   static Future<List<AppAccent>> _run() async {
-    final history = getIt<HistoryService>().getAll();
+    final history = getIt<HistoryService>().visible();
     final urls = <String>[];
     for (final item in history) {
       final thumb = item.thumbnail;

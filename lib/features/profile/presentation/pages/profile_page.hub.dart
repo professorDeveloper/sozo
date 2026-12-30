@@ -288,7 +288,12 @@ class _ConnectionsHubTileState extends State<_ConnectionsHubTile> {
       title: 'profile.connections'.tr(),
       // The row carries the tracker state when there is any, and says what
       // else is behind it when there is not.
-      subtitle: names.isEmpty ? 'profile.connections_subtitle'.tr() : null,
+      subtitle: names.isEmpty
+          ? (kStoreEdition
+                    ? 'anilist.connect_tagline'
+                    : 'profile.connections_subtitle')
+                .tr()
+          : null,
       value: names.isEmpty ? 'profile.not_connected'.tr() : names.join(' · '),
       valueColor: names.isEmpty ? AppColors.textHint : kAnilistBlue,
       onTap: () => context.push('/profile/connections'),
@@ -307,13 +312,21 @@ class _SourcesHubTile extends StatelessWidget {
         final loaded = state is ProviderLoaded ? state : null;
         final current = loaded?.currentProvider;
         return SettingsNavTile(
-          icon: Icons.extension_outlined,
+          icon: kStoreEdition
+              ? Icons.video_library_outlined
+              : Icons.extension_outlined,
           title: 'profile.sources_title'.tr(),
-          subtitle: 'source_manager.profile_hint'.tr(),
+          subtitle: kStoreEdition
+              ? 'jellyfin.row_subtitle'.tr()
+              : 'source_manager.profile_hint'.tr(),
           valueLeading: current != null && current.image.isNotEmpty
               ? ProviderMark(url: current.image)
               : null,
-          value: current?.name ?? loaded?.currentProviderId,
+          value:
+              current?.name ??
+              (kStoreEdition
+                  ? Catalogue.fromId(loaded?.currentProviderId)?.labelKey.tr()
+                  : loaded?.currentProviderId),
           onTap: () => context.push('/sources'),
         );
       },
@@ -335,19 +348,20 @@ class _HubWatch extends StatelessWidget {
         children: [
           SettingsLabel(
             'profile.section_watch'.tr(),
-            featureIds: const ['torrents'],
+            featureIds: const [if (!kStoreEdition) 'torrents'],
           ),
           SettingsCard(
             children: [
-              SettingsNavTile(
-                icon: Icons.live_tv_rounded,
-                title: 'navigation.live_tv'.tr(),
-                onTap: () => context.push('/live-tv'),
-              ),
+              if (!kStoreEdition)
+                SettingsNavTile(
+                  icon: Icons.live_tv_rounded,
+                  title: 'navigation.live_tv'.tr(),
+                  onTap: () => context.push('/live-tv'),
+                ),
               // Watch Party hard-requires an account; a guest is not shown a
               // door that opens onto a sign-in wall.
               if (signedIn) ...[
-                const SettingsDivider(),
+                if (!kStoreEdition) const SettingsDivider(),
                 SettingsNavTile(
                   icon: Icons.groups_rounded,
                   title: 'watch_party.title'.tr(),
@@ -355,7 +369,7 @@ class _HubWatch extends StatelessWidget {
                 ),
               ],
               // The torrent engine is a native Android library.
-              if (!kIsWeb && Platform.isAndroid) ...[
+              if (!kStoreEdition && !kIsWeb && Platform.isAndroid) ...[
                 const SettingsDivider(),
                 SettingsNavTile(
                   icon: Icons.hub_rounded,

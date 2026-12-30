@@ -52,7 +52,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   void _reload() {
-    final items = _historyService.getAll();
+    final items = _historyService.visible();
     if (!mounted) return;
     setState(() => _items = items);
   }

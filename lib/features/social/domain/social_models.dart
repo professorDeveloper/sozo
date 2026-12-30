@@ -3,6 +3,7 @@
 /// newer server long after either was written.
 library;
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
 import 'package:soplay/features/progress/domain/progress.dart';
 
@@ -292,7 +293,10 @@ class ActivityItem {
   final SocialUser? actor;
 
   bool get isReading => media != ActivityMedia.video;
-  bool get canOpen => contentUrl != null && provider.isNotEmpty;
+  bool get canOpen =>
+      contentUrl != null &&
+      provider.isNotEmpty &&
+      Edition.app.allowsProvider(provider);
 
   factory ActivityItem.fromJson(Map<String, dynamic> json) => ActivityItem(
     id: _str(json['id']) ?? '',

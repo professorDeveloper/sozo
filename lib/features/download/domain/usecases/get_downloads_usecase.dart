@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
@@ -15,12 +16,14 @@ import 'package:soplay/features/manga/domain/entities/manga_page_entity.dart';
 /// which is how the old code ended up with six widgets each deciding for
 /// themselves what "downloaded" meant.
 class GetDownloadsUseCase {
-  const GetDownloadsUseCase(this.repository);
+  const GetDownloadsUseCase(this.repository, {this.edition = Edition.app});
 
   final DownloadRepository repository;
+  final Edition edition;
 
   /// Newest first.
-  List<DownloadItem> call() => repository.items();
+  List<DownloadItem> call() =>
+      edition.only(repository.items(), (d) => d.provider);
 
   DownloadItem? byId(String id) => repository.byId(id);
 
@@ -68,7 +71,7 @@ class GetDownloadsUseCase {
   /// Every finished download of one title, in reading/watching order.
   List<DownloadItem> completedOf(String groupKey) =>
       [
-        for (final d in repository.items())
+        for (final d in call())
           if (d.groupKey == groupKey && d.status == DownloadStatus.completed) d,
       ]..sort((a, b) {
         final byNumber = (a.episodeNumber ?? 0).compareTo(b.episodeNumber ?? 0);

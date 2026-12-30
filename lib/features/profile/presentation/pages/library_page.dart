@@ -2,11 +2,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
+import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/presentation/pages/my_list_page.dart';
 import 'package:soplay/features/private_list/presentation/private_unlock.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
@@ -50,6 +52,9 @@ class _LibraryPageState extends State<LibraryPage> {
   /// My List is normally a tab, so the natural way to reach it is to switch
   /// there and leave this page. When the user has removed that tab, push the
   /// page instead.
+  static String? _count(List<FavoriteEntity> items) =>
+      countLabel(Edition.app.only(items, (e) => e.provider).length);
+
   void _openFavorites() {
     if (getIt<NavController>().goToId(TabId.myList)) {
       context.pop();
@@ -77,7 +82,7 @@ class _LibraryPageState extends State<LibraryPage> {
             SettingsNavTile(
               icon: Icons.favorite_rounded,
               title: 'profile.favorites'.tr(),
-              value: countLabel(_favorites.getAll().length),
+              value: _count(_favorites.getAll()),
               onTap: _openFavorites,
             ),
             // The two server lists bind to a Sozo account.
@@ -104,7 +109,7 @@ class _LibraryPageState extends State<LibraryPage> {
               // Only while unlocked: the count is itself information about
               // what is in there.
               value: _private.isUnlockedForSession
-                  ? countLabel(_private.getAll().length)
+                  ? _count(_private.getAll())
                   : null,
               onTap: _openPrivate,
             ),

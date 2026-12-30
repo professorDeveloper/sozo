@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/detail/presentation/pages/player_controls_page.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_info_fields_sheet.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -446,65 +447,69 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
                   },
                 ),
               ],
-              const SettingsDivider(),
-              // A video that starts on its own, on a page somebody opened to
-              // read — worth offering, worth being able to refuse. Turning it
-              // off stops a preview that is already playing, not just the next
-              // one.
-              SettingsSwitchTile(
-                icon: Icons.movie_filter_rounded,
-                title: 'profile.hero_trailer'.tr(),
-                subtitle: 'profile.hero_trailer_desc'.tr(),
-                value: _heroTrailer,
-                onChanged: (v) {
-                  setState(() => _heroTrailer = v);
-                  _hive.setHeroTrailerAutoplay(v);
-                },
-              ),
+              if (!kStoreEdition) ...[
+                const SettingsDivider(),
+                // A video that starts on its own, on a page somebody opened to
+                // read — worth offering, worth being able to refuse. Turning it
+                // off stops a preview that is already playing, not just the next
+                // one.
+                SettingsSwitchTile(
+                  icon: Icons.movie_filter_rounded,
+                  title: 'profile.hero_trailer'.tr(),
+                  subtitle: 'profile.hero_trailer_desc'.tr(),
+                  value: _heroTrailer,
+                  onChanged: (v) {
+                    setState(() => _heroTrailer = v);
+                    _hive.setHeroTrailerAutoplay(v);
+                  },
+                ),
+              ],
             ],
           ),
 
           const SizedBox(height: 22),
-          SettingsLabel('player.subtitle_translation'.tr()),
-          SettingsCard(
-            children: [
-              SettingsSwitchTile(
-                icon: Icons.translate_rounded,
-                title: 'player.auto_translate'.tr(),
-                subtitle: 'player.auto_translate_desc'.tr(),
-                value: _autoTranslate,
-                onChanged: (v) {
-                  setState(() => _autoTranslate = v);
-                  _hive.setSubtitleAutoTranslate(v);
-                },
-              ),
-              SettingsDivider(),
-              SettingsDropdownTile<String>(
-                icon: Icons.language_rounded,
-                title: 'player.translate_to'.tr(),
-                value:
-                    kSubtitleTranslateLanguages.any(
-                      (l) => l.$1 == _translateLang,
-                    )
-                    ? _translateLang
-                    : 'uz',
-                options: [for (final l in kSubtitleTranslateLanguages) l.$1],
-                labelOf: (v) => kSubtitleTranslateLanguages
-                    .firstWhere(
-                      (l) => l.$1 == v,
-                      orElse: () => kSubtitleTranslateLanguages.first,
-                    )
-                    .$2,
-                onChanged: (v) {
-                  setState(() => _translateLang = v);
-                  _hive.setSubtitleTranslateLang(v);
-                },
-              ),
-            ],
-          ),
-          SettingsFootnote('player.translate_note'.tr()),
+          if (!kStoreEdition) ...[
+            SettingsLabel('player.subtitle_translation'.tr()),
+            SettingsCard(
+              children: [
+                SettingsSwitchTile(
+                  icon: Icons.translate_rounded,
+                  title: 'player.auto_translate'.tr(),
+                  subtitle: 'player.auto_translate_desc'.tr(),
+                  value: _autoTranslate,
+                  onChanged: (v) {
+                    setState(() => _autoTranslate = v);
+                    _hive.setSubtitleAutoTranslate(v);
+                  },
+                ),
+                SettingsDivider(),
+                SettingsDropdownTile<String>(
+                  icon: Icons.language_rounded,
+                  title: 'player.translate_to'.tr(),
+                  value:
+                      kSubtitleTranslateLanguages.any(
+                        (l) => l.$1 == _translateLang,
+                      )
+                      ? _translateLang
+                      : 'uz',
+                  options: [for (final l in kSubtitleTranslateLanguages) l.$1],
+                  labelOf: (v) => kSubtitleTranslateLanguages
+                      .firstWhere(
+                        (l) => l.$1 == v,
+                        orElse: () => kSubtitleTranslateLanguages.first,
+                      )
+                      .$2,
+                  onChanged: (v) {
+                    setState(() => _translateLang = v);
+                    _hive.setSubtitleTranslateLang(v);
+                  },
+                ),
+              ],
+            ),
+            SettingsFootnote('player.translate_note'.tr()),
 
-          const SizedBox(height: 22),
+            const SizedBox(height: 22),
+          ],
           SettingsLabel('player.subtitle_style'.tr()),
           _SubtitlePreview(style: _subtitle),
           const SizedBox(height: 10),

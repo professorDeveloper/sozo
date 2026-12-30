@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
@@ -25,6 +26,9 @@ import 'package:soplay/features/onboarding/presentation/widgets/poster_wall.dart
 /// in columns, anime slides across in shelves, and the third names what the app
 /// does besides play a file. Three slides over one background would just be
 /// three captions.
+// The third is about live channels and the TV app.
+const int _slides = kStoreEdition ? 2 : 3;
+
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
 
@@ -33,7 +37,6 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  static const _slides = 3;
   static const _autoAdvance = Duration(seconds: 6);
 
   final _pageController = PageController();
@@ -290,7 +293,7 @@ class _BackdropsState extends State<_Backdrops> {
   // before, but every Image under one depends on it, so each flip re-resolved
   // a hundred-odd posters on the first and last frame of a swipe; and a muted
   // ticker's clock keeps counting, so a wall jumped ahead when it settled.
-  final _running = [for (var i = 0; i < 3; i++) ValueNotifier(false)];
+  final _running = [for (var i = 0; i < _slides; i++) ValueNotifier(false)];
 
   // Built once: a swipe frame rebuilds the fade and the scale around them,
   // never the walls themselves.
@@ -302,7 +305,7 @@ class _BackdropsState extends State<_Backdrops> {
       running: _running[0],
     ),
     AnimeRibbons(fadeBottom: false, running: _running[1]),
-    TvShowcase(running: _running[2]),
+    if (!kStoreEdition) TvShowcase(running: _running[2]),
   ];
 
   @override
@@ -330,7 +333,7 @@ class _BackdropsState extends State<_Backdrops> {
         // Mid-swipe the walls hold still: the frame then only has the
         // crossfade to draw, not two moving walls under it as well.
         final settled = (position - position.roundToDouble()).abs() < 0.001;
-        for (var i = 0; i < 3; i++) {
+        for (var i = 0; i < _slides; i++) {
           // Only starts or stops controllers; nothing listening rebuilds.
           _running[i].value = settled && opacities[i] > 0.001;
         }
@@ -340,7 +343,7 @@ class _BackdropsState extends State<_Backdrops> {
           children: [
             // All three stay mounted, unpainted at zero opacity: mounting one
             // on the first frame of a drag built a whole wall inside it.
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < _slides; i++)
               _Backdrop(
                 key: ValueKey(i),
                 opacity: opacities[i],
@@ -422,6 +425,8 @@ class _Slide extends StatelessWidget {
   }
 }
 
+const String _words = kStoreEdition ? 'edition' : 'onboarding';
+
 class _SlideBody extends StatelessWidget {
   const _SlideBody({required this.index});
 
@@ -445,7 +450,7 @@ class _SlideBody extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text(
-                'onboarding.slide_${index + 1}_title'.tr(),
+                '$_words.slide_${index + 1}_title'.tr(),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
@@ -456,7 +461,7 @@ class _SlideBody extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'onboarding.slide_${index + 1}_body'.tr(),
+                '$_words.slide_${index + 1}_body'.tr(),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.textSecondary,

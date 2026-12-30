@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -39,7 +40,10 @@ class TrackerLinksPage extends StatefulWidget {
 
 class _TrackerLinksPageState extends State<TrackerLinksPage> {
   TrackerLinkStore get _store => widget.store;
-  late List<TrackerLink> _items = _store.all();
+  late List<TrackerLink> _items = _visible();
+
+  List<TrackerLink> _visible() =>
+      Edition.app.only(_store.all(), (l) => l.provider.trim());
 
   /// A row is the title itself, not just a record of a match — opening it is
   /// what people reach for first, and until now the only thing a tap could do
@@ -58,7 +62,7 @@ class _TrackerLinksPageState extends State<TrackerLinksPage> {
   Future<void> _unlink(TrackerLink link) async {
     await _store.remove(link.provider, link.contentUrl);
     if (!mounted) return;
-    setState(() => _items = _store.all());
+    setState(() => _items = _visible());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('anilist.unlinked'.tr(args: [link.title])),

@@ -13,7 +13,7 @@ class SearchStickyHeader extends StatelessWidget {
     required this.hasActiveFilter,
     required this.showFilter,
     required this.onFilterTap,
-    required this.onMultiSearchTap,
+    this.onMultiSearchTap,
     this.onTorrentTap,
     required this.onQueryChanged,
     required this.onSubmitted,
@@ -35,7 +35,7 @@ class SearchStickyHeader extends StatelessWidget {
   /// sheet is worse than no button.
   final bool showFilter;
   final VoidCallback onFilterTap;
-  final VoidCallback onMultiSearchTap;
+  final VoidCallback? onMultiSearchTap;
 
   /// Jumps to the torrent search with whatever is typed. Null where torrents
   /// are unavailable (iOS, desktop), so the action is absent rather than
@@ -72,11 +72,12 @@ class SearchStickyHeader extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _SearchAction(
-                  icon: Icons.travel_explore_rounded,
-                  label: 'search.all_source_search'.tr(),
-                  onTap: onMultiSearchTap,
-                ),
+                if (onMultiSearchTap != null)
+                  _SearchAction(
+                    icon: Icons.travel_explore_rounded,
+                    label: 'search.all_source_search'.tr(),
+                    onTap: onMultiSearchTap!,
+                  ),
                 if (onTorrentTap != null) ...[
                   const SizedBox(width: 8),
                   _SearchAction(
@@ -86,7 +87,7 @@ class SearchStickyHeader extends StatelessWidget {
                   ),
                 ],
                 if (showFilter) ...[
-                  const SizedBox(width: 8),
+                  if (onMultiSearchTap != null) const SizedBox(width: 8),
                   _SearchAction(
                     icon: Icons.tune_rounded,
                     label: 'ux.filters'.tr(),

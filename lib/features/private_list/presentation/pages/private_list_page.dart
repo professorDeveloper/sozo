@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -28,7 +29,7 @@ class PrivateListPage extends StatelessWidget {
       body: ValueListenableBuilder<int>(
         valueListenable: service.revision,
         builder: (context, _, _) {
-          final items = service.getAll();
+          final items = Edition.app.only(service.getAll(), (e) => e.provider);
           if (items.isEmpty) {
             return Center(
               child: Padding(

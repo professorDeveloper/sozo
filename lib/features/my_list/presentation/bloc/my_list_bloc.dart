@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
@@ -13,7 +14,13 @@ class MyListBloc extends Bloc<MyListEvent, MyListState> {
   final GetFavoritesUseCase useCase;
   final PrivateListService _private;
 
-  MyListBloc({required this.useCase, PrivateListService? private})
+  final Edition edition;
+
+  MyListBloc({
+    required this.useCase,
+    PrivateListService? private,
+    this.edition = Edition.app,
+  })
       : _private = private ?? getIt<PrivateListService>(),
         super(const MyListInitial()) {
     on<MyListLoad>(_onLoad);
@@ -41,7 +48,8 @@ class MyListBloc extends Bloc<MyListEvent, MyListState> {
   Future<void> _load(Emitter<MyListState> emit) async {
     final result = await useCase();
     switch (result) {
-      case Success<List<FavoriteEntity>>(:final value):
+      case Success<List<FavoriteEntity>>(value: final all):
+        final value = edition.only(all, (e) => e.provider);
         final privateUrls =
             _private.getAll().map((e) => e.contentUrl).toSet();
         final visible = privateUrls.isEmpty

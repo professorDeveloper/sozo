@@ -4,7 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/home/data/datasources/home_data_source.dart';
+import 'package:soplay/features/jellyfin/presentation/pages/jellyfin_servers_page.dart';
 import 'package:soplay/features/sources/domain/source_ecosystem.dart';
 import 'package:soplay/features/sources/domain/source_scope.dart';
 import 'package:soplay/features/sources/domain/source_verdict_policy.dart';
@@ -253,6 +255,10 @@ Future<void> _openSwitcher(
   // Add source, one row per ecosystem, Jellyfin, DNS — rather than two
   // different places. Add source is its first row, so adding is still one tap
   // from there, and nobody lands on a screen they have never seen before.
+  if (kStoreEdition && result == _kAddSourceAction) {
+    await JellyfinServersPage.open(context);
+    return;
+  }
   if (result == _kAddSourceAction || result == _kAllProvidersAction) {
     await Navigator.of(
       context,
@@ -909,26 +915,31 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
                   ),
                   icon: const Icon(Icons.add_rounded),
                   label: Text(
-                    'ext.add_source'.tr(),
+                    (kStoreEdition
+                            ? 'jellyfin.connect_server'
+                            : 'ext.add_source')
+                        .tr(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: TextButton(
-                  onPressed: () =>
-                      Navigator.of(context).pop(_kAllProvidersAction),
-                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-                  child: Text(
-                    'source_manager.manage'.tr(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              if (!kStoreEdition) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pop(_kAllProvidersAction),
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                    child: Text(
+                      'source_manager.manage'.tr(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -1018,7 +1029,9 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
         children: [
           Text(
             (_query.isEmpty
-                    ? 'profile.no_providers_in_category'
+                    ? kStoreEdition
+                          ? 'edition.no_libraries'
+                          : 'profile.no_providers_in_category'
                     : 'ux.no_source_match')
                 .tr(),
             textAlign: TextAlign.center,

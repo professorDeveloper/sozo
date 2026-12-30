@@ -4,6 +4,7 @@ import 'dart:math' show max;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
@@ -50,6 +51,10 @@ class FollowService {
 
   List<FollowedTitle> list() =>
       hive.getFollowedRaw().map(FollowedTitle.fromJson).toList();
+
+  /// The rows to show. [list] is what syncs with the account.
+  List<FollowedTitle> visible({Edition edition = Edition.app}) =>
+      edition.only(list(), (t) => t.provider);
 
   bool isFollowed(String contentUrl) =>
       hive.getFollowedRaw().any((e) => e['contentUrl'] == contentUrl);

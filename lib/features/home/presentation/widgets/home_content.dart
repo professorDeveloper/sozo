@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_widgets.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/content_mode.dart';
@@ -98,7 +99,7 @@ class _HomeContentState extends State<HomeContent> {
     _historyService.revision.addListener(_loadHistory);
     getIt<HiveService>().contentModeChanged.addListener(_loadHistory);
     _loadHistory();
-    TelegramPromo.maybeShow(context);
+    if (!kStoreEdition) TelegramPromo.maybeShow(context);
     final bloc = context.read<HomeBloc>();
     final initial = bloc.state;
     if (initial is HomeLoaded) _shownProvider = initial.homeData.provider;
@@ -179,7 +180,7 @@ class _HomeContentState extends State<HomeContent> {
     final items = _historyService.count == 0
         ? const <HistoryItem>[]
         : [
-            for (final item in _historyService.getAll())
+            for (final item in _historyService.visible())
               if (item.provider.contentMode == mode) item,
           ];
     if (!mounted) return;
@@ -429,9 +430,11 @@ class _HomeContentBody extends StatelessWidget {
               case HomeRail.liveTv:
                 // Loads itself and renders nothing until it has channels, so a
                 // backend with no line-up leaves Home unchanged.
-                yield const SliverToBoxAdapter(
-                  child: RepaintBoundary(child: LiveTvSection()),
-                );
+                if (!kStoreEdition) {
+                  yield const SliverToBoxAdapter(
+                    child: RepaintBoundary(child: LiveTvSection()),
+                  );
+                }
               case HomeRail.watchServices:
                 // On by default, with its own way off Home.
                 if (showServices) {

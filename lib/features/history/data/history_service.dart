@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:soplay/core/constants/app_constants.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -96,6 +97,10 @@ class HistoryService {
     _sorted = List.unmodifiable(items);
     return items;
   }
+
+  /// The rows to show. [getAll] is what syncs with the account.
+  List<HistoryItem> visible({Edition edition = Edition.app}) =>
+      edition.only(getAll(), (i) => i.provider);
 
   HistoryItem? get(String contentUrl, {int? episodeIndex, int? episodeNumber}) {
     final key = HistoryItem.buildStorageKey(

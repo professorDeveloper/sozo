@@ -129,7 +129,7 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
   @override
   void initState() {
     super.initState();
-    _items = _service.list();
+    _items = _service.visible();
     _service.revision.addListener(_reload);
     _feed.revision.addListener(_reload);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -145,7 +145,7 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
   }
 
   void _reload() {
-    if (mounted) setState(() => _items = _service.list());
+    if (mounted) setState(() => _items = _service.visible());
   }
 
   Future<void> _toggleNotify(FollowedTitle t) async {
@@ -174,7 +174,7 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
       final grown = await getIt<ReleaseWatch>().checkNow(onChecked: auto.collect);
       unawaited(auto.afterCheck());
       if (!mounted) return;
-      setState(() => _items = _service.list());
+      setState(() => _items = _service.visible());
       if (!silent || grown > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -196,7 +196,7 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
     final on = !t.autoDownload;
     await _service.setAutoDownload(t.contentUrl, on);
     if (!mounted) return;
-    setState(() => _items = _service.list());
+    setState(() => _items = _service.visible());
     final globalOff = on && !getIt<AutomationSettings>().autoDownloadEnabled;
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     messenger.showSnackBar(
@@ -222,7 +222,7 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
   Future<void> _unfollow(FollowedTitle t) async {
     await _service.unfollow(t.contentUrl);
     if (!mounted) return;
-    setState(() => _items = _service.list());
+    setState(() => _items = _service.visible());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('tracker.unfollowed'.tr(args: [t.title])),
@@ -231,7 +231,7 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
           label: 'tracker.undo'.tr(),
           onPressed: () async {
             await _service.follow(t);
-            if (mounted) setState(() => _items = _service.list());
+            if (mounted) setState(() => _items = _service.visible());
           },
         ),
       ),

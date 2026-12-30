@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -160,7 +161,7 @@ class HomeErrorStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showCloudflare = isCloudflareError(message);
+    final showCloudflare = !kStoreEdition && isCloudflareError(message);
     // The extension's own wording said "HttpException: HTTP error 404" over a
     // headline that said "Network error" — two different wrong answers to the
     // same question. SourceFailure tells a site that shut down from a phone
@@ -252,7 +253,7 @@ class HomeErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showCloudflare = isCloudflareError(message);
+    final showCloudflare = !kStoreEdition && isCloudflareError(message);
     final failure = SourceFailure.of(message);
     // Scrollable: with a long diagnostic and the extra Cloudflare button this
     // column is taller than a short phone in landscape.

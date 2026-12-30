@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/extension_dns.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -31,9 +32,23 @@ import 'package:soplay/features/stremio/presentation/pages/stremio_addons_page.d
 class SourcesPage extends StatelessWidget {
   const SourcesPage({super.key});
 
+  // Talks to the server directly, so it works on every platform.
+  static Widget _jellyfinRow(BuildContext context) => SettingsNavTile(
+    leading: const SettingsTileLogo(
+      url: JellyfinBridge.icon,
+      fallback: Icons.dns_outlined,
+    ),
+    title: 'jellyfin.row_title'.tr(),
+    subtitle: 'jellyfin.row_subtitle'.tr(),
+    onTap: () => JellyfinServersPage.open(context),
+  );
+
   /// The extension rows this platform supports. Empty on a platform that runs
   /// none, so the caller can drop the card entirely.
-  static List<Widget> extensionRows(BuildContext context) => <Widget>[
+  static List<Widget> extensionRows(BuildContext context) =>
+      kStoreEdition ? [_jellyfinRow(context)] : _allRows(context);
+
+  static List<Widget> _allRows(BuildContext context) => <Widget>[
     // Ungated: the catalog is read from the backend, so it works everywhere;
     // what it can offer still depends on what this platform runs.
     // Named for what it does. "Sources by language" with a translate icon
@@ -112,16 +127,7 @@ class SourcesPage extends StatelessWidget {
       subtitle: 'stremio.row_subtitle'.tr(),
       onTap: () => StremioAddonsPage.open(context),
     ),
-    // Talks to the server directly, so it works on every platform.
-    SettingsNavTile(
-      leading: const SettingsTileLogo(
-        url: JellyfinBridge.icon,
-        fallback: Icons.dns_outlined,
-      ),
-      title: 'jellyfin.row_title'.tr(),
-      subtitle: 'jellyfin.row_subtitle'.tr(),
-      onTap: () => JellyfinServersPage.open(context),
-    ),
+    _jellyfinRow(context),
   ];
 
   @override
@@ -132,7 +138,12 @@ class SourcesPage extends StatelessWidget {
       children: [
         SettingsLabel('profile.section_active_source'.tr()),
         const SettingsCard(children: [ProviderTile()]),
-        SettingsFootnote('profile.active_source_footnote'.tr()),
+        SettingsFootnote(
+          (kStoreEdition
+                  ? 'edition.sources_note'
+                  : 'profile.active_source_footnote')
+              .tr(),
+        ),
         if (rows.isNotEmpty) ...[
           const SizedBox(height: 20),
           SettingsLabel('profile.section_extensions'.tr()),
