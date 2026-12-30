@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/anilist/data/anilist_api.dart';
+import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
+import 'package:soplay/features/cloudflare/cloudflare_solver.dart'
+    show isCloudflareError;
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_detail.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
+import 'package:soplay/features/detail/domain/services/record_memo.dart';
 import 'package:soplay/features/detail/domain/usecases/get_detail_usecase.dart';
 import 'package:soplay/features/download/domain/repositories/offline_title_repository.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
@@ -20,6 +26,9 @@ class DetailBloc extends Bloc<DetailEvent, DetailState> {
   final CatalogueResolver? resolver;
   final AnilistApi? anilist;
 
+  /// AniList's recent answers, shared between pages. Null in tests.
+  final RecordMemo<AnilistMediaDetail>? records;
+
   /// Fetches TMDB's record for a catalogue url. Null in tests.
   final Future<Map<String, dynamic>> Function(String contentUrl)? tmdbDetail;
 
@@ -31,10 +40,14 @@ class DetailBloc extends Bloc<DetailEvent, DetailState> {
   /// opens from it without waiting for a request that cannot succeed.
   final Future<bool> Function()? isOffline;
 
+  /// How long a catalogue's record may hold up a title whose source is known.
+  static const Duration recordPatience = Duration(seconds: 4);
+
   DetailBloc({
     required this.useCase,
     this.resolver,
     this.anilist,
+    this.records,
     this.tmdbDetail,
     this.offline,
     this.isOffline,
@@ -42,46 +55,74 @@ class DetailBloc extends Bloc<DetailEvent, DetailState> {
     on<DetailLoad>(_onLoad);
   }
 
+  int _run = 0;
+
+  /// The last record this page had, for a reload whose own request fails.
+  _Record? _record;
+
   Future<void> _onLoad(DetailLoad event, Emitter<DetailState> emit) async {
     // A silent reload keeps whatever is on screen until the new record
     // arrives. Only honoured when there is something to keep: a refresh that
     // somehow runs over an error or an empty page still shows the skeleton,
     // because leaving the reader on an error while the request runs says
     // nothing at all.
-    if (!event.silent || state is! DetailLoaded) {
-      emit(const DetailLoading());
+    final before = state;
+    final kept = event.silent && before is DetailLoaded ? before : null;
+    // The search is already out, and answers this too, unless a source has
+    // been picked by hand since.
+    if (kept != null &&
+        kept.resolving &&
+        resolver?.remembered(event.provider ?? '', event.contentUrl) == null) {
+      return;
     }
+
+    final run = ++_run;
+    void send(DetailState next) {
+      if (run == _run) emit(next);
+    }
+
+    if (kept == null) send(const DetailLoading());
 
     final catalogue = Catalogue.fromId(event.provider);
     if (catalogue != null) {
       final resolver = this.resolver;
       if (resolver == null) {
-        emit(const DetailError('catalogue.no_resolver'));
+        send(const DetailError('catalogue.no_resolver'));
         return;
       }
-      await _loadFromCatalogue(catalogue, event, resolver, emit);
+      await _loadFromCatalogue(catalogue, event, resolver, kept, send);
       return;
     }
 
     final saved = offline?.get(event.contentUrl);
-    if (saved != null && await (isOffline?.call() ?? Future.value(false))) {
-      emit(DetailLoaded(saved.toDetail(), offline: true));
+    if (kept == null && saved != null && await _noNetwork()) {
+      send(DetailLoaded(saved.toDetail(), offline: true));
       return;
     }
 
     final result = await useCase(event.contentUrl, provider: event.provider);
     switch (result) {
       case Success(:final value):
-        emit(DetailLoaded(value));
+        send(DetailLoaded(value));
         await offline?.noteDetail(value);
       case Failure(:final error):
-        if (saved != null) {
-          emit(DetailLoaded(saved.toDetail(), offline: true));
+        final message = _messageOf(error);
+        if (kept != null) {
+          send(kept._again(reloadError: message));
           return;
         }
-        emit(DetailError(error.toString().replaceFirst('Exception: ', '')));
+        if (saved != null) {
+          send(DetailLoaded(saved.toDetail(), offline: true));
+          return;
+        }
+        send(DetailError(message, provider: event.provider));
     }
   }
+
+  Future<bool> _noNetwork() async => await isOffline?.call() ?? false;
+
+  static String _messageOf(Object error) =>
+      error.toString().replaceFirst('Exception: ', '');
 
   /// A catalogue title: the record and the source, side by side.
   ///
@@ -94,130 +135,226 @@ class DetailBloc extends Bloc<DetailEvent, DetailState> {
   /// Play: a title you cannot play yet is still a title you can read about,
   /// save, and track.
   ///
+  /// A record that is late does not hold up a source that is known: the page
+  /// is then the source's own, and a later reload brings the record.
   Future<void> _loadFromCatalogue(
     Catalogue catalogue,
     DetailLoad event,
     CatalogueResolver resolver,
-    Emitter<DetailState> emit,
+    DetailLoaded? kept,
+    void Function(DetailState) send,
   ) async {
-    // `locate` rather than `resolve`: the two answer the same question, but
-    // this one also says why it found nothing. Every miss used to arrive as the
-    // same sentence — "None of your sources has this title" — including the two
-    // that are not about the title at all: having no reader installed for a
-    // manga, and having every source time out. Telling somebody to add a source
-    // that carries it, when the truth is that nothing answered, sends them to
-    // install a source they already have.
-    final resolution = resolver.locate(
-      catalogueId: catalogue.id,
-      contentUrl: event.contentUrl,
-      hint: event.hint,
-    );
+    if (kept != null && kept.via == null) send(kept._again(resolving: true));
 
-    // All three AniList shelves: the anime one and the two readers. Only the
-    // anime shelf was matched here, so a manga or a light novel fell through
-    // to "no source" with its record never asked for.
-    if (catalogue.isAnilist && anilist != null) {
-      final id = anilistIdFrom(
-        event.contentUrl,
-        externalId: event.hint?.externalId,
-      );
-      final type = catalogue.mode == ContentMode.video ? 'ANIME' : 'MANGA';
-      final record = id == null
-          ? null
-          : await anilist!
-                .mediaDetail(id, type: type)
-                .catchError((Object _) => null);
-      if (record != null) {
-        // The record alone, straight away. The page used to wait for BOTH this
-        // and the source search, so every catalogue title cost the slower of
-        // the two — which was always the search, and which is the one thing on
-        // the page nothing else depends on. Everything AniList knows is already
-        // here: the poster, the words, the score, the cast.
-        emit(
-          DetailLoaded(
-            detailFromAnilist(record, via: null),
-            via: null,
-            resolving: true,
-          ),
-        );
-        final found = await resolution;
-        emit(
-          DetailLoaded(
-            detailFromAnilist(record, via: found.link),
-            via: found.link,
-          ),
-        );
-        return;
+    final asked = _askRecord(catalogue, event);
+    final resolution = _locate(catalogue, event, resolver, asked);
+    var record = await _inTime(asked, resolution);
+    var stale = false;
+    if (record == null && kept != null) {
+      // A refresh with no other source to show can wait for its record.
+      final link = (await resolution).link;
+      if (link == null || link.contentUrl == kept.via?.contentUrl) {
+        record = await asked;
+        stale = record == null;
       }
-      // AniList did not answer; fall through to the source's page, if there
-      // is a source.
-      await _loadFromSource(event, resolver, await resolution, emit);
+      record ??= _record;
+    }
+    if (record == null) {
+      await _loadFromSource(event, resolver, asked, resolution, kept, send);
       return;
     }
-
-    if (catalogue == Catalogue.tmdb && tmdbDetail != null) {
-      final record = await tmdbDetail!(
-        event.contentUrl,
-      ).then<Map<String, dynamic>?>((m) => m).catchError((Object _) => null);
-      if (record is Map<String, dynamic>) {
-        emit(
-          DetailLoaded(
-            detailFromTmdb(record, via: null),
-            via: null,
-            resolving: true,
-          ),
-        );
-        final found = await resolution;
-        emit(
-          DetailLoaded(
-            detailFromTmdb(record, via: found.link),
-            via: found.link,
-          ),
-        );
-        return;
-      }
-      await _loadFromSource(event, resolver, await resolution, emit);
-      return;
-    }
-
-    await _loadFromSource(event, resolver, await resolution, emit);
+    _record = record;
+    // The record alone, straight away: everything the catalogue knows is
+    // here, and the search for a source is always the slower of the two.
+    if (kept == null) send(DetailLoaded(record.page(null), resolving: true));
+    _sendRecord(record, await resolution, kept, send, stale: stale);
   }
 
-  /// What to say when no source was found, which depends entirely on why.
-  static String _missMessage(CatalogueMiss? miss) => switch (miss) {
-    CatalogueMiss.noSourcesOfKind => 'catalogue.miss_no_sources_of_kind',
-    CatalogueMiss.sourcesUnreachable => 'catalogue.miss_unreachable',
-    CatalogueMiss.nothingToSearch => 'catalogue.miss_nothing_to_search',
-    // The only one the old single message actually described.
-    _ => 'catalogue.no_source',
-  };
+  void _sendRecord(
+    _Record record,
+    CatalogueResolution found,
+    DetailLoaded? kept,
+    void Function(DetailState) send, {
+    bool stale = false,
+  }) {
+    // A weak match is searched for again every time, and that search failing
+    // is no reason to take Play away.
+    final link = found.link ?? kept?.via;
+    final settled = found.link == null ? kept?.settled ?? false : found.settled;
+    send(
+      DetailLoaded(
+        record.page(link),
+        via: link,
+        miss: link == null ? found.miss : null,
+        settled: settled,
+        filedAs: link == null || settled ? null : record.page(null),
+        reloadError: stale ? 'general.error' : null,
+      ),
+    );
+  }
+
+  Future<_Record?> _askRecord(Catalogue catalogue, DetailLoad event) async {
+    try {
+      // All three AniList shelves: the anime one and the two readers.
+      final anilist = this.anilist;
+      if (catalogue.isAnilist && anilist != null) {
+        final id = anilistIdFrom(
+          event.contentUrl,
+          externalId: event.hint?.externalId,
+        );
+        if (id == null) return null;
+        final type = catalogue.mode == ContentMode.video ? 'ANIME' : 'MANGA';
+        final key = '$type:$id';
+        // A pull to refresh asks again, unless the page never got a record.
+        final held = event.silent && _record != null ? null : records?.get(key);
+        final media = held ?? await anilist.mediaDetail(id, type: type);
+        if (media == null) return null;
+        if (held == null) records?.put(key, media);
+        final m = media.media;
+        return _Record(
+          (via) => detailFromAnilist(media, via: via),
+          names: [?m.romajiTitle, ?m.englishTitle, ?m.nativeTitle],
+        );
+      }
+      final tmdb = tmdbDetail;
+      if (catalogue == Catalogue.tmdb && tmdb != null) {
+        final json = await tmdb(event.contentUrl);
+        return _Record((via) => detailFromTmdb(json, via: via));
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// `locate` rather than `resolve`: it also says why it found nothing, and
+  /// each reason asks something else of the reader.
+  Future<CatalogueResolution> _locate(
+    Catalogue catalogue,
+    DetailLoad event,
+    CatalogueResolver resolver,
+    Future<_Record?> asked,
+  ) async {
+    Future<CatalogueResolution> locate(MovieEntity? hint) => resolver.locate(
+      catalogueId: catalogue.id,
+      contentUrl: event.contentUrl,
+      hint: hint,
+    );
+    try {
+      final hint = event.hint;
+      if (hint != null && (hint.year != null || hint.altTitles.isNotEmpty)) {
+        return await locate(hint);
+      }
+      // Opened from a list, a notification or a link: a name at most. The
+      // record has the year and the other names a search needs.
+      final known = await locate(null);
+      if (known.found) return known;
+      return await locate((await asked)?.hint ?? hint);
+    } catch (_) {
+      return CatalogueResolution(
+        catalogue: catalogue,
+        miss: CatalogueMiss.sourcesUnreachable,
+      );
+    }
+  }
+
+  /// The record, or null when it failed, or is late and the source is known.
+  static Future<_Record?> _inTime(
+    Future<_Record?> asked,
+    Future<CatalogueResolution> resolution,
+  ) async {
+    final overtaken = Completer<_Record?>();
+    final timer = Timer(recordPatience, () async {
+      if ((await resolution).found) overtaken.complete(null);
+    });
+    try {
+      return await Future.any([asked, overtaken.future]);
+    } finally {
+      timer.cancel();
+    }
+  }
 
   Future<void> _loadFromSource(
     DetailLoad event,
     CatalogueResolver resolver,
-    CatalogueResolution found,
-    Emitter<DetailState> emit,
+    Future<_Record?> asked,
+    Future<CatalogueResolution> resolution,
+    DetailLoaded? kept,
+    void Function(DetailState) send,
   ) async {
-    final via = found.link;
+    final found = await resolution;
+    final via = found.link ?? kept?.via;
     if (via == null) {
-      emit(DetailError(_missMessage(found.miss)));
+      send(DetailError((found.miss ?? CatalogueMiss.notCarried).messageKey));
       return;
     }
+    final settled = found.link == null ? kept?.settled ?? false : found.settled;
     final result = await useCase(via.contentUrl, provider: via.providerId);
     switch (result) {
       case Success(:final value):
-        emit(DetailLoaded(value, via: via));
+        send(DetailLoaded(value, via: via, settled: settled));
         await offline?.noteDetail(value);
       case Failure(:final error):
+        final message = _messageOf(error);
+        if (kept != null) {
+          send(kept._again(reloadError: message));
+          return;
+        }
         final saved = offline?.get(via.contentUrl);
         if (saved != null) {
-          emit(DetailLoaded(saved.toDetail(), via: via, offline: true));
+          send(
+            DetailLoaded(
+              saved.toDetail(),
+              via: via,
+              offline: true,
+              settled: settled,
+            ),
+          );
+          return;
+        }
+        final late = await asked;
+        if (late != null) {
+          _record = late;
+          _sendRecord(late, found, kept, send);
           return;
         }
         // A remembered link that no longer loads should not be tried again
-        // next time: the source may have moved the title or dropped it.
-        await resolver.forget(event.provider!, event.contentUrl);
-        emit(DetailError(error.toString().replaceFirst('Exception: ', '')));
+        // next time: the source may have moved the title or dropped it. A
+        // challenge or a missing network says nothing about the title.
+        if (!isCloudflareError(message) && !await _noNetwork()) {
+          await resolver.forget(event.provider!, event.contentUrl);
+        }
+        send(DetailError(message, provider: via.providerId));
     }
+  }
+}
+
+/// A catalogue's record, as a page that plays from whichever source is found.
+class _Record {
+  const _Record(this.page, {this.names = const []});
+
+  final DetailEntity Function(CatalogueLink? via) page;
+
+  /// Every name the catalogue has for the title.
+  final List<String> names;
+
+  /// What a source is searched by.
+  MovieEntity get hint {
+    final own = page(null);
+    return MovieEntity(
+      externalId: own.contentId,
+      title: own.title,
+      description: '',
+      slug: '',
+      url: own.contentUrl,
+      provider: own.provider,
+      thumbnail: own.thumbnail,
+      year: own.year,
+      rating: null,
+      qualities: null,
+      category: '',
+      altTitles: [
+        for (final name in names)
+          if (name != own.title) name,
+      ],
+    );
   }
 }

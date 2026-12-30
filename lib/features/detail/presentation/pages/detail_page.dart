@@ -8,6 +8,7 @@ import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
 import 'package:soplay/features/download/presentation/download_messages.dart';
 import 'package:soplay/features/download/presentation/widgets/download_choice_sheet.dart';
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -18,8 +19,11 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/player/source_ladder.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/extractor/provider_manager.dart';
+import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/core/widgets/star_prompt_banner.dart';
 import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/banners/domain/entities/banner_item.dart';
@@ -79,8 +83,11 @@ import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_entity.dart';
 import 'package:soplay/features/detail/domain/services/episode_title.dart';
+import 'package:soplay/features/detail/domain/services/resume_point.dart';
+import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
 import 'package:soplay/features/detail/domain/services/source_failover.dart';
 import 'package:soplay/features/detail/presentation/widgets/external_links_sheet.dart';
+import 'package:soplay/features/detail/presentation/widgets/load_error_text.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/usecases/enqueue_download_usecase.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
@@ -134,7 +141,7 @@ class DetailPage extends StatelessWidget {
   }
 }
 
-class _DetailScaffold extends StatelessWidget {
+class _DetailScaffold extends StatefulWidget {
   const _DetailScaffold({
     required this.contentUrl,
     this.provider,
@@ -160,10 +167,75 @@ class _DetailScaffold extends StatelessWidget {
   final int? focusEpisode;
 
   @override
+  State<_DetailScaffold> createState() => _DetailScaffoldState();
+}
+
+class _DetailScaffoldState extends State<_DetailScaffold> {
+  /// Set by the first autoplay: a reload can build the page again.
+  bool _autoPlayed = false;
+
+  late final Catalogue? _catalogue = Catalogue.fromId(widget.provider);
+
+  /// The addresses this catalogue title has been known by on this visit.
+  late final Set<String> _urls = {if (_catalogue != null) widget.contentUrl};
+
+  /// Loads the page again from what it was opened with. A catalogue title has
+  /// its source's url and id on screen, and those are not the title's own.
+  void _reload({bool silent = false}) => context.read<DetailBloc>().add(
+    DetailLoad(
+      widget.contentUrl,
+      provider: widget.provider,
+      hint: widget.preview,
+      silent: silent,
+    ),
+  );
+
+  /// A source picked by hand is this catalogue title's from now on.
+  Future<void> _onSourcePicked(String providerId, String contentUrl) async {
+    final catalogue = _catalogue;
+    if (catalogue == null) return;
+    final source = getIt<ProviderManager>().getProvider(providerId);
+    await getIt<CatalogueResolver>().choose(
+      catalogue.id,
+      widget.contentUrl,
+      CatalogueLink(
+        providerId: providerId,
+        providerName: source?.name ?? providerId,
+        contentUrl: contentUrl,
+        catalogueId: catalogue.id,
+        providerImage: source?.image ?? '',
+      ),
+    );
+    if (mounted) _reload(silent: true);
+  }
+
+  Future<void> _onLoaded(DetailLoaded state) async {
+    final favorites = context.read<FavoriteBloc>();
+    final filed = state.filedAs ?? state.detail;
+    if (_catalogue != null) {
+      final earlier = _urls.difference({filed.contentUrl});
+      // A weak match may be another title, with a life of its own.
+      if (state.settled || Catalogue.isId(filed.provider)) {
+        _urls.add(filed.contentUrl);
+      }
+      if (state.settled && earlier.isNotEmpty) {
+        await getIt<SavedTitleMover>().move(earlier, _entityOf(filed));
+        if (favorites.isClosed) return;
+      }
+    }
+    favorites.add(
+      FavoriteLoad(
+        contentUrl: filed.contentUrl,
+        provider: filed.provider,
+        isFavorited: filed.isFavorited,
+        aliases: {..._urls},
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Read once into a local so it promotes: `preview` is a public field, and
-    // Dart only promotes private ones.
-    final preview = this.preview;
+    final preview = widget.preview;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -177,24 +249,31 @@ class _DetailScaffold extends StatelessWidget {
         // star prompt is there, at no height, on every visit.
         body: _KeepBottomInset(
           bottom: MediaQuery.paddingOf(context).bottom,
-          child: BlocListener<DetailBloc, DetailState>(
-            listenWhen: (prev, curr) {
-              if (curr is! DetailLoaded) return false;
-              if (prev is! DetailLoaded) return true;
-              return prev.detail.contentUrl != curr.detail.contentUrl ||
-                  prev.detail.isFavorited != curr.detail.isFavorited;
-            },
-            listener: (context, state) {
-              if (state is DetailLoaded) {
-                context.read<FavoriteBloc>().add(
-                  FavoriteLoad(
-                    contentUrl: state.detail.contentUrl,
-                    provider: state.detail.provider,
-                    isFavorited: state.detail.isFavorited,
-                  ),
-                );
-              }
-            },
+          child: MultiBlocListener(
+            listeners: [
+              BlocListener<DetailBloc, DetailState>(
+                listenWhen: (prev, curr) {
+                  if (curr is! DetailLoaded) return false;
+                  if (prev is! DetailLoaded) return true;
+                  return prev.detail.contentUrl != curr.detail.contentUrl ||
+                      prev.detail.isFavorited != curr.detail.isFavorited ||
+                      prev.settled != curr.settled;
+                },
+                listener: (context, state) {
+                  if (state is DetailLoaded) unawaited(_onLoaded(state));
+                },
+              ),
+              BlocListener<DetailBloc, DetailState>(
+                listenWhen: (_, curr) =>
+                    curr is DetailLoaded && curr.reloadError != null,
+                listener: (context, state) {
+                  if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+                  if (state is DetailLoaded) {
+                    _showSnackOn(context, loadErrorText(state.reloadError!));
+                  }
+                },
+              ),
+            ],
             child: BlocBuilder<DetailBloc, DetailState>(
               builder: (context, state) {
                 return switch (state) {
@@ -209,7 +288,7 @@ class _DetailScaffold extends StatelessWidget {
                       if (preview != null)
                         DetailPreviewSkeleton(
                           preview: preview,
-                          heroTag: heroTag,
+                          heroTag: widget.heroTag,
                         )
                       else
                         const DetailSkeleton(),
@@ -230,61 +309,35 @@ class _DetailScaffold extends StatelessWidget {
                   // showListAction. It also removes a latent lock-up — a silent
                   // DetailLoaded refresh that skips DetailLoading would strand
                   // the page on the skeleton for good.
-                  DetailLoaded(
-                    :final detail,
-                    :final via,
-                    :final resolving,
-                    :final offline,
-                  ) =>
-                    Builder(
-                      builder: (context) {
-                        return _DetailView(
-                          detail: detail,
-                          previewPoster: preview?.thumbnail,
-                          // A catalogue title was loaded from the source found
-                          // for it, and everything downstream — episodes, play,
-                          // download — must ask that source, not the catalogue.
-                          provider: via?.providerId ?? provider,
-                          via: via,
-                          resolvingSource: resolving,
-                          offline: offline,
-                          autoPlay: autoPlay,
-                          resumeEpisodeIndex: resumeEpisodeIndex,
-                          startEpisode: startEpisode,
-                          startPositionMs: startPositionMs,
-                          heroTag: heroTag,
-                          focusEpisode: focusEpisode,
-                        );
-                      },
-                    ),
-                  DetailError(:final message) => _ErrorView(
-                    message: message.startsWith('catalogue.')
-                        ? message.tr()
-                        : message,
-                    provider: provider,
-                    content: contentUrl,
-                    onRetry: () => context.read<DetailBloc>().add(
-                      DetailLoad(contentUrl, provider: provider, hint: preview),
-                    ),
-                    onSolveCloudflare: isCloudflareError(message)
-                        ? () async {
-                            final bloc = context.read<DetailBloc>();
-                            final prov =
-                                provider ??
-                                getIt<HiveService>().getCurrentProvider();
-                            final ok = await requestCloudflareSolve(
-                              context,
-                              prov,
-                            );
-                            if (ok) {
-                              bloc.add(
-                                DetailLoad(contentUrl, provider: provider),
-                              );
-                            }
-                          }
-                        : null,
-                    onBack: () => _goBack(context),
+                  final DetailLoaded state => Builder(
+                    builder: (context) {
+                      return _DetailView(
+                        detail: state.detail,
+                        previewPoster: preview?.thumbnail,
+                        // A catalogue title was loaded from the source found
+                        // for it, and everything downstream — episodes, play,
+                        // download — must ask that source, not the catalogue.
+                        provider: state.via?.providerId ?? widget.provider,
+                        via: state.via,
+                        resolvingSource: state.resolving,
+                        miss: state.miss,
+                        filedAs: state.filedAs,
+                        aliases: _urls,
+                        offline: state.offline,
+                        autoPlay: widget.autoPlay && !_autoPlayed,
+                        onAutoPlayed: () => _autoPlayed = true,
+                        onReload: _reload,
+                        onSourcePicked: _onSourcePicked,
+                        resumeEpisodeIndex: widget.resumeEpisodeIndex,
+                        startEpisode: widget.startEpisode,
+                        startPositionMs: widget.startPositionMs,
+                        heroTag: widget.heroTag,
+                        focusEpisode: widget.focusEpisode,
+                      );
+                    },
                   ),
+                  DetailError(:final message, provider: final failed) =>
+                    _buildError(context, message, failed),
                   _ => const SizedBox.shrink(),
                 };
               },
@@ -295,6 +348,36 @@ class _DetailScaffold extends StatelessWidget {
     );
   }
 
+  Widget _buildError(BuildContext context, String message, String? failed) {
+    final preview = widget.preview;
+    final title = preview?.title.trim() ?? '';
+    final provider =
+        failed ?? widget.provider ?? getIt<HiveService>().getCurrentProvider();
+    return _ErrorView(
+      message: loadErrorText(message),
+      title: title,
+      poster: preview?.thumbnail,
+      provider: widget.provider,
+      content: widget.contentUrl,
+      onRetry: _reload,
+      onFindOther: title.isEmpty
+          ? null
+          : () => _findOtherSources(
+              context,
+              title: title,
+              provider: provider,
+              onPicked: _onSourcePicked,
+            ),
+      onSolveCloudflare: _canSolve(message, provider)
+          ? () async {
+              final ok = await requestCloudflareSolve(context, provider);
+              if (ok && mounted) _reload();
+            }
+          : null,
+      onBack: () => _goBack(context),
+    );
+  }
+
   void _goBack(BuildContext context) {
     if (context.canPop()) {
       context.pop();
@@ -302,6 +385,82 @@ class _DetailScaffold extends StatelessWidget {
       context.go('/main');
     }
   }
+}
+
+FavoriteEntity _entityOf(DetailEntity detail) => FavoriteEntity(
+  provider: detail.provider,
+  contentUrl: detail.contentUrl,
+  title: detail.title,
+  thumbnail: detail.thumbnail ?? '',
+);
+
+/// Whether [message] is a challenge on a source the solver can open.
+bool _canSolve(String message, String provider) =>
+    isCloudflareError(message) &&
+    const {'an:', 'mn:', 'cs:', 'my:'}.any(provider.startsWith);
+
+void _showSnackOn(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(message),
+      backgroundColor: AppColors.surface,
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 2),
+    ),
+  );
+}
+
+/// Finds [title] on another source without leaving the page, and opens it
+/// there: a film or a series in the player at [from], a manga or a novel on
+/// the source's own page, with its chapters.
+///
+/// The episode is matched by NUMBER on the other source, because two
+/// catalogues rarely agree on where a season starts — and landing someone on
+/// the wrong episode of the right show is worse than saying this source cannot
+/// continue from there.
+Future<void> _findOtherSources(
+  BuildContext context, {
+  required String title,
+  required String provider,
+  required Future<void> Function(String providerId, String contentUrl) onPicked,
+  ResumePoint from = const ResumePoint(),
+}) async {
+  final category = getIt<HiveService>().providerCategory(provider);
+  if (provider.contentMode != ContentMode.video) {
+    final source = await AlternateSourceSheet.pickToRead(
+      context,
+      title: title,
+      provider: provider,
+      category: category,
+    );
+    if (source == null) return;
+    await onPicked(source.provider.id, source.item.url);
+    if (!context.mounted) return;
+    context.push(
+      '/detail',
+      extra: DetailArgs(
+        contentUrl: source.item.url,
+        provider: source.provider.id,
+        preview: source.item,
+      ),
+    );
+    return;
+  }
+  final args = await AlternateSourceSheet.show(
+    context,
+    title: title,
+    provider: provider,
+    category: category,
+    episodeNumber: from.episode,
+    seasonEpisode: from.place,
+    resumeAt: from.at,
+  );
+  if (args == null) return;
+  final url = args.contentUrl;
+  if (url != null && url.isNotEmpty) await onPicked(args.provider, url);
+  if (!context.mounted) return;
+  if (!await confirmPlayerEngine(context) || !context.mounted) return;
+  context.push('/player', extra: args);
 }
 
 class _KeepBottomInset extends StatelessWidget {
@@ -327,8 +486,14 @@ class _DetailView extends StatefulWidget {
     this.provider,
     this.via,
     this.resolvingSource = false,
+    this.miss,
+    this.filedAs,
+    this.aliases = const {},
     this.offline = false,
     this.autoPlay = false,
+    required this.onAutoPlayed,
+    required this.onReload,
+    required this.onSourcePicked,
     this.resumeEpisodeIndex,
     this.startEpisode,
     this.startPositionMs,
@@ -349,7 +514,23 @@ class _DetailView extends StatefulWidget {
 
   /// The search for that source has not finished. See [DetailLoaded.resolving].
   final bool resolvingSource;
+
+  /// Why it found nothing. See [DetailLoaded.miss].
+  final CatalogueMiss? miss;
+
+  /// See [DetailLoaded.filedAs].
+  final DetailEntity? filedAs;
+
+  /// Every address this title may be saved under.
+  final Set<String> aliases;
+
+  /// False once it has played: see [onAutoPlayed].
   final bool autoPlay;
+  final VoidCallback onAutoPlayed;
+
+  final void Function({bool silent}) onReload;
+  final Future<void> Function(String providerId, String contentUrl)
+  onSourcePicked;
   final int? resumeEpisodeIndex;
 
   /// From a `/play` link. See [DetailArgs.startEpisode].
@@ -404,10 +585,7 @@ class _DetailViewState extends State<_DetailView>
   final ValueNotifier<bool> _stripPinned = ValueNotifier<bool>(false);
 
   List<String> _tabs = const [];
-  bool _hasCast = false;
-  bool _hasShots = false;
   double _collapseRange = 1;
-  bool _autoPlayTriggered = false;
   bool _isFollowing = false;
 
   /// The release this page was opened for, while its card is up.
@@ -424,8 +602,7 @@ class _DetailViewState extends State<_DetailView>
   /// episode history points at. True only for the auto-play that Continue
   /// Watching or the page's own Continue starts, and spent by the first list it
   /// opens.
-  late bool _resumeOnOpen =
-      widget.autoPlay && widget.resumeEpisodeIndex != null;
+  bool _resumeOnOpen = false;
 
   /// A `/play` link's place, spent by the first play it starts.
   late int? _linkEpisode = widget.startEpisode;
@@ -438,6 +615,11 @@ class _DetailViewState extends State<_DetailView>
     _linkEpisode = null;
     return ms == null ? fallback : Duration(milliseconds: ms);
   }
+
+  /// The title as My List, the private list and follows know it.
+  DetailEntity get _filed => widget.filedAs ?? widget.detail;
+
+  FavoriteEntity get _entity => _entityOf(_filed);
 
   /// Everything on this page that is keyed on the title's identity — which is
   /// its `contentUrl`, and which a catalogue title does not have yet when the
@@ -456,43 +638,32 @@ class _DetailViewState extends State<_DetailView>
   /// controller has to be rebuilt, or `DetailTabPanes` indexes past the end of
   /// the shorter list.
   void _bindTo(DetailEntity detail) {
-    _hasCast =
-        detail.cast.isNotEmpty || (detail.director?.trim().isNotEmpty ?? false);
-    _hasShots = detail.screenshots.isNotEmpty;
-    _isFollowing = getIt<FollowService>().isFollowed(detail.contentUrl);
+    _isFollowing = getIt<FollowService>().isFollowed(_filed.contentUrl);
     // Not put back up once it has been sent away: the card is dismissed for
     // this visit, not for this url.
     if (!_calloutDismissed) {
       _release = releaseForCallout(
-        detail.contentUrl,
+        _filed.contentUrl,
         widget.focusEpisode,
         reading: detail.provider.opensReader,
       );
     }
     // Opening the title is what "seen" means for the feed and its NEW badge.
-    unawaited(getIt<ReleaseWatch>().markOpened(detail.contentUrl));
-
-    final tabs = [
-      // First for a title that came with a record: the record is the point
-      // of a catalogue page. A source's page has no such tab.
-      if (_hasAbout(detail)) 'About',
-      'Similar',
-      // Always offered, because whether there is anything to show cannot be
-      // known without asking AniList — and asking on every detail load would
-      // pay for it on every title nobody opens the tab for.
-      'Relations',
-      if (_hasCast) 'Cast',
-      'Comments',
-      if (_hasShots) 'Screenshots',
-    ];
-    if (_tabs.length == tabs.length && _tabs.join() == tabs.join()) {
-      _tabs = tabs;
-      return;
+    for (final url in {_filed.contentUrl, ...widget.aliases}) {
+      unawaited(getIt<ReleaseWatch>().markOpened(url));
     }
+
+    final tabs = _tabsOf(detail);
+    if (listEquals(_tabs, tabs)) return;
+    final open = _tabs.isEmpty ? 0 : tabs.indexOf(_tabs[_tabController.index]);
     _tabs = tabs;
     final old = _tabController;
     old.removeListener(_onTabChanged);
-    _tabController = TabController(length: _tabs.length, vsync: this);
+    _tabController = TabController(
+      length: _tabs.length,
+      initialIndex: open < 0 ? 0 : open,
+      vsync: this,
+    );
     _tabController.addListener(_onTabChanged);
     // Disposed a frame later, not here. `AppTabBar` and `DetailTabPanes` are
     // still holding the old one until they rebuild, and both detach from it by
@@ -500,6 +671,23 @@ class _DetailViewState extends State<_DetailView>
     // controller has already been disposed.
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
+
+  static List<String> _tabsOf(DetailEntity detail) => [
+    // First for a title that came with a record: the record is the point
+    // of a catalogue page. A source's page has no such tab.
+    if (_hasAbout(detail)) 'About',
+    'Similar',
+    // Always offered, because whether there is anything to show cannot be
+    // known without asking AniList — and asking on every detail load would
+    // pay for it on every title nobody opens the tab for.
+    'Relations',
+    if (_hasCast(detail)) 'Cast',
+    'Comments',
+    if (detail.screenshots.isNotEmpty) 'Screenshots',
+  ];
+
+  static bool _hasCast(DetailEntity detail) =>
+      detail.cast.isNotEmpty || (detail.director?.trim().isNotEmpty ?? false);
 
   /// Whether the About tab would have anything in it.
   ///
@@ -524,12 +712,16 @@ class _DetailViewState extends State<_DetailView>
     getIt<FollowService>().revision.addListener(_onFollowsChanged);
     _bindTo(widget.detail);
     _scrollController.addListener(_onScroll);
-    if (widget.autoPlay && !_autoPlayTriggered) {
-      _autoPlayTriggered = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _onPrimaryAction();
-      });
-    }
+    if (widget.autoPlay && !widget.resolvingSource) _autoPlay();
+  }
+
+  void _autoPlay() {
+    widget.onAutoPlayed();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      _resumeOnOpen = widget.resumeEpisodeIndex != null;
+      _onPrimaryAction();
+    });
   }
 
   @override
@@ -537,18 +729,18 @@ class _DetailViewState extends State<_DetailView>
     super.didUpdateWidget(old);
     // The resolved url has landed: everything keyed on the title's identity
     // was read against the catalogue's placeholder and has to be read again.
+    // A reload can also bring other tabs under the same url.
     if (old.detail.contentUrl != widget.detail.contentUrl) {
-      setState(() => _bindTo(widget.detail));
+      _unplayable = null;
+      _bindTo(widget.detail);
+    } else if (old.filedAs?.contentUrl != widget.filedAs?.contentUrl ||
+        !listEquals(_tabs, _tabsOf(widget.detail))) {
+      _bindTo(widget.detail);
     }
     // Opened to play, but a catalogue title had no source to play from yet.
-    if (!widget.autoPlay || !old.resolvingSource || widget.resolvingSource) {
-      return;
+    if (widget.autoPlay && old.resolvingSource && !widget.resolvingSource) {
+      _autoPlay();
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
-        _onPrimaryAction();
-      }
-    });
   }
 
   /// No setState: [DetailTabPanes] listens to the controller itself, and
@@ -688,7 +880,9 @@ class _DetailViewState extends State<_DetailView>
   };
 
   Widget _buildTabPane(DetailEntity detail, String tab) => switch (tab) {
-    'About' => DetailAboutTab(record: detail.record!),
+    'About' when detail.record != null => DetailAboutTab(
+      record: detail.record!,
+    ),
     'Similar' => DetailRelatedSection(related: detail.related),
     'Relations' => DetailRelationsTab(
       provider: detail.provider,
@@ -716,21 +910,14 @@ class _DetailViewState extends State<_DetailView>
     }
   }
 
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppColors.surface,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
+  void _showSnack(String message) => _showSnackOn(context, message);
 
   /// Plays: the episode being watched, or the first one. The list has its own
   /// button. Chapters are still picked from their list.
   void _onPlayTap() {
     unawaited(HapticFeedback.lightImpact());
+    if (_loadingEpisodes) return;
+    _clearPlayIntent();
     final item = getIt<HistoryService>().get(widget.detail.contentUrl);
     _resumeOnOpen = item?.episodeNumber != null || item?.episodeIndex != null;
     _startOnOpen = !_resumeOnOpen && !widget.detail.provider.opensReader;
@@ -744,10 +931,26 @@ class _DetailViewState extends State<_DetailView>
   /// The one after an episode that is over, for the same list.
   int? _nextOnOpen;
 
-  void _onBrowseEpisodes() {
-    _resumeOnOpen = false;
+  /// Forgets what the last Play, Download or release card was after, so that
+  /// one given up on does not decide what the next one opens.
+  void _clearPlayIntent() {
     _startOnOpen = false;
     _nextOnOpen = null;
+    _resumeOnOpen = false;
+    _focusOnOpen = null;
+    _pendingDownload = false;
+  }
+
+  bool get _loadingEpisodes =>
+      context.read<EpisodesBloc>().state is EpisodesLoading;
+
+  void _loadEpisodes() => context.read<EpisodesBloc>().add(
+    EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
+  );
+
+  void _onBrowseEpisodes() {
+    if (_loadingEpisodes) return;
+    _clearPlayIntent();
     _onPrimaryAction();
   }
 
@@ -764,12 +967,8 @@ class _DetailViewState extends State<_DetailView>
       return;
     }
     if (_playLocalMovie()) return;
-    final state = context.read<EpisodesBloc>().state;
-    if (state is EpisodesLoading) return;
-    _pendingDownload = false;
-    context.read<EpisodesBloc>().add(
-      EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
-    );
+    if (_loadingEpisodes) return;
+    _loadEpisodes();
   }
 
   /// A downloaded film plays from disk without asking the source anything.
@@ -822,13 +1021,59 @@ class _DetailViewState extends State<_DetailView>
   bool _pendingDownload = false;
 
   /// Gives up on the episode-list fetch the loading overlay is standing over.
-  ///
-  /// The intent has to be cleared alongside the bloc: an abandoned download
-  /// that left `_pendingDownload` set would route the NEXT Play straight into
-  /// the download sheet.
   void _cancelPlaybackLoad() {
-    _pendingDownload = false;
+    _clearPlayIntent();
     context.read<EpisodesBloc>().add(const EpisodesReset());
+  }
+
+  /// Play or Download came back with nothing. What was asked for is kept until
+  /// the sheet is answered, so that trying again asks for the same.
+  Future<void> _onPlayFailed(String message) async {
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      _clearPlayIntent();
+      _showSnack(loadErrorText(message));
+      return;
+    }
+    final provider = widget.provider ?? widget.detail.provider;
+    final next = await showActionSheet<_AfterFailure>(
+      context,
+      header: _FailureHeader(
+        title: widget.detail.title,
+        message: loadErrorText(message),
+      ),
+      actions: [
+        if (_canSolve(message, provider))
+          SheetAction(
+            value: _AfterFailure.solve,
+            icon: Icons.shield_outlined,
+            label: 'cloudflare.solve'.tr(),
+          ),
+        SheetAction(
+          value: _AfterFailure.retry,
+          icon: Icons.refresh_rounded,
+          label: 'general.try_again'.tr(),
+        ),
+        SheetAction(
+          value: _AfterFailure.findOther,
+          icon: Icons.travel_explore_rounded,
+          label: 'detail.find_other_sources'.tr(),
+        ),
+      ],
+    );
+    if (!mounted) return;
+    switch (next) {
+      case _AfterFailure.retry:
+        _loadEpisodes();
+      case _AfterFailure.solve:
+        final solved = await requestCloudflareSolve(context, provider);
+        if (!mounted) return;
+        solved ? _loadEpisodes() : _clearPlayIntent();
+      case _AfterFailure.findOther:
+        _clearPlayIntent();
+        await _onFindOtherSources();
+      case null:
+        _clearPlayIntent();
+    }
   }
 
   void _onDownloadAction() {
@@ -836,15 +1081,10 @@ class _DetailViewState extends State<_DetailView>
       _onFindOtherSources();
       return;
     }
-    final state = context.read<EpisodesBloc>().state;
-    if (state is EpisodesLoading) return;
+    if (_loadingEpisodes) return;
+    _clearPlayIntent();
     _pendingDownload = true;
-    _resumeOnOpen = false;
-    _startOnOpen = false;
-    _nextOnOpen = null;
-    context.read<EpisodesBloc>().add(
-      EpisodesLoad(widget.detail.contentUrl, provider: widget.provider),
-    );
+    _loadEpisodes();
   }
 
   /// Where "download" goes once the payload is in.
@@ -862,7 +1102,7 @@ class _DetailViewState extends State<_DetailView>
     }
     if (playback.provider.opensReader || playback.isSerial) {
       if (playback.episodes.isEmpty) {
-        _showSnack('detail.no_episodes'.tr());
+        unawaited(_onPlayFailed('detail.no_episodes'));
         return;
       }
       _openEpisodes(playback);
@@ -985,15 +1225,26 @@ class _DetailViewState extends State<_DetailView>
   }
 
   void _toggleMyList() {
+    final entity = _entity;
     context.read<FavoriteBloc>().add(
       FavoriteToggle(
-        contentUrl: widget.detail.contentUrl,
-        provider: widget.detail.provider,
-        title: widget.detail.title,
-        thumbnail: widget.detail.thumbnail ?? '',
+        contentUrl: entity.contentUrl,
+        provider: entity.provider,
+        title: entity.title,
+        thumbnail: entity.thumbnail,
       ),
     );
   }
+
+  void _readFavorite({required bool isFavorited}) =>
+      context.read<FavoriteBloc>().add(
+        FavoriteLoad(
+          contentUrl: _filed.contentUrl,
+          provider: _filed.provider,
+          isFavorited: isFavorited,
+          aliases: {...widget.aliases},
+        ),
+      );
 
   Future<void> _onMoveToPrivate() async {
     // This one wipes the title's history and takes it out of My List, and it
@@ -1003,25 +1254,18 @@ class _DetailViewState extends State<_DetailView>
     if (!await requestPrivateUnlock(context)) return;
     if (!mounted) return;
 
-    final detail = widget.detail;
-    await getIt<PrivateListService>().add(
-      FavoriteEntity(
-        provider: detail.provider,
-        contentUrl: detail.contentUrl,
-        title: detail.title,
-        thumbnail: detail.thumbnail ?? '',
-      ),
-    );
-    await getIt<MyListLocalDataSource>().removeByUrl(detail.contentUrl);
-    await getIt<HistoryService>().removeByContentUrl(detail.contentUrl);
+    final urls = {
+      _filed.contentUrl,
+      widget.detail.contentUrl,
+      ...widget.aliases,
+    };
+    await getIt<PrivateListService>().add(_entity);
+    for (final url in urls) {
+      await getIt<MyListLocalDataSource>().removeByUrl(url);
+      await getIt<HistoryService>().removeByContentUrl(url);
+    }
     if (!mounted) return;
-    context.read<FavoriteBloc>().add(
-      FavoriteLoad(
-        contentUrl: detail.contentUrl,
-        provider: detail.provider,
-        isFavorited: false,
-      ),
-    );
+    _readFavorite(isFavorited: false);
     _showSnack('app_lock.moved_to_private'.tr());
   }
 
@@ -1084,166 +1328,55 @@ class _DetailViewState extends State<_DetailView>
   }
 
   Future<void> _moveFromPrivateToMyList() async {
-    final detail = widget.detail;
-    await getIt<PrivateListService>().remove(detail.contentUrl);
-    await getIt<MyListLocalDataSource>().add(
-      FavoriteEntity(
-        provider: detail.provider,
-        contentUrl: detail.contentUrl,
-        title: detail.title,
-        thumbnail: detail.thumbnail ?? '',
-      ),
-    );
+    final entity = _entity;
+    await getIt<PrivateListService>().remove(entity.contentUrl);
+    await getIt<MyListLocalDataSource>().add(entity);
     if (!mounted) return;
-    context.read<FavoriteBloc>().add(
-      FavoriteLoad(
-        contentUrl: detail.contentUrl,
-        provider: detail.provider,
-        isFavorited: true,
-      ),
-    );
+    _readFavorite(isFavorited: true);
     _showSnack('app_lock.move_to_my_list'.tr());
   }
 
   Future<void> _removeFromPrivate() async {
-    final detail = widget.detail;
-    await getIt<PrivateListService>().remove(detail.contentUrl);
+    await getIt<PrivateListService>().remove(_filed.contentUrl);
     if (!mounted) return;
-    context.read<FavoriteBloc>().add(
-      FavoriteLoad(
-        contentUrl: detail.contentUrl,
-        provider: detail.provider,
-        isFavorited: false,
-      ),
-    );
+    _readFavorite(isFavorited: false);
     _showSnack('app_lock.removed_from_private'.tr());
   }
 
-  /// Find this title on another source, without leaving the page.
-  ///
-  /// It used to open the cross-search screen with the title prefilled, which
-  /// works but is the long way round: search, find the row, open its detail
-  /// page, press play. The sheet searches the same providers and hands back
-  /// something playable, so the same intent is two taps instead of five.
-  ///
-  /// A series keeps its place. Whatever episode the viewer had reached here is
-  /// matched by NUMBER on the other source, because two catalogues rarely agree
-  /// on where a season starts — and landing someone on the wrong episode of the
-  /// right show is worse than saying this source cannot continue from there.
-  ///
-  /// Falls back to the old screen when nothing matched, rather than leaving a
-  /// dead end: cross-search casts a wider net and lets them look by hand.
-  /// The viewer disagrees with the source that was picked for a catalogue
-  /// title. Forget the pick, so it is not repeated, and let them choose.
-  Future<void> _changeSource() async {
-    final via = widget.via;
-    if (via != null) {
-      // The catalogue id and the title's id in it are what the link was
-      // remembered under; the page only knows the source it landed on, so the
-      // key is rebuilt from the route it was opened with.
-      final args = GoRouterState.of(context).extra;
-      if (args is DetailArgs) {
-        final catalogue =
-            Catalogue.fromId(args.provider) ??
-            Catalogue.forUrl(
-              args.contentUrl,
-              current: getIt<HiveService>().getCurrentProvider(),
-            );
-        if (catalogue != null) {
-          await getIt<CatalogueResolver>().forget(
-            catalogue.id,
-            args.contentUrl,
-          );
-        }
-      }
-    }
-    if (!mounted) return;
-    await _onFindOtherSources();
-  }
+  /// Finds this title on another source, keeping the viewer's place in it.
+  Future<void> _onFindOtherSources() => _findOtherSources(
+    context,
+    title: widget.detail.title,
+    provider: widget.detail.provider,
+    from: _resumePoint,
+    onPicked: widget.onSourcePicked,
+  );
 
-  Future<void> _onFindOtherSources() async {
-    final detail = widget.detail;
-    // A manga or a novel opens on the source that has it — its own page, with
-    // its chapters — not in the video player.
-    if (detail.provider.contentMode != ContentMode.video) {
-      final source = await AlternateSourceSheet.pickToRead(
-        context,
-        title: detail.title,
-        provider: detail.provider,
-        category: getIt<HiveService>().providerCategory(detail.provider),
-      );
-      if (!mounted || source == null) return;
-      // On a catalogue page (AniList manga or novels) the pick is remembered
-      // for the catalogue title, so it opens with this source next time.
-      final args = GoRouterState.of(context).extra;
-      if (args is DetailArgs) {
-        final catalogue =
-            Catalogue.fromId(args.provider) ??
-            Catalogue.forUrl(
-              args.contentUrl,
-              current: getIt<HiveService>().getCurrentProvider(),
-            );
-        if (catalogue != null) {
-          unawaited(
-            getIt<CatalogueResolver>().choose(
-              catalogue.id,
-              args.contentUrl,
-              CatalogueLink(
-                providerId: source.provider.id,
-                providerName: source.provider.name,
-                contentUrl: source.item.url,
-                catalogueId: catalogue.id,
-                providerImage: '',
-                approximate: false,
-              ),
-            ),
-          );
-        }
-      }
-      if (!mounted) return;
-      context.push(
-        '/detail',
-        extra: DetailArgs(
-          contentUrl: source.item.url,
-          provider: source.provider.id,
-          preview: source.item,
-        ),
-      );
-      return;
-    }
-    final history = getIt<HistoryService>().get(detail.contentUrl);
-
-    final args = await AlternateSourceSheet.show(
-      context,
-      title: detail.title,
-      provider: detail.provider,
-      category: getIt<HiveService>().providerCategory(detail.provider),
-      episodeNumber: history?.episodeNumber,
-    );
-    if (!mounted) return;
-    if (args == null) return;
-    if (!await confirmPlayerEngine(context) || !mounted) return;
-    context.push('/player', extra: args);
-  }
+  ResumePoint get _resumePoint =>
+      ResumePoint.of(getIt<HistoryService>().get(widget.detail.contentUrl));
 
   /// A film this source gave no stream for. The player moves on to another
   /// source by itself when one fails; without this, a film that never reached
   /// the player only flashed [message].
   Future<void> _playElsewhere(String message) async {
-    _showSnack(message);
     final detail = widget.detail;
     final failover = SourceFailover.instance;
     if (detail.provider.contentMode != ContentMode.video ||
         !failover.shouldMove(detail.title, null, detail.provider)) {
+      await _onPlayFailed(message);
       return;
     }
+    _showSnack(loadErrorText(message));
     final asked = splitEpisodeTitle(detail.title);
+    final from = _resumePoint;
+    final samePlace = asked.episode == null || asked.episode == from.episode;
     final args = await AlternateSourceSheet.show(
       context,
       title: asked.title,
       provider: detail.provider,
       category: getIt<HiveService>().providerCategory(detail.provider),
       episodeNumber: asked.episode,
+      resumeAt: samePlace ? from.at : Duration.zero,
       auto: true,
       skip: failover.failedFor(detail.title, null),
     );
@@ -1256,19 +1389,19 @@ class _DetailViewState extends State<_DetailView>
     context.push('/player', extra: args);
   }
 
-  Future<void> _toggleFollow() => toggleFollow(context, widget.detail);
+  Future<void> _toggleFollow() => toggleFollow(context, _filed);
 
   void _onFollowsChanged() {
-    final now = getIt<FollowService>().isFollowed(widget.detail.contentUrl);
+    final now = getIt<FollowService>().isFollowed(_filed.contentUrl);
     if (mounted && now != _isFollowing) setState(() => _isFollowing = now);
   }
 
   /// "Watch episode 12" on the release card: the list, opened on it.
   void _openRelease() {
     final release = _release;
-    if (release == null) return;
+    if (release == null || _loadingEpisodes) return;
+    _clearPlayIntent();
     _focusOnOpen = release.fromEpisode;
-    _resumeOnOpen = false;
     _onPrimaryAction();
   }
 
@@ -1290,12 +1423,7 @@ class _DetailViewState extends State<_DetailView>
     final favState = context.read<FavoriteBloc>().state;
     showDetailSaveSheet(
       context,
-      entity: FavoriteEntity(
-        provider: detail.provider,
-        contentUrl: detail.contentUrl,
-        title: detail.title,
-        thumbnail: detail.thumbnail ?? '',
-      ),
+      entity: _entity,
       isInList: favState is FavoriteReady && favState.isInList,
       inPrivate: favState is FavoriteReady && favState.inPrivate,
       showFollow: detail.isSerial,
@@ -1313,12 +1441,7 @@ class _DetailViewState extends State<_DetailView>
     showDetailMoreMenu(
       context,
       anchorKey: _moreButtonKey,
-      entity: FavoriteEntity(
-        provider: detail.provider,
-        contentUrl: detail.contentUrl,
-        title: detail.title,
-        thumbnail: detail.thumbnail ?? '',
-      ),
+      entity: _entity,
       showFollow: detail.isSerial,
       isFollowing: _isFollowing,
       onToggleFollow: _toggleFollow,
@@ -1347,13 +1470,9 @@ class _DetailViewState extends State<_DetailView>
     // entry). Falling through to the movie path would hand a chapter url to the
     // video player, which then spins forever looking for a stream that does not
     // exist.
-    if (playback.provider.opensReader && playback.episodes.isNotEmpty) {
-      _openEpisodes(playback);
-      return;
-    }
-    if (playback.isSerial) {
+    if (playback.provider.opensReader || playback.isSerial) {
       if (playback.episodes.isEmpty) {
-        _showSnack('detail.no_episodes'.tr());
+        unawaited(_onPlayFailed('detail.no_episodes'));
         return;
       }
       _openEpisodes(playback);
@@ -1480,7 +1599,7 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _playMovieDirect(PlaybackEntity playback) async {
     final movieUrl = _pickMovieUrl(playback);
     if (movieUrl == null || movieUrl.isEmpty) {
-      unawaited(_playElsewhere('detail.no_playable_source'.tr()));
+      unawaited(_playElsewhere('detail.no_playable_source'));
       return;
     }
     Duration resumePos = Duration.zero;
@@ -1630,20 +1749,17 @@ class _DetailViewState extends State<_DetailView>
   ///
   /// The reload is `silent`, so the title stays on screen while it runs and
   /// the spinner alone says that something is happening. Resolved when the
-  /// bloc answers either way — including with an error, which the page then
-  /// shows — or after twenty seconds, so a request that never comes back
+  /// bloc answers either way — a failure is said in a line, over the page as it
+  /// was — or after twenty seconds, so a request that never comes back
   /// cannot leave the indicator turning for the rest of the session.
   Future<void> _refresh() async {
     final bloc = context.read<DetailBloc>();
-    bloc.add(
-      DetailLoad(
-        widget.detail.contentUrl,
-        provider: widget.provider,
-        silent: true,
-      ),
-    );
+    widget.onReload(silent: true);
     await bloc.stream
-        .firstWhere((s) => s is DetailLoaded || s is DetailError)
+        .firstWhere(
+          (s) => s is DetailError || (s is DetailLoaded && !s.resolving),
+          orElse: () => bloc.state,
+        )
         .timeout(const Duration(seconds: 20), onTimeout: () => bloc.state);
   }
 
@@ -1684,15 +1800,13 @@ class _DetailViewState extends State<_DetailView>
             if (state is EpisodesLoaded) {
               _episodesOffline = state.offline;
               if (_pendingDownload) {
-                _pendingDownload = false;
                 _handleDownload(state.playback);
               } else {
                 _handlePlayback(state.playback);
               }
               context.read<EpisodesBloc>().add(const EpisodesReset());
             } else if (state is EpisodesError) {
-              _pendingDownload = false;
-              _showSnack(state.message);
+              unawaited(_onPlayFailed(state.message));
               context.read<EpisodesBloc>().add(const EpisodesReset());
             }
           },
@@ -1826,8 +1940,13 @@ class _DetailViewState extends State<_DetailView>
                       playButtonKey: _bodyPlayKey,
                       via: widget.via,
                       resolvingSource: widget.resolvingSource,
-                      onChangeSource: widget.via == null ? null : _changeSource,
+                      onChangeSource: widget.via == null
+                          ? null
+                          : _onFindOtherSources,
                       onFindSource: _onFindOtherSources,
+                      miss: widget.miss,
+                      onRetrySearch: () => widget.onReload(silent: true),
+                      filedAs: widget.filedAs,
                       unplayable: _unplayable,
                     ),
                   ),
@@ -1836,12 +1955,7 @@ class _DetailViewState extends State<_DetailView>
                   SliverToBoxAdapter(
                     child: OfflineCopyBanner(
                       message: 'detail.offline_copy_desc'.tr(),
-                      onRetry: () => context.read<DetailBloc>().add(
-                        DetailLoad(
-                          detail.contentUrl,
-                          provider: widget.provider,
-                        ),
-                      ),
+                      onRetry: widget.onReload,
                     ),
                   ),
                 // Sponsor/CMS banner (detail_top placement). Opt-in: self-collapses
@@ -2398,10 +2512,17 @@ class _ErrorView extends StatelessWidget {
     required this.message,
     required this.onRetry,
     required this.onBack,
+    this.title = '',
+    this.poster,
+    this.onFindOther,
     this.onSolveCloudflare,
     this.provider,
     this.content,
   });
+
+  /// What the caller knew of the title: which one it was that did not load.
+  final String title;
+  final String? poster;
 
   /// For a support request about this title, if the viewer writes one.
   final String? provider;
@@ -2410,11 +2531,13 @@ class _ErrorView extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
   final VoidCallback onBack;
+  final VoidCallback? onFindOther;
   final Future<void> Function()? onSolveCloudflare;
 
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
+    final poster = this.poster ?? '';
     return Padding(
       padding: EdgeInsets.only(top: topPad + 8),
       child: Column(
@@ -2426,51 +2549,156 @@ class _ErrorView extends StatelessWidget {
               child: _ErrorBackButton(onBack: onBack),
             ),
           ),
-          const Spacer(),
-          const Icon(
-            Icons.error_outline_rounded,
-            color: AppColors.textHint,
-            size: 52,
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              // Provider errors can be paragraphs long; unbounded they pushed
-              // Retry off the bottom of the Column.
-              maxLines: 6,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(32, 12, 32, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (poster.isNotEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: CachedNetworkImage(
+                          imageUrl: poster,
+                          httpHeaders: posterImageHeaders(poster),
+                          width: 112,
+                          height: 168,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) => const _ErrorIcon(),
+                        ),
+                      )
+                    else
+                      const _ErrorIcon(),
+                    const SizedBox(height: 16),
+                    if (title.isNotEmpty) ...[
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      // Provider errors can be paragraphs long.
+                      maxLines: 6,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: onRetry,
+                      child: Text('general.retry'.tr()),
+                    ),
+                    if (onSolveCloudflare != null) ...[
+                      const SizedBox(height: 12),
+                      _button(
+                        icon: Icons.shield_outlined,
+                        label: 'cloudflare.solve'.tr(),
+                        onPressed: onSolveCloudflare,
+                      ),
+                    ],
+                    if (onFindOther != null) ...[
+                      const SizedBox(height: 12),
+                      _button(
+                        icon: Icons.travel_explore_rounded,
+                        label: 'detail.find_other_sources'.tr(),
+                        onPressed: onFindOther,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    SupportSuggestion(
+                      screen: 'detail',
+                      category: SupportCategory.content,
+                      provider: provider,
+                      content: content,
+                      error: message,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          ElevatedButton(onPressed: onRetry, child: Text('general.retry'.tr())),
-          if (onSolveCloudflare != null) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onSolveCloudflare,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: BorderSide(color: AppColors.border),
-              ),
-              icon: const Icon(Icons.shield_outlined, size: 18),
-              label: Text('cloudflare.solve'.tr()),
+        ],
+      ),
+    );
+  }
+
+  Widget _button({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onPressed,
+  }) => OutlinedButton.icon(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      foregroundColor: AppColors.textPrimary,
+      side: BorderSide(color: AppColors.border),
+    ),
+    icon: Icon(icon, size: 18),
+    label: Text(label),
+  );
+}
+
+class _ErrorIcon extends StatelessWidget {
+  const _ErrorIcon();
+
+  @override
+  Widget build(BuildContext context) => const Icon(
+    Icons.error_outline_rounded,
+    color: AppColors.textHint,
+    size: 52,
+  );
+}
+
+enum _AfterFailure { retry, solve, findOther }
+
+/// The title and the reason, over what can be done about it.
+class _FailureHeader extends StatelessWidget {
+  const _FailureHeader({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
             ),
-          ],
-          const SizedBox(height: 8),
-          SupportSuggestion(
-            screen: 'detail',
-            category: SupportCategory.content,
-            provider: provider,
-            content: content,
-            error: message,
           ),
-          const Spacer(),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
         ],
       ),
     );

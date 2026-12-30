@@ -99,7 +99,11 @@ class PrivateListPage extends StatelessWidget {
   void _openDetail(BuildContext context, FavoriteEntity item) {
     context.push(
       '/detail',
-      extra: DetailArgs(contentUrl: item.contentUrl, provider: item.provider),
+      extra: DetailArgs(
+        contentUrl: item.contentUrl,
+        provider: item.provider,
+        preview: item.preview,
+      ),
     );
   }
 

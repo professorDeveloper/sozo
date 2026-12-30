@@ -26,13 +26,14 @@ class DetailTabPanes extends StatefulWidget {
 
 class _DetailTabPanesState extends State<DetailTabPanes>
     with SingleTickerProviderStateMixin {
-  late int _current = widget.controller.index;
-  int? _previous;
+  late String _current = widget.tabs[widget.controller.index];
+  String? _previous;
 
   /// Each pane's widget, kept between tab switches so a switch does not
   /// rebuild the panes it does not touch. Dropped when the page rebuilds.
   /// Its keys are the panes built so far, a null value one to build afresh.
-  late final Map<int, Widget?> _panes = {_current: null};
+  /// By name, because the page can gain or lose a tab while it is open.
+  late final Map<String, Widget?> _panes = {_current: null};
 
   late final AnimationController _fade = AnimationController(
     vsync: this,
@@ -55,21 +56,24 @@ class _DetailTabPanesState extends State<DetailTabPanes>
   @override
   void didUpdateWidget(DetailTabPanes old) {
     super.didUpdateWidget(old);
-    _panes.updateAll((_, _) => null);
+    _panes
+      ..removeWhere((tab, _) => !widget.tabs.contains(tab))
+      ..updateAll((_, _) => null);
     if (!identical(old.controller, widget.controller)) {
       old.controller.removeListener(_onTab);
       widget.controller.addListener(_onTab);
-      _onTab();
     }
+    _onTab();
+    if (!_panes.containsKey(_previous)) _previous = null;
   }
 
   void _onTab() {
-    final index = widget.controller.index;
-    if (index == _current) return;
+    final tab = widget.tabs[widget.controller.index];
+    if (tab == _current) return;
     setState(() {
       _previous = _current;
-      _current = index;
-      _panes.putIfAbsent(index, () => null);
+      _current = tab;
+      _panes.putIfAbsent(tab, () => null);
     });
     _fade.forward(from: 0);
   }
@@ -87,10 +91,9 @@ class _DetailTabPanesState extends State<DetailTabPanes>
     super.dispose();
   }
 
-  Widget _pane(int index) {
-    final tab = widget.tabs[index];
-    final current = index == _current;
-    final live = current || index == _previous;
+  Widget _pane(String tab) {
+    final current = tab == _current;
+    final live = current || tab == _previous;
     return KeyedSubtree(
       key: ValueKey('detail-tab-$tab'),
       child: Offstage(
@@ -105,7 +108,7 @@ class _DetailTabPanesState extends State<DetailTabPanes>
                   : live
                   ? _out
                   : kAlwaysCompleteAnimation,
-              child: _panes[index] ??= widget.paneBuilder(context, tab),
+              child: _panes[tab] ??= widget.paneBuilder(context, tab),
             ),
           ),
         ),
@@ -120,8 +123,8 @@ class _DetailTabPanesState extends State<DetailTabPanes>
     return Stack(
       alignment: Alignment.topCenter,
       children: [
-        for (final i in _panes.keys.toList())
-          if (i != _current && i != _previous) _pane(i),
+        for (final tab in _panes.keys.toList())
+          if (tab != _current && tab != _previous) _pane(tab),
         if (_previous != null) _pane(_previous!),
         _pane(_current),
       ],

@@ -8,6 +8,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/profile/presentation/widgets/library_accents.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/data/history_sync_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
@@ -195,6 +196,12 @@ class _HistoryPageState extends State<HistoryPage> {
                           autoPlay: true,
                           resumeEpisodeIndex: item.episodeIndex,
                           provider: item.provider,
+                          preview: MovieEntity.brief(
+                            title: item.title,
+                            url: item.contentUrl,
+                            provider: item.provider,
+                            thumbnail: item.thumbnail,
+                          ),
                         ),
                       );
                     },

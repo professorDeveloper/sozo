@@ -16,6 +16,7 @@ import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart'
 import 'package:soplay/features/automation/data/auto_download_service.dart';
 import 'package:soplay/features/automation/data/automation_settings.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/tracker/data/follow_service.dart';
 import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
@@ -351,6 +352,12 @@ class _FollowTile extends StatelessWidget {
                 extra: DetailArgs(
                   contentUrl: title.contentUrl,
                   provider: title.provider,
+                  preview: MovieEntity.brief(
+                    title: title.title,
+                    url: title.contentUrl,
+                    provider: title.provider,
+                    thumbnail: title.thumbnail,
+                  ),
                 ),
               ),
         child: Padding(

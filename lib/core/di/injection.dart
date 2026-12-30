@@ -22,6 +22,7 @@ import 'package:soplay/features/watch_services/domain/repositories/watch_service
 import 'package:soplay/features/watch_services/domain/usecase/watch_services_usecase.dart';
 import 'package:soplay/features/watch_services/presentation/bloc/watch_services/watch_services_bloc.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
+import 'package:soplay/features/detail/domain/services/record_memo.dart';
 import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
 import 'package:dio/dio.dart';
 import 'package:soplay/features/tracker/data/follow_sync_remote_data_source.dart';
@@ -178,6 +179,7 @@ import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/core/analytics/analytics.dart';
 import 'package:soplay/core/diagnostics/player_log.dart';
 import 'package:soplay/features/anilist/data/anilist_api.dart';
+import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/search/data/datasources/search_data_source.dart';
 import 'package:soplay/features/search/data/title_suggestion_service.dart';
 import 'package:soplay/features/search/data/repositories/search_repository_imp.dart';
@@ -1229,6 +1231,7 @@ Future<void> configureDependencies() async {
       getIt<ProviderManager>(),
     ),
   );
+  getIt.registerLazySingleton(RecordMemo<AnilistMediaDetail>.new);
   getIt.registerLazySingleton(
     () => SavedTitleMover(
       myList: getIt<MyListRepository>(),
@@ -1242,6 +1245,7 @@ Future<void> configureDependencies() async {
       useCase: getIt<GetDetailUseCase>(),
       resolver: getIt<CatalogueResolver>(),
       anilist: getIt<AnilistService>().api,
+      records: getIt<RecordMemo<AnilistMediaDetail>>(),
       tmdbDetail: (url) =>
           getIt<DetailDataSource>().getCatalogueDetail('tmdb', url),
       offline: getIt<OfflineTitleRepository>(),

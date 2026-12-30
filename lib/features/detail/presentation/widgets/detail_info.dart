@@ -43,6 +43,9 @@ class DetailContentHeader extends StatefulWidget {
     this.resolvingSource = false,
     this.onChangeSource,
     this.onFindSource,
+    this.miss,
+    this.onRetrySearch,
+    this.filedAs,
     this.unplayable,
   });
 
@@ -61,6 +64,16 @@ class DetailContentHeader extends StatefulWidget {
 
   /// For a catalogue title with no source yet: opens the search.
   final VoidCallback? onFindSource;
+
+  /// Why the finished search found no source.
+  final CatalogueMiss? miss;
+
+  /// Searches again. Offered when the sources did not answer.
+  final VoidCallback? onRetrySearch;
+
+  /// What a follow goes by, when it is not [detail] itself. See
+  /// [DetailLoaded.filedAs].
+  final DetailEntity? filedAs;
 
   /// The source has said this title cannot be played on it.
   ///
@@ -90,6 +103,14 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
     super.initState();
     _history.revision.addListener(_reload);
     _reload();
+  }
+
+  @override
+  void didUpdateWidget(DetailContentHeader old) {
+    super.didUpdateWidget(old);
+    if (old.detail.contentUrl != widget.detail.contentUrl) {
+      _item = _history.get(widget.detail.contentUrl);
+    }
   }
 
   @override
@@ -138,6 +159,8 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
     final playable =
         !Catalogue.isId(widget.detail.provider) && widget.unplayable == null;
     final follows = widget.detail.isSerial || reader;
+    final filed = widget.filedAs ?? widget.detail;
+    final miss = widget.resolvingSource ? null : widget.miss;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       // Each block lands a beat after the one above it, top to bottom, so
@@ -147,7 +170,16 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
         children: [
           ItemAppear(index: 0, child: _MetaLine(detail: widget.detail)),
           const SizedBox(height: 14),
-          if (Catalogue.isId(widget.detail.provider))
+          if (Catalogue.isId(widget.detail.provider)) ...[
+            if (miss != null) ...[
+              _ReasonLine(
+                text: miss.messageKey.tr(),
+                onRetry: miss == CatalogueMiss.sourcesUnreachable
+                    ? widget.onRetrySearch
+                    : null,
+              ),
+              const SizedBox(height: 12),
+            ],
             // A catalogue title nothing installed carries. Not a Play that
             // fails; the honest button is the one that goes and looks.
             //
@@ -197,8 +229,8 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                   ),
                 ),
               ),
-            )
-          else if (widget.unplayable != null)
+            ),
+          ] else if (widget.unplayable != null)
             ItemAppear(
               index: 1,
               child: _UnplayableRow(
@@ -249,12 +281,12 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                     ),
                   // For things that keep coming. A film has nothing to be told
                   // about.
-                  if (follows) FollowAction(detail: widget.detail),
+                  if (follows) FollowAction(detail: filed),
                 ],
               ),
             ),
           ),
-          if (follows) NextAiringLine(detail: widget.detail),
+          if (follows) NextAiringLine(detail: filed),
           if (widget.detail.description.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
             ItemAppear(
@@ -915,30 +947,7 @@ class _UnplayableRow extends StatelessWidget {
         // The reason, in the viewer's language, on the page itself — not only
         // in the sheet that announced it, which they have already dismissed by
         // the time they wonder where Play went.
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 1),
-              child: Icon(
-                Icons.info_outline_rounded,
-                size: 16,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                notice.messageKey.tr(),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  height: 1.35,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ),
+        _ReasonLine(text: notice.messageKey.tr()),
         const SizedBox(height: 12),
         SizedBox(
           width: isDesktopPlatform ? 360 : double.infinity,
@@ -959,6 +968,56 @@ class _UnplayableRow extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Why there is no Play, above the button that stands in for it.
+class _ReasonLine extends StatelessWidget {
+  const _ReasonLine({required this.text, this.onRetry});
+
+  final String text;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: onRetry == null
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: Icon(
+            Icons.info_outline_rounded,
+            size: 16,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 12.5,
+              height: 1.35,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        if (onRetry != null)
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textPrimary,
+              minimumSize: const Size(44, 44),
+            ),
+            child: Text(
+              'general.retry'.tr(),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
       ],
     );
   }

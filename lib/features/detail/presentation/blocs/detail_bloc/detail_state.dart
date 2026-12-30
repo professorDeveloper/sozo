@@ -32,15 +32,50 @@ class DetailLoaded extends DetailState {
   /// Built from the copy saved with the downloads, because the source could
   /// not be reached.
   final bool offline;
+
+  /// Why the finished search left [via] null.
+  final CatalogueMiss? miss;
+
+  /// [via] is remembered for this title, rather than a weak match that may
+  /// be another one.
+  final bool settled;
+
+  /// The catalogue's own page, which My List and follows go by while [via]
+  /// is not [settled].
+  final DetailEntity? filedAs;
+
+  /// Why a silent reload brought nothing. What was on screen stays.
+  final String? reloadError;
+
   const DetailLoaded(
     this.detail, {
     this.via,
     this.resolving = false,
     this.offline = false,
+    this.miss,
+    this.settled = false,
+    this.filedAs,
+    this.reloadError,
   });
+
+  /// The same page, with a new search out or the last reload failed.
+  DetailLoaded _again({bool resolving = false, String? reloadError}) =>
+      DetailLoaded(
+        detail,
+        via: via,
+        resolving: resolving,
+        offline: offline,
+        miss: resolving ? null : miss,
+        settled: settled,
+        filedAs: filedAs,
+        reloadError: reloadError,
+      );
 }
 
 class DetailError extends DetailState {
   final String message;
-  const DetailError(this.message);
+
+  /// The source that failed: on a catalogue title, the one found for it.
+  final String? provider;
+  const DetailError(this.message, {this.provider});
 }

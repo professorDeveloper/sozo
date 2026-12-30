@@ -149,4 +149,61 @@ void main() {
     expect(find.text('B:1'), findsOneWidget);
     expect(find.text('A:0', skipOffstage: false), findsOneWidget);
   });
+
+  group('when a reload brings other tabs', () {
+    Future<void> show(
+      WidgetTester tester,
+      List<String> tabs,
+      TabController controller,
+    ) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DetailTabPanes(
+            controller: controller,
+            tabs: tabs,
+            paneBuilder: (_, tab) => _Counting(tab, counts),
+          ),
+        ),
+      ),
+    );
+
+    TabController controller(int length, {int at = 0}) {
+      final made = TabController(
+        length: length,
+        initialIndex: at,
+        vsync: const TestVSync(),
+      );
+      addTearDown(made.dispose);
+      return made;
+    }
+
+    setUp(() => counts = {});
+
+    testWidgets('the open tab stays open, with its state', (tester) async {
+      await show(tester, ['Similar', 'Comments'], controller(2));
+      await tester.tap(find.text('Similar:0'));
+      await tester.pump();
+
+      await show(tester, [
+        'About',
+        'Similar',
+        'Comments',
+      ], controller(3, at: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Similar:1'), findsOneWidget);
+      expect(counts['Similar']!.inits, 1);
+      expect(counts.containsKey('About'), isFalse);
+    });
+
+    testWidgets('a tab that is gone is not built again', (tester) async {
+      await show(tester, ['About', 'Similar'], controller(2));
+      final builds = counts['About']!.builds;
+
+      await show(tester, ['Similar'], controller(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Similar:0'), findsOneWidget);
+      expect(find.textContaining('About', skipOffstage: false), findsNothing);
+      expect(counts['About']!.builds, builds);
+    });
+  });
 }
