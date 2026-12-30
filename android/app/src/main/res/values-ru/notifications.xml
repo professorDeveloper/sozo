@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Загрузки Sozo</string>
+    <string name="downloads_channel">Загрузки</string>
+    <string name="download_running">Загрузка</string>
+    <string name="download_done">Загружено</string>
+    <string name="download_paused">Приостановлено</string>
+    <string name="download_paused_at">Приостановлено на %1$d%%</string>
+    <string name="download_pause">Пауза</string>
+    <string name="download_cancel">Отмена</string>
+    <string name="now_playing_channel">Сейчас играет</string>
+    <string name="open_in_player">Открыть во внешнем плеере</string>
+</resources>

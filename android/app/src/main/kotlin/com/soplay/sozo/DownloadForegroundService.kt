@@ -187,7 +187,7 @@ class DownloadForegroundService : Service() {
         }
 
         val title = intent.getStringExtra(EXTRA_TITLE).takeUnless { it.isNullOrBlank() }
-            ?: "Downloading"
+            ?: getString(R.string.download_running)
         val headers = parseHeaders(intent.getStringExtra(EXTRA_HEADERS_JSON).orEmpty())
 
         // Checked here as well as in Dart. The service outlives the app, so a
@@ -672,7 +672,7 @@ class DownloadForegroundService : Service() {
         )
         notificationManager.notify(
             notificationId(id),
-            buildDoneNotification(title, "Downloaded")
+            buildDoneNotification(title, getString(R.string.download_done))
         )
     }
 
@@ -1144,7 +1144,7 @@ class DownloadForegroundService : Service() {
     private fun buildSummaryNotification(text: String): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Sozo downloads")
+            .setContentTitle(getString(R.string.downloads_title))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -1161,7 +1161,9 @@ class DownloadForegroundService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
-            .setContentText(if (total > 0L) "$percent%" else "Downloading")
+            .setContentText(
+                if (total > 0L) "$percent%" else getString(R.string.download_running)
+            )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(100, percent, total <= 0L)
@@ -1171,12 +1173,12 @@ class DownloadForegroundService : Service() {
             // data on the train.
             .addAction(
                 android.R.drawable.ic_media_pause,
-                "Pause",
+                getString(R.string.download_pause),
                 controlIntent(ACTION_PAUSE, id)
             )
             .addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,
-                "Cancel",
+                getString(R.string.download_cancel),
                 controlIntent(ACTION_CANCEL, id)
             )
             .build()
@@ -1191,7 +1193,13 @@ class DownloadForegroundService : Service() {
         val percent = if (total > 0L) ((completed * 100L) / total).toInt().coerceIn(0, 100) else 0
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
-            .setContentText(if (total > 0L) "Paused at $percent%" else "Paused")
+            .setContentText(
+                if (total > 0L) {
+                    getString(R.string.download_paused_at, percent)
+                } else {
+                    getString(R.string.download_paused)
+                }
+            )
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setProgress(100, percent, false)
             .setOngoing(false)
@@ -1240,7 +1248,7 @@ class DownloadForegroundService : Service() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Downloads",
+            getString(R.string.downloads_channel),
             NotificationManager.IMPORTANCE_LOW
         )
         notificationManager.createNotificationChannel(channel)

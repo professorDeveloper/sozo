@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Sozo 下載</string>
+    <string name="downloads_channel">下載</string>
+    <string name="download_running">下載緊</string>
+    <string name="download_done">已下載</string>
+    <string name="download_paused">已暫停</string>
+    <string name="download_paused_at">喺 %1$d%% 暫停咗</string>
+    <string name="download_pause">暫停</string>
+    <string name="download_cancel">取消</string>
+    <string name="now_playing_channel">而家播緊</string>
+    <string name="open_in_player">用外部播放器播</string>
+</resources>

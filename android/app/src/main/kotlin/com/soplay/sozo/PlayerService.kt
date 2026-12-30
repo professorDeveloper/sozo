@@ -273,7 +273,7 @@ class PlayerService : Service() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Now playing",
+            getString(R.string.now_playing_channel),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
             setShowBadge(false)
