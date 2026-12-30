@@ -80,6 +80,7 @@ class _MalLibraryPageState extends State<MalLibraryPage>
         busy: _service.linking,
         onConnect: _service.beginLink,
         accent: kMalBlue,
+        logo: const MalLogo(size: 68, radius: 18),
       );
     } else if (_controller.loading && _controller.entries.isEmpty) {
       body = const Center(
