@@ -65,7 +65,7 @@ SliverGridDelegate searchGridDelegate(
 }
 
 int searchGridColumns(double width) {
-  if (width < 420) return 3;
+  if (width < 500) return 3;
   if (width < 620) return 4;
   if (width < 900) return 5;
   if (width < 1200) return 6;
@@ -202,7 +202,7 @@ class SearchResultCard extends StatelessWidget {
                   top: 6,
                   end: 6,
                   child: _Pill(
-                    color: Colors.black.withValues(alpha: 0.72),
+                    color: Colors.black.withValues(alpha: 0.6),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -244,36 +244,29 @@ class SearchResultCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        // Boxed to the two lines [_captionHeight] reserves, and the subtitle's
-        // line is reserved whether or not there is a subtitle to put in it.
-        //
-        // The grid hands every tile the full caption height, and the poster
-        // above is the Column's [Expanded]: a one-line title, or a hit with no
-        // year and no source name, left that space over and the poster grew
-        // into it. So the covers in a row came out at three different heights
-        // depending on how long each title happened to be.
-        FixedTextLines(
-          fontSize: 12,
-          lineHeight: lineHeightFor(context, 1.15),
-          lines: 2,
-          child: Text(
-            movie.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 12,
-              height: lineHeightFor(context, 1.15),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        FixedTextLines(
-          fontSize: 10.5,
-          lineHeight: 1.2,
-          child: subtitle.isEmpty
-              ? null
-              : Text(
+        // The room [_captionHeight] reserves, whatever is in it: the poster
+        // above takes what is left, and the covers of a row must match. The
+        // year follows the title, so a short one leaves its gap at the foot.
+        SizedBox(
+          height: _captionHeight(context) - 6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(
+                child: Text(
+                  movie.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    height: lineHeightFor(context, 1.15),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (subtitle.isNotEmpty)
+                Text(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -283,6 +276,8 @@ class SearchResultCard extends StatelessWidget {
                     height: 1.2,
                   ),
                 ),
+            ],
+          ),
         ),
       ],
     );
@@ -319,11 +314,8 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(5),
-    ),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    decoration: ShapeDecoration(color: color, shape: const StadiumBorder()),
     child: child,
   );
 }

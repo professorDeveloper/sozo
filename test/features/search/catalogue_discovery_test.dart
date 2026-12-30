@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/search/presentation/widgets/catalogue_discovery_sheet.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,7 +207,7 @@ void main() {
       );
       await tester.tap(find.text('2020'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ChoiceChip, '2020'), findsOneWidget);
+      expect(find.widgetWithText(AppChip, '2020'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();

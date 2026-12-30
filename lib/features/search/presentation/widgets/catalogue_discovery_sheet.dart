@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/widgets/score_slider.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
@@ -115,15 +117,11 @@ class _CatalogueDiscoverySheetState extends State<CatalogueDiscoverySheet> {
       runSpacing: 8,
       children: [
         for (final e in options.entries)
-          ChoiceChip(
-            showCheckmark: false,
-            avatar: icons[e.key] == null ? null : Icon(icons[e.key], size: 16),
-            label: Text(e.value),
+          AppChip(
+            icon: icons[e.key],
+            label: e.value,
             selected: current == e.key,
-            onSelected: (_) {
-              HapticFeedback.selectionClick();
-              set(key, e.key);
-            },
+            onTap: () => set(key, e.key),
           ),
       ],
     );
@@ -140,28 +138,22 @@ class _CatalogueDiscoverySheetState extends State<CatalogueDiscoverySheet> {
       spacing: 8,
       runSpacing: 8,
       children: [
-        ChoiceChip(
-          showCheckmark: false,
-          label: Text(t('any')),
+        AppChip(
+          label: t('any'),
           selected: current.isEmpty,
-          onSelected: (_) => set('year', ''),
+          onTap: () => set('year', ''),
         ),
         for (final y in quick)
-          ChoiceChip(
-            showCheckmark: false,
-            label: Text(y),
+          AppChip(
+            label: y,
             selected: current == y,
-            onSelected: (_) {
-              HapticFeedback.selectionClick();
-              set('year', y);
-            },
+            onTap: () => set('year', y),
           ),
-        ChoiceChip(
-          showCheckmark: false,
-          avatar: const Icon(Icons.calendar_month_rounded, size: 16),
-          label: Text(other ? current : t('other_year')),
+        AppChip(
+          icon: Icons.calendar_month_rounded,
+          label: other ? current : t('other_year'),
           selected: other,
-          onSelected: (_) => pickYear(year),
+          onTap: () => pickYear(year),
         ),
       ],
     );
@@ -316,7 +308,8 @@ class _CatalogueDiscoverySheetState extends State<CatalogueDiscoverySheet> {
                                 )
                               : choices('genre', {
                                   '': t('any'),
-                                  for (final g in genres) g.slug: g.name,
+                                  for (final g in genres)
+                                    g.slug: genreText(g.name),
                                 }),
                         ),
                         if (!tmdb) ...[

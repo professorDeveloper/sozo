@@ -1,8 +1,61 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
+import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
 
+/// Where everything in the search header stands, open and folded.
+///
+/// The page leaves [expanded] free at its top and folds the header over the
+/// first [range] points of its scroll, so the header's foot and the page move
+/// as one.
+@immutable
+class SearchHeaderMetrics {
+  const SearchHeaderMetrics._({
+    required this.topPad,
+    required this.title,
+    required this.field,
+  });
+
+  factory SearchHeaderMetrics.of(
+    BuildContext context, {
+    required double topPad,
+  }) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return SearchHeaderMetrics._(
+      topPad: topPad,
+      title: math.max(
+        SearchRoundAction.size,
+        scaler.scale(titleSize) * lineHeightFor(context, 1.2),
+      ),
+      field: 48 + (scaler.scale(fieldSize) - fieldSize),
+    );
+  }
+
+  static const double titleSize = 30;
+  static const double fieldSize = 16;
+
+  final double topPad;
+  final double title;
+  final double field;
+
+  double get rowTop => topPad + 6;
+
+  double get expanded => rowTop + title + 12 + field + 12;
+  double get collapsed => rowTop + field + 8;
+  double get range => expanded - collapsed;
+
+  double fieldTop(double t) => lerpDouble(rowTop + title + 12, rowTop, t)!;
+  double height(double t) => lerpDouble(expanded, collapsed, t)!;
+}
+
+/// The search tab's header: a large title with its actions, and the field
+/// under it. As the page scrolls the title leaves and the field rises into its
+/// place, narrowing to stand beside the actions, which never move.
 class SearchStickyHeader extends StatelessWidget {
   const SearchStickyHeader({
     super.key,
@@ -19,12 +72,17 @@ class SearchStickyHeader extends StatelessWidget {
     required this.onSubmitted,
     required this.onClear,
     this.voiceButton,
+    this.stretch = 0,
   });
+
+  /// How far the page is pulled down past its top, in points.
+  final double stretch;
 
   /// Shown inside the field while it is empty, where the clear button sits once
   /// there is something to clear. Null on the platforms with no recogniser.
   final Widget? voiceButton;
 
+  /// How far the header is folded, 0 to 1.
   final double progress;
   final double topPad;
   final TextEditingController controller;
@@ -45,54 +103,91 @@ class SearchStickyHeader extends StatelessWidget {
   final ValueChanged<String> onSubmitted;
   final VoidCallback onClear;
 
+  static const double _gap = 8;
+
   @override
   Widget build(BuildContext context) {
-    final inner = Padding(
-      padding: EdgeInsets.fromLTRB(16, topPad + 12, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+    final metrics = SearchHeaderMetrics.of(context, topPad: topPad);
+    final t = progress.clamp(0.0, 1.0);
+    final titleShown = 1 - (t / 0.6).clamp(0.0, 1.0);
+    // The two that matter over a list of results stay; the field takes the
+    // third one's room.
+    final kept = [
+      SearchRoundAction(
+        icon: Icons.travel_explore_rounded,
+        label: 'search.all_source_search'.tr(),
+        onTap: onMultiSearchTap,
+      ),
+      if (showFilter)
+        SearchRoundAction(
+          icon: Icons.tune_rounded,
+          label: 'ux.filters'.tr(),
+          onTap: onFilterTap,
+          selected: hasActiveFilter,
+        ),
+    ];
+    final keptWidth = kept.length * (SearchRoundAction.size + _gap);
+    // Straight up while the title is there, then in beside the actions: never
+    // over them.
+    final beside = Curves.easeOutCubic.transform(t);
+
+    return SizedBox(
+      height: metrics.height(t),
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
         children: [
-          Text(
-            'search.title'.tr(),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+          // Nothing passes under the header until it is folded.
+          Positioned.fill(
+            child: GlassEdge.frosted(
+              visibility: ((t - 0.7) / 0.3).clamp(0.0, 1.0),
+            ),
           ),
-          const SizedBox(height: 12),
-          _SearchField(
-            controller: controller,
-            focus: focus,
-            onChanged: onQueryChanged,
-            onSubmitted: onSubmitted,
-            onClear: onClear,
-            voiceButton: voiceButton,
-          ),
-          const SizedBox(height: 8),
-          // Actions never steal width from the query or appear mid-keystroke.
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _SearchAction(
-                  icon: Icons.travel_explore_rounded,
-                  label: 'search.all_source_search'.tr(),
-                  onTap: onMultiSearchTap,
-                ),
-                if (onTorrentTap != null) ...[
-                  const SizedBox(width: 8),
-                  _SearchAction(
-                    icon: Icons.hub_rounded,
-                    label: 'ux.torrents'.tr(),
-                    onTap: onTorrentTap!,
-                  ),
+          if (titleShown > 0)
+            PositionedDirectional(
+              top: metrics.rowTop - 14 * t,
+              start: 16,
+              end: 16,
+              height: metrics.title,
+              child: Row(
+                children: [
+                  Expanded(child: _title(context, titleShown)),
+                  if (onTorrentTap != null)
+                    Opacity(
+                      opacity: titleShown,
+                      child: SearchRoundAction(
+                        icon: Icons.hub_rounded,
+                        label: 'ux.torrents'.tr(),
+                        onTap: onTorrentTap!,
+                      ),
+                    ),
+                  SizedBox(width: keptWidth),
                 ],
-                if (showFilter) ...[
-                  const SizedBox(width: 8),
-                  _SearchAction(
-                    icon: Icons.tune_rounded,
-                    label: 'ux.filters'.tr(),
-                    onTap: onFilterTap,
-                    selected: hasActiveFilter,
-                  ),
+              ),
+            ),
+          PositionedDirectional(
+            top: metrics.fieldTop(t),
+            start: 16,
+            end: 16 + keptWidth * beside,
+            height: metrics.field,
+            child: _SearchField(
+              controller: controller,
+              focus: focus,
+              onChanged: onQueryChanged,
+              onSubmitted: onSubmitted,
+              onClear: onClear,
+              voiceButton: voiceButton,
+            ),
+          ),
+          PositionedDirectional(
+            top: metrics.rowTop,
+            end: 16,
+            height: lerpDouble(metrics.title, metrics.field, t),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (i, action) in kept.indexed) ...[
+                  if (i > 0) const SizedBox(width: _gap),
+                  action,
                 ],
               ],
             ),
@@ -100,28 +195,69 @@ class SearchStickyHeader extends StatelessWidget {
         ],
       ),
     );
-
-    // Not glass, and no blur: this header is a sibling ABOVE the results in
-    // a Column, not a bar they scroll under, so there has never been
-    // anything behind it but the scaffold's own background. The
-    // `BackdropFilter` it used to carry read that flat colour, blurred it
-    // to the same flat colour, and cost a save layer on every frame of
-    // every keystroke and every poster decode on the page.
-    //
-    // What the scroll really moves is the line along the foot: the page's
-    // own surface parting from the content below it.
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        border: Border(
-          bottom: BorderSide(
-            color: Colors.white.withValues(alpha: 0.06 * progress),
-          ),
-        ),
-      ),
-      child: inner,
-    );
   }
+
+  Widget _title(BuildContext context, double shown) => Transform.scale(
+    // Grows with the pull, as the system's large titles do.
+    scale: 1 + (stretch / 900).clamp(0.0, 0.12),
+    alignment: AlignmentDirectional.centerStart.resolve(
+      Directionality.of(context),
+    ),
+    child: Text(
+      'search.title'.tr(),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: AppColors.textPrimary.withValues(alpha: shown),
+        fontSize: SearchHeaderMetrics.titleSize,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.4,
+        height: lineHeightFor(context, 1.2),
+      ),
+    ),
+  );
+}
+
+/// A round action of the header: a light disc, over the page and over the
+/// bar's glass alike.
+class SearchRoundAction extends StatelessWidget {
+  const SearchRoundAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  static const double size = 44;
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    child: IconButton(
+      onPressed: onTap,
+      tooltip: label,
+      constraints: const BoxConstraints.tightFor(width: size, height: size),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        backgroundColor: selected
+            ? Colors.white
+            : Colors.white.withValues(alpha: 0.09),
+        shape: const CircleBorder(),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      icon: Icon(
+        icon,
+        size: 21,
+        color: selected ? Colors.black : AppColors.textPrimary,
+      ),
+    ),
+  );
 }
 
 /// Only the pieces that actually change rebuild on a keystroke: the clear icon
@@ -150,16 +286,21 @@ class _SearchField extends StatelessWidget {
     final field = TextField(
       controller: controller,
       focusNode: focus,
-      cursorRadius: const Radius.circular(14),
+      cursorColor: AppColors.primary,
       textInputAction: TextInputAction.search,
+      textAlignVertical: TextAlignVertical.center,
       style: const TextStyle(
         color: AppColors.textPrimary,
-        fontSize: 15,
-        height: 1,
+        fontSize: SearchHeaderMetrics.fieldSize,
       ),
       decoration: InputDecoration(
+        filled: false,
         hintText: 'search.hint'.tr(),
-        hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 15),
+        hintMaxLines: 1,
+        hintStyle: const TextStyle(
+          color: AppColors.textHint,
+          fontSize: SearchHeaderMetrics.fieldSize,
+        ),
         prefixIcon: const Icon(
           Icons.search_rounded,
           color: AppColors.textHint,
@@ -196,6 +337,8 @@ class _SearchField extends StatelessWidget {
           },
         ),
         border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
         contentPadding: EdgeInsets.zero,
         isDense: true,
       ),
@@ -207,78 +350,27 @@ class _SearchField extends StatelessWidget {
       onTapOutside: (_) => focus.unfocus(),
     );
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: ListenableBuilder(
-        listenable: focus,
-        child: field,
-        builder: (context, child) {
-          final focused = focus.hasFocus;
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
-            constraints: BoxConstraints(
-              minHeight: 52 + (MediaQuery.textScalerOf(context).scale(15) - 15),
-            ),
-            // Focus reads as lit, not as outlined. A saturated red rectangle
-            // around a text field is louder than anything else on the screen
-            // and fights the dark surface it sits on; the brand colour carries
-            // in a soft glow instead, where it says the same thing quietly.
-            decoration: BoxDecoration(
-              color: focused
-                  ? AppColors.surfaceVariant.withValues(alpha: 0.96)
-                  : AppColors.surface.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: focused ? 0.16 : 0.08),
+    return ListenableBuilder(
+      listenable: focus,
+      child: field,
+      builder: (context, child) {
+        final focused = focus.hasFocus;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          alignment: Alignment.center,
+          // Focus reads as lit, not as outlined.
+          decoration: ShapeDecoration(
+            color: Colors.white.withValues(alpha: focused ? 0.15 : 0.09),
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: focused ? 0.28 : 0),
               ),
-              boxShadow: focused
-                  ? [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.22),
-                        blurRadius: 14,
-                        spreadRadius: -2,
-                      ),
-                    ]
-                  : null,
             ),
-            child: child,
-          );
-        },
-      ),
+          ),
+          child: child,
+        );
+      },
     );
   }
-}
-
-class _SearchAction extends StatelessWidget {
-  const _SearchAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.selected = false,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    child: TextButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 20),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        foregroundColor: selected
-            ? AppColors.primaryLight
-            : AppColors.textSecondary,
-        backgroundColor: selected
-            ? AppColors.primary.withValues(alpha: 0.14)
-            : AppColors.surface,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-      ),
-    ),
-  );
 }

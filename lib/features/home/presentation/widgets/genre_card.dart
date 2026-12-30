@@ -1,97 +1,35 @@
-import 'package:soplay/core/localization/line_height.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
+import 'package:soplay/features/home/domain/entities/view_all.dart';
+import 'package:soplay/features/search/domain/entities/genre_entity.dart';
+import 'package:soplay/features/search/presentation/widgets/genre_tile.dart';
 
-import '../../../../core/system/responsive.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../search/domain/entities/genre_entity.dart';
-import '../../domain/entities/view_all.dart';
-import 'home_shared_widgets.dart';
-
+/// A genre in Home's rail: the same card as on the search tab, smaller.
 class GenreCard extends StatelessWidget {
   const GenreCard({super.key, required this.genre});
 
   final GenreEntity genre;
 
+  static double get height => isDesktopPlatform ? 88 : 76;
+
   @override
   Widget build(BuildContext context) {
-    final desktop = isDesktopPlatform;
-    return HoverTap(
-      onTap: () => context.push(
-        '/view-all',
-        extra: ViewAllEntity(type: 'genre', slug: genre.slug, name: genre.label),
-      ),
-      haptic: true,
-      borderRadius: 10,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: desktop ? 6 : 4),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox(
-            width: desktop ? 176 : 124,
-            height: desktop ? 84 : 68,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF242426), Color(0xFF151517)],
-                    ),
-                  ),
-                ),
-                HomeNetworkImage(
-                  url: genre.image,
-                  borderRadius: BorderRadius.zero,
-                  placeholderIcon: Icons.category_outlined,
-                ),
-                // Black, not the accent.
-                //
-                // The scrim used to lean onto AppColors.primaryDark as it
-                // deepened, so a row of genres carried a red wash over whatever
-                // the artwork actually was — and the search grid did the same
-                // thing in nine other hues. A tint keyed on nothing is noise
-                // dressed as information, and over a photograph it leaves the
-                // card neither the artwork's colour nor the app's. The covers
-                // supply the colour; this only has to make the name readable.
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0x00000000),
-                        Color(0x80000000),
-                        Color(0xE6000000),
-                      ],
-                      stops: [0, 0.5, 1],
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  start: desktop ? 12 : 9,
-                  end: desktop ? 12 : 9,
-                  bottom: desktop ? 9 : 7,
-                  child: Text(
-                    genre.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: desktop ? 14 : 12,
-                      fontWeight: FontWeight.w700,
-                      height: lineHeightFor(context, 1.15),
-                      letterSpacing: -0.2,
-                      shadows: const [
-                        Shadow(color: Colors.black87, blurRadius: 6),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    final label = genreText(genre.label);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: isDesktopPlatform ? 6 : 4),
+      child: SizedBox(
+        width: isDesktopPlatform ? 184 : 150,
+        height: height,
+        child: GenreTile(
+          label: label,
+          genre: genre.label,
+          image: genre.image,
+          labelSize: 14,
+          onTap: () => context.push(
+            '/view-all',
+            extra: ViewAllEntity(type: 'genre', slug: genre.slug, name: label),
           ),
         ),
       ),
