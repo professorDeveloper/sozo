@@ -59,10 +59,17 @@ void main() {
       'telegram',
       'github',
       '18+',
+      'pause between',
     ]) {
       expect(find(word, store: true), isEmpty, reason: word);
     }
-    for (final word in ['extension', 'discord', 'telegram', '18+']) {
+    for (final word in [
+      'extension',
+      'discord',
+      'telegram',
+      '18+',
+      'pause between',
+    ]) {
       expect(find(word, store: false), isNotEmpty, reason: word);
     }
   });

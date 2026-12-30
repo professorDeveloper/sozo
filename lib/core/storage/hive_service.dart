@@ -489,6 +489,8 @@ class HiveService {
   /// client that starts six files back to back — a gap turns a ban into a
   /// slower queue.
   int get downloadCooldownSeconds {
+    // Its row is not in the store build, so a saved pause could not be undone.
+    if (edition.store) return 0;
     final raw = _settingsBox.get(
       AppConstants.downloadCooldownKey,
       defaultValue: 0,

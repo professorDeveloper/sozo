@@ -822,6 +822,7 @@ final List<SettingsPlace> settingsPlaces = [
         'downloads.cooldown',
         about: 'downloads.cooldown_desc',
         words: 'delay wait limit',
+        shown: _notInStore,
       ),
     ],
   ),

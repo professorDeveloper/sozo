@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/platform_utils.dart' show isDesktopPlatform;
 import 'package:soplay/core/theme/app_colors.dart';
@@ -257,22 +258,23 @@ class _DownloadsViewState extends State<_DownloadsView> {
                 // Next to Wi-Fi only, because they are the same kind of setting:
                 // both make the queue slower on purpose, for a reason outside
                 // the app.
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                    child: SettingsDropdownTile<int>(
-                      icon: Icons.hourglass_empty_rounded,
-                      title: 'downloads.cooldown'.tr(),
-                      subtitle: 'downloads.cooldown_desc'.tr(),
-                      value: state.cooldownSeconds,
-                      options: const [0, 5, 15, 30, 60, 120],
-                      labelOf: (v) => v == 0
-                          ? 'downloads.cooldown_off'.tr()
-                          : 'downloads.cooldown_n'.tr(args: ['$v']),
-                      onChanged: (v) => bloc.add(DownloadsCooldownChanged(v)),
+                if (!kStoreEdition)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: SettingsDropdownTile<int>(
+                        icon: Icons.hourglass_empty_rounded,
+                        title: 'downloads.cooldown'.tr(),
+                        subtitle: 'downloads.cooldown_desc'.tr(),
+                        value: state.cooldownSeconds,
+                        options: const [0, 5, 15, 30, 60, 120],
+                        labelOf: (v) => v == 0
+                            ? 'downloads.cooldown_off'.tr()
+                            : 'downloads.cooldown_n'.tr(args: ['$v']),
+                        onChanged: (v) => bloc.add(DownloadsCooldownChanged(v)),
+                      ),
                     ),
                   ),
-                ),
 
                 if (state.total > 0)
                   SliverToBoxAdapter(
@@ -496,24 +498,28 @@ class _DownloadsViewState extends State<_DownloadsView> {
                 _openTitle(context, title);
               },
             ),
-            ListTile(
-              leading: const Icon(
-                Icons.swap_horiz_rounded,
-                color: AppColors.textSecondary,
+            if (!kStoreEdition)
+              ListTile(
+                leading: const Icon(
+                  Icons.swap_horiz_rounded,
+                  color: AppColors.textSecondary,
+                ),
+                title: Text(
+                  'downloads.relink'.tr(),
+                  style: const TextStyle(color: AppColors.textPrimary),
+                ),
+                subtitle: Text(
+                  'downloads.relink_short'.tr(),
+                  style: const TextStyle(
+                    color: AppColors.textHint,
+                    fontSize: 12,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _relink(context, title);
+                },
               ),
-              title: Text(
-                'downloads.relink'.tr(),
-                style: const TextStyle(color: AppColors.textPrimary),
-              ),
-              subtitle: Text(
-                'downloads.relink_short'.tr(),
-                style: const TextStyle(color: AppColors.textHint, fontSize: 12),
-              ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _relink(context, title);
-              },
-            ),
             ListTile(
               leading: const Icon(
                 Icons.delete_outline_rounded,
@@ -536,6 +542,7 @@ class _DownloadsViewState extends State<_DownloadsView> {
   }
 
   Future<void> _relink(BuildContext context, DownloadedTitle title) async {
+    if (kStoreEdition) return;
     final bloc = context.read<DownloadsBloc>();
     final messenger = ScaffoldMessenger.of(context);
     final outcome = await RelinkSourceSheet.show(context, title: title);
