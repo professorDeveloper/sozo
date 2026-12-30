@@ -829,6 +829,10 @@ final List<SettingsPlace> settingsPlaces = [
     file: '$_pages/about_page.dart',
     under: 'profile.title',
     words: 'version update developer licence license telegram',
+    entries: const [
+      SettingsEntry('profile.privacy_policy', words: 'data legal gdpr'),
+      SettingsEntry('profile.terms', words: 'legal rules agreement'),
+    ],
   ),
 ];
 
