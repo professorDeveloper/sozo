@@ -81,6 +81,35 @@ void main() {
     expect(trailers.requests, 1);
   });
 
+  for (final (what, features) in const [
+    (
+      'less motion',
+      FakeAccessibilityFeatures(autoPlayVideos: true, reduceMotion: true),
+    ),
+    ('no videos by themselves', FakeAccessibilityFeatures()),
+  ]) {
+    testWidgets('a phone asked for $what gets no trailer in the header', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = features;
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: HeroTrailerPreview(query: _query, active: true)),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 3));
+      expect(trailers.requests, 0);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(autoPlayVideos: true);
+      await tester.pump(const Duration(seconds: 3));
+      expect(trailers.requests, 1);
+    });
+  }
+
   testWidgets('returning to header schedules a canceled preview again', (
     tester,
   ) async {

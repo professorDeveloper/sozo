@@ -214,14 +214,19 @@ class _Check extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon, color: checked ? AppColors.primary : null),
-      title: Text(label),
-      trailing: Icon(
-        checked ? Icons.check_circle_rounded : Icons.circle_outlined,
-        color: checked ? AppColors.primary : AppColors.textSecondary,
+    return MergeSemantics(
+      child: Semantics(
+        checked: checked,
+        child: ListTile(
+          leading: Icon(icon, color: checked ? AppColors.primary : null),
+          title: Text(label),
+          trailing: Icon(
+            checked ? Icons.check_circle_rounded : Icons.circle_outlined,
+            color: checked ? AppColors.primary : AppColors.textSecondary,
+          ),
+          onTap: onTap,
+        ),
       ),
-      onTap: onTap,
     );
   }
 }

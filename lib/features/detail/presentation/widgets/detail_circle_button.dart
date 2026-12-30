@@ -49,11 +49,14 @@ class DetailCircleButton extends StatelessWidget {
     final enabled = onTap != null;
 
     return Semantics(
-      button: true,
+      // HoverTap says it is a button when it can be pressed. Said twice, the
+      // two do not merge, and the one with the name has no action.
+      button: enabled ? null : true,
       enabled: enabled,
       label: semanticLabel,
       child: Tooltip(
         message: semanticLabel,
+        excludeFromSemantics: true,
         // A tooltip on touch needs a long-press, which this button already
         // uses for its own action where one is set.
         triggerMode: isDesktopPlatform

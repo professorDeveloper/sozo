@@ -28,6 +28,7 @@ import 'package:soplay/features/search/presentation/blocs/search_bloc.dart';
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
 import 'core/system/desktop_window.dart';
+import 'core/system/reduce_motion.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
@@ -210,7 +211,7 @@ class _MyAppState extends State<MyApp> {
             // What every glass under it reads: whether an Android phone can
             // spend the refraction, and whether an iPhone asks for Reduce
             // Transparency. Both answer nothing elsewhere.
-            final app = GlassPower(
+            final glass = GlassPower(
               child: GlassSense(
                 // Asked at launch so no page has to swap its bar's glass
                 // from the shader to the system's material while it is
@@ -233,6 +234,7 @@ class _MyAppState extends State<MyApp> {
                 ),
               ),
             );
+            final app = ReduceMotionScope(child: glass);
             // Android TV: Flutter's default shortcut map activates the focused
             // widget on enter/space, but a remote's OK button arrives as
             // DPAD_CENTER (LogicalKeyboardKey.select) and a game controller's as

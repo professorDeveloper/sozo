@@ -39,45 +39,42 @@ class DetailAction extends StatelessWidget {
     return Flexible(
       child: SizedBox(
         width: _width,
-        child: Semantics(
-          button: true,
-          child: HoverTap(
-            onTap: onTap,
-            onLongPress: onLongPress,
-            onSecondaryTap: onLongPress,
-            borderRadius: 20,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox.square(
-                    dimension: _circle,
-                    child: GlassSurface(
-                      compact: true,
-                      child: Center(
-                        child: iconWidget ?? Icon(icon, size: 22, color: color),
-                      ),
+        child: HoverTap(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onLongPress,
+          borderRadius: 20,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: _circle,
+                  child: GlassSurface(
+                    compact: true,
+                    child: Center(
+                      child: iconWidget ?? Icon(icon, size: 22, color: color),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  // Shrinks rather than losing its end: "Kuzatilmoqda" and
-                  // "Вы следите" are a little too long for a fifth of a phone.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _lines(label),
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: active ? color : AppColors.textSecondary,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                ),
+                const SizedBox(height: 6),
+                // Shrinks rather than losing its end: "Kuzatilmoqda" and
+                // "Вы следите" are a little too long for a fifth of a phone.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _lines(label),
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: active ? color : AppColors.textSecondary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

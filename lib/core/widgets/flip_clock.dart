@@ -100,7 +100,7 @@ class _FlipClockState extends State<FlipClock> {
     final minutes = _left.inMinutes % 60;
     final seconds = _left.inSeconds % 60;
 
-    return Row(
+    final clock = Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -144,6 +144,16 @@ class _FlipClockState extends State<FlipClock> {
           compact: widget.compact,
         ),
       ],
+    );
+    // One sentence to a screen reader, and it changes once a minute.
+    return Semantics(
+      label: [
+        if (days > 0) '$days ${'detail.cd_days'.tr()}',
+        '$hours ${'detail.cd_hours'.tr()}',
+        '$minutes ${'detail.cd_minutes'.tr()}',
+      ].join(' '),
+      excludeSemantics: true,
+      child: clock,
     );
   }
 }
@@ -326,9 +336,10 @@ class _FlipDigitState extends State<FlipDigit>
     // late — the leaf would otherwise carry a digit two steps old. The turn in
     // flight is abandoned and the new one starts from the digit that was
     // actually on screen.
-    _outgoing = _shown;
+    final still = MediaQuery.disableAnimationsOf(context);
+    _outgoing = still ? null : _shown;
     _shown = widget.digit;
-    _c.forward(from: 0);
+    if (!still) _c.forward(from: 0);
   }
 
   @override

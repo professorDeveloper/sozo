@@ -4,6 +4,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:soplay/core/system/reduce_motion.dart';
+
 /// A header that scrolls away with the list under it and comes back the
 /// moment the list is pulled the other way — Android's
 /// `scroll|enterAlways|snap`, the floating app bar every store and inbox uses.
@@ -104,11 +106,9 @@ class QuickReturnController {
       hidden.value = target;
       return;
     }
-    if (SchedulerBinding
-        .instance
-        .platformDispatcher
-        .accessibilityFeatures
-        .disableAnimations) {
+    if (wantsLessMotion(
+      SchedulerBinding.instance.platformDispatcher.accessibilityFeatures,
+    )) {
       hidden.value = target;
       return;
     }
