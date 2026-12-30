@@ -177,17 +177,9 @@ void main() {
     });
   });
 
-  // The iOS script swaps the camera texts by language and stops on a missing
-  // one; this says so before a release does.
-  test('every iOS language has the camera text of this edition', () {
-    final texts = File('tool/store/camera_usage.strings').readAsStringSync();
-    final named = {
-      for (final m in RegExp(
-        '^"([^"]+)" = ',
-        multiLine: true,
-      ).allMatches(texts))
-        m.group(1),
-    };
+  // The iOS script swaps the permission texts by language and stops on a
+  // missing one; this says so before a release does.
+  test('every iOS language has the permission texts of this edition', () {
     final languages = [
       for (final d in Directory('ios/Runner').listSync())
         if (d.path.endsWith('.lproj') &&
@@ -195,7 +187,15 @@ void main() {
           d.path.split('/').last.replaceAll('.lproj', ''),
     ];
     expect(languages, isNotEmpty);
-    expect(named, containsAll(['Base', ...languages]));
+    for (final use in ['camera', 'photo']) {
+      final named = {
+        for (final m in RegExp('^"([^"]+)" = ', multiLine: true).allMatches(
+          File('tool/store/${use}_usage.strings').readAsStringSync(),
+        ))
+          m.group(1),
+      };
+      expect(named, containsAll(['Base', ...languages]), reason: use);
+    }
   });
 
   test('the full app still opens on its own default', () {

@@ -100,9 +100,11 @@ legal_note
 run git -C "$root" archive --format=tar --output="$work/src.tar" HEAD
 run mkdir -p "$src"
 run tar -xf "$work/src.tar" -C "$src"
-# Declared as an asset and not in git; every key in it is optional.
+# Declared as an asset, so it ships readable inside the app, and not in git. Only
+# the analytics key is used here; the others name what this edition leaves out.
 if [[ -f $root/.env ]]; then
   run cp "$root/.env" "$src/.env"
+  run sed -i '' '/^AMPLITUDE_API_KEY=/!d' "$src/.env"
 else
   run touch "$src/.env"
 fi
@@ -114,16 +116,21 @@ for key in UTImportedTypeDeclarations CFBundleDocumentTypes LSSupportsOpeningDoc
   run plutil -remove "$key" "$plist"
 done
 
-# The camera only takes a profile picture here; the TV QR code is not in it.
-texts="$root/tool/store/camera_usage.strings"
-run plutil -replace NSCameraUsageDescription \
-  -string "$(plutil -extract Base raw "$texts")" "$plist"
+# The camera only takes a profile picture here, not the TV QR code, and photos
+# are only picked, never saved.
 for strings in "$root"/ios/Runner/*.lproj/InfoPlist.strings; do
   lang=$(basename "$(dirname "$strings")" .lproj)
-  text=$(plutil -extract "$lang" raw "$texts") || fail "no camera text for $lang in $texts"
-  copy="$src/ios/Runner/$lang.lproj/InfoPlist.strings"
-  run plutil -convert xml1 "$copy"
-  run plutil -replace NSCameraUsageDescription -string "$text" "$copy"
+  run plutil -convert xml1 "$src/ios/Runner/$lang.lproj/InfoPlist.strings"
+done
+for pair in NSCameraUsageDescription=camera NSPhotoLibraryUsageDescription=photo; do
+  key=${pair%%=*}
+  texts="$root/tool/store/${pair#*=}_usage.strings"
+  run plutil -replace "$key" -string "$(plutil -extract Base raw "$texts")" "$plist"
+  for strings in "$root"/ios/Runner/*.lproj/InfoPlist.strings; do
+    lang=$(basename "$(dirname "$strings")" .lproj)
+    text=$(plutil -extract "$lang" raw "$texts") || fail "no text for $lang in $texts"
+    run plutil -replace "$key" -string "$text" "$src/ios/Runner/$lang.lproj/InfoPlist.strings"
+  done
 done
 
 # Extension runtimes, their site patches and the TV channel logos.
@@ -167,6 +174,7 @@ if ((!dry)); then
   done
   ! grep -Eq 'assets/(js|lnreader|onboarding/channels)' "$src/pubspec.yaml" || fail "an extension asset is still in pubspec.yaml"
   ! grep -rq 'QR' "$plist" "$src"/ios/Runner/*.lproj/InfoPlist.strings || fail "a permission text still mentions the TV QR code"
+  ! grep -Evq '^AMPLITUDE_API_KEY=' "$src/.env" || fail "the .env copy holds more than the analytics key"
   plutil -lint "$plist" "$work/ExportOptions.plist" "$src"/ios/Runner/*.lproj/InfoPlist.strings >/dev/null
 fi
 if ((prepare)); then
