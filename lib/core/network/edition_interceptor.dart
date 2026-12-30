@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/edition/edition.dart';
 
 /// The last gate to our server: a path this build has no use for never leaves
@@ -18,7 +19,7 @@ class EditionInterceptor extends Interceptor {
       DioException(
         requestOptions: options,
         type: DioExceptionType.cancel,
-        message: 'Not part of this app: ${options.path}',
+        message: 'edition.unavailable'.tr(),
       ),
     );
   }

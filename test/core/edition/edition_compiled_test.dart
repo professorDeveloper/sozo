@@ -1,5 +1,6 @@
 // The build itself: flutter test --dart-define=SOZO_STORE=true test/core/edition
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
@@ -8,13 +9,30 @@ import 'package:soplay/core/deeplink/deeplink_links.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
+import 'package:soplay/core/network/media_request_headers.dart';
 import 'package:soplay/core/router/app_router.dart';
 import 'package:soplay/core/torrent/torrent_engine.dart';
 import 'package:soplay/features/auth/data/services/google_auth_service.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/detail/domain/playback/playback_fault.dart';
 import 'package:soplay/features/extensions/data/mangayomi_runtime.dart';
 import 'package:soplay/features/extensions/presentation/repo_file_import.dart';
+import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
+import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
+import 'package:soplay/features/profile/presentation/pages/sources_page.dart';
 import 'package:soplay/features/profile/presentation/settings_index.dart';
+
+class _OnACatalogue implements ProviderBloc {
+  @override
+  final ProviderState state = ProviderLoaded(
+    providers: const [],
+    currentProviderId: 'cat:tmdb',
+  );
+  @override
+  Stream<ProviderState> get stream => const Stream.empty();
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -89,6 +107,32 @@ void main() {
     expect(RepoFileImport.isSupported, isFalse);
     expect(GoogleAuthService.isSupported, isFalse);
   }, skip: onlyStore);
+
+  test('a film that will not play is not sent to another source', () {
+    String? said({required bool timedOut, required int serversTried}) =>
+        PlaybackFault.exhaustedKey(
+          'x',
+          timedOut: timedOut,
+          serversTried: serversTried,
+        );
+    expect(said(timedOut: false, serversTried: 3), 'player.fault.unknown');
+    expect(said(timedOut: true, serversTried: 1), 'errors.timeout');
+    expect(defaultMediaReferer('asilmedia'), isNull);
+  }, skip: onlyStore);
+
+  testWidgets('the row of the source in use has a name', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BlocProvider<ProviderBloc>.value(
+            value: _OnACatalogue(),
+            child: const ProviderTile(),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('cat:tmdb'), findsNothing);
+  }, skip: !kStoreEdition);
 
   test('links, settings', () {
     expect(

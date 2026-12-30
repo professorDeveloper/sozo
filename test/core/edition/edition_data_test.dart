@@ -14,6 +14,7 @@ import 'package:soplay/core/extractor/extractor_runner.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
 import 'package:soplay/core/js/provider_registry.dart';
+import 'package:soplay/core/network/edition_interceptor.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/banners/data/datasources/banners_data_source.dart';
 import 'package:soplay/features/banners/data/repositories/banners_repository_impl.dart';
@@ -292,6 +293,36 @@ void main() {
       );
       expect(found.items, isEmpty, reason: id);
     }
+  });
+
+  test('a title of a lawful source this build has no reader for', () async {
+    final detail = DetailRepositoryImpl(
+      DetailDataSource(
+        dio: Dio()..interceptors.add(EditionInterceptor(edition: _store)),
+      ),
+      hive: HiveService(edition: _store),
+      mangayomi: _Mangayomi(),
+      edition: _store,
+    );
+    for (final id in ['ia:archive', 'local']) {
+      for (final result in <Result<Object>>[
+        await detail.getDetail('u', provider: id),
+        await detail.getEpisodes('u', provider: id),
+        await detail.resolveMedia(ref: 'r', provider: id),
+      ]) {
+        expect(
+          '${(result as Failure).error}',
+          'Exception: edition.unavailable',
+          reason: id,
+        );
+      }
+    }
+  });
+
+  test('a pause between downloads set in the full app', () async {
+    await HiveService(edition: _full).setDownloadCooldownSeconds(60);
+    expect(HiveService(edition: _full).downloadCooldownSeconds, 60);
+    expect(HiveService(edition: _store).downloadCooldownSeconds, 0);
   });
 
   test('a catalogue title linked to a source of the full app', () async {

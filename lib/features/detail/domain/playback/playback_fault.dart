@@ -14,6 +14,8 @@
 /// Deliberately no Flutter import here — a test asserts that.
 library;
 
+import 'package:soplay/core/edition/edition.dart';
+
 /// The kinds of failure the player distinguishes.
 ///
 /// Coarse on purpose. These are not error codes; they are the distinct things
@@ -184,8 +186,14 @@ class PlaybackFault {
   }) {
     final fault = classify(raw);
     if (fault.kind == PlaybackFaultKind.network) return fault.messageKey;
-    if (serversTried > 1) return 'player.all_servers_failed';
-    if (timedOut) return 'player.resolve_timeout';
+    if (serversTried > 1) {
+      return kStoreEdition
+          ? PlaybackFaultKind.unknown.messageKey
+          : 'player.all_servers_failed';
+    }
+    if (timedOut) {
+      return kStoreEdition ? 'errors.timeout' : 'player.resolve_timeout';
+    }
     return null;
   }
 

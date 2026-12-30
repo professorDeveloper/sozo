@@ -19,6 +19,9 @@ import 'package:soplay/features/onboarding/presentation/widgets/onboarding_focus
 import 'package:soplay/features/onboarding/presentation/widgets/tv_showcase.dart';
 import 'package:soplay/features/onboarding/presentation/widgets/poster_wall.dart';
 
+// The third is about live channels and the TV app.
+const int _slides = kStoreEdition ? 2 : 3;
+
 /// The first screen of a new install: three slides on what Sozo is, and the
 /// way in.
 ///
@@ -26,9 +29,6 @@ import 'package:soplay/features/onboarding/presentation/widgets/poster_wall.dart
 /// in columns, anime slides across in shelves, and the third names what the app
 /// does besides play a file. Three slides over one background would just be
 /// three captions.
-// The third is about live channels and the TV app.
-const int _slides = kStoreEdition ? 2 : 3;
-
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
 
