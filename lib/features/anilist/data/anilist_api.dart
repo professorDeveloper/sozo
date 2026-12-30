@@ -932,6 +932,18 @@ class AnilistEntryState {
 
   /// Out of 10. Null or 0 when unscored.
   final int? score;
+
+  /// The same entry after a write. Null keeps what is there, so this never
+  /// takes a title off the list.
+  AnilistEntryState copyWith({int? progress, String? status, int? score}) =>
+      AnilistEntryState(
+        onList: onList,
+        progress: progress ?? this.progress,
+        status: status ?? this.status,
+        totalEpisodes: totalEpisodes,
+        entryId: entryId,
+        score: score ?? this.score,
+      );
 }
 
 class AnilistException implements Exception {
