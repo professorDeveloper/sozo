@@ -67,6 +67,21 @@ class MalEntryState {
   /// True when the entry is not on the list yet.
   bool get isNew => status == null;
 
+  /// The same entry after a write. Null keeps what is there, so this never
+  /// takes a title off the list.
+  MalEntryState copyWith({
+    int? watchedEpisodes,
+    String? status,
+    bool? isRewatching,
+    int? score,
+  }) => MalEntryState(
+    watchedEpisodes: watchedEpisodes ?? this.watchedEpisodes,
+    status: status ?? this.status,
+    totalEpisodes: totalEpisodes,
+    isRewatching: isRewatching ?? this.isRewatching,
+    score: score ?? this.score,
+  );
+
   factory MalEntryState.fromAnime(Map<String, dynamic> anime) {
     final listStatus =
         (anime['my_list_status'] as Map?)?.cast<String, dynamic>();

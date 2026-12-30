@@ -1,3 +1,4 @@
+import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/js/js_value.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'cast_model.dart';
@@ -25,13 +26,18 @@ class DetailModel extends DetailEntity {
     required super.screenshots,
     required super.related,
     super.trailerYoutubeId,
+    super.score,
+    super.tmdbId,
   });
 
   factory DetailModel.fromJson(Map<String, dynamic> json) {
     // Zangetsu sources pass cast and screenshots through as they give them:
     // a screenshot is often a bare url, and a cast member may be a bare name.
+    final contentUrl = jsonText(json['contentUrl']) ?? '';
+    final fromTmdb = Catalogue.forUrl(contentUrl) == Catalogue.tmdb;
     final castList = [
-      for (final e in _list(json['cast'])) ?CastModel.tryParse(e),
+      for (final e in _list(json['cast']))
+        ?CastModel.tryParse(e, fromTmdb: fromTmdb),
     ];
 
     final screenshotList = [
@@ -47,10 +53,12 @@ class DetailModel extends DetailEntity {
         ?jsonText(e is Map ? e['name'] ?? e['label'] : e),
     ];
 
+    final isSerial = _nullableBool(json['isSerial']) ?? false;
+
     return DetailModel(
       provider: jsonText(json['provider']) ?? '',
       contentId: jsonText(json['contentId']) ?? '',
-      contentUrl: jsonText(json['contentUrl']) ?? '',
+      contentUrl: contentUrl,
       title: jsonText(json['title']) ?? '',
       description: json['description'] is String
           ? json['description'] as String
@@ -66,12 +74,30 @@ class DetailModel extends DetailEntity {
       cast: castList,
       likes: jsonInt(json['likes']) ?? 0,
       dislikes: jsonInt(json['dislikes']) ?? 0,
-      isSerial: _nullableBool(json['isSerial']) ?? false,
+      isSerial: isSerial,
       isFavorited: _nullableBool(json['isFavorited']),
       screenshots: screenshotList,
       related: relatedList,
       trailerYoutubeId: _trailerId(json['extra']),
+      score: scoreIn(json['extra']),
+      tmdbId: _tmdbId(json['extra'], isSerial: isSerial),
     );
+  }
+
+  /// `extra.voteAverage`; zero is TMDB's way of saying nobody has voted.
+  static double? scoreIn(Object? extra) {
+    final vote = extra is Map ? jsonDouble(extra['voteAverage']) : null;
+    return vote != null && vote > 0 ? vote : null;
+  }
+
+  /// Films and series are numbered apart, so an id of the other kind names
+  /// some other title.
+  static int? _tmdbId(Object? extra, {required bool isSerial}) {
+    if (extra is! Map) return null;
+    final isTv = _nullableBool(extra['tmdbIsTv']);
+    if (isTv != null && isTv != isSerial) return null;
+    final id = jsonInt(extra['tmdbId']);
+    return id != null && id > 0 ? id : null;
   }
 
   /// `extra.trailer.youtubeId`, defended at every step.

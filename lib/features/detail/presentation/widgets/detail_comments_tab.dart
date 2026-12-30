@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:soplay/features/comments/data/linked_threads.dart';
+import 'package:soplay/features/comments/domain/comment_thread.dart';
 import 'package:soplay/features/comments/presentation/widgets/comments_panel.dart';
+import 'package:soplay/features/detail/domain/entities/record_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_strip.dart';
 
 class DetailCommentsTab extends StatelessWidget {
@@ -7,10 +10,15 @@ class DetailCommentsTab extends StatelessWidget {
     super.key,
     required this.provider,
     required this.contentUrl,
+    this.record,
   });
 
   final String provider;
   final String contentUrl;
+
+  /// On a catalogue's page: comments are written under the catalogue's own
+  /// address, which stays the same whichever source is found.
+  final RecordInfo? record;
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +33,20 @@ class DetailCommentsTab extends StatelessWidget {
       320.0,
       double.infinity,
     );
+
+    final CommentThread page = (provider: provider, contentUrl: contentUrl);
+    final id = record?.catalogueId;
+    final url = record?.contentUrl;
+    final own = id != null && url != null && url.isNotEmpty
+        ? (provider: id, contentUrl: url)
+        : page;
     return SizedBox(
       height: height,
-      child: CommentsPanel(provider: provider, contentUrl: contentUrl),
+      child: CommentsPanel(
+        provider: own.provider,
+        contentUrl: own.contentUrl,
+        also: own == page ? linkedThreads(page) : [page],
+      ),
     );
   }
 }

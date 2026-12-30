@@ -122,6 +122,21 @@ void main() {
       expect(link?.totalEpisodes, isNull);
     });
   });
+
+  test('an episode that reached the list is announced', () async {
+    final tracker = _tracker(
+      _Api(const AnilistMedia(id: 1, romajiTitle: 'Cowboy Bebop', episodes: 26)),
+      _store(),
+    );
+    expect(tracker.revision.value, 0);
+    await tracker.reportEpisode(
+      provider: 'cloudstream',
+      contentUrl: 'https://x.com/cowboy-bebop',
+      title: 'Cowboy Bebop',
+      episodeNumber: 1,
+    );
+    expect(tracker.revision.value, 1);
+  });
 }
 
 AnilistLinkStore _store() => AnilistLinkStore(box: _Box());

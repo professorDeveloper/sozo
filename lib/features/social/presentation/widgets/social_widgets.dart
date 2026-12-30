@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import 'package:soplay/core/system/app_dates.dart';
+import 'package:soplay/core/format/age_text.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/progress/presentation/widgets/user_badge_line.dart';
 import 'package:soplay/features/social/domain/social_models.dart';
@@ -29,16 +29,8 @@ void showSocialSnack(BuildContext context, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
-/// "3 h ago" for the last week, a date after that.
-String socialTimeLabel(BuildContext context, DateTime? at) {
-  if (at == null) return '';
-  final diff = DateTime.now().difference(at);
-  if (diff.inMinutes < 1) return 'time.now'.tr();
-  if (diff.inHours < 1) return 'time.minutes'.tr(args: ['${diff.inMinutes}']);
-  if (diff.inDays < 1) return 'time.hours'.tr(args: ['${diff.inHours}']);
-  if (diff.inDays < 7) return 'time.days'.tr(args: ['${diff.inDays}']);
-  return AppDates.short(context, at);
-}
+String socialTimeLabel(BuildContext context, DateTime? at) =>
+    at == null ? '' : ageText(context, at);
 
 Future<bool> confirmSocial(
   BuildContext context, {

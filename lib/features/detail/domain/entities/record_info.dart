@@ -12,16 +12,25 @@
 /// given. The typed fields are the few the header reads directly.
 class RecordInfo {
   const RecordInfo({
+    this.catalogueId,
+    this.contentUrl,
     this.anilistId,
     this.malId,
     this.tmdbId,
     this.score,
     this.nextEpisode,
+    this.nextSeason,
     this.nextAiringAt,
+    this.nextAiringIsDateOnly = false,
+    this.originalLanguage,
     this.isManga = false,
     this.facts = const [],
     this.tags = const [],
   });
+
+  /// The title's own address in the catalogue, whichever source it plays from.
+  final String? catalogueId;
+  final String? contentUrl;
 
   final int? anilistId;
   final int? malId;
@@ -34,14 +43,27 @@ class RecordInfo {
   /// Out of 10, one decimal.
   final double? score;
   final int? nextEpisode;
+  final int? nextSeason;
   final DateTime? nextAiringAt;
+
+  /// [nextAiringAt] is a calendar date and its midnight means nothing.
+  final bool nextAiringIsDateOnly;
+
+  /// ISO 639-1, when the catalogue says.
+  final String? originalLanguage;
   final List<RecordFact> facts;
   final List<String> tags;
 }
 
 class RecordFact {
-  const RecordFact(this.labelKey, this.value);
+  const RecordFact(this.labelKey, this.value, {this.raw});
 
   final String labelKey;
+
+  /// In English, and the fallback for a [raw] nobody has words for.
   final String value;
+
+  /// What [value] was worded from: a catalogue's code, a count, an amount in
+  /// dollars or an `AnilistRank`.
+  final Object? raw;
 }

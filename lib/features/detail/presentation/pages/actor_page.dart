@@ -1,16 +1,21 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:palette_generator/palette_generator.dart';
+import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/detail/data/actor_data_source.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
-import 'package:soplay/features/home/presentation/bloc/view_all/view_all_bloc.dart';
-import 'package:soplay/features/home/presentation/bloc/view_all/view_all_event.dart';
-import 'package:soplay/features/home/presentation/bloc/view_all/view_all_state.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_circle_button.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
 import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
@@ -23,39 +28,30 @@ class ActorArgs {
   final String image;
   final String? role;
 
+  /// The source of the title they were found on. Null is the current one.
+  final String? provider;
+  final int? tmdbPersonId;
+
   const ActorArgs({
     required this.name,
     this.image = '',
     this.role,
     this.id = '',
+    this.provider,
+    this.tmdbPersonId,
   });
 }
 
-class ActorPage extends StatelessWidget {
+class ActorPage extends StatefulWidget {
   const ActorPage({super.key, required this.args});
 
   final ActorArgs args;
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) =>
-          getIt<ViewAllBloc>()..add(ViewAllLoad(key: 'actor', slug: args.name)),
-      child: _ActorScaffold(args: args),
-    );
-  }
+  State<ActorPage> createState() => _ActorPageState();
 }
 
-class _ActorScaffold extends StatefulWidget {
-  const _ActorScaffold({required this.args});
-
-  final ActorArgs args;
-
-  @override
-  State<_ActorScaffold> createState() => _ActorScaffoldState();
-}
-
-class _ActorScaffoldState extends State<_ActorScaffold> {
+class _ActorPageState extends State<ActorPage> {
   late final ScrollController _scroll;
   final ValueNotifier<double> _collapse = ValueNotifier<double>(0);
   // Shown until the poster's palette is extracted (and kept when there is no
@@ -76,18 +72,158 @@ class _ActorScaffoldState extends State<_ActorScaffold> {
 
   static const double _heroExtent = 320;
 
+  late final ActorDataSource _source;
+  late final String _provider;
+  bool _started = false;
+
+  /// Null while they are being looked for.
+  List<MovieEntity>? _titles;
+  ActorProfile? _profile;
+  bool _failed = false;
+
+  /// The source's own paging; TMDB sends everything at once.
+  int _page = 1;
+  int _totalPages = 1;
+  bool _loadingMore = false;
+  bool _moreFailed = false;
+
+  bool get _hasMore => _page < _totalPages;
+
+  String get _image =>
+      widget.args.image.isNotEmpty ? widget.args.image : _profile?.image ?? '';
+
   @override
   void initState() {
     super.initState();
     _scroll = ScrollController()..addListener(_onScroll);
+    _provider =
+        widget.args.provider ?? getIt<HiveService>().getCurrentProvider();
     _resolvePalette();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _source = ActorDataSource(
+      getIt<Dio>(),
+      language: Localizations.localeOf(context).languageCode,
+      adult: getIt<HiveService>().showAdultContent,
+    );
+    unawaited(_load());
+  }
+
+  /// Only the backend's own sources can be asked for a person.
+  bool get _asksSource =>
+      !Catalogue.isId(_provider) && !_provider.contains(':');
+
+  Future<void> _load() async {
+    final id = widget.args.tmdbPersonId;
+    final known = id == null ? null : _source.byId(id);
+    unawaited(known?.then(_showProfile, onError: (_) {}));
+
+    var titles = const <MovieEntity>[];
+    var pages = 1;
+    var failed = false;
+    if (_asksSource) {
+      try {
+        final first = await _source.fromSource(_provider, widget.args.name);
+        titles = _distinct(first.items);
+        pages = first.totalPages;
+      } catch (e) {
+        failed = !_cannotAnswer(e);
+      }
+    }
+    if (titles.isEmpty) {
+      pages = 1;
+      try {
+        final profile = await (known ?? _source.byName(widget.args.name));
+        if (profile != null) {
+          _showProfile(profile);
+          titles = profile.titles;
+          failed = false;
+        }
+      } catch (e) {
+        debugPrint('[actor] lookup failed: $e');
+        failed = true;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _titles = titles;
+      _page = 1;
+      _totalPages = pages;
+      _failed = failed && titles.isEmpty;
+    });
+    _maybeAutoFill();
+  }
+
+  /// A source with no list of people, rather than one that is down.
+  static bool _cannotAnswer(Object error) =>
+      error is DioException &&
+      const {400, 404, 501}.contains(error.response?.statusCode);
+
+  void _retry() {
+    setState(() {
+      _titles = null;
+      _failed = false;
+    });
+    unawaited(_load());
+  }
+
+  void _showProfile(ActorProfile profile) {
+    if (!mounted || _profile != null) return;
+    setState(() => _profile = profile);
+    if (widget.args.image.isEmpty) _resolvePalette();
+  }
+
+  Future<void> _loadMore({bool retry = false}) async {
+    if (_titles == null || !_hasMore || _loadingMore) return;
+    if (_moreFailed && !retry) return;
+    setState(() {
+      _loadingMore = true;
+      _moreFailed = false;
+    });
+    var failed = false;
+    try {
+      // A page of repeats adds no row to scroll past, so the next is asked for.
+      final before = _titles!.length;
+      while (_hasMore && _titles!.length == before) {
+        final next = await _source.fromSource(
+          _provider,
+          widget.args.name,
+          page: _page + 1,
+        );
+        if (!mounted) return;
+        _page++;
+        _titles = _distinct([..._titles!, ...next.items]);
+      }
+    } catch (e) {
+      debugPrint('[actor] next page failed: $e');
+      failed = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _loadingMore = false;
+      _moreFailed = failed;
+    });
+    _maybeAutoFill();
+  }
+
+  static List<MovieEntity> _distinct(List<MovieEntity> items) {
+    final seen = <String>{};
+    return [
+      for (final m in items)
+        if (seen.add(m.url.isEmpty ? '${m.title}|${m.year}' : m.url)) m,
+    ];
+  }
+
   Future<void> _resolvePalette() async {
-    if (widget.args.image.isEmpty) return;
+    if (_image.isEmpty) return;
     try {
       final palette = await PaletteGenerator.fromImageProvider(
-        NetworkImage(widget.args.image),
+        NetworkImage(_image),
         size: const Size(120, 120),
         maximumColorCount: 12,
       );
@@ -109,20 +245,15 @@ class _ActorScaffoldState extends State<_ActorScaffold> {
     if ((v - _collapse.value).abs() > 0.01) _collapse.value = v;
 
     if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
-      context.read<ViewAllBloc>().add(ViewAllLoadMore());
+      unawaited(_loadMore());
     }
   }
 
-  void _maybeAutoFill(ViewAllState state) {
-    if (!isDesktopPlatform) return;
-    if (state is! ViewAllLoaded || !state.hasMore || state.isLoadingMore) {
-      return;
-    }
+  void _maybeAutoFill() {
+    if (!isDesktopPlatform || !_hasMore) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      if (_scroll.position.maxScrollExtent <= 0) {
-        context.read<ViewAllBloc>().add(ViewAllLoadMore());
-      }
+      if (_scroll.position.maxScrollExtent <= 0) unawaited(_loadMore());
     });
   }
 
@@ -152,74 +283,29 @@ class _ActorScaffoldState extends State<_ActorScaffold> {
         backgroundColor: AppColors.background,
         body: Stack(
           children: [
-            BlocConsumer<ViewAllBloc, ViewAllState>(
-              listener: (context, state) => _maybeAutoFill(state),
-              builder: (context, state) {
-                return CustomScrollView(
-                  controller: _scroll,
-                  physics: const ClampingScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: _ActorHero(
-                        name: widget.args.name,
-                        image: widget.args.image,
-                        topPad: topPad,
-                        height: _heroExtent + topPad,
-                        accent: _accent,
-                        accentDeep: _accentDeep,
-                      ),
-                    ),
-                    if (state is ViewAllLoading)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primary,
-                              strokeWidth: 2.5,
-                            ),
-                          ),
-                        ),
-                      )
-                    else if (state is ViewAllError)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 60,
-                            horizontal: 32,
-                          ),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                const Icon(
-                                  Icons.error_outline_rounded,
-                                  color: AppColors.textHint,
-                                  size: 48,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  state.mesage,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      )
-                    else if (state is ViewAllLoaded)
-                      ..._buildLoadedSlivers(state),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: MediaQuery.paddingOf(context).bottom + 24,
-                      ),
-                    ),
-                  ],
-                );
-              },
+            CustomScrollView(
+              controller: _scroll,
+              physics: const ClampingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: _ActorHero(
+                    name: widget.args.name,
+                    image: _image,
+                    topPad: topPad,
+                    height: _heroExtent + topPad,
+                    accent: _accent,
+                    accentDeep: _accentDeep,
+                  ),
+                ),
+                if (_profile case final profile?)
+                  SliverToBoxAdapter(child: _ActorAbout(profile: profile)),
+                ..._buildTitles(),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: MediaQuery.paddingOf(context).bottom + 24,
+                  ),
+                ),
+              ],
             ),
             Positioned(
               top: 0,
@@ -240,32 +326,33 @@ class _ActorScaffoldState extends State<_ActorScaffold> {
     );
   }
 
-  List<Widget> _buildLoadedSlivers(ViewAllLoaded state) {
-    if (state.items.isEmpty) {
+  List<Widget> _buildTitles() {
+    final titles = _titles;
+    if (titles == null) {
       return [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 56),
+            padding: const EdgeInsets.symmetric(vertical: 40),
             child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.movie_outlined,
-                    color: AppColors.textHint,
-                    size: 48,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'detail.no_films'.tr(),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
+              child: CircularProgressIndicator(
+                color: AppColors.primary,
+                strokeWidth: 2.5,
               ),
             ),
+          ),
+        ),
+      ];
+    }
+    if (titles.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: DetailEmptyState(
+            icon: _failed ? Icons.cloud_off_rounded : Icons.movie_outlined,
+            message: _failed
+                ? 'detail.actor_failed'.tr()
+                : 'detail.no_films'.tr(),
+            actionLabel: _failed ? 'general.retry'.tr() : null,
+            onAction: _failed ? _retry : null,
           ),
         ),
       ];
@@ -287,7 +374,7 @@ class _ActorScaffoldState extends State<_ActorScaffold> {
               ),
               const SizedBox(width: 8),
               Text(
-                '(${state.items.length})',
+                '(${titles.length})',
                 style: const TextStyle(
                   color: AppColors.textHint,
                   fontSize: 13,
@@ -302,8 +389,13 @@ class _ActorScaffoldState extends State<_ActorScaffold> {
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
         sliver: SliverGrid(
           delegate: SliverChildBuilderDelegate(
-            (_, i) => _ActorMovieCard(movie: state.items[i]),
-            childCount: state.items.length,
+            (_, i) => _ActorMovieCard(
+              movie: titles[i],
+              provider: titles[i].provider.isEmpty
+                  ? _provider
+                  : titles[i].provider,
+            ),
+            childCount: titles.length,
           ),
           gridDelegate: responsiveGridDelegate(
             context: context,
@@ -314,7 +406,7 @@ class _ActorScaffoldState extends State<_ActorScaffold> {
           ),
         ),
       ),
-      if (state.isLoadingMore)
+      if (_loadingMore)
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
@@ -330,12 +422,10 @@ class _ActorScaffoldState extends State<_ActorScaffold> {
             ),
           ),
         ),
-      if (state.loadMoreFailed)
+      if (_moreFailed)
         SliverToBoxAdapter(
           child: LoadMoreFailedFooter(
-            onRetry: () => context.read<ViewAllBloc>().add(
-              ViewAllLoadMore(retry: true),
-            ),
+            onRetry: () => unawaited(_loadMore(retry: true)),
           ),
         ),
     ];
@@ -361,23 +451,25 @@ class _ActorHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
       child: Stack(
-        fit: StackFit.expand,
+        alignment: Alignment.topCenter,
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 450),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  accent.withValues(alpha: 0.55),
-                  accentDeep.withValues(alpha: 0.85),
-                  AppColors.background,
-                ],
-                stops: const [0.0, 0.55, 1.0],
+          Positioned.fill(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 450),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    accent.withValues(alpha: 0.55),
+                    accentDeep.withValues(alpha: 0.85),
+                    AppColors.background,
+                  ],
+                  stops: const [0.0, 0.55, 1.0],
+                ),
               ),
             ),
           ),
@@ -419,7 +511,7 @@ class _ActorHero extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: EdgeInsets.only(top: topPad + 56),
+            padding: EdgeInsets.only(top: topPad + 56, bottom: 12),
             child: Column(
               children: [
                 _AvatarRing(image: image, name: name, accent: accent),
@@ -460,6 +552,124 @@ class _ActorHero extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// When and where they were born, and a few lines on who they are.
+class _ActorAbout extends StatefulWidget {
+  const _ActorAbout({required this.profile});
+
+  final ActorProfile profile;
+
+  @override
+  State<_ActorAbout> createState() => _ActorAboutState();
+}
+
+class _ActorAboutState extends State<_ActorAbout> {
+  static const int _collapsedLines = 4;
+  static const TextStyle _style = TextStyle(
+    color: AppColors.textSecondary,
+    fontSize: 13,
+    height: 1.5,
+  );
+
+  bool _expanded = false;
+
+  bool _overflows(BuildContext context, String text, double maxWidth) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: _style),
+      maxLines: _collapsedLines,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: maxWidth);
+    final exceeded = painter.didExceedMaxLines;
+    painter.dispose();
+    return exceeded;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = widget.profile;
+    final birthday = profile.birthday;
+    final born = [
+      if (birthday != null)
+        'detail.born'.tr(
+          args: [
+            AppDates.format(
+              birthday,
+              locale: Localizations.localeOf(context).toString(),
+              pattern: AppDates.pattern,
+            ),
+          ],
+        ),
+      ?profile.birthplace,
+    ].join(' · ');
+    final biography = profile.biography;
+    if (born.isEmpty && biography.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (born.isNotEmpty)
+            Text(
+              born,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
+            ),
+          if (biography.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, constraints) => _biography(
+                biography,
+                folds: _overflows(context, biography, constraints.maxWidth),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _biography(String text, {required bool folds}) {
+    final body = AnimatedSize(
+      duration: const Duration(milliseconds: 180),
+      alignment: Alignment.topCenter,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            maxLines: _expanded ? null : _collapsedLines,
+            overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+            style: _style,
+          ),
+          if (folds) ...[
+            const SizedBox(height: 4),
+            Text(
+              _expanded ? 'detail.show_less'.tr() : 'detail.show_more'.tr(),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    if (!folds) return body;
+    return HoverTap(
+      scale: 1,
+      pressedScale: 1,
+      onTap: () => setState(() => _expanded = !_expanded),
+      child: body,
     );
   }
 }
@@ -611,28 +821,12 @@ class _ActorTopBar extends StatelessWidget {
             height: kToolbarHeight - 12,
             child: Row(
               children: [
-                // The hero behind this bar is tinted from the actor's photo and
-                // can come out pale, which left a bare white glyph with nothing
-                // to sit on. The disc keeps it readable whatever the palette.
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 4),
-                  child: Material(
-                    color: Colors.black.withValues(alpha: 0.42 * (1 - solid)),
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: onBack,
-                      customBorder: const CircleBorder(),
-                      child: const SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                    ),
+                  child: DetailCircleButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    semanticLabel: 'general.back'.tr(),
+                    onTap: onBack,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -661,14 +855,16 @@ class _ActorTopBar extends StatelessWidget {
 }
 
 class _ActorMovieCard extends StatelessWidget {
-  const _ActorMovieCard({required this.movie});
+  const _ActorMovieCard({required this.movie, required this.provider});
 
   final MovieEntity movie;
+  final String provider;
 
   @override
   Widget build(BuildContext context) {
     final quality = primaryQuality(movie);
-    void showActions() => showTitleActions(context, movie: movie);
+    void showActions() =>
+        showTitleActions(context, movie: movie, provider: provider);
     return HoverTap(
       onLongPress: showActions,
       onSecondaryTap: showActions,
@@ -676,7 +872,11 @@ class _ActorMovieCard extends StatelessWidget {
         if (movie.url.isNotEmpty) {
           context.push(
             '/detail',
-            extra: DetailArgs(contentUrl: movie.url, preview: movie),
+            extra: DetailArgs(
+              contentUrl: movie.url,
+              preview: movie,
+              provider: provider,
+            ),
           );
         }
       },

@@ -288,6 +288,30 @@ void main() {
     expect(calls, 1, reason: 'it kept announcing after zero');
   });
 
+  testWidgets('the last second ends too, a tick at a time', (tester) async {
+    var calls = 0;
+    await pump(tester, const Duration(seconds: 2), onFinished: () => calls++);
+    for (var i = 0; i < 11; i++) {
+      clock = clock.add(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(calls, 1);
+  });
+
+  testWidgets('a target already behind is announced once as well', (
+    tester,
+  ) async {
+    var calls = 0;
+    await pump(tester, const Duration(hours: -3), onFinished: () => calls++);
+    expect(calls, 1);
+    await advance(tester, const Duration(seconds: 2));
+    expect(calls, 1);
+
+    // The same page given a new date behind it.
+    await pump(tester, const Duration(hours: -4), onFinished: () => calls++);
+    expect(calls, 2);
+  });
+
   testWidgets('the timer stops with the widget', (tester) async {
     // A periodic timer outliving its State is the classic way a countdown
     // leaks; the test framework fails the test if one is still pending.

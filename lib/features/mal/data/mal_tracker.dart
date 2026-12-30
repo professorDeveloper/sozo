@@ -84,6 +84,9 @@ class MalTracker {
 
   MalLinkStore get links => _links;
 
+  /// Moves with every write that landed, sent late ones included.
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
   /// Records that [episodeNumber] of a local title has been watched.
   ///
   /// Returns the anime id it wrote to, or null when nothing was written — which
@@ -330,6 +333,7 @@ class MalTracker {
         '$_tag anime $animeId → episode ${result.watchedEpisodes} '
         '(${result.status})',
       );
+      revision.value++;
       return TrackerWriteResult.written;
     } catch (e) {
       // Playback must not be disturbed by a tracker outage — it is queued

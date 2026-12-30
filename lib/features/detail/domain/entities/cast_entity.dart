@@ -17,12 +17,21 @@ class CastEntity {
 
   final String image;
 
+  /// Known only where the record is TMDB's: a source's own ids mean nothing
+  /// there.
+  final int? tmdbPersonId;
+
+  /// A drawn character with nobody behind it to look up.
+  final bool isCharacter;
+
   const CastEntity({
     required this.id,
     required this.name,
     required this.image,
     this.role,
     this.searchName,
+    this.tmdbPersonId,
+    this.isCharacter = false,
   });
 
   /// The query the actor page should run for this entry.
