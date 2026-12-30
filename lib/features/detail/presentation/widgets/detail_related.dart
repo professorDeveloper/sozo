@@ -108,13 +108,17 @@ class _RelatedCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: PosterHero(
-                tag: _heroTag,
-                url: item.thumbnail,
-                fromRadius: 8,
-                child: _RelatedThumbnail(url: item.thumbnail),
+            // Filled, whatever the poster's own shape: left to itself each one
+            // took its own width and the columns came out ragged.
+            child: SizedBox.expand(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: PosterHero(
+                  tag: _heroTag,
+                  url: item.thumbnail,
+                  fromRadius: 10,
+                  child: _RelatedThumbnail(url: item.thumbnail),
+                ),
               ),
             ),
           ),
@@ -175,6 +179,8 @@ class _RelatedThumbnail extends StatelessWidget {
       builder: (context, constraints) => CachedNetworkImage(
         imageUrl: url!,
         fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
         memCacheWidth: constraints.maxWidth.isFinite
             ? (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context))
                   .round()

@@ -4,19 +4,27 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 
-/// The glass under the title page's top bar, until the tab strip pins below
-/// it and draws one pane for both ([DetailTabStrip]).
+/// The glass under the title page's top bar. While the tab strip is pinned
+/// below, the strip's own pane carries on from this one.
+///
+/// Two panes and not one: the page's earlier sections are painted over its
+/// later ones, so a pane of the strip's reaching up here would lie under
+/// whatever has yet to leave the bar.
 class DetailBarGlass extends StatelessWidget {
   const DetailBarGlass({
     super.key,
     required this.height,
     required this.visibility,
     required this.stripPinned,
+    required this.backdrop,
   });
 
   final double height;
   final double visibility;
   final ValueListenable<bool> stripPinned;
+
+  /// The strip's as well, while it is pinned.
+  final BackdropKey backdrop;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -25,8 +33,11 @@ class DetailBarGlass extends StatelessWidget {
       width: double.infinity,
       child: ValueListenableBuilder<bool>(
         valueListenable: stripPinned,
-        builder: (_, pinned, _) =>
-            GlassEdge(visibility: pinned ? 0 : visibility),
+        builder: (_, pinned, _) => GlassEdge.frosted(
+          visibility: pinned ? 1 : visibility,
+          rim: !pinned,
+          backdrop: pinned ? backdrop : null,
+        ),
       ),
     ),
   );
@@ -44,18 +55,14 @@ class DetailTabStrip extends SliverPersistentHeaderDelegate {
     required this.tabBar,
     required this.stripKey,
     required this.pinned,
-    required this.above,
+    required this.backdrop,
   });
   final AppTabBar tabBar;
   final GlobalKey stripKey;
   final ValueNotifier<bool> pinned;
 
-  /// Height of the bar over the strip, which its glass covers as well.
-  final double above;
-
-  /// How far past the screen's top the glass runs, so the frame in which the
-  /// strip lets go shows no gap there.
-  static const double _bleed = 80;
+  /// See [DetailBarGlass.backdrop].
+  final BackdropKey backdrop;
 
   /// The strip's full height, public because the page below it has to leave
   /// exactly this much room and used to guess with `kTextTabBarHeight` (48)
@@ -77,16 +84,9 @@ class DetailTabStrip extends SliverPersistentHeaderDelegate {
       key: stripKey,
       clipBehavior: Clip.none,
       children: [
-        Positioned(
-          top: -(above + _bleed),
-          left: 0,
-          right: 0,
-          bottom: 0,
+        Positioned.fill(
           child: IgnorePointer(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: pinned,
-              builder: (_, on, _) => GlassEdge(visibility: on ? 1 : 0),
-            ),
+            child: _StripGlass(pinned: pinned, backdrop: backdrop),
           ),
         ),
         // Painted clear, but still there to a finger: a tap between two tabs
@@ -120,6 +120,86 @@ class DetailTabStrip extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(DetailTabStrip old) =>
       !identical(tabBar.controller, old.tabBar.controller) ||
-      above != old.above ||
+      backdrop != old.backdrop ||
       tabBar.labels.length != old.tabBar.labels.length;
+}
+
+/// The strip's glass. It grows down out of the bar as the strip docks, and
+/// stays with the strip, thinning, when the strip lets go.
+class _StripGlass extends StatefulWidget {
+  const _StripGlass({required this.pinned, required this.backdrop});
+
+  final ValueListenable<bool> pinned;
+  final BackdropKey backdrop;
+
+  @override
+  State<_StripGlass> createState() => _StripGlassState();
+}
+
+class _StripGlassState extends State<_StripGlass>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _dock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+    value: widget.pinned.value ? 1 : 0,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.pinned.addListener(_onPinned);
+  }
+
+  @override
+  void didUpdateWidget(_StripGlass old) {
+    super.didUpdateWidget(old);
+    if (identical(old.pinned, widget.pinned)) return;
+    old.pinned.removeListener(_onPinned);
+    widget.pinned.addListener(_onPinned);
+    _onPinned();
+  }
+
+  void _onPinned() {
+    final on = widget.pinned.value;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _dock.value = on ? 1 : 0;
+    } else if (on) {
+      _dock.forward();
+    } else {
+      _dock.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.pinned.removeListener(_onPinned);
+    _dock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => ListenableBuilder(
+      listenable: Listenable.merge([_dock, widget.pinned]),
+      builder: (_, _) {
+        final on = widget.pinned.value;
+        final t = Curves.easeOutCubic.transform(_dock.value);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: on ? box.maxHeight * (1 - t) : 0,
+              child: GlassEdge.frosted(
+                visibility: on ? 1 : t,
+                backdrop: on ? widget.backdrop : null,
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

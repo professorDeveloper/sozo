@@ -1380,10 +1380,10 @@ void main() {
         await tester.drag(find.byType(CustomScrollView).first, Offset(0, by));
         await settle(tester);
       }
-      expect(find.text('Play'), findsWidgets);
+      expect(find.byTooltip('Play'), findsOneWidget);
       source.hold!.complete();
       await settle(tester);
-      expect(find.text('Play'), findsNothing);
+      expect(find.byTooltip('Play'), findsNothing);
     });
 
     testWidgets('was the saved one: the next is not offline', (tester) async {

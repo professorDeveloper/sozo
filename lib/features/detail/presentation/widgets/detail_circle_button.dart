@@ -1,6 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'package:soplay/core/glass/native_glass.dart';
 import 'package:soplay/core/system/responsive.dart';
 
 /// The round chrome button over the detail header — back, add-to-list, more.
@@ -14,9 +14,10 @@ import 'package:soplay/core/system/responsive.dart';
 /// visibly changed size and tint the moment the page finished loading — a
 /// two-pixel jump in the one control that was on screen the whole time.
 ///
-/// The blur went with them. Once the collapsing bar's fill passes about 90%
-/// opacity it is sampling an almost-flat surface, so the `BackdropFilter` was
-/// buying nothing for the cost of an offscreen pass per button per frame.
+/// A plain disc, not glass: over the artwork it is dark, and over the bar's
+/// glass a light wash, because glass never stands on glass. Hosted UIKit
+/// glass was tried here, and three views moving with every scroll frame split
+/// Flutter's picture into layers the page paid for.
 class DetailCircleButton extends StatelessWidget {
   const DetailCircleButton({
     super.key,
@@ -25,7 +26,11 @@ class DetailCircleButton extends StatelessWidget {
     required this.semanticLabel,
     this.onLongPress,
     this.iconColor = Colors.white,
+    this.onBar,
   });
+
+  /// How much of a bar's glass is under the button, 0 to 1. Null: none.
+  final ValueListenable<double>? onBar;
 
   final IconData icon;
   final VoidCallback? onTap;
@@ -72,18 +77,7 @@ class DetailCircleButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Positioned.fill(
-                  child: NativeGlass(
-                    borderRadius: BorderRadius.circular(size / 2),
-                    tint: Colors.black.withValues(alpha: 0.2),
-                    fallback: (_) => DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.black.withValues(alpha: 0.42),
-                      ),
-                    ),
-                  ),
-                ),
+                Positioned.fill(child: _Disc(onBar: onBar)),
                 Icon(
                   icon,
                   color: enabled
@@ -98,4 +92,34 @@ class DetailCircleButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Disc extends StatelessWidget {
+  const _Disc({required this.onBar});
+
+  final ValueListenable<double>? onBar;
+
+  static final Color _overArt = Colors.black.withValues(alpha: 0.42);
+  static final Color _overBar = Colors.white.withValues(alpha: 0.1);
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = onBar;
+    if (bar == null) return _disc(0);
+    return ValueListenableBuilder<double>(
+      valueListenable: bar,
+      builder: (_, t, _) => _disc(t.clamp(0.0, 1.0)),
+    );
+  }
+
+  Widget _disc(double t) => DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Color.lerp(_overArt, _overBar, t),
+      border: Border.all(
+        color: Colors.white.withValues(alpha: 0.14 * (1 - t)),
+        width: 0.5,
+      ),
+    ),
+  );
 }
