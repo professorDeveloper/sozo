@@ -247,6 +247,7 @@ extension _PlayerAlternateSources on _PlayerPageState {
     final args = await AlternateSourceSheet.show(
       context,
       title: widget.args.title,
+      year: widget.args.year,
       provider: widget.args.provider,
       category: _hive.providerCategory(widget.args.provider),
       episodeNumber: _currentEpisodeNumber,

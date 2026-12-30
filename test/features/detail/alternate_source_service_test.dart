@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/matching/title_match.dart';
+import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
+import 'package:soplay/features/detail/domain/entities/video_source_entity.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
 import 'package:soplay/features/detail/domain/usecases/get_episodes_usecase.dart';
@@ -60,7 +63,7 @@ class _FanOut implements SearchFanOut {
   }
 }
 
-MovieEntity _movie(String title) => MovieEntity(
+MovieEntity _movie(String title, {int? year}) => MovieEntity(
   externalId: title,
   title: title,
   description: '',
@@ -68,7 +71,7 @@ MovieEntity _movie(String title) => MovieEntity(
   url: 'https://src/$title',
   provider: 'an:x',
   thumbnail: null,
-  year: null,
+  year: year,
   rating: null,
   qualities: null,
   category: 'anime',
@@ -93,6 +96,39 @@ class _Unused implements ProviderRepository, DetailRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
     'the service reached ${invocation.memberName} unexpectedly',
   );
+}
+
+/// Every page of every source is a film with one stream.
+class _Films implements DetailRepository {
+  @override
+  Future<Result<PlaybackEntity>> getEpisodes(
+    String contentUrl, {
+    int page = 1,
+    int size = 100,
+    String sort = 'asc',
+    String? provider,
+    bool fresh = false,
+  }) async => Success(
+    PlaybackEntity(
+      provider: provider ?? '',
+      contentUrl: contentUrl,
+      isSerial: false,
+      episodes: const [],
+      videoSources: const [
+        VideoSourceEntity(
+          quality: '480p',
+          videoUrl: 'https://cdn/film.mp4',
+          isDefault: true,
+          accessible: true,
+        ),
+      ],
+      playerSrc: null,
+      headers: const {},
+    ),
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 AlternateSourceService _service(_FanOut engine, {ConfirmAlternate? confirm}) {
@@ -212,6 +248,85 @@ void main() {
       slow.complete(true);
       await done;
       expect(order, ['an:one', 'st:slow']);
+    });
+  });
+
+  group('the year of the title', () {
+    const phantom = 'The Phantom of the Opera';
+
+    Future<AlternateSource?> find(
+      List<MovieEntity> rows, {
+      String title = phantom,
+      int? year,
+    }) async {
+      final found = await _service(_FanOut(rows: rows))
+          .find(
+            title: title,
+            year: year,
+            excludeProvider: 'ia:archive',
+            candidates: [_provider('vidapi')],
+          )
+          .toList();
+      return found.singleOrNull;
+    }
+
+    test('the film of 1925 is not taken for the one of 2004', () async {
+      final remake = await find([_movie(phantom, year: 2004)], year: 1925);
+      expect(remake?.isTrustworthy, isFalse, reason: 'never moved to unasked');
+      expect(remake?.confidence, TitleConfidence.weak, reason: 'but listed');
+    });
+
+    test('a source with both of them answers with the right one', () async {
+      final found = await find([
+        _movie(phantom, year: 2004),
+        _movie(phantom, year: 1925),
+      ], year: 1925);
+      expect(found?.item.year, 1925);
+      expect(found?.confidence, TitleConfidence.exact);
+    });
+
+    test('a year nobody knows changes nothing', () async {
+      for (final (asked, given) in [
+        (null, 2004),
+        (1925, null),
+        (0, 2004),
+        (1925, 0),
+      ]) {
+        final found = await find([_movie(phantom, year: given)], year: asked);
+        expect(found?.confidence, TitleConfidence.exact, reason: '$asked $given');
+      }
+    });
+
+    test('a series under the year of another season stays, and its special '
+        'does not take its place', () async {
+      final found = await find([
+        _movie('Attack on Titan', year: 2013),
+        _movie('Attack on Titan OVA', year: 2023),
+      ], title: 'Attack on Titan', year: 2023);
+      expect(found?.item.title, 'Attack on Titan');
+      expect(found?.isTrustworthy, isFalse);
+    });
+
+    test('goes along to the next source', () async {
+      final unused = _Unused();
+      final service = AlternateSourceService(
+        engine: _FanOut(),
+        providers: GetProvidersUseCase(unused),
+        episodes: GetEpisodesUseCase(_Films()),
+      );
+      Future<int?> yearAfter(int? listed) async {
+        final found = await find([_movie(phantom, year: listed)]);
+        final args = await service.buildArgs(
+          source: found!,
+          episodeNumber: null,
+          year: 1925,
+        );
+        return args?.year;
+      }
+
+      expect(await yearAfter(null), 1925);
+      // Picked by hand from the list: that is the film being watched now.
+      expect(await yearAfter(2004), 2004);
     });
   });
 

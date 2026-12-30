@@ -159,10 +159,13 @@ class CatalogueResolution {
   bool get found => link != null;
 }
 
+/// The year picks between the rows of one source. What it is worth between
+/// sources is decided where their answers are compared.
 typedef AlternateFinder =
     Stream<AlternateSource> Function({
       required String title,
       required List<ProviderEntity> candidates,
+      int? year,
       void Function(AlternateSearchOutcome outcome)? onOutcome,
     });
 
@@ -212,9 +215,10 @@ class CatalogueResolver {
     // difference silently excluded every source there was. Which sources to
     // ask is decided in [locate], by [ContentMode], where the vocabulary is one
     // enum — see [kindsFor].
-    finder: ({required title, required candidates, onOutcome}) =>
+    finder: ({required title, required candidates, year, onOutcome}) =>
         alternates.find(
           title: title,
+          year: year,
           excludeProvider: '',
           candidates: candidates,
           onOutcome: onOutcome,
@@ -397,6 +401,7 @@ class CatalogueResolver {
     sub =
         _find(
           title: query,
+          year: hint.year,
           candidates: candidates,
           onOutcome: (o) => outcome = o,
         ).listen(

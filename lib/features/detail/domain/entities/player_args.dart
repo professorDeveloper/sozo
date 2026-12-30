@@ -5,6 +5,9 @@ import 'video_source_entity.dart';
 
 class PlayerArgs {
   final String title;
+
+  /// Tells a film from its remake when another source is looked for.
+  final int? year;
   final String provider;
   final String? contentUrl;
   final String? thumbnail;
@@ -92,6 +95,7 @@ class PlayerArgs {
 
   const PlayerArgs({
     required this.title,
+    this.year,
     required this.provider,
     required this.headers,
     this.contentUrl,

@@ -46,12 +46,16 @@ class _Service implements AlternateSourceService {
   /// that is absent here answers null, i.e. is not reachable at all.
   final Map<String, ProviderSearchResult> results;
 
+  /// The year each search and each attempt was made with.
+  final List<int?> years = [];
+
   /// Every by-hand search that was run: provider id and the query it carried.
   final List<(String, String)> handSearches = [];
 
   @override
   Stream<AlternateSource> find({
     required String title,
+    int? year,
     required String excludeProvider,
     String titleProvider = '',
     List<ProviderEntity>? candidates,
@@ -59,6 +63,7 @@ class _Service implements AlternateSourceService {
     void Function(AlternateSearchOutcome outcome)? onOutcome,
     void Function(int answered, int total)? onProgress,
   }) async* {
+    years.add(year);
     for (final source in sources) {
       yield source;
     }
@@ -80,6 +85,7 @@ class _Service implements AlternateSourceService {
   Future<PlayerArgs?> buildArgs({
     required AlternateSource source,
     required int? episodeNumber,
+    int? year,
     SeasonEpisode? seasonEpisode,
     Duration resumeAt = Duration.zero,
   }) async => null;
@@ -88,11 +94,16 @@ class _Service implements AlternateSourceService {
   Future<AlternateArgs> resolveArgs({
     required AlternateSource source,
     required int? episodeNumber,
+    int? year,
     SeasonEpisode? seasonEpisode,
     Duration resumeAt = Duration.zero,
-  }) =>
-      resolve?.call(source) ??
-      Future.value(const AlternateArgs.failed(AlternateArgsFailure.noEpisode));
+  }) {
+    years.add(year);
+    return resolve?.call(source) ??
+        Future.value(
+          const AlternateArgs.failed(AlternateArgsFailure.noEpisode),
+        );
+  }
 
   /// Anything else is a call these tests did not expect the sheet to make, and
   /// a thrown NoSuchMethodError names it.
@@ -129,7 +140,13 @@ ProviderEntity _provider(String id, String name) => ProviderEntity(
 /// A row as the real service would hand it over: the match is computed, never
 /// asserted into existence, so a fixture cannot claim a confidence the matcher
 /// would not give it.
-AlternateSource _source(String providerId, String name, String found) {
+AlternateSource _source(
+  String providerId,
+  String name,
+  String found, {
+  int? year,
+  int? asked,
+}) {
   return AlternateSource(
     provider: ProviderRef(
       id: providerId,
@@ -137,7 +154,12 @@ AlternateSource _source(String providerId, String name, String found) {
       kind: ProviderRef.kindOf(providerId, scopesAll: false),
     ),
     item: _movie(found),
-    match: TitleMatch.of(query: _title, candidate: found),
+    match: TitleMatch.of(
+      query: _title,
+      candidate: found,
+      queryYear: asked,
+      candidateYear: year,
+    ),
   );
 }
 
@@ -170,6 +192,7 @@ void main() {
     SourceChoiceStore? choices,
     bool auto = false,
     Set<String> skip = const {},
+    int? year,
   }) async {
     getIt.registerSingleton<AlternateSourceService>(service);
     await tester.pumpWidget(
@@ -177,6 +200,7 @@ void main() {
         home: Scaffold(
           body: AlternateSourceSheet.withDependencies(
             title: _title,
+            year: year,
             provider: 'vidapi',
             category: 'anime',
             episodeNumber: null,
@@ -603,6 +627,33 @@ void main() {
       expect(find.text('AniOne'), findsWidgets, reason: 'still listed');
     });
 
+    testWidgets('does not move to a film of another year by itself', (
+      tester,
+    ) async {
+      final tried = <String>[];
+      final service = _Service(
+        sources: [
+          _source('an:one', 'AniOne', _title, year: 2004, asked: 1925),
+          _source('an:two', 'AniTwo', _title, year: 1925, asked: 1925),
+        ],
+        resolve: (s) async {
+          tried.add(s.provider.id);
+          return const AlternateArgs.failed(AlternateArgsFailure.unreachable);
+        },
+      );
+      await pump(
+        tester,
+        service,
+        candidates: providers,
+        auto: true,
+        year: 1925,
+      );
+      expect(tried, ['an:two']);
+      expect(service.years, [1925, 1925]);
+      expect(find.text('AniOne'), findsWidgets, reason: 'a person may');
+      expect(find.text('player.alt_guess'), findsOneWidget);
+    });
+
     testWidgets('Stop ends the run while a source is still answering', (
       tester,
     ) async {
@@ -750,6 +801,7 @@ class _Slow implements AlternateSourceService {
   @override
   Stream<AlternateSource> find({
     required String title,
+    int? year,
     required String excludeProvider,
     String titleProvider = '',
     List<ProviderEntity>? candidates,
@@ -767,6 +819,7 @@ class _Silent implements AlternateSourceService {
   @override
   Stream<AlternateSource> find({
     required String title,
+    int? year,
     required String excludeProvider,
     String titleProvider = '',
     List<ProviderEntity>? candidates,

@@ -397,6 +397,7 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
       _findOtherSources(
         context,
         title: widget.preview?.title.trim() ?? '',
+        year: widget.preview?.year,
         provider: provider,
         onPicked: _onSourcePicked,
       );
@@ -469,6 +470,7 @@ void _showSnackOn(BuildContext context, String message) {
 Future<void> _findOtherSources(
   BuildContext context, {
   required String title,
+  required int? year,
   required String provider,
   required Future<void> Function(String providerId, String contentUrl) onPicked,
   ResumePoint from = const ResumePoint(),
@@ -478,6 +480,7 @@ Future<void> _findOtherSources(
     final source = await AlternateSourceSheet.pickToRead(
       context,
       title: title,
+      year: year,
       provider: provider,
       category: category,
     );
@@ -497,6 +500,7 @@ Future<void> _findOtherSources(
   final args = await AlternateSourceSheet.show(
     context,
     title: title,
+    year: year,
     provider: provider,
     category: category,
     episodeNumber: from.episode,
@@ -1067,6 +1071,7 @@ class _DetailViewState extends State<_DetailView>
       '/player',
       extra: PlayerArgs(
         title: detail.title,
+        year: detail.year,
         provider: local.item.provider,
         headers: const {},
         contentUrl: detail.contentUrl,
@@ -1468,6 +1473,7 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _onFindOtherSources() => _findOtherSources(
     context,
     title: widget.detail.title,
+    year: widget.detail.year,
     provider: widget.detail.provider,
     from: _resumePoint,
     onPicked: widget.onSourcePicked,
@@ -1496,6 +1502,7 @@ class _DetailViewState extends State<_DetailView>
     final args = await AlternateSourceSheet.show(
       context,
       title: asked.title,
+      year: detail.year,
       provider: detail.provider,
       category: getIt<HiveService>().providerCategory(detail.provider),
       episodeNumber: asked.episode,
@@ -1675,6 +1682,7 @@ class _DetailViewState extends State<_DetailView>
       '/episodes',
       extra: EpisodesArgs(
         title: widget.detail.title,
+        year: widget.detail.year,
         contentUrl: playback.contentUrl.isNotEmpty
             ? playback.contentUrl
             : widget.detail.contentUrl,
@@ -1744,6 +1752,7 @@ class _DetailViewState extends State<_DetailView>
       '/player',
       extra: PlayerArgs(
         title: widget.detail.title,
+        year: widget.detail.year,
         provider: playback.provider,
         headers: playback.headers,
         contentUrl: widget.detail.contentUrl,
@@ -1826,6 +1835,7 @@ class _DetailViewState extends State<_DetailView>
           '/player',
           extra: PlayerArgs(
             title: widget.detail.title,
+            year: widget.detail.year,
             provider: playback.provider,
             headers: value.headers,
             contentUrl: widget.detail.contentUrl,

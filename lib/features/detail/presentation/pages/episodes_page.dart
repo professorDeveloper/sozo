@@ -1612,6 +1612,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
       '/player',
       extra: PlayerArgs(
         title: widget.args.title,
+        year: widget.args.year,
         provider: widget.args.provider,
         headers: widget.args.headers,
         contentUrl: widget.args.contentUrl,
@@ -1662,6 +1663,7 @@ class _EpisodesPageState extends State<EpisodesPage> {
       '/player',
       extra: PlayerArgs(
         title: widget.args.title,
+        year: widget.args.year,
         provider: widget.args.provider,
         headers: const {},
         contentUrl: widget.args.contentUrl,
