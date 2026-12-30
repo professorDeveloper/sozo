@@ -107,24 +107,26 @@ class _DetailEpisodeStripState extends State<DetailEpisodeStrip> {
   @override
   void didUpdateWidget(DetailEpisodeStrip old) {
     super.didUpdateWidget(old);
-    final other = old.contentUrl != widget.contentUrl;
-    if (other || !identical(old.playback, widget.playback)) {
+    if (old.contentUrl != widget.contentUrl ||
+        old.provider != widget.provider) {
       _near = null;
-      _asked = null;
-      if (other) _picked = null;
-      unawaited(_reach());
+      _picked = null;
     }
-    _update();
+    final again = !identical(old.playback, widget.playback);
+    if (again) _asked = null;
+    _update(again: again);
+    // The scroll position may be from the list before this one.
+    if (old.playback == null && again) _follow(animate: false);
   }
 
-  void _update() {
+  void _update({bool again = false}) {
     final was = _current;
     _current = widget.current();
     _read();
-    if (was == _current) return;
-    _picked = null;
-    unawaited(_reach());
-    _follow(animate: true);
+    final moved = was != _current;
+    if (moved) _picked = null;
+    if (moved || again) unawaited(_reach(again: again));
+    if (moved) _follow(animate: true);
   }
 
   @override
@@ -154,13 +156,27 @@ class _DetailEpisodeStripState extends State<DetailEpisodeStrip> {
     };
   }
 
-  /// Loads the part of a long run the viewer is in.
-  Future<void> _reach() async {
+  /// Loads the part of a long run the viewer is in. One that is on screen
+  /// stays there until it has been asked for [again].
+  Future<void> _reach({bool again = false}) async {
     final playback = widget.playback;
     final current = _current;
-    if (playback == null || current == null || _asked == current) return;
-    if (_run.any((e) => e.episode == current)) return;
-    if (playback.episodes.length >= playback.total) return;
+    if (playback == null || current == null) return;
+    bool holds(List<EpisodeEntity> run) => run.any((e) => e.episode == current);
+    if (playback.episodes.length >= playback.total ||
+        holds(playback.episodes)) {
+      _asked = null;
+      if (_near == null) return;
+      _near = null;
+      _read();
+      return;
+    }
+    final here = holds(_near ?? const []);
+    if (here && !again) {
+      _asked = null;
+      return;
+    }
+    if (_asked == current) return;
     _asked = current;
     final found = await episodesAround(
       current,
@@ -169,13 +185,13 @@ class _DetailEpisodeStripState extends State<DetailEpisodeStrip> {
       contentUrl: widget.contentUrl,
       provider: widget.provider,
     );
-    if (found == null || !mounted) return;
+    if (found == null || !mounted || _asked != current) return;
     if (!identical(playback, widget.playback)) return;
     setState(() {
       _near = found;
       _read();
     });
-    _follow(animate: false);
+    if (!here) _follow(animate: false);
   }
 
   _Measures _measures(BuildContext context) => _Measures(
@@ -499,7 +515,7 @@ class _EpisodeCard extends StatelessWidget {
 
     return Semantics(
       label: [
-        episodePlaceText(episode.numberLabel),
+        if (episode.season != null) episodePlaceText(episode.numberLabel),
         name,
         if (watched) 'detail.watched'.tr(),
       ].join(', '),

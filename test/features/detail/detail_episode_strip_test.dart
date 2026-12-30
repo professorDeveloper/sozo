@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -43,6 +44,7 @@ PlaybackEntity _run(
 
 class _Source implements DetailRepository {
   final pages = <int>[];
+  final holds = <int, Completer<void>>{};
 
   @override
   Future<Result<PlaybackEntity>> getEpisodes(
@@ -54,6 +56,7 @@ class _Source implements DetailRepository {
     bool fresh = false,
   }) async {
     pages.add(page);
+    await holds[page]?.future;
     return Success(
       _run(
         [for (var i = 1; i <= size; i++) _ep((page - 1) * size + i)],
@@ -177,6 +180,86 @@ void main() {
     expect(source.pages, [8]);
     await tester.tapAt(const Offset(60, 80));
     expect(played, [734]);
+  });
+
+  PlaybackEntity long() =>
+      _run([for (var i = 1; i <= 100; i++) _ep(i)], total: 1000);
+
+  testWidgets('and goes back to the first part with the viewer', (
+    tester,
+  ) async {
+    final run = long();
+    await pump(tester, run, current: 734);
+    await tester.pumpAndSettle();
+    await pump(tester, run, current: 5);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(60, 80));
+    expect(played, [5]);
+    expect(source.pages, [8]);
+  });
+
+  testWidgets('a refresh keeps that part until its own answer is here', (
+    tester,
+  ) async {
+    await pump(tester, long(), current: 734);
+    await tester.pumpAndSettle();
+    source.holds[8] = Completer();
+    await pump(tester, long(), current: 734);
+    expect(source.pages, [8, 8]);
+    await tester.tapAt(const Offset(60, 80));
+    expect(played, [734]);
+    source.holds[8]!.complete();
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(60, 80));
+    expect(played, [734, 734]);
+  });
+
+  testWidgets('a part that comes late does not replace a later one', (
+    tester,
+  ) async {
+    final run = long();
+    source.holds[8] = Completer();
+    await pump(tester, run, current: 734);
+    await pump(tester, run, current: 915);
+    await tester.pumpAndSettle();
+    source.holds[8]!.complete();
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(60, 80));
+    expect(played, [915]);
+  });
+
+  testWidgets('nor one the viewer has come back to', (tester) async {
+    final run = long();
+    await pump(tester, run, current: 734);
+    await tester.pumpAndSettle();
+    source.holds[10] = Completer();
+    await pump(tester, run, current: 915);
+    await pump(tester, run, current: 734);
+    source.holds[10]!.complete();
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(60, 80));
+    expect(played, [734]);
+  });
+
+  testWidgets('a list that replaces another opens at its own place', (
+    tester,
+  ) async {
+    PlaybackEntity thirty() => _run([for (var i = 1; i <= 30; i++) _ep(i)]);
+    await pump(tester, thirty(), current: 20);
+    await pump(tester, null, current: 3);
+    await pump(tester, thirty(), current: 3);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(60, 80));
+    expect(played, [3]);
+  });
+
+  testWidgets('a number is read out once', (tester) async {
+    await pump(
+      tester,
+      _run(const [EpisodeEntity(episode: 7, label: 'Pilot', mediaRef: 'a7')]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('7. Pilot'), findsOneWidget);
   });
 
   for (final scale in [1.0, 2.0]) {
