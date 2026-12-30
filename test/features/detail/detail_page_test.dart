@@ -42,6 +42,7 @@ import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart
 import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/detail/domain/entities/related_entity.dart';
+import 'package:soplay/features/detail/domain/entities/source_notice.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
 import 'package:soplay/features/detail/domain/services/catalogue_resolver.dart';
@@ -399,6 +400,7 @@ class _Batches implements DownloadBatchQueue {
 class _Source implements DetailRepository {
   String? error;
   String? episodesError;
+  SourceNotice? notice;
   bool empty = false;
   bool film = false;
   String? duration;
@@ -469,6 +471,8 @@ class _Source implements DetailRepository {
         videoSources: const [],
         playerSrc: null,
         headers: const {},
+        notice: notice,
+        playable: notice == null,
       ),
     );
   }
@@ -1169,6 +1173,21 @@ void main() {
       await tester.tap(find.text('Episode 12'));
       await settle(tester);
       expect(lists.single.playEpisode, 12);
+    });
+
+    testWidgets('says a title cannot be played before Play is tapped', (
+      tester,
+    ) async {
+      source.notice = SourceNotice.noPlayer;
+      await open(tester, plain);
+      expect(find.text('Play'), findsNothing);
+      expect(find.byType(DetailEpisodeStrip), findsNothing);
+    });
+
+    testWidgets('but not one that only opens another way', (tester) async {
+      source.notice = SourceNotice.isSeries;
+      await open(tester, plain);
+      expect(find.text('Play'), findsWidgets);
     });
 
     testWidgets('leaves no gap when the source has nothing', (tester) async {

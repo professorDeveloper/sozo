@@ -708,9 +708,8 @@ class _DetailViewState extends State<_DetailView>
     final playback = state.prepared;
     if (playback == null) return;
     _loaded = playback;
-    if (!playback.playable) {
-      _unplayable = playback.notice ?? SourceNotice.noPlayer;
-    }
+    final notice = playback.notice ?? SourceNotice.noPlayer;
+    if (!playback.playable && !notice.playable) _unplayable = notice;
     unawaited(_prepareStream(playback));
   });
 
@@ -1298,13 +1297,31 @@ class _DetailViewState extends State<_DetailView>
     _loadEpisodes();
   }
 
+  /// The part of a run that [episode] is in.
+  Future<List<EpisodeEntity>> _runAround(
+    PlaybackEntity playback,
+    int? episode,
+  ) async {
+    final near = episode == null
+        ? null
+        : await episodesAround(
+            episode,
+            playback,
+            source: getIt<GetEpisodesUseCase>(),
+            contentUrl: widget.detail.contentUrl,
+            provider: playback.provider,
+          );
+    return near ?? playback.episodes;
+  }
+
   Future<void> _startParty(PlaybackEntity playback) async {
     if (!playback.playable) {
       _onSourceNotice(playback.notice ?? SourceNotice.noPlayer, playback);
       return;
     }
     final wanted = _mainAction.episode;
-    final episodes = playback.episodes;
+    final episodes = await _runAround(playback, wanted);
+    if (!mounted) return;
     final episode =
         episodes.where((e) => e.episode == wanted).firstOrNull ??
         episodes.firstOrNull;
@@ -1338,17 +1355,8 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _pickDownloads(PlaybackEntity playback) async {
     final url = widget.detail.contentUrl;
     final current = _mainAction.episode;
-    final near = current == null
-        ? null
-        : await episodesAround(
-            current,
-            playback,
-            source: getIt<GetEpisodesUseCase>(),
-            contentUrl: url,
-            provider: playback.provider,
-          );
+    final run = await _runAround(playback, current);
     if (!mounted) return;
-    final run = near ?? playback.episodes;
     final downloads = getIt<GetDownloadsUseCase>();
     final picks = DownloadPicks.of(
       run,
