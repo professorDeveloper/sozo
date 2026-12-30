@@ -843,6 +843,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   Future<void> _dropCarried(String id) async {
+    if (!DownloadBackgroundSession.isSupported) return;
     _dropped.add(id);
     _carried.remove(id);
     await _background.cancel(id);

@@ -330,6 +330,14 @@ void main() {
       return id;
     }
 
+    /// Until the first piece is on its way into the file.
+    Future<void> joining(String id) async {
+      final part = File('${folder(id)}/video.mp4.part');
+      while (part.lengthSync() <= first) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
     void whole(String id) {
       final file = File('${folder(id)}/video.mp4');
       expect(listEquals(file.readAsBytesSync(), film), isTrue);
@@ -580,8 +588,7 @@ void main() {
         expect(await phone.fetch(file), isTrue);
       }
       await comeBack();
-      final part = File('${folder(id)}/video.mp4.part');
-      await _until(() => part.lengthSync() > first, 'the first piece');
+      await joining(id);
       await repo.pause(id);
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(status(id), DownloadStatus.paused);
@@ -605,8 +612,7 @@ void main() {
       network = 'mobile';
       hits.clear();
       await comeBack();
-      final part = File('${folder(id)}/video.mp4.part');
-      await _until(() => part.lengthSync() > first, 'the first piece');
+      await joining(id);
       await hive.setDownloadWifiOnly(true);
       await completed(id);
       expect(hits, isEmpty);
