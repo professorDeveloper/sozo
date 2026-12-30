@@ -261,7 +261,7 @@ class _LiveBadge extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            'LIVE',
+            'player.live'.tr(),
             style: TextStyle(
               color: AppColors.primary,
               fontSize: 9,

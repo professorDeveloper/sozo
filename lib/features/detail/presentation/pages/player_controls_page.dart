@@ -364,12 +364,12 @@ class _LayoutPreview extends StatelessWidget {
                     size: 12,
                   ),
                   const SizedBox(width: 6),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Show title · E2',
+                      '${'downloads.sort_title'.tr()} · ${'home.ep_number'.tr(args: ['2'])}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white, fontSize: 11),
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
                     ),
                   ),
                   for (final id in layout.of(PlayerControlSlot.topBar))

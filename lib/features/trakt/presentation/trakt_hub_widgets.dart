@@ -627,7 +627,9 @@ class _TraktItemSheetState extends State<TraktItemSheet> {
                             ),
                           if (m.runtime != null && m.runtime! > 0)
                             AnilistChip(
-                              label: '${m.runtime} min',
+                              label: 'notifications.time_minutes'.tr(
+                                args: ['${m.runtime}'],
+                              ),
                               icon: Icons.schedule_rounded,
                               color: AppColors.textSecondary,
                             ),

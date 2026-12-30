@@ -25,7 +25,7 @@ Future<void> showMedalViewer(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Badge',
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black.withValues(alpha: 0.92),
     transitionDuration: const Duration(milliseconds: 280),
     pageBuilder: (_, _, _) => _MedalViewer(id: id, view: view, tier: tier),

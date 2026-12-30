@@ -135,7 +135,7 @@ class _LogViewerSheetState extends State<LogViewerSheet> {
                   Text(
                     _crash
                         ? 'player.crash_log'.tr()
-                        : 'Player logs (${lines.length})',
+                        : 'player.logs_title'.tr(args: ['${lines.length}']),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 15,
