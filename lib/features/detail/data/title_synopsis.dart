@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:soplay/features/detail/domain/services/record_memo.dart';
+import 'package:soplay/features/trakt/data/trakt_tracker.dart';
 
 /// A title's description in the viewer's language, where TMDB has one.
 class TitleSynopsis {
@@ -51,11 +52,25 @@ class TitleSynopsis {
     }
   }
 
+  static final RegExp _ordinal = RegExp(
+    r'(\d)(?:st|nd|rd|th)\b',
+    caseSensitive: false,
+  );
+
+  /// Whether [title] is a later season's own page: TMDB tells of the show.
+  static bool isLaterSeason(String title) {
+    final season = TraktTracker.seasonIn(
+      title.replaceAllMapped(_ordinal, (m) => m[1]!),
+    );
+    return season != null && season > 1;
+  }
+
   static final RegExp _word = RegExp(r"[a-z']+");
 
   /// Words English cannot do without and its neighbours do not share.
+  /// "Her" is "every" in Turkish and Kurdish.
   static const Set<String> _english = {
-    'the', 'and', 'with', 'his', 'her', 'their', 'who', 'from', 'when', 'by', //
+    'the', 'and', 'with', 'his', 'their', 'who', 'from', 'when', 'by', //
     'for', 'that', 'she', 'they',
   };
 

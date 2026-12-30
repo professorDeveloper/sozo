@@ -77,10 +77,32 @@ void main() {
       'Bir hacker, gerçekliğin doğasını ve kontrolcülere karşı savaşı öğrenir.',
       'Ein Hacker erfährt von mysteriösen Rebellen die Wahrheit über seine Welt.',
       'Een hacker leert van rebellen over de ware aard van zijn werkelijkheid.',
+      'Her gün aynı işe giden bir adam için her şey bir gecede değişir.',
       'Dasturchi atrofidagi dunyo haqiqiy emasligini bilib qoladi.',
       '',
     ]) {
       expect(TitleSynopsis.isEnglish(other), isFalse, reason: other);
+    }
+  });
+
+  test('a later season is told from a show, a film and a first season', () {
+    for (final title in [
+      'Hero Season 2',
+      'Hero 2nd Season',
+      'Hero 3-fasl',
+      'Герой 2 сезон',
+      'Hero S2',
+    ]) {
+      expect(TitleSynopsis.isLaterSeason(title), isTrue, reason: title);
+    }
+    for (final title in [
+      'Hero',
+      'Hero Season 1',
+      'Season of the Witch',
+      '9-1-1',
+      '21st Century Hero',
+    ]) {
+      expect(TitleSynopsis.isLaterSeason(title), isFalse, reason: title);
     }
   });
 }

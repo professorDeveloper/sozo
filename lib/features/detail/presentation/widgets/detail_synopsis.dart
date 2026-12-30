@@ -23,6 +23,7 @@ class _DetailSynopsisState extends State<DetailSynopsis> {
   String? _language;
   String? _translated;
   bool _original = false;
+  int _finds = 0;
 
   int? get _tmdbId => widget.detail.record?.tmdbId ?? widget.detail.tmdbId;
 
@@ -40,18 +41,25 @@ class _DetailSynopsisState extends State<DetailSynopsis> {
     super.didUpdateWidget(old);
     final before = old.detail.record?.tmdbId ?? old.detail.tmdbId;
     if (before != _tmdbId ||
+        old.detail.isSerial != widget.detail.isSerial ||
+        old.detail.title != widget.detail.title ||
         old.detail.description != widget.detail.description) {
       _find();
     }
   }
 
   void _find() {
+    final find = ++_finds;
     _translated = null;
     final id = _tmdbId;
     final language = _language;
     final own = widget.detail.description.trim();
     if (id == null || language == null || language == 'en') return;
-    if (own.isNotEmpty && !TitleSynopsis.isEnglish(own)) return;
+    if (own.isNotEmpty &&
+        (!TitleSynopsis.isEnglish(own) ||
+            TitleSynopsis.isLaterSeason(widget.detail.title))) {
+      return;
+    }
     final synopsis = getIt<TitleSynopsis>();
     final isTv = widget.detail.isSerial;
     final held = synopsis.held(language, tmdbId: id, isTv: isTv);
@@ -61,7 +69,7 @@ class _DetailSynopsisState extends State<DetailSynopsis> {
     }
     unawaited(
       synopsis.load(language, tmdbId: id, isTv: isTv).then((text) {
-        if (!mounted || id != _tmdbId || language != _language) return;
+        if (!mounted || find != _finds) return;
         if (text != null && text.isNotEmpty) setState(() => _translated = text);
       }),
     );

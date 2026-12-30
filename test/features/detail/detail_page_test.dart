@@ -1872,6 +1872,46 @@ void main() {
     );
   });
 
+  group('the synopsis in the language of the app', () {
+    const own = 'The hero and his friends go back for the others.';
+    setUp(() {
+      source
+        ..description = own
+        ..tmdbId = 5;
+      synopsis.texts['ru 5'] = 'История о герое.';
+    });
+
+    testWidgets('takes the place of an English one', (tester) async {
+      await open(tester, plain, language: 'ru');
+      expect(find.text('История о герое.'), findsOneWidget);
+      expect(find.text(own), findsNothing);
+    });
+
+    for (final title in ['Hero Season 3', 'Hero 2nd Season', 'Hero 3 сезон']) {
+      testWidgets('is the whole show\'s, and not that of $title', (
+        tester,
+      ) async {
+        source.title = title;
+        await open(tester, plain, language: 'ru');
+        expect(find.text(own), findsOneWidget);
+        expect(find.text('История о герое.'), findsNothing);
+      });
+    }
+
+    testWidgets('does not replace one that came in it meanwhile', (
+      tester,
+    ) async {
+      synopsis.hold = Completer<void>();
+      await open(tester, plain, language: 'ru');
+      source.description = 'Герой возвращается за друзьями.';
+      await pull(tester);
+      synopsis.hold!.complete();
+      await settle(tester);
+      expect(find.text('Герой возвращается за друзьями.'), findsOneWidget);
+      expect(find.text('История о герое.'), findsNothing);
+    });
+  });
+
   testWidgets('a key opens the synopsis, and shows where it is', (
     tester,
   ) async {
