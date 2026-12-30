@@ -2402,6 +2402,17 @@
     "manga_hint": "Sumber manga tidak bawaan — dipasang. Tambahkan repositori dan semua sumbernya muncul di sini."
   },
   "home_rails": {
+    "popular_movies": "Film populer",
+    "popular_series": "Serial populer",
+    "trending_movies": "Film yang sedang tren",
+    "trending_series": "Serial yang sedang tren",
+    "top_movies": "Film berperingkat tertinggi",
+    "top_series": "Serial berperingkat tertinggi",
+    "latest_movies": "Film baru",
+    "latest_series": "Serial baru",
+    "now_playing": "Sedang tayang di bioskop",
+    "airing_today": "Tayang hari ini",
+    "on_the_air": "Sedang tayang",
     "title": "Tata letak beranda",
     "entry_title": "Sesuaikan beranda",
     "entry_subtitle": "Pilih baris mana yang muncul dan urutannya",

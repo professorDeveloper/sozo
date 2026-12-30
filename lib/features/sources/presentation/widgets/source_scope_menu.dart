@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/sources/domain/source_ecosystem.dart';
 import 'package:soplay/features/sources/domain/source_scope.dart';
@@ -47,7 +48,6 @@ class SourceScopeMenu extends StatelessWidget {
     if (scope.isAll && ecosystems.length < 2 && !hasRepos) {
       return const SizedBox.shrink();
     }
-    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       child: Column(
@@ -79,23 +79,12 @@ class SourceScopeMenu extends StatelessWidget {
                 for (final e in ecosystems)
                   (e, e.label, counts.byEcosystem[e] ?? 0),
               ])
-                ChoiceChip(
-                  label: Text('${entry.$2} · ${entry.$3}'),
+                AppChip(
+                  label: '${entry.$2} · ${entry.$3}',
                   selected: scope.ecosystem == entry.$1,
-                  showCheckmark: true,
-                  selectedColor: colors.primaryContainer,
-                  labelStyle: TextStyle(
-                    color: scope.ecosystem == entry.$1
-                        ? colors.onPrimaryContainer
-                        : colors.onSurface,
-                  ),
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  onSelected: entry.$1 != null && entry.$3 == 0
+                  onTap: entry.$1 != null && entry.$3 == 0
                       ? null
-                      : (_) {
-                          HapticFeedback.selectionClick();
-                          onPick(SourceScope(ecosystem: entry.$1));
-                        },
+                      : () => onPick(SourceScope(ecosystem: entry.$1)),
                 ),
             ],
           ),

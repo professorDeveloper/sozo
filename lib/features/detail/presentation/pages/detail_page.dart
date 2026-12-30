@@ -83,7 +83,6 @@ import 'package:soplay/features/detail/presentation/widgets/detail_preview_skele
 import 'package:soplay/features/detail/presentation/widgets/detail_waiting_line.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/core/widgets/poster_hero.dart';
-import 'package:soplay/core/widgets/tap_area.dart';
 import 'package:soplay/features/detail/domain/entities/external_links.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
@@ -665,6 +664,7 @@ class _DetailViewState extends State<_DetailView>
   /// The page is passing under the tab strip, which then carries the glass
   /// for the bar above it too: one pane, not two with a seam.
   final ValueNotifier<bool> _stripPinned = ValueNotifier<bool>(false);
+  final BackdropKey _barBackdrop = BackdropKey();
 
   List<String> _tabs = const [];
   double _collapseRange = 1;
@@ -1066,7 +1066,9 @@ class _DetailViewState extends State<_DetailView>
   void _onScroll() {
     final offset = _scrollController.offset;
     final v = (offset / _collapseRange).clamp(0.0, 1.0);
-    if ((v - _collapse.value).abs() > 0.005) {
+    // Both ends are always told: at 1 the artwork leaves the bar's glass.
+    if (v != _collapse.value &&
+        (v == 0 || v == 1 || (v - _collapse.value).abs() > 0.005)) {
       _collapse.value = v;
     }
 
@@ -2385,62 +2387,27 @@ class _DetailViewState extends State<_DetailView>
                   elevation: 0,
                   scrolledUnderElevation: 0,
                   toolbarHeight: toolbarHeight,
-                  flexibleSpace: FlexibleSpaceBar(
-                    collapseMode: CollapseMode.parallax,
-                    // The header is built ONCE, in `child:`, and the collapse
-                    // paints a scrim over it.
-                    //
-                    // It used to sit inside the builder with `child:` unused, so
-                    // every scroll frame reconstructed the Hero, the
-                    // CachedNetworkImage, both gradients, the 26pt title and
-                    // _HeroOverlayFade's ancestor walk — the whole subtree, sixty
-                    // times a second, on a screen whose only change was one
-                    // double.
-                    //
-                    // The fade is a colour alpha rather than `Opacity`. Opacity
-                    // over a full-width ~500dp subtree is an offscreen
-                    // compositing pass per frame; a ColoredBox is a rectangle.
-                    // It also dissolves the poster INTO the page background
-                    // rather than into whatever happens to be behind it.
-                    //
-                    // Two nested listenables on purpose. The outer one flips at
-                    // most once per visit, so rebuilding the header on it costs
-                    // nothing; the inner one ticks every frame and gets the
-                    // header handed to it as `child`.
-                    background: ValueListenableBuilder<bool>(
+                  // A quarter of the scroll, by layout alone: the header is
+                  // built once and dissolves into the page under a scrim.
+                  // `FlexibleSpaceBar` rebuilt it and drew it through an
+                  // opacity layer on every frame of the collapse.
+                  flexibleSpace: _HeroSpace(
+                    height: expandedHeight + topPad,
+                    collapse: _collapse,
+                    child: ValueListenableBuilder<bool>(
                       valueListenable: _heroActive,
-                      builder: (_, heroActive, _) => ValueListenableBuilder<double>(
-                        valueListenable: _collapse,
-                        child: DetailHeroBackground(
-                          thumbnail: poster,
-                          preview: widget.previewPoster,
-                          banner: detail.banner ?? widget.previewBanner,
-                          title: detail.title,
-                          heroTag: heroActive ? widget.heroTag : null,
-                          trailerQuery: kStoreEdition || widget.offline
-                              ? null
-                              : detail.trailerQuery,
-                          // The same threshold the hero uses: once the header is
-                          // mostly scrolled away there is nothing to preview, and
-                          // a video decoding under a page nobody can see is
-                          // battery spent on nothing.
-                          trailerActive: heroActive,
-                        ),
-                        builder: (_, c, child) => Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            child!,
-                            // IgnorePointer so the scrim never eats a tap meant
-                            // for the artwork underneath it.
-                            IgnorePointer(
-                              child: ColoredBox(
-                                color: AppColors.background.withValues(
-                                  alpha: c.clamp(0.0, 1.0),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      builder: (_, heroActive, _) => DetailHeroBackground(
+                        thumbnail: poster,
+                        preview: widget.previewPoster,
+                        banner: detail.banner ?? widget.previewBanner,
+                        title: detail.title,
+                        heroTag: heroActive ? widget.heroTag : null,
+                        trailerQuery: kStoreEdition || widget.offline
+                            ? null
+                            : detail.trailerQuery,
+                        // Scrolled away there is nothing to preview, and a
+                        // video nobody can see is battery spent on nothing.
+                        trailerActive: heroActive,
                       ),
                     ),
                   ),
@@ -2534,7 +2501,7 @@ class _DetailViewState extends State<_DetailView>
                   delegate: DetailTabStrip(
                     stripKey: _tabStripKey,
                     pinned: _stripPinned,
-                    above: topPad + toolbarHeight,
+                    backdrop: _barBackdrop,
                     tabBar: AppTabBar(
                       labels: _tabs.map(_tabLabel).toList(),
                       // Detail owns the controller: the horizontal swipe at
@@ -2627,34 +2594,32 @@ class _DetailViewState extends State<_DetailView>
                 final inPrivate =
                     favState is FavoriteReady && favState.inPrivate;
                 final showListAction = favState is FavoriteReady;
-                return ValueListenableBuilder<double>(
-                  valueListenable: _collapse,
-                  builder: (_, c, _) => ValueListenableBuilder<bool>(
-                    valueListenable: _showPill,
-                    builder: (_, showPill, _) =>
-                        BlocBuilder<EpisodesBloc, EpisodesState>(
-                          buildWhen: (a, b) =>
-                              (a is EpisodesLoading) != (b is EpisodesLoading),
-                          builder: (context, state) => _AnimatedTopBar(
-                            collapse: c,
-                            stripPinned: _stripPinned,
-                            showPill: showPill,
-                            title: detail.title,
-                            mainAction: () => _mainAction,
-                            isInList: isInList,
-                            inPrivate: inPrivate,
-                            isLoading: state is EpisodesLoading,
-                            showListAction: showListAction,
-                            onBack: _goBack,
-                            onPrimaryAction: _onPlayTap,
-                            onSave: _openSaveSheet,
-                            onMoveToPrivate: _onMoveToPrivate,
-                            onPrivateActions: _showPrivateActions,
-                            moreButtonKey: _moreButtonKey,
-                            onMore: _showMoreMenu,
-                          ),
+                return ValueListenableBuilder<bool>(
+                  valueListenable: _showPill,
+                  builder: (_, showPill, _) =>
+                      BlocBuilder<EpisodesBloc, EpisodesState>(
+                        buildWhen: (a, b) =>
+                            (a is EpisodesLoading) != (b is EpisodesLoading),
+                        builder: (context, state) => _AnimatedTopBar(
+                          collapse: _collapse,
+                          stripPinned: _stripPinned,
+                          backdrop: _barBackdrop,
+                          showPill: showPill,
+                          title: detail.title,
+                          mainAction: () => _mainAction,
+                          isInList: isInList,
+                          inPrivate: inPrivate,
+                          isLoading: state is EpisodesLoading,
+                          showListAction: showListAction,
+                          onBack: _goBack,
+                          onPrimaryAction: _onPlayTap,
+                          onSave: _openSaveSheet,
+                          onMoveToPrivate: _onMoveToPrivate,
+                          onPrivateActions: _showPrivateActions,
+                          moreButtonKey: _moreButtonKey,
+                          onMore: _showMoreMenu,
                         ),
-                  ),
+                      ),
                 );
               },
             ),
@@ -2762,6 +2727,7 @@ class _AnimatedTopBar extends StatelessWidget {
   const _AnimatedTopBar({
     required this.collapse,
     required this.stripPinned,
+    required this.backdrop,
     required this.showPill,
     required this.title,
     required this.mainAction,
@@ -2778,8 +2744,9 @@ class _AnimatedTopBar extends StatelessWidget {
     required this.onMore,
   });
 
-  final double collapse;
+  final ValueListenable<double> collapse;
   final ValueListenable<bool> stripPinned;
+  final BackdropKey backdrop;
   final bool showPill;
   final String title;
 
@@ -2800,15 +2767,17 @@ class _AnimatedTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
-    final solidOpacity = Curves.easeIn.transform(collapse).clamp(0.0, 1.0);
-    final titleOpacity = ((collapse - 0.6) / 0.3).clamp(0.0, 1.0);
 
     return Stack(
       children: [
-        DetailBarGlass(
-          height: topPad + kToolbarHeight,
-          visibility: solidOpacity,
-          stripPinned: stripPinned,
+        ValueListenableBuilder<double>(
+          valueListenable: collapse,
+          builder: (_, c, _) => DetailBarGlass(
+            height: topPad + kToolbarHeight,
+            visibility: Curves.easeIn.transform(c.clamp(0.0, 1.0)),
+            stripPinned: stripPinned,
+            backdrop: backdrop,
+          ),
         ),
         Padding(
           padding: EdgeInsets.only(top: topPad + _barInset, left: 8, right: 8),
@@ -2820,27 +2789,11 @@ class _AnimatedTopBar extends StatelessWidget {
                   icon: Icons.arrow_back_ios_new_rounded,
                   onTap: onBack,
                   semanticLabel: 'general.back'.tr(),
+                  onBar: collapse,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Builder(
-                    builder: (_) => Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      // Alpha in the text colour rather than an Opacity around
-                      // it. One line of text does not need its own compositing
-                      // layer, and this one was getting a fresh one on every
-                      // scroll frame of the collapse.
-                      style: TextStyle(
-                        color: AppColors.textPrimary.withValues(
-                          alpha: titleOpacity,
-                        ),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
+                  child: _BarTitle(title: title, collapse: collapse),
                 ),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
@@ -2890,6 +2843,7 @@ class _AnimatedTopBar extends StatelessWidget {
                         : 'detail.save_action'.tr(),
                     onTap: inPrivate ? onPrivateActions : onSave,
                     onLongPress: inPrivate ? null : onMoveToPrivate,
+                    onBar: collapse,
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -2898,6 +2852,7 @@ class _AnimatedTopBar extends StatelessWidget {
                   icon: Icons.more_vert_rounded,
                   onTap: onMore,
                   semanticLabel: 'detail.more_options'.tr(),
+                  onBar: collapse,
                 ),
               ],
             ),
@@ -2921,7 +2876,9 @@ class _CircleIconButton extends StatelessWidget {
     required this.semanticLabel,
     this.onLongPress,
     this.iconColor = Colors.white,
+    this.onBar,
   });
+  final ValueListenable<double>? onBar;
   final IconData icon;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -2935,7 +2892,98 @@ class _CircleIconButton extends StatelessWidget {
     onLongPress: onLongPress,
     iconColor: iconColor,
     semanticLabel: semanticLabel,
+    onBar: onBar,
   );
+}
+
+/// The film's name in the bar: it comes up from under the bar's foot as the
+/// name on the artwork leaves.
+class _BarTitle extends StatelessWidget {
+  const _BarTitle({required this.title, required this.collapse});
+
+  final String title;
+  final ValueListenable<double> collapse;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+    valueListenable: collapse,
+    builder: (_, c, _) {
+      final t = Curves.easeOut.transform(((c - 0.6) / 0.4).clamp(0.0, 1.0));
+      return Transform.translate(
+        offset: Offset(0, 10 * (1 - t)),
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          // Alpha in the colour: one line of text needs no layer.
+          style: TextStyle(
+            color: AppColors.textPrimary.withValues(alpha: t),
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The room of the collapsing header: [child] keeps its full [height], slides
+/// up under the bar at a quarter of the page's speed and dissolves into the
+/// page, its foot first.
+class _HeroSpace extends StatelessWidget {
+  const _HeroSpace({
+    required this.height,
+    required this.collapse,
+    required this.child,
+  });
+
+  final double height;
+  final ValueListenable<double> collapse;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = AppColors.background;
+    return ClipRect(
+      child: ValueListenableBuilder<double>(
+        valueListenable: collapse,
+        child: OverflowBox(
+          alignment: const Alignment(0, -0.5),
+          minHeight: height,
+          maxHeight: height,
+          child: RepaintBoundary(child: child),
+        ),
+        // Folded it is not drawn at all: the bar's glass is over the page
+        // passing under it, not over what is left of the artwork.
+        builder: (_, c, child) => Offstage(
+          offstage: c >= 1,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              child!,
+              if (c > 0)
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          page.withValues(alpha: c),
+                          page.withValues(alpha: c),
+                          page.withValues(alpha: (c * 5).clamp(0.0, 1.0)),
+                        ],
+                        stops: const [0, 0.35, 1],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ActionPill extends StatelessWidget {
@@ -2956,56 +3004,44 @@ class _ActionPill extends StatelessWidget {
     builder: (context, _) => _build(action()),
   );
 
-  Widget _build(MainAction action) {
-    return TapArea(
-      child: Material(
-        color: Colors.white,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          focusColor: Colors.black.withValues(alpha: 0.24),
-          onTap: isLoading ? null : onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isLoading)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
+  /// The icon alone: the words are on the button it stands in for, and here
+  /// they left the film's name three letters.
+  Widget _build(MainAction action) => Semantics(
+    button: true,
+    enabled: !isLoading,
+    label: action.label,
+    child: Tooltip(
+      message: action.label,
+      excludeFromSemantics: true,
+      child: SizedBox.square(
+        dimension: DetailCircleButton.size,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            focusColor: Colors.black.withValues(alpha: 0.24),
+            onTap: isLoading ? null : onTap,
+            child: Center(
+              child: isLoading
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.black,
+                      ),
+                    )
+                  : Icon(
+                      action.icon,
+                      size: action.reader ? 20 : 26,
                       color: Colors.black,
                     ),
-                  )
-                else
-                  Icon(
-                    action.icon,
-                    size: action.reader ? 16 : 18,
-                    color: Colors.black,
-                  ),
-                const SizedBox(width: 4),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 130),
-                  child: Text(
-                    action.shortLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// The page while it loads. After a while it says what it is waiting for.

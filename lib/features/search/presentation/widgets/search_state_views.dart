@@ -7,6 +7,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/search/presentation/blocs/search_bloc.dart';
@@ -32,7 +33,11 @@ class SearchContentView extends StatelessWidget {
     required this.onClearRecents,
     this.onTryAllSources,
     this.onSearchTorrents,
+    this.leading,
   });
+
+  /// Scrolls away with the page, over whatever it shows.
+  final Widget? leading;
 
   final SearchState state;
   final ScrollController scrollController;
@@ -74,7 +79,7 @@ class SearchContentView extends StatelessWidget {
       color: AppColors.primary,
       backgroundColor: AppColors.surface,
       edgeOffset: topPad + 10,
-      displacement: topPad + 10,
+      displacement: 24,
       strokeWidth: 2.6,
       onRefresh: onRefresh,
       child: CustomScrollView(
@@ -85,6 +90,7 @@ class SearchContentView extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: SizedBox(height: topPad)),
+          if (leading != null) SliverToBoxAdapter(child: leading),
           if (state.status == SearchStatus.refreshing)
             SliverToBoxAdapter(
               child: SizedBox(
@@ -184,7 +190,7 @@ class SearchContentView extends StatelessWidget {
             child: _SearchCriteriaStrip(
               count: state.items.length,
               hasMore: state.hasMore,
-              genre: state.genreName,
+              genre: genreText(state.genreName),
               onClearGenre: () => onGenre(''),
             ),
           ),

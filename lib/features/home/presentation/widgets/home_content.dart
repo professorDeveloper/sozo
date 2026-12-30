@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_widgets.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/content_mode.dart';
@@ -13,7 +14,6 @@ import 'package:soplay/features/profile/presentation/widgets/home_rail_customize
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -40,7 +40,6 @@ import 'package:soplay/features/home/presentation/bloc/home/home_event.dart';
 import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/home_rail.dart';
 import 'package:soplay/features/home/presentation/widgets/home_banner.dart';
-import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_history_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_live_tv_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
@@ -387,6 +386,7 @@ class _HomeContentBody extends StatelessWidget {
                     child: HomeBanner(
                       slides: slides,
                       topPadding: topPad,
+                      topmost: rails.firstOrNull == HomeRail.hero,
                       showSkeleton:
                           (loaded?.homeData.banner.isEmpty ?? true) &&
                           bannersState.loading,
@@ -543,37 +543,12 @@ class _GenreSection extends StatelessWidget {
           // section's header opens its rail: a row that scrolls sideways is
           // for a glance, and a source with forty genres hides most of them
           // past its edge.
-          HomeSectionTapTarget(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              context.push('/genres', extra: genres);
-            },
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 12, 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      "home.genres".tr(),
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textHint,
-                    size: 22,
-                  ),
-                ],
-              ),
-            ),
+          HomeSectionHeader(
+            title: 'home.genres'.tr(),
+            onTap: () => context.push('/genres', extra: genres),
           ),
           SizedBox(
-            height: isDesktopPlatform ? 84 : 68,
+            height: GenreCard.height,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               // Don't clip the hover scale on desktop, as MovieSection does.

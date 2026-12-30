@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:soplay/core/localization/line_height.dart';
+import 'package:soplay/features/home/presentation/section_label_text.dart';
+import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
@@ -23,9 +24,13 @@ import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 /// Home by three points to fix a problem nobody has.
 const double homeRailPosterHeight = 161.625;
 
-/// The caption strip under a Home rail card: the 6dp gap, one 11.5pt title line
-/// at 1.25, and, on the cards that have one, a 10pt second line at 1.3 — the
-/// caption exactly as the cards build it.
+/// The two lines under every card on Home.
+const double homeCaptionSize = 12.5;
+const double homeSubcaptionSize = 11;
+
+/// The caption strip under a Home rail card: the 6dp gap, one title line at
+/// 1.25, and, on the cards that have one, a second line at 1.3 — the caption
+/// exactly as the cards build it.
 ///
 /// Measured against the reader's text size rather than declared flat, because
 /// every rail on Home used to pin its height at a constant (195 here, 170 for
@@ -38,8 +43,8 @@ const double homeRailPosterHeight = 161.625;
 double homeRailCaptionHeight(BuildContext context, {bool subtitle = true}) {
   final scaler = MediaQuery.textScalerOf(context);
   return 6 +
-      scaler.scale(11.5) * 1.25 +
-      (subtitle ? scaler.scale(10) * 1.3 : 0);
+      scaler.scale(homeCaptionSize) * 1.25 +
+      (subtitle ? scaler.scale(homeSubcaptionSize) * 1.3 : 0);
 }
 
 /// How tall a Home rail has to be for a [posterHeight] cover to be shown whole
@@ -59,7 +64,6 @@ class MovieSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.movies,
-    this.isHighlighted = false,
     required this.type,
     required this.slug,
     this.onSeeAll,
@@ -69,7 +73,6 @@ class MovieSection extends StatelessWidget {
   final String type;
   final String slug;
   final List<MovieEntity> movies;
-  final bool isHighlighted;
   final VoidCallback? onSeeAll;
 
   /// Whether this rail has anywhere to page into.
@@ -84,82 +87,25 @@ class MovieSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final header = Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 20, 14),
-      child: Row(
-        children: [
-          // The accent tick is on EVERY row now, not only the highlighted
-          // one — it is the mark that carries the chosen colour down the
-          // whole of Home. Highlighted rows keep their distinction by being
-          // taller and gradient-filled.
-          Container(
-            width: 3,
-            height: isHighlighted ? 19 : 15,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: isHighlighted
-                    ? [AppColors.primaryLight, AppColors.primary]
-                    : [
-                        AppColors.primary,
-                        AppColors.primary.withValues(alpha: 0.55),
-                      ],
-              ),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                height: lineHeightFor(context, 1.1),
-              ),
-            ),
-          ),
-          if (_hasMore)
-            Icon(
-              Icons.chevron_right_rounded,
-              color: isHighlighted ? AppColors.primary : AppColors.textHint,
-              size: 22,
-            ),
-        ],
-      ),
-    );
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!_hasMore)
-            header
-          else
-            // The padding is INSIDE the InkWell: outside it, the tappable strip
-            // was only as tall as the title text (~19dp).
-            HomeSectionTapTarget(
-              onTap: () {
-                // The strip is a button that leaves the screen, and until now the
-                // only thing that said so was the dip. On a phone a tap that
-                // navigates is expected to be felt.
-                HapticFeedback.selectionClick();
-                if (onSeeAll != null) {
-                  onSeeAll!();
-                  return;
-                }
-                context.push(
-                  '/view-all',
-                  extra: ViewAllEntity(type: type, slug: slug, name: title),
-                );
-              },
-              child: header,
-            ),
+          HomeSectionHeader(
+            title: sectionLabelText(title),
+            onTap: !_hasMore
+                ? null
+                : onSeeAll ??
+                      () => context.push(
+                        '/view-all',
+                        extra: ViewAllEntity(
+                          type: type,
+                          slug: slug,
+                          name: sectionLabelText(title),
+                        ),
+                      ),
+          ),
           SizedBox(
             height: isDesktopPlatform
                 ? 300
@@ -356,7 +302,7 @@ class _MovieCardState extends State<_MovieCard> {
             cover,
             SizedBox(height: desktop ? 10 : 6),
             FixedTextLines(
-              fontSize: desktop ? 15 : 11.5,
+              fontSize: desktop ? 15 : homeCaptionSize,
               lineHeight: desktop ? 1.3 : 1.25,
               lines: desktop ? 2 : 1,
               child: Text(
@@ -365,7 +311,7 @@ class _MovieCardState extends State<_MovieCard> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: desktop ? 15 : 11.5,
+                  fontSize: desktop ? 15 : homeCaptionSize,
                   fontWeight: desktop ? FontWeight.w800 : FontWeight.w600,
                   height: desktop ? 1.3 : 1.25,
                 ),
@@ -373,7 +319,7 @@ class _MovieCardState extends State<_MovieCard> {
             ),
             SizedBox(height: desktop ? 6 : 0),
             FixedTextLines(
-              fontSize: desktop ? 12.5 : 10,
+              fontSize: desktop ? 12.5 : homeSubcaptionSize,
               lineHeight: 1.3,
               child: movie.year == null
                   ? null
@@ -393,7 +339,7 @@ class _MovieCardState extends State<_MovieCard> {
                             color: desktop
                                 ? AppColors.textHint
                                 : AppColors.textSecondary,
-                            fontSize: desktop ? 12.5 : 10,
+                            fontSize: desktop ? 12.5 : homeSubcaptionSize,
                             fontWeight: desktop
                                 ? FontWeight.w600
                                 : FontWeight.w400,
@@ -459,20 +405,7 @@ class CollectionLoadingRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // The header's own padding and the exact box the title text
-              // reserves, so the rail below starts at the same y as the real
-              // one's.
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 20, 14),
-                child: FixedTextLines(
-                  fontSize: 17,
-                  lineHeight: lineHeightFor(context, 1.1),
-                  child: const Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: HomeSkeletonBox(width: 132, height: 13, radius: 4),
-                  ),
-                ),
-              ),
+              HomeSectionHeader.skeleton(context, width: 148),
               SizedBox(
                 height: homeRailHeight(
                   context,
@@ -553,12 +486,12 @@ class HomeRailSkeletonCard extends StatelessWidget {
             ),
             SizedBox(height: 6),
             FixedTextLines(
-              fontSize: 11.5,
+              fontSize: homeCaptionSize,
               lineHeight: 1.25,
               child: HomeSkeletonBox(width: 90, height: 11, radius: 3),
             ),
             FixedTextLines(
-              fontSize: 10,
+              fontSize: homeSubcaptionSize,
               lineHeight: 1.3,
               child: HomeSkeletonBox(width: 40, height: 10, radius: 3),
             ),

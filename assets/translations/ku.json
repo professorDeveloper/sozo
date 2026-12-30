@@ -2402,6 +2402,17 @@
     "manga_hint": "Çavkaniyên mangayê tên sazkirin, ne di nav sepanê de ne. Depoyekê zêde bike û hemû çavkaniyên tê de li vir xuya dibin."
   },
   "home_rails": {
+    "popular_movies": "Fîlmên populer",
+    "popular_series": "Rêzefîlmên populer",
+    "trending_movies": "Fîlmên li trendê",
+    "trending_series": "Rêzefîlmên li trendê",
+    "top_movies": "Fîlmên herî baş nirxandî",
+    "top_series": "Rêzefîlmên herî baş nirxandî",
+    "latest_movies": "Fîlmên nû",
+    "latest_series": "Rêzefîlmên nû",
+    "now_playing": "Niha li sînemayan",
+    "airing_today": "Îro tê weşandin",
+    "on_the_air": "Niha tê weşandin",
     "title": "Rêxistina Serûpelê",
     "entry_title": "Serûpelê xwerû bike",
     "entry_subtitle": "Hilbijêre ka kîjan rêz xuya dibin û bi çi rêzê",

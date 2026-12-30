@@ -2402,6 +2402,17 @@
     "manga_hint": "Manga-Quellen sind nicht eingebaut, sie werden installiert. Füge ein Repository hinzu, und alle Quellen darin erscheinen hier."
   },
   "home_rails": {
+    "popular_movies": "Beliebte Filme",
+    "popular_series": "Beliebte Serien",
+    "trending_movies": "Filme im Trend",
+    "trending_series": "Serien im Trend",
+    "top_movies": "Bestbewertete Filme",
+    "top_series": "Bestbewertete Serien",
+    "latest_movies": "Neue Filme",
+    "latest_series": "Neue Serien",
+    "now_playing": "Jetzt im Kino",
+    "airing_today": "Heute im TV",
+    "on_the_air": "Aktuell im TV",
     "title": "Startseiten-Layout",
     "entry_title": "Startseite anpassen",
     "entry_subtitle": "Wähle, welche Reihen erscheinen und in welcher Reihenfolge",

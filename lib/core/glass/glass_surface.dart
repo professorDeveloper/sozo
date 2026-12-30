@@ -625,6 +625,10 @@ abstract final class GlassBlurFilter {
     final blur = ImageFilter.blur(
       sigmaX: recipe.blurFrost * shown,
       sigmaY: recipe.blurFrost * shown,
+      // Said outright: composed with a second filter the default is decal, and
+      // the glass thins to nothing along the screen's edges, showing the page
+      // sharp there.
+      tileMode: TileMode.mirror,
     );
     final lift = 1 + (recipe.saturation - 1) * shown;
     if ((lift - 1).abs() < _flat) return blur;

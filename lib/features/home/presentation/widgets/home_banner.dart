@@ -6,6 +6,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
+import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
+import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/extensions/provider_media_kind.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
@@ -28,7 +32,12 @@ class HomeBanner extends StatefulWidget {
     required this.slides,
     required this.topPadding,
     this.showSkeleton = true,
+    this.topmost = true,
   });
+
+  /// Whether the hero is the first thing on Home, where the page's own scroll
+  /// moves its artwork.
+  final bool topmost;
 
   final List<HeroSlide> slides;
   final double topPadding;
@@ -53,9 +62,12 @@ class _HomeBannerState extends State<HomeBanner> {
     _trackBannerView(0);
   }
 
+  /// Counted afresh from every slide and every touch, so a slide never leaves
+  /// as its button is being reached for.
   void _startTimer() {
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || widget.slides.length < 2) return;
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 7), (_) {
+      if (!mounted || widget.slides.length < 2 || _scrolledPast) return;
       if (MediaQuery.disableAnimationsOf(context) ||
           !TickerMode.valuesOf(context).enabled) {
         return;
@@ -71,6 +83,15 @@ class _HomeBannerState extends State<HomeBanner> {
         curve: Curves.easeInOutCubic,
       );
     });
+  }
+
+  /// Nothing moves behind the bar while the reader is down the page.
+  bool get _scrolledPast {
+    if (!widget.topmost) return false;
+    final page = Scrollable.maybeOf(context, axis: Axis.vertical)?.position;
+    return page != null &&
+        page.hasPixels &&
+        page.pixels > mobileHeroHeight(context) / 2;
   }
 
   void _trackBannerView(int index) {
@@ -114,46 +135,201 @@ class _HomeBannerState extends State<HomeBanner> {
     return SizedBox(
       height: mobileHeroHeight(context),
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          PageView.builder(
-            controller: _ctrl,
-            allowImplicitScrolling: true,
-            physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
-            itemCount: widget.slides.length,
-            onPageChanged: (i) {
-              _page = i;
-              _trackBannerView(i);
-            },
-            itemBuilder: (_, index) {
-              final slide = widget.slides[index];
-              return AnimatedBuilder(
-                animation: _ctrl,
-                child: _SlideContent(slide: slide, onBannerTap: _onBannerTap),
-                builder: (context, child) {
-                  var page = index.toDouble();
-                  if (_ctrl.position.haveDimensions) {
-                    page = _ctrl.page ?? page;
-                  }
-                  final distance = (page - index).abs().clamp(0.0, 1.0);
-                  final scale = 1.0 - (distance * 0.035);
-                  final opacity = 1.0 - (distance * 0.18);
-
-                  return Opacity(
-                    opacity: opacity,
-                    child: Transform.scale(
-                      scale: scale,
-                      alignment: Alignment.center,
-                      child: child,
-                    ),
-                  );
-                },
-              );
-            },
+          Listener(
+            onPointerDown: (_) => _timer?.cancel(),
+            onPointerUp: (_) => _startTimer(),
+            onPointerCancel: (_) => _startTimer(),
+            child: PageView.builder(
+              controller: _ctrl,
+              // Open at the top, where the artwork grows with a pull.
+              clipBehavior: Clip.none,
+              allowImplicitScrolling: true,
+              physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
+              itemCount: widget.slides.length,
+              onPageChanged: (i) {
+                setState(() => _page = i);
+                _trackBannerView(i);
+              },
+              itemBuilder: (_, index) => _HeroMotion(
+                pages: _ctrl,
+                index: index,
+                topmost: widget.topmost,
+                child: _SlideContent(
+                  slide: widget.slides[index],
+                  onBannerTap: _onBannerTap,
+                ),
+              ),
+            ),
           ),
+          if (widget.slides.length > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 8,
+              child: IgnorePointer(
+                child: _HeroDots(count: widget.slides.length, index: _page),
+              ),
+            ),
         ],
       ),
     );
   }
+}
+
+/// Where the hero's words and buttons stand: clear of the dots under them,
+/// which stay put while the slides pass.
+const double _heroFoot = 30;
+const double _heroButton = 48;
+
+/// Where a slide is in its pager and in the page, for the artwork under it to
+/// move by ([_HeroArt]).
+class _HeroMotion extends InheritedWidget {
+  const _HeroMotion({
+    required this.pages,
+    required this.index,
+    required this.topmost,
+    required super.child,
+  });
+
+  final PageController pages;
+  final int index;
+  final bool topmost;
+
+  @override
+  bool updateShouldNotify(_HeroMotion old) =>
+      old.pages != pages || old.index != index || old.topmost != topmost;
+}
+
+/// The hero's artwork, slower than what stands on it: sideways as the slides
+/// pass, down as the page scrolls, and growing into a pull.
+///
+/// Only painted elsewhere, by a [Flow]: nothing is built or laid out as it
+/// moves, and no layer is made for it to be faded in.
+class _HeroArt extends StatelessWidget {
+  const _HeroArt({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = context.dependOnInheritedWidgetOfExactType<_HeroMotion>();
+    if (motion == null || MediaQuery.disableAnimationsOf(context)) {
+      return Stack(fit: StackFit.expand, children: [child, const _TopShade()]);
+    }
+    return ClipRect(
+      clipper: const _OpenTop(),
+      child: Flow(
+        clipBehavior: Clip.none,
+        delegate: _HeroArtFlow(
+          pages: motion.pages,
+          index: motion.index,
+          scroll: motion.topmost
+              ? Scrollable.maybeOf(context, axis: Axis.vertical)?.position
+              : null,
+        ),
+        children: [child, const _TopShade()],
+      ),
+    );
+  }
+}
+
+/// Keeps the clock and the bar's icons readable over the artwork. Grows with
+/// it on a pull, or its own top edge would show.
+class _TopShade extends StatelessWidget {
+  const _TopShade();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.center,
+        colors: [Color(0xBB000000), Color(0x00000000)],
+      ),
+    ),
+  );
+}
+
+class _OpenTop extends CustomClipper<Rect> {
+  const _OpenTop();
+
+  @override
+  Rect getClip(Size size) =>
+      // A pixel short of the shade over it, or it shows as a bright line there
+      // whenever the page stops between two pixels.
+      Rect.fromLTRB(0, -size.height, size.width, size.height - 1);
+
+  @override
+  bool shouldReclip(_OpenTop old) => false;
+}
+
+class _HeroArtFlow extends FlowDelegate {
+  _HeroArtFlow({required this.pages, required this.index, this.scroll})
+    : super(repaint: Listenable.merge([pages, scroll]));
+
+  final PageController pages;
+  final int index;
+  final ScrollPosition? scroll;
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final size = context.size;
+    var dx = 0.0;
+    if (pages.hasClients && pages.position.haveDimensions) {
+      dx = ((pages.page ?? index) - index).clamp(-1.0, 1.0) * size.width * 0.3;
+    }
+    final scroll = this.scroll;
+    final y = scroll != null && scroll.hasPixels ? scroll.pixels : 0.0;
+    final transform = Matrix4.identity();
+    var shade = Matrix4.identity();
+    if (y < 0) {
+      final grown = (size.height - y) / size.height;
+      transform
+        ..translateByDouble(size.width / 2, size.height, 0, 1)
+        ..scaleByDouble(grown, grown, 1, 1)
+        ..translateByDouble(-size.width / 2, -size.height, 0, 1);
+      shade = transform;
+    } else {
+      transform.translateByDouble(dx, y * 0.4, 0, 1);
+    }
+    context.paintChild(0, transform: transform);
+    context.paintChild(1, transform: shade);
+  }
+
+  @override
+  bool shouldRepaint(_HeroArtFlow old) =>
+      old.pages != pages || old.index != index || old.scroll != scroll;
+}
+
+/// Which slide this is. The current one is drawn long.
+class _HeroDots extends StatelessWidget {
+  const _HeroDots({required this.count, required this.index});
+
+  static const double size = 6;
+
+  final int count;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      for (var i = 0; i < count; i++)
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          width: i == index ? 18 : size,
+          height: size,
+          margin: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 5),
+          decoration: ShapeDecoration(
+            color: Colors.white.withValues(alpha: i == index ? 0.95 : 0.35),
+            shape: const StadiumBorder(),
+          ),
+        ),
+    ],
+  );
 }
 
 class _SlideContent extends StatelessWidget {
@@ -223,16 +399,18 @@ class _MovieSlideContent extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        HomeNetworkImage(
-          url: movie.thumbnail,
-          borderRadius: BorderRadius.zero,
-          placeholderIcon: Icons.movie_creation_outlined,
+        _HeroArt(
+          child: HomeNetworkImage(
+            url: movie.thumbnail,
+            borderRadius: BorderRadius.zero,
+            placeholderIcon: Icons.movie_creation_outlined,
+          ),
         ),
         const _SlideOverlays(),
         Positioned(
-          left: 20,
-          right: 20,
-          bottom: 34,
+          left: 16,
+          right: 16,
+          bottom: _heroFoot,
           child: _MovieInfo(movie: movie),
         ),
       ],
@@ -257,16 +435,18 @@ class _BannerSlide extends StatelessWidget {
         // decode on Home, and paying for it uncropped evicted the poster rails
         // from the shared image cache, which then re-decoded on the next
         // scroll.
-        HomeNetworkImage(
-          url: banner.imageUrl,
-          borderRadius: BorderRadius.zero,
-          placeholderIcon: Icons.image_not_supported_outlined,
+        _HeroArt(
+          child: HomeNetworkImage(
+            url: banner.imageUrl,
+            borderRadius: BorderRadius.zero,
+            placeholderIcon: Icons.image_not_supported_outlined,
+          ),
         ),
         const _SlideOverlays(),
         Positioned(
-          left: 20,
-          right: 20,
-          bottom: 34,
+          left: 16,
+          right: 16,
+          bottom: _heroFoot,
           child: _BannerInfo(banner: banner),
         ),
       ],
@@ -295,30 +475,12 @@ class _SlideOverlays extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.center,
-              colors: [Color(0xBB000000), Color(0x00000000)],
-            ),
-          ),
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Color(0x55000000), Color(0x00000000)],
-            ),
-          ),
-        ),
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
           child: SizedBox(
-            height: 240,
+            height: 300,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -329,7 +491,7 @@ class _SlideOverlays extends StatelessWidget {
                     AppColors.background.withValues(alpha: 0.733),
                     AppColors.background.withValues(alpha: 0.0),
                   ],
-                  stops: const [0.0, 0.52, 1.0],
+                  stops: const [0.0, 0.5, 1.0],
                 ),
               ),
             ),
@@ -348,42 +510,36 @@ class _MovieInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final meta = movieMetaLabels(movie);
-    final description = movieDescription(movie);
+    // A phone on its side, or very large text: the name and the buttons.
+    final tight =
+        mobileHeroHeight(context) < 340 ||
+        MediaQuery.textScalerOf(context).scale(10) > 14;
+    final description = tight ? '' : movieDescription(movie);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // Gaps ride with their content: unconditional ones left a hole above
-        // the title on slides with no chips, so titles sat at different
-        // heights as the hero paged.
-        if (meta.isNotEmpty) ...[
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: meta.take(4).map((m) => _MetaChip(label: m)).toList(),
-          ),
-          const SizedBox(height: 10),
-        ],
         Text(
           movieTitle(movie),
-          maxLines: 1,
+          maxLines: tight ? 1 : 2,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 26,
-            fontWeight: FontWeight.w900,
-            height: lineHeightFor(context, 1.08),
-            letterSpacing: -0.3,
-            shadows: [
-              Shadow(
-                color: Colors.black87,
-                blurRadius: 16,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
+          style: _heroTitle(context),
         ),
-        if (description.isNotEmpty) ...[
+        if (meta.isNotEmpty) ...[
           const SizedBox(height: 8),
+          Text(
+            meta.take(4).join('  ·  '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        if (description.isNotEmpty) ...[
+          const SizedBox(height: 6),
           Text(
             description,
             maxLines: 2,
@@ -391,12 +547,100 @@ class _MovieInfo extends StatelessWidget {
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 14,
-              fontWeight: FontWeight.w500,
-              height: lineHeightFor(context, 1.08),
-              letterSpacing: -0.3,
+              height: lineHeightFor(context, 1.25),
             ),
           ),
         ],
+        // On a TV the slide itself is the button.
+        if (!isTvPlatform && movie.url.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _HeroActions(movie: movie),
+        ],
+      ],
+    );
+  }
+}
+
+TextStyle _heroTitle(BuildContext context) => TextStyle(
+  color: AppColors.textPrimary,
+  fontSize: 28,
+  fontWeight: FontWeight.w800,
+  height: lineHeightFor(context, 1.12),
+  letterSpacing: -0.5,
+  shadows: const [
+    Shadow(color: Colors.black54, blurRadius: 14, offset: Offset(0, 2)),
+  ],
+);
+
+/// Play, and everything else a poster offers on a long press.
+class _HeroActions extends StatelessWidget {
+  const _HeroActions({required this.movie});
+
+  final MovieEntity movie;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = movie.provider.isNotEmpty ? movie.provider : null;
+    final reader =
+        (provider ?? getIt<HiveService>().getCurrentProvider()).opensReader;
+    return Row(
+      children: [
+        Flexible(
+          child: TextButton.icon(
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.push(
+                '/detail',
+                extra: DetailArgs(
+                  contentUrl: movie.url,
+                  preview: movie,
+                  provider: provider,
+                  autoPlay: true,
+                ),
+              );
+            },
+            icon: Icon(
+              reader ? Icons.menu_book_rounded : Icons.play_arrow_rounded,
+              size: reader ? 20 : 24,
+            ),
+            label: Text(
+              (reader ? 'detail.read' : 'detail.play').tr(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black,
+              minimumSize: const Size(0, _heroButton),
+              padding: const EdgeInsetsDirectional.only(start: 18, end: 24),
+              shape: const StadiumBorder(),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        IconButton(
+          onPressed: () =>
+              showTitleActions(context, movie: movie, provider: provider),
+          tooltip: 'downloads.title_actions'.tr(),
+          constraints: const BoxConstraints.tightFor(
+            width: _heroButton,
+            height: _heroButton,
+          ),
+          style: IconButton.styleFrom(
+            backgroundColor: Colors.white.withValues(alpha: 0.16),
+            shape: const CircleBorder(),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: const Icon(
+            Icons.more_horiz_rounded,
+            color: AppColors.textPrimary,
+          ),
+        ),
       ],
     );
   }
@@ -414,22 +658,9 @@ class _BannerInfo extends StatelessWidget {
       children: [
         Text(
           banner.title,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 26,
-            fontWeight: FontWeight.w900,
-            height: lineHeightFor(context, 1.08),
-            letterSpacing: -0.3,
-            shadows: [
-              Shadow(
-                color: Colors.black87,
-                blurRadius: 16,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
+          style: _heroTitle(context),
         ),
         if (banner.subtitle != null && banner.subtitle!.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -1078,7 +1309,7 @@ class _BannerButtonState extends State<_BannerButton> {
 /// Phones tall enough for 440 to be under their 0.63 share are unaffected.
 double mobileHeroHeight(BuildContext context) {
   final height = MediaQuery.sizeOf(context).height;
-  return (height * 0.63).clamp(math.min(440.0, height * 0.56), 480.0);
+  return (height * 0.63).clamp(math.min(440.0, height * 0.56), 560.0);
 }
 
 class HomeBannerSkeleton extends StatelessWidget {

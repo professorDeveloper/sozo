@@ -224,10 +224,11 @@ void main() {
 
   group('rail geometry', () {
     testWidgets('a poster rail is its cover plus its caption', (tester) async {
-      // The 195 the rails were pinned at, now derived: the cover the rail was
-      // drawn around, the 6dp gap, an 11.5pt title line at 1.25 and a 10pt
-      // second line at 1.3.
-      expect(await railHeight(tester), closeTo(195, 0.01));
+      // The 6dp gap, a 12.5pt title line at 1.25 and an 11pt second at 1.3.
+      expect(
+        await railHeight(tester) - homeRailPosterHeight,
+        closeTo(35.925, 0.01),
+      );
     });
 
     testWidgets('grows with the text scale, and only by the caption', (
@@ -239,10 +240,9 @@ void main() {
       // at 2x left a 110x162 poster squeezed to 110x134 and cropped.
       final normal = await railHeight(tester);
       final large = await railHeight(tester, textScale: 2);
-      // Both caption lines at double size, the 6dp gap unchanged: 6 + 23 *
-      // 1.25 + 20 * 1.3, which is 27.375 more than the rail reserves at 1x.
-      expect(large - normal, closeTo(27.375, 0.01));
-      expect(large - homeRailPosterHeight, closeTo(60.75, 0.01));
+      // Both caption lines at double size, the 6dp gap unchanged.
+      expect(large - normal, closeTo(29.925, 0.01));
+      expect(large - homeRailPosterHeight, closeTo(65.85, 0.01));
     });
 
     testWidgets('is monotonic across the scales people actually pick', (
@@ -274,7 +274,7 @@ void main() {
           ),
         ),
       );
-      expect(withSubtitle - titleOnly, closeTo(10 * 1.5 * 1.3, 0.01));
+      expect(withSubtitle - titleOnly, closeTo(11 * 1.5 * 1.3, 0.01));
     });
   });
 }

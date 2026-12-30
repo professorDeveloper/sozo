@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/home/data/datasources/home_data_source.dart';
 import 'package:soplay/features/jellyfin/presentation/pages/jellyfin_servers_page.dart';
 import 'package:soplay/features/sources/domain/source_ecosystem.dart';
@@ -1784,22 +1785,12 @@ class _LanguageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     Widget chip(String? code, String label) {
       final on = selected == code;
-      return ChoiceChip(
-        label: Text(label),
+      return AppChip(
+        label: label,
         selected: on,
-        showCheckmark: false,
-        selectedColor: colors.primaryContainer,
-        labelStyle: TextStyle(
-          color: on ? colors.onPrimaryContainer : colors.onSurface,
-          fontSize: 13,
-        ),
-        onSelected: (_) {
-          HapticFeedback.selectionClick();
-          onPick(on ? null : code);
-        },
+        onTap: () => onPick(on ? null : code),
       );
     }
 

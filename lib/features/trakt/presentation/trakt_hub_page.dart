@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
@@ -648,24 +649,10 @@ class _KindFilter extends StatelessWidget {
       spacing: 8,
       children: [
         for (final k in _Kind.values)
-          ChoiceChip(
-            label: Text(label(k)),
+          AppChip(
+            label: label(k),
             selected: value == k,
-            onSelected: (_) => onChanged(k),
-            showCheckmark: false,
-            selectedColor: kTraktRed.withValues(alpha: 0.22),
-            backgroundColor: AppColors.surface,
-            side: BorderSide(
-              color: value == k ? kTraktRed : AppColors.border,
-              width: 0.8,
-            ),
-            labelStyle: TextStyle(
-              color: value == k
-                  ? AppColors.textPrimary
-                  : AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
-              fontSize: 12.5,
-            ),
+            onTap: () => onChanged(k),
           ),
       ],
     );

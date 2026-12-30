@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/sources/domain/source_ecosystem.dart';
 import 'package:soplay/features/sources/domain/source_scope.dart';
 import 'package:soplay/features/sources/presentation/widgets/source_scope_menu.dart';
@@ -95,9 +96,7 @@ void main() {
       );
       expect(find.text('Sozo · 0'), findsOneWidget);
       expect(
-        tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Sozo · 0'))
-            .onSelected,
+        tester.widget<AppChip>(find.widgetWithText(AppChip, 'Sozo · 0')).onTap,
         isNull,
       );
       await tester.tap(find.byKey(const ValueKey('repository-picker')));

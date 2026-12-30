@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/home_content_kind.dart';
 import '../../domain/entities/view_all.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 
 class HomeMediumDiscovery extends StatelessWidget {
   const HomeMediumDiscovery({super.key, required this.kind});
@@ -37,10 +38,10 @@ class HomeMediumDiscovery extends StatelessWidget {
                   ('rating', 'search.discovery.highest', Icons.star_outline),
                   ('releasing', 'search.discovery.releasing', Icons.update),
                 ])
-                  ActionChip(
-                    avatar: Icon(entry.$3, size: 18),
-                    label: Text(entry.$2.tr()),
-                    onPressed: () => context.push(
+                  AppChip(
+                    icon: entry.$3,
+                    label: entry.$2.tr(),
+                    onTap: () => context.push(
                       '/view-all',
                       extra: ViewAllEntity(
                         type: 'catalogue-discover',

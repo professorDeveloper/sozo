@@ -2402,6 +2402,17 @@
     "manga_hint": "Les sources de manga ne sont pas intégrées, elles s'installent. Ajoutez un dépôt et toutes ses sources apparaissent ici."
   },
   "home_rails": {
+    "popular_movies": "Films populaires",
+    "popular_series": "Séries populaires",
+    "trending_movies": "Films en tendance",
+    "trending_series": "Séries en tendance",
+    "top_movies": "Films les mieux notés",
+    "top_series": "Séries les mieux notées",
+    "latest_movies": "Nouveaux films",
+    "latest_series": "Nouvelles séries",
+    "now_playing": "Actuellement au cinéma",
+    "airing_today": "Diffusé aujourd’hui",
+    "on_the_air": "En cours de diffusion",
     "title": "Disposition de l’accueil",
     "entry_title": "Personnaliser l’accueil",
     "entry_subtitle": "Choisis les rangées affichées et leur ordre",

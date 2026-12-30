@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -19,6 +20,7 @@ import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 import 'package:soplay/features/search/presentation/widgets/genre_tile.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/search/presentation/widgets/search_result_card.dart';
 
 /// What the search tab shows before a word is typed.
@@ -76,12 +78,12 @@ List<Widget> searchLandingSlivers(
             final g = genres[i];
             return ItemAppear(
               index: i,
-              columns: columns + 1,
+              columns: columns,
               staggerLimit: 24,
               child: GenreTile(
-                label: g.name.isNotEmpty ? g.name : g.slug,
+                label: genreText(g.name.isNotEmpty ? g.name : g.slug),
+                genre: g.name.isNotEmpty ? g.name : g.slug,
                 image: g.image,
-                index: i,
                 onTap: () {
                   // A genre tile replaces the whole screen with a browse of
                   // that genre, which is as much of a departure as opening a
@@ -127,11 +129,11 @@ List<Widget> searchLandingSlivers(
                   physics: const NeverScrollableScrollPhysics(),
                   padding: EdgeInsets.zero,
                   gridDelegate: genreGridDelegate(columns),
-                  itemCount: (columns + 1) * 3,
+                  itemCount: columns * 4,
                   itemBuilder: (_, _) => const HomeSkeletonBox(
                     width: double.infinity,
                     height: double.infinity,
-                    radius: 14,
+                    radius: GenreTile.radius,
                   ),
                 ),
               ),
@@ -154,22 +156,13 @@ List<Widget> searchLandingSlivers(
 }
 
 /// The genre grid's shape, used by the grid and by the skeleton that stands in
-/// for it.
-///
-/// One more column than the posters use, and a shorter tile. At two columns and
-/// 1.85 each genre was a landscape card the size of a small poster, and a
-/// source with forty-one genres filled several screens with them — a browsing
-/// aid taking more room than the thing it helps you browse. Three across at 1.5
-/// keeps the artwork legible while the whole set fits in a screen and a half.
-///
-/// Shared rather than written twice because it was written twice, with
-/// different numbers, and the difference was a layout jump.
+/// for it, so the genres land where the skeleton was.
 SliverGridDelegate genreGridDelegate(int columns) =>
     SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: columns + 1,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      childAspectRatio: 1.5,
+      crossAxisCount: columns,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 2,
     );
 
 /// The height one [_SectionTitle] occupies, so a skeleton standing in for a
@@ -215,16 +208,15 @@ class _RecentSearches extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final q in recent)
-                _Chip(
+                AppChip(
                   label: q,
-                  icon: Icons.history_rounded,
                   onTap: () => onSuggestion(q),
                   onRemove: () => onRemoveRecent(q),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 8),
       ],
     );
   }
@@ -590,139 +582,6 @@ class _TextAction extends StatelessWidget {
       return TvFocusable(onPressed: onTap, borderRadius: 8, child: child);
     }
     return GestureDetector(onTap: onTap, child: child);
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.onTap,
-    this.icon,
-    this.onRemove,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final VoidCallback? onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final remove = onRemove;
-
-    final text = Padding(
-      // No vertical padding where there is a remove button: the 44dp box
-      // beside it is what sets the chip's height in that case, and adding to
-      // it would only make the chip taller than the target it exists to hold.
-      padding: EdgeInsetsDirectional.fromSTEB(
-        12,
-        remove == null ? 8 : 0,
-        remove == null ? 12 : 0,
-        remove == null ? 8 : 0,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 15, color: AppColors.textSecondary),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    // The decoration stays on the Container and the ink goes on a transparent
-    // Material above it, so the splash paints over the fill instead of being
-    // hidden under it.
-    final chip = Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        // InkWell rather than a bare GestureDetector, which is what this was:
-        // the gesture showed nothing on press and announced nothing at all,
-        // while the chip is a button that runs a search. The InkWell is both
-        // the press feedback and the `button: true` that says so.
-        child: InkWell(
-          onTap: isTvPlatform ? null : onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(child: text),
-              if (remove != null) _ChipRemove(query: label, onTap: remove),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (isTvPlatform) {
-      return TvFocusable(onPressed: onTap, borderRadius: 10, child: chip);
-    }
-    return chip;
-  }
-}
-
-/// The × on a recent-search chip.
-///
-/// It was a 15px icon in 2px of padding — a 19dp target, sitting 6dp from the
-/// chip's own tap area — so the common outcome of aiming at it was running the
-/// search you were trying to forget. The box is 44dp square now and the icon
-/// inside it is the same 15px it always was; only the reachable area grew, out
-/// into padding the chip was already spending.
-class _ChipRemove extends StatelessWidget {
-  const _ChipRemove({required this.query, required this.onTap});
-
-  final String query;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // Merged so the label and the button land on one node rather than on a
-    // Semantics wrapper with an unlabelled InkResponse nested inside it.
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        // Which query this forgets. Every chip in the row otherwise announces
-        // an identical unlabelled button, which is no help to anyone
-        // navigating by screen reader.
-        label: '${'general.remove'.tr()} $query',
-        child: InkResponse(
-          onTap: () {
-            // Destructive and unconfirmed: the entry is gone the moment this
-            // lands, so the tap is worth feeling.
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          radius: 22,
-          child: const SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(
-              Icons.close_rounded,
-              size: 15,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

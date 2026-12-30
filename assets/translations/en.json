@@ -2402,6 +2402,17 @@
     "manga_hint": "Manga sources are installed, not built in. Add a repository and every source in it appears here."
   },
   "home_rails": {
+    "popular_movies": "Popular movies",
+    "popular_series": "Popular series",
+    "trending_movies": "Trending movies",
+    "trending_series": "Trending series",
+    "top_movies": "Top rated movies",
+    "top_series": "Top rated series",
+    "latest_movies": "New movies",
+    "latest_series": "New series",
+    "now_playing": "In cinemas now",
+    "airing_today": "Airing today",
+    "on_the_air": "On the air",
     "title": "Home layout",
     "entry_title": "Customize Home",
     "entry_subtitle": "Choose which rows appear and their order",

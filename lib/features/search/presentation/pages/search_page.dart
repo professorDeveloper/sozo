@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import '../widgets/catalogue_discovery_sheet.dart';
 
@@ -13,6 +15,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/features/search/presentation/blocs/search_bloc.dart';
 import 'package:soplay/features/search/presentation/widgets/voice_search_button.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/search/presentation/widgets/search_filter_sheet.dart';
 import 'package:soplay/features/search/presentation/widgets/search_header.dart';
 import 'package:soplay/features/search/presentation/widgets/search_state_views.dart';
@@ -35,7 +38,10 @@ class _SearchViewState extends State<_SearchView> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   final _scrollController = ScrollController();
-  final _blurProgress = ValueNotifier<double>(0);
+
+  /// The scroll the header answers to: its fold, and a pull past the top.
+  final _headerScroll = ValueNotifier<double>(0);
+  double _foldRange = 0;
   final _voiceKey = GlobalKey<VoiceSearchButtonState>();
 
   @override
@@ -53,19 +59,50 @@ class _SearchViewState extends State<_SearchView> {
     _controller.dispose();
     _focus.dispose();
     _scrollController.dispose();
-    _blurProgress.dispose();
+    _headerScroll.dispose();
     super.dispose();
   }
 
   void _onScroll() {
-    final next = (_scrollController.offset / 80).clamp(0.0, 1.0);
-    if ((next - _blurProgress.value).abs() >= 0.015) {
-      _blurProgress.value = next;
-    }
+    // Past the fold the header stands still, so nothing is told.
+    _headerScroll.value = _scrollController.offset.clamp(-140.0, _foldRange);
 
     final pos = _scrollController.position;
     if (pos.pixels >= pos.maxScrollExtent - 300) {
       context.read<SearchBloc>().add(const SearchLoadMore());
+    }
+  }
+
+  /// Leaves the header open or folded, never half way.
+  bool _onScrollEnd(ScrollEndNotification end) {
+    if (end.depth != 0) return false;
+    final pos = _scrollController.position;
+    final half = pos.pixels > 0 && pos.pixels < _foldRange;
+    if (!half) return false;
+    final folds =
+        pos.pixels > _foldRange / 2 && pos.maxScrollExtent >= _foldRange;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (_scrollController.position.isScrollingNotifier.value) return;
+      final to = folds ? _foldRange : 0.0;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scrollController.jumpTo(to);
+      } else {
+        _scrollController.animateTo(
+          to,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+    return false;
+  }
+
+  /// Another question starts at its first answer, the header as it was.
+  void _toFirstResult() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.offset > _foldRange) {
+      _scrollController.jumpTo(_foldRange);
     }
   }
 
@@ -203,144 +240,56 @@ class _SearchViewState extends State<_SearchView> {
 
     final page = Scaffold(
       backgroundColor: AppColors.background,
-      body: BlocConsumer<SearchBloc, SearchState>(
-        listener: (context, state) => _maybeAutoFill(state),
-        builder: (context, state) => LayoutBuilder(
-          builder: (context, constraints) => Column(
-            children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: constraints.maxHeight * 0.6,
-                ),
-                child: SingleChildScrollView(
-                  child: ValueListenableBuilder<double>(
-                    valueListenable: _blurProgress,
-                    builder: (context, progress, _) => SearchStickyHeader(
-                      progress: progress,
-                      topPad: topPad,
-                      controller: _controller,
-                      focus: _focus,
-                      hasActiveFilter:
-                          state.criteria.genre.isNotEmpty ||
-                          state.criteria.filters.isNotEmpty,
-                      showFilter:
-                          state.hasGenres ||
-                          context.read<SearchBloc>().catalogueKind != null,
-                      onFilterTap: _openFilter,
-                      onTorrentTap: _torrentsAvailable
-                          ? () => _openTorrents(_controller.text)
-                          : null,
-                      onMultiSearchTap: kStoreEdition ? null : _openCrossSearch,
-                      onQueryChanged: (q) =>
-                          context.read<SearchBloc>().add(SearchQueryChanged(q)),
-                      onSubmitted: (q) =>
-                          context.read<SearchBloc>().add(SearchSubmitted(q)),
-                      onClear: _clearSearch,
-                      voiceButton: VoiceSearchButton(
-                        key: _voiceKey,
-                        // Partial results land in the field as they are heard
-                        // and nowhere else. This used to dispatch
-                        // SearchQueryChanged with every partial, which arms the
-                        // 450ms search debounce and the suggestion fetch — so
-                        // any pause longer than that mid-sentence ran a
-                        // complete search for a fragment like "attack on", and
-                        // a successful one wrote that fragment into recent
-                        // searches. `onSubmit` below is the only thing that
-                        // runs a query, which is what the old comment here
-                        // already claimed.
-                        onText: (t) {
-                          _controller.text = t;
-                          _controller.selection = TextSelection.collapsed(
-                            offset: t.length,
-                          );
-                        },
-                        onSubmit: _runQuery,
+      body: BlocListener<SearchBloc, SearchState>(
+        listenWhen: (a, b) => a.criteria != b.criteria,
+        listener: (_, _) => _toFirstResult(),
+        child: BlocConsumer<SearchBloc, SearchState>(
+          listener: (context, state) => _maybeAutoFill(state),
+          builder: (context, state) => LayoutBuilder(
+            builder: (context, constraints) {
+              final metrics = SearchHeaderMetrics.of(context, topPad: topPad);
+              // A remote moves focus without scrolling past a header that
+              // covers the page, so on a TV it stands above it, open.
+              if (isTvPlatform) {
+                return Column(
+                  children: [
+                    _header(state, topPad: topPad, progress: 0),
+                    Expanded(child: _content(state, 0, bottomPad)),
+                  ],
+                );
+              }
+              // A phone on its side has no room for the open header.
+              final open = constraints.maxHeight >= metrics.expanded * 2;
+              _foldRange = open ? metrics.range : 0;
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: NotificationListener<ScrollEndNotification>(
+                      onNotification: _onScrollEnd,
+                      child: _content(
+                        state,
+                        open ? metrics.expanded : metrics.collapsed,
+                        bottomPad,
                       ),
                     ),
                   ),
-                ),
-              ),
-              if (context.read<SearchBloc>().catalogueKind != null)
-                SizedBox(
-                  height: 52,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ActionChip(
-                          avatar: const Icon(Icons.tune, size: 18),
-                          label: Text(
-                            'search.discovery.${state.criteria.filters.isEmpty ? 'title' : 'active'}'
-                                .tr(),
-                          ),
-                          onPressed: _openFilter,
-                        ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: _headerScroll,
+                      builder: (_, scroll, _) => _header(
+                        state,
+                        topPad: topPad,
+                        progress: open ? scroll / metrics.range : 1,
+                        stretch: math.max(0, -scroll),
                       ),
-                      for (final entry in const {
-                        'popular': 'popular',
-                        'rating': 'highest',
-                        'newest': 'newest',
-                      }.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text('search.discovery.${entry.value}'.tr()),
-                            selected:
-                                state.criteria.filters['sort'] == entry.key,
-                            onSelected: (_) {
-                              _controller.clear();
-                              context.read<SearchBloc>().add(
-                                SearchDiscoverySelected({
-                                  ...state.criteria.filters,
-                                  'sort': entry.key,
-                                }),
-                              );
-                            },
-                          ),
-                        ),
-                      if (state.criteria.filters.isNotEmpty)
-                        ActionChip(
-                          label: Text('search.clear_filter'.tr()),
-                          onPressed: () => context.read<SearchBloc>().add(
-                            const SearchGenreSelected(''),
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
-              Expanded(
-                child: SearchContentView(
-                  state: state,
-                  scrollController: _scrollController,
-                  topPad: 0,
-                  bottomPad: bottomPad,
-                  onRetry: () =>
-                      context.read<SearchBloc>().add(const SearchRetry()),
-                  onRetryMore: () => context.read<SearchBloc>().add(
-                    const SearchLoadMore(retry: true),
-                  ),
-                  onRefresh: _refresh,
-                  onSuggestion: _runQuery,
-                  onGenre: (genre) => context.read<SearchBloc>().add(
-                    SearchGenreSelected(genre),
-                  ),
-                  onRemoveRecent: (query) => context.read<SearchBloc>().add(
-                    SearchRecentRemoved(query),
-                  ),
-                  onClearRecents: () => context.read<SearchBloc>().add(
-                    const SearchRecentsCleared(),
-                  ),
-                  onTryAllSources: kStoreEdition
-                      ? null
-                      : () => _openCrossSearch(state.criteria.text),
-                  onSearchTorrents: _torrentsAvailable
-                      ? () => _openTorrents(state.criteria.text)
-                      : null,
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -359,6 +308,96 @@ class _SearchViewState extends State<_SearchView> {
         return KeyEventResult.handled;
       },
       child: page,
+    );
+  }
+
+  Widget _header(
+    SearchState state, {
+    required double topPad,
+    required double progress,
+    double stretch = 0,
+  }) {
+    final bloc = context.read<SearchBloc>();
+    final catalogue = bloc.catalogueKind != null;
+    return SearchStickyHeader(
+      progress: progress,
+      stretch: stretch,
+      topPad: topPad,
+      controller: _controller,
+      focus: _focus,
+      hasActiveFilter:
+          state.criteria.genre.isNotEmpty || state.criteria.filters.isNotEmpty,
+      showFilter: state.hasGenres || catalogue,
+      onFilterTap: _openFilter,
+      onTorrentTap: _torrentsAvailable
+          ? () => _openTorrents(_controller.text)
+          : null,
+      onMultiSearchTap: kStoreEdition ? null : _openCrossSearch,
+      onQueryChanged: (q) => bloc.add(SearchQueryChanged(q)),
+      onSubmitted: (q) => bloc.add(SearchSubmitted(q)),
+      onClear: _clearSearch,
+      // What is heard fills the field; only the finished phrase is searched.
+      // Searching every partial ran a whole search for "attack on" and kept
+      // it among the recent ones.
+      voiceButton: VoiceSearchButton(
+        key: _voiceKey,
+        onText: (t) {
+          _controller.text = t;
+          _controller.selection = TextSelection.collapsed(offset: t.length);
+        },
+        onSubmit: _runQuery,
+      ),
+    );
+  }
+
+  Widget _sorts(SearchState state) {
+    final bloc = context.read<SearchBloc>();
+    final filters = state.criteria.filters;
+    return AppChipRow(
+      chips: [
+        for (final (sort, label) in const [
+          ('popular', 'popular'),
+          ('rating', 'highest'),
+          ('newest', 'newest'),
+        ])
+          AppChip(
+            label: 'search.discovery.$label'.tr(),
+            selected: filters['sort'] == sort,
+            onTap: () {
+              _controller.clear();
+              bloc.add(SearchDiscoverySelected({...filters, 'sort': sort}));
+            },
+          ),
+        if (filters.isNotEmpty)
+          AppChip(
+            label: 'search.clear_filter'.tr(),
+            onTap: () => bloc.add(const SearchGenreSelected('')),
+          ),
+      ],
+    );
+  }
+
+  Widget _content(SearchState state, double headerHeight, double bottomPad) {
+    final bloc = context.read<SearchBloc>();
+    return SearchContentView(
+      state: state,
+      leading: bloc.catalogueKind == null ? null : _sorts(state),
+      scrollController: _scrollController,
+      topPad: headerHeight,
+      bottomPad: bottomPad,
+      onRetry: () => bloc.add(const SearchRetry()),
+      onRetryMore: () => bloc.add(const SearchLoadMore(retry: true)),
+      onRefresh: _refresh,
+      onSuggestion: _runQuery,
+      onGenre: (genre) => bloc.add(SearchGenreSelected(genre)),
+      onRemoveRecent: (query) => bloc.add(SearchRecentRemoved(query)),
+      onClearRecents: () => bloc.add(const SearchRecentsCleared()),
+      onTryAllSources: kStoreEdition
+          ? null
+          : () => _openCrossSearch(state.criteria.text),
+      onSearchTorrents: _torrentsAvailable
+          ? () => _openTorrents(state.criteria.text)
+          : null,
     );
   }
 }

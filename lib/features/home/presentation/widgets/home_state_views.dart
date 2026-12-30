@@ -1,5 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/features/search/presentation/widgets/genre_tile.dart';
+import 'package:soplay/features/home/presentation/widgets/genre_card.dart';
+import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -39,22 +42,19 @@ class HomeSkeleton extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(17, 18, 16, 14),
-                    child: HomeSkeletonBox(width: 80, height: 19, radius: 4),
-                  ),
+                  HomeSectionHeader.skeleton(context, width: 88),
                   SizedBox(
-                    height: 72,
+                    height: GenreCard.height,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       itemCount: 6,
-                      itemBuilder: (_, _) => const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
+                      itemBuilder: (_, _) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: HomeSkeletonBox(
-                          width: 110,
-                          height: 72,
-                          radius: 10,
+                          width: 150,
+                          height: GenreCard.height,
+                          radius: GenreTile.radius,
                         ),
                       ),
                     ),
@@ -65,19 +65,9 @@ class HomeSkeleton extends StatelessWidget {
           ),
           for (int i = 0; i < 3; i++) ...[
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 20, 14),
-                child: Row(
-                  children: [
-                    HomeSkeletonBox(
-                      width: 100 + (i * 24).toDouble(),
-                      height: 19,
-                      radius: 4,
-                    ),
-                    const Spacer(),
-                    const HomeSkeletonBox(width: 22, height: 19, radius: 4),
-                  ],
-                ),
+              child: HomeSectionHeader.skeleton(
+                context,
+                width: 100 + (i * 24).toDouble(),
               ),
             ),
             SliverToBoxAdapter(
@@ -106,9 +96,7 @@ class HomeSkeleton extends StatelessWidget {
             ),
           ],
           SliverToBoxAdapter(
-            child: SizedBox(
-              height: MediaQuery.paddingOf(context).bottom + 88,
-            ),
+            child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 88),
           ),
         ],
       ),
@@ -136,9 +124,9 @@ IconData _failureIcon(SourceFailure failure) => switch (failure.kind) {
   SourceFailureKind.incompatible ||
   SourceFailureKind.broken => Icons.extension_off_rounded,
   // Reached, answered, and the answer was no.
-  SourceFailureKind.gone || SourceFailureKind.unknown => Icons.cloud_off_rounded,
+  SourceFailureKind.gone ||
+  SourceFailureKind.unknown => Icons.cloud_off_rounded,
 };
-
 
 /// The catalogue failed, said inline above the rows that still work.
 ///
@@ -184,8 +172,11 @@ class HomeErrorStrip extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(_failureIcon(failure),
-                  color: AppColors.textSecondary, size: 18),
+              Icon(
+                _failureIcon(failure),
+                color: AppColors.textSecondary,
+                size: 18,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

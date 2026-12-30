@@ -328,7 +328,7 @@ void main() {
   test('a catalogue title linked to a source of the full app', () async {
     final hive = HiveService(edition: _full);
     CatalogueResolver resolver(Edition edition) => CatalogueResolver(
-      finder: ({required title, required candidates, onOutcome}) =>
+      finder: ({required title, required candidates, year, onOutcome}) =>
           const Stream.empty(),
       hive: hive,
       providers: () async => const [],

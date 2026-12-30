@@ -1,3 +1,4 @@
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/detail/domain/services/episode_row_title.dart';
 import 'package:soplay/features/detail/presentation/widgets/load_error_text.dart';
 import 'package:soplay/core/format/episode_place.dart';
@@ -2696,7 +2697,7 @@ class _EpisodesAppBar extends StatelessWidget {
     // The app's one bar glass: the episode list scrolls under this bar.
     return SizedBox(
       height: topPad + 56,
-      child: GlassEdge(
+      child: GlassEdge.frosted(
         visibility: progress,
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(4, topPad + 4, 16, 0),
@@ -3833,23 +3834,7 @@ class _GroupStrip extends StatelessWidget {
     final active = groups.any((g) => g.$1 == selected) ? selected : null;
     Widget chip(String label, bool on, VoidCallback tap) => Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),
-      child: ChoiceChip(
-        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        selected: on,
-        showCheckmark: false,
-        onSelected: (_) => tap(),
-        selectedColor: AppColors.primary.withValues(alpha: 0.22),
-        backgroundColor: AppColors.surface,
-        side: BorderSide(
-          color: on ? AppColors.primary : AppColors.border,
-          width: 0.8,
-        ),
-        labelStyle: TextStyle(
-          color: on ? AppColors.textPrimary : AppColors.textSecondary,
-          fontWeight: FontWeight.w700,
-          fontSize: 12.5,
-        ),
-      ),
+      child: AppChip(label: label, selected: on, onTap: tap),
     );
     return SizedBox(
       height: 54,
@@ -3946,31 +3931,13 @@ class _SeasonStripState extends State<_SeasonStrip> {
           for (final (season, count) in widget.seasons)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
-              child: ChoiceChip(
+              child: AppChip(
                 key: season == selected ? _activeKey : null,
-                label: Text(
-                  '${season == 0 ? 'episodes.specials'.tr() : 'episodes.season_n'.tr(args: ['$season'])} · '
-                  '${widget.watched.containsKey(season) ? '${widget.watched[season]} / ' : ''}$count',
-                  maxLines: 1,
-                ),
+                label:
+                    '${season == 0 ? 'episodes.specials'.tr() : 'episodes.season_n'.tr(args: ['$season'])} · '
+                    '${widget.watched.containsKey(season) ? '${widget.watched[season]} / ' : ''}$count',
                 selected: season == selected,
-                showCheckmark: false,
-                onSelected: (_) => widget.onPick(season),
-                selectedColor: AppColors.primary.withValues(alpha: 0.22),
-                backgroundColor: AppColors.surface,
-                side: BorderSide(
-                  color: season == selected
-                      ? AppColors.primary
-                      : AppColors.border,
-                  width: 0.8,
-                ),
-                labelStyle: TextStyle(
-                  color: season == selected
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
-                ),
+                onTap: () => widget.onPick(season),
               ),
             ),
         ],

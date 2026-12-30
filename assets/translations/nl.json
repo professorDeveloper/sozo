@@ -2402,6 +2402,17 @@
     "manga_hint": "Mangabronnen zitten er niet in, je installeert ze. Voeg een repository toe en alle bronnen erin verschijnen hier."
   },
   "home_rails": {
+    "popular_movies": "Populaire films",
+    "popular_series": "Populaire series",
+    "trending_movies": "Trending films",
+    "trending_series": "Trending series",
+    "top_movies": "Best beoordeelde films",
+    "top_series": "Best beoordeelde series",
+    "latest_movies": "Nieuwe films",
+    "latest_series": "Nieuwe series",
+    "now_playing": "Nu in de bioscoop",
+    "airing_today": "Vandaag op tv",
+    "on_the_air": "Nu op tv",
     "title": "Indeling startscherm",
     "entry_title": "Startscherm aanpassen",
     "entry_subtitle": "Kies welke rijen verschijnen en in welke volgorde",

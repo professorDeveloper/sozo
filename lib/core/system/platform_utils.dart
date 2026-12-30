@@ -71,8 +71,14 @@ void debugSetTvPlatform(bool value) {
 bool get usesFlutterGlass =>
     isMobilePlatform && !(Platform.isIOS && PlatformInfo.isIOS26OrHigher());
 
+/// Test-only: the phone's layouts on the computer the tests run on.
+@visibleForTesting
+bool debugPhoneLayout = false;
+
 bool get isDesktopPlatform =>
-    !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+    !kIsWeb &&
+    !debugPhoneLayout &&
+    (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
 
 /// True on EVERY Android build, television included — unlike [isMobilePlatform],
 /// which deliberately excludes leanback. Always pair it with the surrounding
@@ -88,4 +94,5 @@ bool get isIosPlatform => !kIsWeb && Platform.isIOS;
 // television. Phone and iOS evaluation is unchanged — _isTv is false there, so
 // `Platform.isAndroid && !false` is exactly `Platform.isAndroid`.
 bool get isMobilePlatform =>
-    !kIsWeb && ((Platform.isAndroid && !_isTv) || Platform.isIOS);
+    !kIsWeb &&
+    ((Platform.isAndroid && !_isTv) || Platform.isIOS || debugPhoneLayout);

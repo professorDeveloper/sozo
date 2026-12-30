@@ -2402,6 +2402,17 @@
     "manga_hint": "As fontes de mangá não são embutidas, são instaladas. Adicione um repositório e todas as suas fontes aparecem aqui."
   },
   "home_rails": {
+    "popular_movies": "Filmes populares",
+    "popular_series": "Séries populares",
+    "trending_movies": "Filmes em alta",
+    "trending_series": "Séries em alta",
+    "top_movies": "Filmes mais bem avaliados",
+    "top_series": "Séries mais bem avaliadas",
+    "latest_movies": "Filmes novos",
+    "latest_series": "Séries novas",
+    "now_playing": "Agora nos cinemas",
+    "airing_today": "No ar hoje",
+    "on_the_air": "No ar",
     "title": "Layout do início",
     "entry_title": "Personalizar início",
     "entry_subtitle": "Escolha quais linhas aparecem e em que ordem",

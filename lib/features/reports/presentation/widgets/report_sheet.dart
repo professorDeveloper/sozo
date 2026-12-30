@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -155,23 +156,10 @@ class _ReportSheetState extends State<_ReportSheet> {
                 runSpacing: 8,
                 children: ReportReason.all.map((r) {
                   final selected = r == _reason;
-                  return ChoiceChip(
-                    label: Text(ReportReason.label(r)),
+                  return AppChip(
+                    label: ReportReason.label(r),
                     selected: selected,
-                    onSelected: _sending
-                        ? null
-                        : (_) => setState(() => _reason = r),
-                    backgroundColor: AppColors.surfaceVariant,
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      color: selected ? Colors.white : AppColors.textSecondary,
-                      fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                    side: BorderSide(
-                      color: selected ? AppColors.primary : AppColors.border,
-                      width: 0.8,
-                    ),
+                    onTap: _sending ? null : () => setState(() => _reason = r),
                   );
                 }).toList(),
               ),

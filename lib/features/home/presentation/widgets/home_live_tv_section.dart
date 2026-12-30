@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
+import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -99,66 +99,11 @@ class _LiveTvSectionState extends State<LiveTvSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          HomeSectionTapTarget(
+          HomeSectionHeader(
+            title: 'live_tv.title'.tr(),
             onTap: () => context.push('/live-tv'),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 20, 14),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.live_tv_rounded,
-                    color: AppColors.textSecondary,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'live_tv.title'.tr(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              height: 1.1,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Large text needs the room for the title itself.
-                        if (text.scale(10) < 14) ...[
-                          const _LiveBadge(),
-                          const SizedBox(width: 8),
-                        ],
-                      ],
-                    ),
-                  ),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.sizeOf(context).width * 0.32,
-                    ),
-                    child: Text(
-                      'home.view_all'.tr(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textSecondary,
-                    size: 18,
-                  ),
-                ],
-              ),
-            ),
+            // Large text needs the room for the title itself.
+            badge: text.scale(10) < 14 ? const _LiveBadge() : null,
           ),
           SizedBox(
             height: 88 + text.scale(16),

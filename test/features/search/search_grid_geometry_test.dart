@@ -32,6 +32,7 @@ void main() {
       // An Android tablet, an iPad and a TV are all "mobile", and all three
       // used to get a phone's three enormous columns.
       expect(searchGridColumns(390), 3);
+      expect(searchGridColumns(440), 3, reason: 'the largest iPhone');
       expect(searchGridColumns(600), 4);
       expect(searchGridColumns(800), 5);
       expect(searchGridColumns(1100), 6);
