@@ -7,6 +7,7 @@ import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
 import 'package:soplay/features/extensions/data/zangetsu_repo_store.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
@@ -153,10 +154,12 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
       ..clear()
       ..addAll(withZangetsu);
 
+    // Nothing answered this time: the list on screen is worth more than one
+    // with only the Archive in it.
+    if (providers.isEmpty && previous is ProviderLoaded) return;
+    _appendArchiveProvider(providers);
     if (providers.isEmpty) {
-      if (previous is! ProviderLoaded) {
-        emit(ProviderError());
-      }
+      emit(ProviderError());
       return;
     }
 
@@ -439,6 +442,27 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     } catch (_) {}
   }
 
+  /// The Internet Archive's free films, on every platform and with nothing to
+  /// install. Last, so that nothing which takes the first source takes this.
+  void _appendArchiveProvider(List<ProviderEntity> into) {
+    try {
+      final m = getIt<ArchiveBridge>().provider();
+      into.add(
+        ProviderModel(
+          id: m['id'] as String,
+          name: m['name'] as String,
+          image: m['icon'] as String,
+          url: m['baseUrl'] as String,
+          description: m['description'] as String,
+          domains: const [],
+          mode: 'client',
+          category: 'archive',
+          lang: 'all',
+        ),
+      );
+    } catch (_) {}
+  }
+
   /// Picks the provider to run with and keeps Hive in step, because the home,
   /// search and detail repositories all read the current id straight out of
   /// Hive — a selection that lived only in bloc state would leave them calling
@@ -459,6 +483,8 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     // choice.
     if (Catalogue.isId(savedId)) return savedId;
     final saved = providers.where((p) => p.id == savedId).firstOrNull;
+    final standIns = providers.where((p) => !p.isOnlyPickedByHand);
+    if (saved == null && standIns.isEmpty) return savedId;
 
     if (!offline) {
       final parked = hiveService.getPreOutageProvider();
@@ -492,17 +518,17 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
       if (savedId.isNotEmpty && hiveService.getPreOutageProvider().isEmpty) {
         await hiveService.savePreOutageProvider(savedId);
       }
-      final fallback = providers.first.id;
+      final fallback = standIns.first.id;
       await hiveService.saveCurrentProvider(fallback);
       return fallback;
     }
 
     if (saved != null && saved.isServerIndependent) return saved.id;
 
-    final local = providers.where((p) => p.isServerIndependent).firstOrNull;
+    final local = standIns.where((p) => p.isServerIndependent).firstOrNull;
     // Nothing local to fall back to — leave the saved id alone so the picker's
     // offline state is what the user sees, not a silent switch.
-    if (local == null) return saved?.id ?? providers.first.id;
+    if (local == null) return saved?.id ?? standIns.first.id;
 
     if (savedId.isNotEmpty && hiveService.getPreOutageProvider().isEmpty) {
       await hiveService.savePreOutageProvider(savedId);
