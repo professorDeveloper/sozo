@@ -22,6 +22,7 @@ import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 import 'package:soplay/features/search/presentation/widgets/genre_tile.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/search/presentation/widgets/search_result_card.dart';
+import 'package:soplay/features/tonight/presentation/widgets/tonight_entry.dart';
 
 /// What the search tab shows before a word is typed.
 ///
@@ -62,6 +63,9 @@ List<Widget> searchLandingSlivers(
           onClearRecents: onClearRecents,
         ),
       ),
+    const SliverToBoxAdapter(
+      child: TonightEntry(padding: EdgeInsets.fromLTRB(16, 20, 16, 0)),
+    ),
     const SliverToBoxAdapter(child: _SourceRail()),
     if (genres.isNotEmpty) ...[
       SliverToBoxAdapter(

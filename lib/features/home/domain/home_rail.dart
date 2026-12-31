@@ -22,6 +22,10 @@ enum HomeRail {
   /// Continue Watching.
   resume('resume', 'home_rails.resume', Icons.play_circle_outline),
 
+  /// The way to "What do we watch tonight?". Draws nothing in the readers or
+  /// while there is nothing to suggest.
+  tonight('tonight', 'home_rails.tonight', Icons.nights_stay_outlined),
+
   /// New episodes and chapters of followed titles. Draws nothing until there
   /// is something unseen.
   newReleases(
@@ -75,6 +79,7 @@ enum HomeRail {
   static const List<HomeRail> defaults = [
     hero,
     resume,
+    tonight,
     newReleases,
     genres,
     pickedForYou,
@@ -98,7 +103,8 @@ enum HomeRail {
   /// of the list would bury it. New episodes belong beside Continue
   /// Watching, not under an endless catalogue.
   static const Map<HomeRail, HomeRail> arrivesAfter = {
-    newReleases: resume,
+    tonight: resume,
+    newReleases: tonight,
     pickedForYou: genres,
   };
 }

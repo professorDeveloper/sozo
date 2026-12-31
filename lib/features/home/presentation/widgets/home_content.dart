@@ -45,6 +45,7 @@ import 'package:soplay/features/home/presentation/widgets/home_live_tv_section.d
 import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_state_views.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
+import 'package:soplay/features/tonight/presentation/widgets/tonight_entry.dart';
 
 import 'package:soplay/features/home/domain/catalogue_status.dart';
 import '../bloc/home/home_state.dart';
@@ -401,6 +402,14 @@ class _HomeContentBody extends StatelessWidget {
                     ),
                   );
                 }
+              case HomeRail.tonight:
+                yield const SliverToBoxAdapter(
+                  child: RepaintBoundary(
+                    child: TonightEntry(
+                      padding: EdgeInsets.fromLTRB(16, 20, 16, 4),
+                    ),
+                  ),
+                );
               case HomeRail.newReleases:
                 // Renders nothing until a followed title has something new.
                 yield const SliverToBoxAdapter(
