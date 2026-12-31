@@ -51,6 +51,7 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   final GlobalKey _shortsRefreshShowcaseKey = GlobalKey();
   final _navigationScroll = NavigationScrollState();
+  final _dockHeight = ValueNotifier<double>(0);
   int _index = 0;
   int _shortsRefreshTick = 0;
   List<TabId> _visibleTabs = const [];
@@ -191,6 +192,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     _navigationScroll.dispose();
+    _dockHeight.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _navController.index.removeListener(_onNavChange);
     NavPrefs.tabOrder.removeListener(_onTabSetChange);
@@ -506,6 +508,11 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     // otherwise it rides up and floats over the keyboard.
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final readableNav = MediaQuery.textScalerOf(context).scale(12) > 15.6;
+    // What the pages would get without [DockRoom]: they leave room for the
+    // floating bar themselves.
+    final pageMedia = MediaQuery.of(context)
+        .removePadding(removeBottom: readableNav && !keyboardOpen)
+        .removeViewInsets(removeBottom: true);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -546,145 +553,151 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                             onTap: _handleTabTap,
                           ),
                         )
-                      : null,
-                  body: Stack(
-                    children: [
-                      // The tab body is OUTSIDE the nav-style listener so switching
-                      // the nav style never re-mounts the tabs (that remount was
-                      // re-triggering the Home "Join Telegram" sheet).
-                      Positioned.fill(
-                        child: NotificationListener<ScrollNotification>(
-                          onNotification: (notification) {
-                            if (!readableNav &&
-                                !keyboardOpen &&
-                                _index != _shortsIndex) {
-                              _navigationScroll.onScroll(notification);
-                            }
-                            return false;
-                          },
-                          child: IndexedStack(index: _index, children: tabs),
-                        ),
-                      ),
-                      if (!keyboardOpen &&
-                          !readableNav &&
-                          _index != _shortsIndex)
-                        const Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: _DockShade(),
-                        ),
-                      if (!keyboardOpen && !readableNav)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: ListenableBuilder(
-                            listenable: Listenable.merge([
-                              _navigationScroll,
-                              NavPrefs.navStyle,
-                              NavPrefs.compactOnScroll,
-                            ]),
-                            builder: (context, child) => DockFloor(
-                              child: ScrollCompactNavigation(
-                                compact:
-                                    _navigationScroll.value &&
-                                    NavPrefs.compactOnScroll.value &&
-                                    NavPrefs.navStyle.value !=
-                                        NavPrefs.classic &&
-                                    _index != _shortsIndex &&
-                                    MediaQuery.sizeOf(context).width >=
-                                        defs.length * 48 + 40,
-                                expanded: child!,
-                              ),
-                            ),
-                            child: ValueListenableBuilder<String>(
-                              valueListenable: NavPrefs.navStyle,
-                              builder: (context, style, _) {
-                                // Classic: the original full-width frosted bar (keeps
-                                // the per-tab Showcase + real double-tap-to-refresh).
-                                if (style == NavPrefs.classic) {
-                                  return _SozoClassicBar(
-                                    index: _index,
-                                    items: defs,
-                                    shortsShowcaseKey:
-                                        _shortsRefreshShowcaseKey,
-                                    // _handleTabTap, not _onTabTap: it adds
-                                    // reselect-to-refresh and no-ops on every other
-                                    // tab. The coach-mark shown to classic users
-                                    // described a gesture only the capsule had, so
-                                    // following its instructions did nothing.
-                                    // Double-tap stays as the additional shortcut.
-                                    onTap: _handleTabTap,
-                                    onShortsDoubleTap: _refreshShorts,
-                                  );
-                                }
-                                // Glass / Solid: a floating capsule inset 16 each side.
-                                final nativeIosBar =
-                                    PlatformInfo.isIOS &&
-                                    PlatformInfo.isIOS26OrHigher();
-                                // The capsule's box carries room round it for
-                                // the lens and the bar growing under a finger
-                                // ([GlassTabBar.sideRoom], [GlassTabBar.headRoom]);
-                                // the padding gives that room back, so the
-                                // capsule itself stays 16 in and 12 up.
-                                final side = nativeIosBar
-                                    ? 16.0
-                                    : 16 - GlassTabBar.sideRoom;
-                                return Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    side,
-                                    0,
-                                    side,
-                                    // The native bar reserves the home-indicator
-                                    // inset itself: the package sizes it from
-                                    // `UITabBar.sizeThatFits`, and a UITabBar folds
-                                    // the bottom safe area into that height. Adding
-                                    // the inset again here counted it twice and
-                                    // floated the bar a safe area's worth too high,
-                                    // leaving a gap under it. The Flutter capsule
-                                    // has no such notion and still needs it.
-                                    nativeIosBar
-                                        ? 12
-                                        : MediaQuery.paddingOf(context).bottom +
-                                              12 -
-                                              GlassTabBar.headRoom,
-                                  ),
-                                  // A fixed 16dp inset is a capsule on a phone and a
-                                  // full-width band on a foldable or a tablet, where
-                                  // it stops reading as a floating control at all.
-                                  // Nothing changes below 480dp.
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        maxWidth: 480 + 2 * (16 - side),
-                                      ),
-                                      // iOS 26+ gets the system's own tab bar;
-                                      // everywhere else keeps the glass capsule.
-                                      // `classic` is handled above and is an
-                                      // explicit user choice on every platform.
-                                      child: nativeIosBar
-                                          ? _SozoNativeGlassBar(
-                                              index: _index,
-                                              items: defs,
-                                              onTabSelected: _handleTabTap,
-                                            )
-                                          : _SozoGlassCapsule(
-                                              index: _index,
-                                              items: defs,
-                                              glass: style == NavPrefs.glass,
-                                              shortsShowcaseKey:
-                                                  _shortsRefreshShowcaseKey,
-                                              onTabSelected: _handleTabTap,
-                                            ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                      : DockRoom(height: keyboardOpen ? null : _dockHeight),
+                  body: MediaQuery(
+                    data: pageMedia,
+                    child: Stack(
+                      children: [
+                        // The tab body is OUTSIDE the nav-style listener so switching
+                        // the nav style never re-mounts the tabs (that remount was
+                        // re-triggering the Home "Join Telegram" sheet).
+                        Positioned.fill(
+                          child: NotificationListener<ScrollNotification>(
+                            onNotification: (notification) {
+                              if (!readableNav &&
+                                  !keyboardOpen &&
+                                  _index != _shortsIndex) {
+                                _navigationScroll.onScroll(notification);
+                              }
+                              return false;
+                            },
+                            child: IndexedStack(index: _index, children: tabs),
                           ),
                         ),
-                    ],
+                        if (!keyboardOpen &&
+                            !readableNav &&
+                            _index != _shortsIndex)
+                          const Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: _DockShade(),
+                          ),
+                        if (!keyboardOpen && !readableNav)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: ListenableBuilder(
+                              listenable: Listenable.merge([
+                                _navigationScroll,
+                                NavPrefs.navStyle,
+                                NavPrefs.compactOnScroll,
+                              ]),
+                              builder: (context, child) => DockFloor(
+                                height: _dockHeight,
+                                child: ScrollCompactNavigation(
+                                  compact:
+                                      _navigationScroll.value &&
+                                      NavPrefs.compactOnScroll.value &&
+                                      NavPrefs.navStyle.value !=
+                                          NavPrefs.classic &&
+                                      _index != _shortsIndex &&
+                                      MediaQuery.sizeOf(context).width >=
+                                          defs.length * 48 + 40,
+                                  expanded: child!,
+                                ),
+                              ),
+                              child: ValueListenableBuilder<String>(
+                                valueListenable: NavPrefs.navStyle,
+                                builder: (context, style, _) {
+                                  // Classic: the original full-width frosted bar (keeps
+                                  // the per-tab Showcase + real double-tap-to-refresh).
+                                  if (style == NavPrefs.classic) {
+                                    return _SozoClassicBar(
+                                      index: _index,
+                                      items: defs,
+                                      shortsShowcaseKey:
+                                          _shortsRefreshShowcaseKey,
+                                      // _handleTabTap, not _onTabTap: it adds
+                                      // reselect-to-refresh and no-ops on every other
+                                      // tab. The coach-mark shown to classic users
+                                      // described a gesture only the capsule had, so
+                                      // following its instructions did nothing.
+                                      // Double-tap stays as the additional shortcut.
+                                      onTap: _handleTabTap,
+                                      onShortsDoubleTap: _refreshShorts,
+                                    );
+                                  }
+                                  // Glass / Solid: a floating capsule inset 16 each side.
+                                  final nativeIosBar =
+                                      PlatformInfo.isIOS &&
+                                      PlatformInfo.isIOS26OrHigher();
+                                  // The capsule's box carries room round it for
+                                  // the lens and the bar growing under a finger
+                                  // ([GlassTabBar.sideRoom], [GlassTabBar.headRoom]);
+                                  // the padding gives that room back, so the
+                                  // capsule itself stays 16 in and 12 up.
+                                  final side = nativeIosBar
+                                      ? 16.0
+                                      : 16 - GlassTabBar.sideRoom;
+                                  return Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      side,
+                                      0,
+                                      side,
+                                      // The native bar reserves the home-indicator
+                                      // inset itself: the package sizes it from
+                                      // `UITabBar.sizeThatFits`, and a UITabBar folds
+                                      // the bottom safe area into that height. Adding
+                                      // the inset again here counted it twice and
+                                      // floated the bar a safe area's worth too high,
+                                      // leaving a gap under it. The Flutter capsule
+                                      // has no such notion and still needs it.
+                                      nativeIosBar
+                                          ? 12
+                                          : MediaQuery.paddingOf(
+                                                  context,
+                                                ).bottom +
+                                                12 -
+                                                GlassTabBar.headRoom,
+                                    ),
+                                    // A fixed 16dp inset is a capsule on a phone and a
+                                    // full-width band on a foldable or a tablet, where
+                                    // it stops reading as a floating control at all.
+                                    // Nothing changes below 480dp.
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          maxWidth: 480 + 2 * (16 - side),
+                                        ),
+                                        // iOS 26+ gets the system's own tab bar;
+                                        // everywhere else keeps the glass capsule.
+                                        // `classic` is handled above and is an
+                                        // explicit user choice on every platform.
+                                        child: nativeIosBar
+                                            ? _SozoNativeGlassBar(
+                                                index: _index,
+                                                items: defs,
+                                                onTabSelected: _handleTabTap,
+                                              )
+                                            : _SozoGlassCapsule(
+                                                index: _index,
+                                                items: defs,
+                                                glass: style == NavPrefs.glass,
+                                                shortsShowcaseKey:
+                                                    _shortsRefreshShowcaseKey,
+                                                onTabSelected: _handleTabTap,
+                                              ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
         ),
