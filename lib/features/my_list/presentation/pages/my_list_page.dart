@@ -19,16 +19,20 @@ import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
+import 'package:soplay/features/my_list/data/list_folder_sync.dart';
 import 'package:soplay/features/my_list/data/models/favorite_model.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
+import 'package:soplay/features/my_list/domain/entities/list_folder.dart';
 import 'package:soplay/features/my_list/domain/my_list_search.dart';
 import 'package:soplay/features/my_list/domain/usecases/get_favorites_usecase.dart';
 import 'package:soplay/features/my_list/presentation/bloc/my_list_bloc.dart';
 import 'package:soplay/features/my_list/presentation/bloc/my_list_event.dart';
 import 'package:soplay/features/my_list/presentation/bloc/my_list_state.dart';
 import 'package:soplay/features/my_list/presentation/widgets/favorite_card.dart';
+import 'package:soplay/features/my_list/presentation/widgets/folder_bar.dart';
 import 'package:soplay/features/my_list/presentation/widgets/my_list_background.dart';
 import 'package:soplay/features/my_list/presentation/widgets/my_list_header.dart';
 import 'package:soplay/features/my_list/presentation/widgets/my_list_skeleton.dart';
@@ -84,6 +88,13 @@ class _MyListViewState extends State<_MyListView>
   /// The status shown, or null for everything saved.
   UserListKind? _status;
 
+  final ListFolderStore _folderStore = getIt<ListFolderStore>();
+  List<ListFolder> _folders = const [];
+  Map<String, Set<String>> _inFolder = const {};
+
+  /// The folder shown, or null for all of them.
+  String? _folder;
+
   static const _sortKey = 'my_list_sort';
   MyListSort _sort = MyListSort.parse(_settings?.get(_sortKey));
 
@@ -121,12 +132,15 @@ class _MyListViewState extends State<_MyListView>
     _scrollController.addListener(_onScroll);
     _search.addListener(_onSearch);
     _around.addListener(_onAround);
+    _folderStore.revision.addListener(_onFolders);
+    _readFolders();
     unawaited(_loadLists());
   }
 
   @override
   void dispose() {
     _around.removeListener(_onAround);
+    _folderStore.revision.removeListener(_onFolders);
     _navController.index.removeListener(_onNavChange);
     _localFavorites.revision.removeListener(_onFavoritesChanged);
     _privateFavorites.revision.removeListener(_onFavoritesChanged);
@@ -139,6 +153,25 @@ class _MyListViewState extends State<_MyListView>
 
   void _onAround() {
     if (mounted) setState(() {});
+  }
+
+  void _onFolders() {
+    if (mounted) setState(_readFolders);
+  }
+
+  void _readFolders() {
+    _folders = _folderStore.folders();
+    _inFolder = {
+      for (final folder in _folders)
+        folder.id: {for (final item in folder.items) item.contentUrl},
+    };
+    if (!_inFolder.containsKey(_folder)) _folder = null;
+  }
+
+  List<FavoriteEntity> _inPicked(List<FavoriteEntity> items) {
+    final urls = _inFolder[_folder];
+    if (urls == null) return items;
+    return items.where((item) => urls.contains(item.contentUrl)).toList();
   }
 
   Future<void> _loadLists() async {
@@ -228,6 +261,9 @@ class _MyListViewState extends State<_MyListView>
     final done = bloc.stream.firstWhere(_isSettled);
     bloc.add(const MyListRefresh());
     unawaited(_loadLists());
+    if (getIt.isRegistered<ListFolderSync>()) {
+      unawaited(getIt<ListFolderSync>().sync());
+    }
     await done.timeout(
       const Duration(seconds: 20),
       onTimeout: () => bloc.state,
@@ -279,6 +315,22 @@ class _MyListViewState extends State<_MyListView>
                     SliverToBoxAdapter(child: SizedBox(height: headerH + 16)),
                     if (state is MyListLoaded)
                       SliverToBoxAdapter(
+                        child: FolderBar(
+                          store: _folderStore,
+                          folders: _folders,
+                          countOf: (folder) => state.items
+                              .where(
+                                (item) => _inFolder[folder.id]!.contains(
+                                  item.contentUrl,
+                                ),
+                              )
+                              .length,
+                          picked: _folder,
+                          onPick: (id) => setState(() => _folder = id),
+                        ),
+                      ),
+                    if (state is MyListLoaded)
+                      SliverToBoxAdapter(
                         child: _StatusBar(
                           status: _status,
                           onPick: (status) => setState(() => _status = status),
@@ -327,13 +379,17 @@ class _MyListViewState extends State<_MyListView>
     return switch (state) {
       MyListInitial() || MyListLoading() => const MyListSkeleton(),
       MyListLoaded(items: final loaded) => switch (searchMyList(
-        _sorted(_withStatus(loaded)),
+        _sorted(_inPicked(_withStatus(loaded))),
         _query,
         names: _names,
       )) {
         final items =>
           items.isEmpty
-              ? _query.isEmpty && _status != null
+              ? _query.isEmpty && _folder != null && _inPicked(loaded).isEmpty
+                    ? SliverToBoxAdapter(
+                        child: _Note('my_list.folder_empty'.tr()),
+                      )
+                    : _query.isEmpty && (_status != null || _folder != null)
                     ? SliverToBoxAdapter(child: _Note('home.empty_title'.tr()))
                     : _query.isEmpty
                     ? SliverFillRemaining(

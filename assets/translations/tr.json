@@ -1194,7 +1194,20 @@
     "search_hint": "Listemde ara",
     "search_none": "Listende “{}” ile eşleşen bir şey yok",
     "status_all": "Tümü",
-    "set_status": "Durum belirle"
+    "set_status": "Durum belirle",
+    "folder_new": "Yeni klasör",
+    "folder_add": "Klasöre ekle",
+    "folder_name": "Klasör adı",
+    "folder_create": "Oluştur",
+    "folder_rename": "Klasörü yeniden adlandır",
+    "folder_delete": "Klasörü sil",
+    "folder_delete_title": "“{}” silinsin mi?",
+    "folder_delete_note": "İçindeki yapımlar Listem’de kalır.",
+    "folder_empty": "Bu klasör henüz boş. Herhangi bir yapıma uzun bas ve “Klasöre ekle”yi seç.",
+    "folder_taken": "Bu adda bir klasörün zaten var.",
+    "folder_long": "En fazla {} karakter.",
+    "folder_limit": "En fazla {} klasörün olabilir. Yenisi için birini sil.",
+    "folder_full": "Bu klasör dolu: en fazla {} yapım alır."
   },
   "deeplink": {
     "opt_in_title": "Sozo bağlantıları bu uygulamada açılsın mı?",

@@ -1194,7 +1194,20 @@
     "search_hint": "Zoeken in Mijn lijst",
     "search_none": "Niets in je lijst komt overeen met ‘{}’",
     "status_all": "Alles",
-    "set_status": "Status kiezen"
+    "set_status": "Status kiezen",
+    "folder_new": "Nieuwe map",
+    "folder_add": "Aan map toevoegen",
+    "folder_name": "Naam van de map",
+    "folder_create": "Maken",
+    "folder_rename": "Map hernoemen",
+    "folder_delete": "Map verwijderen",
+    "folder_delete_title": "‘{}’ verwijderen?",
+    "folder_delete_note": "De titels erin blijven in Mijn lijst.",
+    "folder_empty": "Nog niets in deze map. Houd een titel ingedrukt en kies ‘Aan map toevoegen’.",
+    "folder_taken": "Je hebt al een map met deze naam.",
+    "folder_long": "Hoogstens {} tekens.",
+    "folder_limit": "Je kunt hoogstens {} mappen hebben. Verwijder er een om een nieuwe te maken.",
+    "folder_full": "Deze map is vol: er passen hoogstens {} titels in."
   },
   "deeplink": {
     "opt_in_title": "Sozo-links in deze app openen?",

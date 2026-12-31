@@ -1194,7 +1194,20 @@
     "search_hint": "Tìm trong Danh sách của tôi",
     "search_none": "Không có gì trong danh sách khớp với “{}”",
     "status_all": "Tất cả",
-    "set_status": "Đặt trạng thái"
+    "set_status": "Đặt trạng thái",
+    "folder_new": "Thư mục mới",
+    "folder_add": "Thêm vào thư mục",
+    "folder_name": "Tên thư mục",
+    "folder_create": "Tạo",
+    "folder_rename": "Đổi tên thư mục",
+    "folder_delete": "Xóa thư mục",
+    "folder_delete_title": "Xóa “{}”?",
+    "folder_delete_note": "Phim trong đó vẫn còn trong Danh sách của tôi.",
+    "folder_empty": "Thư mục này chưa có gì. Nhấn giữ một phim bất kỳ rồi chọn “Thêm vào thư mục”.",
+    "folder_taken": "Bạn đã có thư mục tên này.",
+    "folder_long": "Tối đa {} ký tự.",
+    "folder_limit": "Bạn có thể có tối đa {} thư mục. Hãy xóa một thư mục để tạo cái mới.",
+    "folder_full": "Thư mục này đã đầy: chứa tối đa {} phim."
   },
   "deeplink": {
     "opt_in_title": "Mở liên kết Sozo trong ứng dụng này?",

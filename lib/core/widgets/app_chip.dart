@@ -17,7 +17,9 @@ class AppChip extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.icon,
+    this.count,
     this.onRemove,
+    this.onMore,
   });
 
   final String label;
@@ -27,8 +29,14 @@ class AppChip extends StatelessWidget {
   final bool selected;
   final IconData? icon;
 
+  /// How much is behind the chip, after its label.
+  final int? count;
+
   /// Draws a × that takes the chip away.
   final VoidCallback? onRemove;
+
+  /// What holding the chip opens. The chosen one has a … for it too.
+  final VoidCallback? onMore;
 
   static const double _height = 40;
   static const Duration _duration = Duration(milliseconds: 150);
@@ -41,6 +49,7 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final remove = onRemove;
+    final more = selected && !isTvPlatform ? onMore : null;
     final chip = AnimatedContainer(
       duration: _duration,
       curve: Curves.easeOut,
@@ -54,6 +63,8 @@ class AppChip extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: isTvPlatform || onTap == null ? null : _handleTap,
+          onLongPress: isTvPlatform ? null : onMore,
+          onSecondaryTap: isTvPlatform ? null : onMore,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: _height),
             child: AnimatedDefaultTextStyle(
@@ -89,10 +100,24 @@ class AppChip extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (remove == null)
-                    const SizedBox(width: 16)
+                  if (count case final int count)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 6),
+                      child: Text(
+                        '$count',
+                        style: TextStyle(
+                          color: selected
+                              ? Colors.black54
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  if (remove != null)
+                    _Remove(label: label, onTap: remove)
+                  else if (more != null)
+                    _More(label: label, onTap: more)
                   else
-                    _Remove(label: label, onTap: remove),
+                    const SizedBox(width: 16),
                 ],
               ),
             ),
@@ -103,6 +128,7 @@ class AppChip extends StatelessWidget {
     if (isTvPlatform && onTap != null) {
       return TvFocusable(
         onPressed: _handleTap,
+        onLongPressed: onMore,
         borderRadius: _height / 2,
         child: chip,
       );
@@ -141,6 +167,30 @@ class _Remove extends StatelessWidget {
             size: 16,
             color: AppColors.textSecondary,
           ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _More extends StatelessWidget {
+  const _More({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      label: '${MaterialLocalizations.of(context).moreButtonTooltip} $label',
+      child: InkResponse(
+        onTap: onTap,
+        radius: 20,
+        child: const SizedBox(
+          width: 44,
+          height: AppChip._height,
+          child: Icon(Icons.more_horiz_rounded, size: 18, color: Colors.black),
         ),
       ),
     ),

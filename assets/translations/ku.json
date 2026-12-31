@@ -1194,7 +1194,20 @@
     "search_hint": "Di Lîsteya min de bigere",
     "search_none": "Di lîsteya te de tiştek bi “{}” re li hev nayê",
     "status_all": "Hemû",
-    "set_status": "Rewşê diyar bike"
+    "set_status": "Rewşê diyar bike",
+    "folder_new": "Peldanka nû",
+    "folder_add": "Li peldankê zêde bike",
+    "folder_name": "Navê peldankê",
+    "folder_create": "Çêke",
+    "folder_rename": "Navê peldankê biguherîne",
+    "folder_delete": "Peldankê jê bibe",
+    "folder_delete_title": "“{}” were jêbirin?",
+    "folder_delete_note": "Sernavên wê di Lîsteya min de dimînin.",
+    "folder_empty": "Hê tiştek di vê peldankê de tune. Sernavekî bi dirêjî bitikîne û “Li peldankê zêde bike” hilbijêre.",
+    "folder_taken": "Jixwe peldankeke te bi vî navî heye.",
+    "folder_long": "Herî zêde {} tîp.",
+    "folder_limit": "Herî zêde {} peldankên te dikarin hebin. Ji bo ya nû yekê jê bibe.",
+    "folder_full": "Ev peldank tijî ye: herî zêde {} sernav digire."
   },
   "deeplink": {
     "opt_in_title": "Girêdanên Sozo di vê sepanê de veke?",

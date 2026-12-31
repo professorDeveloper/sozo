@@ -1194,7 +1194,20 @@
     "search_hint": "喺我嘅清單搜尋",
     "search_none": "你個清單入面冇嘢同「{}」相符",
     "status_all": "全部",
-    "set_status": "設定狀態"
+    "set_status": "設定狀態",
+    "folder_new": "新資料夾",
+    "folder_add": "加入資料夾",
+    "folder_name": "資料夾名稱",
+    "folder_create": "建立",
+    "folder_rename": "改資料夾名",
+    "folder_delete": "刪除資料夾",
+    "folder_delete_title": "刪除「{}」？",
+    "folder_delete_note": "入面嘅作品會留喺我嘅清單。",
+    "folder_empty": "呢個資料夾仲未有嘢。長撳任何作品，再揀「加入資料夾」。",
+    "folder_taken": "你已經有同名嘅資料夾。",
+    "folder_long": "最多 {} 個字。",
+    "folder_limit": "最多可以有 {} 個資料夾。刪除一個先可以開新嘅。",
+    "folder_full": "呢個資料夾滿咗：最多放 {} 套作品。"
   },
   "deeplink": {
     "opt_in_title": "用呢個 app 開 Sozo 連結？",

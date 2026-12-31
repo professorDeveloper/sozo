@@ -1194,7 +1194,20 @@
     "search_hint": "Meine Liste durchsuchen",
     "search_none": "Nichts in deiner Liste passt zu „{}“",
     "status_all": "Alle",
-    "set_status": "Status festlegen"
+    "set_status": "Status festlegen",
+    "folder_new": "Neuer Ordner",
+    "folder_add": "Zu Ordner hinzufügen",
+    "folder_name": "Name des Ordners",
+    "folder_create": "Erstellen",
+    "folder_rename": "Ordner umbenennen",
+    "folder_delete": "Ordner löschen",
+    "folder_delete_title": "„{}“ löschen?",
+    "folder_delete_note": "Die Titel darin bleiben in Meine Liste.",
+    "folder_empty": "Noch nichts in diesem Ordner. Halte einen Titel gedrückt und wähle „Zu Ordner hinzufügen“.",
+    "folder_taken": "Einen Ordner mit diesem Namen gibt es schon.",
+    "folder_long": "Höchstens {} Zeichen.",
+    "folder_limit": "Mehr als {} Ordner gehen nicht. Lösche einen, um einen neuen anzulegen.",
+    "folder_full": "Dieser Ordner ist voll: Mehr als {} Titel passen nicht hinein."
   },
   "deeplink": {
     "opt_in_title": "Sozo-Links in dieser App öffnen?",

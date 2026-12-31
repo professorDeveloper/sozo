@@ -14,6 +14,7 @@ import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
@@ -102,6 +103,7 @@ void main() {
         AppConstants.privateFavoritesBox,
         AppConstants.historyBox,
         AppConstants.userListsBox,
+        AppConstants.listFoldersBox,
       ]) {
         await Hive.openBox(box, bytes: Uint8List(0));
       }
@@ -110,6 +112,7 @@ void main() {
         ..registerSingleton<NavController>(NavController())
         ..registerSingleton<MyListLocalDataSource>(local)
         ..registerSingleton<PrivateListService>(PrivateListService())
+        ..registerSingleton<ListFolderStore>(ListFolderStore())
         ..registerSingleton<GetFavoritesUseCase>(_Favorites(local))
         ..registerSingleton<AnilistLinkStore>(AnilistLinkStore())
         ..registerSingleton<MalLinkStore>(MalLinkStore())
@@ -197,7 +200,10 @@ void main() {
 
       await tester.dragUntilVisible(
         find.text('detail.dropped'),
-        find.byType(SingleChildScrollView).first,
+        find.ancestor(
+          of: find.text('detail.watching'),
+          matching: find.byType(SingleChildScrollView),
+        ),
         const Offset(-60, 0),
       );
       await tester.tap(find.text('detail.dropped'));

@@ -1194,7 +1194,20 @@
     "search_hint": "Ro'yxatimdan qidirish",
     "search_none": "Ro'yxatingizda “{}” ga mos hech narsa yo'q",
     "status_all": "Hammasi",
-    "set_status": "Holatini belgilash"
+    "set_status": "Holatini belgilash",
+    "folder_new": "Yangi papka",
+    "folder_add": "Papkaga qo'shish",
+    "folder_name": "Papka nomi",
+    "folder_create": "Yaratish",
+    "folder_rename": "Papka nomini o'zgartirish",
+    "folder_delete": "Papkani o'chirish",
+    "folder_delete_title": "“{}” o'chirilsinmi?",
+    "folder_delete_note": "Ichidagilar ro'yxatingizda qoladi.",
+    "folder_empty": "Papka hozircha bo'sh. Istalgan film yoki serialni bosib turing va “Papkaga qo'shish”ni tanlang.",
+    "folder_taken": "Bunday nomli papka allaqachon bor.",
+    "folder_long": "Ko'pi bilan {} ta belgi.",
+    "folder_limit": "Papkalar soni {} tadan oshmaydi. Yangisini ochish uchun bittasini o'chiring.",
+    "folder_full": "Papka to'ldi: unga ko'pi bilan {} ta nom sig'adi."
   },
   "deeplink": {
     "opt_in_title": "Sozo havolalarini ushbu ilovada ochasizmi?",

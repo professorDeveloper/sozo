@@ -1194,7 +1194,20 @@
     "search_hint": "Rechercher dans Ma liste",
     "search_none": "Rien dans ta liste ne correspond à « {} »",
     "status_all": "Tout",
-    "set_status": "Choisir un statut"
+    "set_status": "Choisir un statut",
+    "folder_new": "Nouveau dossier",
+    "folder_add": "Ajouter à un dossier",
+    "folder_name": "Nom du dossier",
+    "folder_create": "Créer",
+    "folder_rename": "Renommer le dossier",
+    "folder_delete": "Supprimer le dossier",
+    "folder_delete_title": "Supprimer « {} » ?",
+    "folder_delete_note": "Ses titres restent dans Ma liste.",
+    "folder_empty": "Rien dans ce dossier pour l’instant. Appuie longuement sur un titre et choisis « Ajouter à un dossier ».",
+    "folder_taken": "Tu as déjà un dossier de ce nom.",
+    "folder_long": "{} caractères au maximum.",
+    "folder_limit": "Tu peux avoir {} dossiers au maximum. Supprimes-en un pour en créer un autre.",
+    "folder_full": "Ce dossier est plein : il contient {} titres au maximum."
   },
   "deeplink": {
     "opt_in_title": "Ouvrir les liens Sozo dans cette appli ?",
