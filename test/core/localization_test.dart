@@ -49,6 +49,25 @@ void main() {
 
   final english = flatten(load('en'));
 
+  test('no two actions under Play have the same name', () {
+    // "Folgen" was both the episodes and the follow button in German.
+    for (final locale in locales) {
+      final words = flatten(load(locale));
+      for (final list in ['detail.about_episodes', 'detail.about_chapters']) {
+        for (final follow in ['follow', 'following', 'muted']) {
+          final names = [
+            words[list],
+            words['release_notify.$follow'],
+            words['detail.download_action'],
+            words['recap.action'],
+            words['detail.trailer_action'],
+          ];
+          expect(names.toSet(), hasLength(names.length), reason: '$locale $names');
+        }
+      }
+    }
+  });
+
   for (final locale in locales.where((l) => l != 'en')) {
     group(locale, () {
       final translated = flatten(load(locale));
