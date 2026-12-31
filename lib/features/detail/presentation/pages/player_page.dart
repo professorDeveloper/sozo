@@ -3,6 +3,11 @@ import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/player/media_segment_relay.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/player/solo_sound.dart';
+import 'package:soplay/core/player/weak_pc.dart';
+import 'package:soplay/features/detail/domain/playback/desktop_memory.dart';
+import 'package:soplay/features/detail/presentation/widgets/desktop_loading_still.dart';
+import 'package:soplay/features/detail/presentation/widgets/desktop_seek_hover.dart';
+import 'package:soplay/features/detail/presentation/widgets/select_builder.dart';
 import 'package:soplay/features/search/data/source_health_store.dart';
 import 'package:soplay/features/download/presentation/widgets/download_choice_sheet.dart';
 import 'package:soplay/core/system/share_sheet.dart';
@@ -58,6 +63,7 @@ import 'package:soplay/features/detail/domain/services/prepared_stream.dart';
 import 'package:soplay/features/detail/domain/download_choices.dart';
 import 'package:soplay/features/detail/domain/player_affordances.dart';
 import 'package:soplay/features/detail/domain/playback/episode_window.dart';
+import 'package:soplay/features/detail/domain/playback/desktop_mouse.dart';
 import 'package:soplay/features/detail/domain/playback/desktop_volume.dart';
 import 'package:soplay/features/detail/domain/playback/end_of_stream.dart';
 import 'package:soplay/features/detail/domain/playback/frozen_watch.dart';
@@ -82,6 +88,7 @@ import 'package:soplay/features/app_lock/presentation/app_lock_gate.dart';
 import 'package:soplay/core/widgets/server_badge.dart';
 import 'package:soplay/core/system/app_orientation.dart';
 import 'package:soplay/core/system/desktop_window.dart';
+import 'package:soplay/core/system/mini_window_place.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/system/star_prompt.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -93,6 +100,9 @@ import 'package:soplay/core/native/native_controls_gate.dart';
 import 'package:soplay/core/native/player_controls_style.dart';
 import 'package:soplay/core/native/native_glass_bar.dart';
 import 'package:soplay/core/native/sf_symbols.dart';
+import 'package:soplay/features/detail/presentation/widgets/desktop_player_keys.dart';
+import 'package:soplay/features/detail/presentation/widgets/desktop_player_menu.dart';
+import 'package:soplay/features/detail/presentation/widgets/desktop_video_mouse.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_control_face.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_menus.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_sheet_look.dart';
@@ -156,7 +166,6 @@ import 'package:soplay/core/torrent/torrent_engine.dart';
 import 'package:soplay/core/torrent/torrent_stream_url.dart';
 import 'package:soplay/features/torrent/presentation/torrent_playback.dart';
 import 'package:soplay/features/torrent/presentation/widgets/torrent_stats_overlay.dart';
-import 'package:window_manager/window_manager.dart' show DragToMoveArea;
 import 'package:soplay/features/jellyfin/data/jellyfin_reporter.dart';
 import 'package:soplay/features/automation/data/auto_download_service.dart';
 import 'package:soplay/features/automation/data/automation_settings.dart';
@@ -194,6 +203,7 @@ part 'player_page.menus.dart';
 part 'player_page.sheets.dart';
 part 'player_page.system.dart';
 part 'player_page.toast.dart';
+part 'player_page.desktop.dart';
 
 /// Hard ceiling on auto-retries per episode — see [_PlayerPageState._lifetimeRetries].
 const int _kMaxLifetimeRetries = RetryPolicy.maxLifetimeRetries;
@@ -580,6 +590,8 @@ class _PlayerPageState extends State<PlayerPage>
   late final VoidCallback _majorChange = _onMajorChange;
   late final VoidCallback _seekRefusal = _onSeekRefused;
   late final VoidCallback _partyChange = _onPartyStateChanged;
+  late final VoidCallback _windowChange = _onWindowFullscreen;
+  late final Future<void> Function() _closeSave = _saveBeforeClose;
 
   /// The small players draw no native bars: the corner player is moved and
   /// clipped as a whole, which a hosted view cannot follow.
@@ -598,6 +610,11 @@ class _PlayerPageState extends State<PlayerPage>
   /// forgotten, with no screen left that can stop it.
   final CastController _cast = CastController();
   int _activeSubtitleIndex = -1;
+
+  /// What the C key switched off, to switch on again: a row of [_subtitles] or
+  /// the id of a track in the stream.
+  int? _offSubtitleIndex;
+  String? _offSubtitleTrack;
 
   /// Cues for the active track, already sorted by start time — see
   /// [_PlayerSubtitles._loadSubtitle]. Null means "no track loaded".
@@ -748,6 +765,9 @@ class _PlayerPageState extends State<PlayerPage>
 
   Timer? _hideTimer;
   Timer? _historyTimer;
+
+  /// The last history write, for a window that is closing to wait on.
+  Future<void>? _historyWrite;
   late final AnimationController _controlsAnimation;
 
   final _EpisodeSocial _social = _EpisodeSocial();
@@ -893,6 +913,15 @@ class _PlayerPageState extends State<PlayerPage>
   String? _autoBitrate;
   String? _autoBitrateBefore;
 
+  /// Desktop: whether this computer keeps up, and what was done about it.
+  final FrameDropWatch _frameDrops = FrameDropWatch();
+  final Set<PcRelief> _reliefs = {};
+
+  /// Desktop: the stream the remembered sound language was asked of.
+  PlayerController? _audioAppliedFor;
+  bool _resumeNoted = false;
+  int _endTicks = 0;
+
   /// "Try with the mpv engine" after a codec fault on the native engine. For
   /// this player only; the engine setting is untouched.
   bool _mpvForSession = false;
@@ -905,7 +934,28 @@ class _PlayerPageState extends State<PlayerPage>
   bool _autoPortrait = false;
   PlayerController? _orientedFor;
 
-  DesktopVolume _desktopVolume = const DesktopVolume();
+  /// Desktop: the level and mute, on their own so a turn of the wheel redraws
+  /// the volume control and not the page.
+  final ValueNotifier<DesktopVolume> _desktopVolumeNote = ValueNotifier(
+    const DesktopVolume(),
+  );
+  DesktopVolume get _desktopVolume => _desktopVolumeNote.value;
+  Timer? _volumeSave;
+  Timer? _volumeNoteTimer;
+
+  /// Desktop mouse, see player_page.desktop.dart.
+  late final ControlsIdle _idle = ControlsIdle(
+    isPlaying: () => mounted && (_controller?.value.isPlaying ?? false),
+    mayHide: () => mounted && _mayHideControls(),
+    hide: () => _hideControlsNow(),
+  );
+  bool _pointerOnControls = false;
+
+  /// A file or share dialog of our own is up: losing the focus to it is not
+  /// leaving for another app.
+  bool _systemDialogOpen = false;
+  bool _menuOpen = false;
+  final GlobalKey<DesktopPlayerMenuState> _menuKey = GlobalKey();
 
   final ValueNotifier<_PlayerToast?> _toastNote = ValueNotifier(null);
   Timer? _toastTimer;
@@ -942,10 +992,18 @@ class _PlayerPageState extends State<PlayerPage>
     _autoPipSetting = _hive.autoPipEnabled;
     if (isDesktopPlatform) {
       final stored = _hive.getDesktopVolume();
-      _desktopVolume = DesktopVolume.restore(stored.level, stored.muted);
+      _desktopVolumeNote.value = DesktopVolume.restore(
+        stored.level,
+        stored.muted,
+      );
       _volume = _desktopVolume.applied;
+      DesktopWindow.fullscreen.addListener(_windowChange);
+      DesktopWindow.addBeforeClose(_closeSave);
     }
     _endWatch = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (isDesktopPlatform && ++_endTicks % 5 == 0) {
+        unawaited(_checkFrameDrops());
+      }
       if (!_checkEnd()) _checkFrozen();
     });
     _window = _window.at(
@@ -1095,6 +1153,11 @@ class _PlayerPageState extends State<PlayerPage>
     // dock must not keep pointing at a page that no longer exists.
     final pageKey = widget.key;
     if (pageKey is GlobalKey) PlayerDock.instance.forget(pageKey);
+    if (isDesktopPlatform) {
+      DesktopWindow.fullscreen.removeListener(_windowChange);
+      DesktopWindow.removeBeforeClose(_closeSave);
+      unawaited(DesktopWindow.setPinned(false));
+    }
     SoloSound.release(this);
     _lockGate.removeListener(_resumeOnceUnlocked);
     PlayerDock.popups.removeListener(_onPopup);
@@ -1151,6 +1214,10 @@ class _PlayerPageState extends State<PlayerPage>
     }
     _sleepTicker?.cancel();
     _hideTimer?.cancel();
+    _idle.cancel();
+    _volumeNoteTimer?.cancel();
+    _saveVolumeNow();
+    _desktopVolumeNote.dispose();
     _historyTimer?.cancel();
     _seekRippleTimer?.cancel();
     _tapTimer?.cancel();
@@ -1236,7 +1303,7 @@ class _PlayerPageState extends State<PlayerPage>
           Scaffold(
             backgroundColor: Colors.black,
             body: LayoutBuilder(
-              builder: (context, constraints) => _wrapHover(
+              builder: (context, constraints) => _wrapMouse(
                 GestureDetector(
                   // ANCESTOR of the whole Stack, deliberately, and it has to stay
                   // that way.
@@ -1264,9 +1331,14 @@ class _PlayerPageState extends State<PlayerPage>
                   // As an ancestor these recognisers are in the hit-test path for
                   // every touch, whatever is drawn on top.
                   behavior: HitTestBehavior.opaque,
+                  // On the desktop the mouse has its own layer around this one
+                  // (_wrapMouse): a double-tap recogniser here held every
+                  // button in the player back by 300 ms, and the scale one
+                  // took any click that slipped 2 px for a scrub.
+                  supportedDevices: isDesktopPlatform ? _kFingerDevices : null,
                   // Touch screens resolve taps themselves (_onVideoTap), so a
                   // single tap waits only when a double tap could follow.
-                  onTap: _tapTap || _phoneDocked
+                  onTap: isDesktopPlatform || _tapTap || _phoneDocked
                       ? null
                       : _locked
                       ? _showLockPill
@@ -1278,7 +1350,8 @@ class _PlayerPageState extends State<PlayerPage>
                             ? _showLockPill()
                             : _onVideoTap(d.localPosition, constraints)
                       : null,
-                  onDoubleTap: _locked || _tapTap || _phoneDocked
+                  onDoubleTap:
+                      isDesktopPlatform || _locked || _tapTap || _phoneDocked
                       ? null
                       : _docked
                       ? _expandFromDock
@@ -1389,6 +1462,7 @@ class _PlayerPageState extends State<PlayerPage>
                             // local controls reachable underneath would let someone
                             // scrub a surface nobody is watching.
                             _buildCastOverlay(),
+                            if (isDesktopPlatform) _buildContextMenu(),
                           ],
                         ),
                       ),
@@ -1432,23 +1506,12 @@ class _PlayerPageState extends State<PlayerPage>
       );
     }
     if (!isDesktopPlatform) return child;
-    return Focus(
+    return DesktopPlayerKeys(
       focusNode: _keyFocus,
       // Not when the page arrives in the corner: the keyboard stays with the
       // page the viewer went to.
       autofocus: !_docked,
-      onKeyEvent: _onPlayerKey,
-      child: child,
-    );
-  }
-
-  Widget _wrapHover(Widget child) {
-    if (!isDesktopPlatform) return child;
-    return MouseRegion(
-      onHover: (_) => _revealControlsForHover(),
-      cursor: _controlsVisible || _compact
-          ? MouseCursor.defer
-          : SystemMouseCursors.none,
+      onKey: _runPlayerKey,
       child: child,
     );
   }
@@ -1464,31 +1527,40 @@ class _PlayerPageState extends State<PlayerPage>
 
   KeyEventResult _onPlayerKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
-    final k = event.logicalKey;
+    return _runPlayerKey(event.logicalKey, repeat: event is KeyRepeatEvent)
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
+  /// Runs the binding of [k]; false when it has none.
+  bool _runPlayerKey(LogicalKeyboardKey k, {required bool repeat}) {
+    if (_menuOpen) {
+      if (k != LogicalKeyboardKey.escape) return false;
+      _menuKey.currentState?.close();
+      return true;
+    }
     if (_desktopMini && k == LogicalKeyboardKey.escape) {
       _toggleDesktopMini();
-      return KeyEventResult.handled;
+      return true;
     }
     if (_docked) {
       // In the corner, Esc hands the keyboard back to the page underneath
       // instead of closing the video — PlayerDockHost takes it from here, as
       // it knows where that page is — and I opens the full player again.
       // Nothing that opens a sheet: there is no room for one.
-      if (k == LogicalKeyboardKey.escape) return KeyEventResult.ignored;
+      if (k == LogicalKeyboardKey.escape) return false;
       if (k == LogicalKeyboardKey.keyI) {
-        if (event is! KeyRepeatEvent) _expandFromDock();
-        return KeyEventResult.handled;
+        if (!repeat) _expandFromDock();
+        return true;
       }
-      if (!_kDockKeys.contains(k)) return KeyEventResult.ignored;
+      if (!_kDockKeys.contains(k)) return false;
     }
     for (final shortcut in _playerShortcuts) {
       if (!shortcut.keys.contains(k)) continue;
       // Swallowed rather than ignored when the party forbids it: the press was
       // aimed at the player, and passing it on would hand a seek to whatever
       // happens to be behind.
-      if (shortcut.drivesPlayback && _partyBlockLocal()) {
-        return KeyEventResult.handled;
-      }
+      if (shortcut.drivesPlayback && _partyBlockLocal()) return true;
       // Autorepeat is welcome on a seek and fatal almost everywhere else: the
       // key arrives at the OS repeat rate, so a held N walks the season,
       // tearing down and re-resolving a stream per hop, a held S stacks a
@@ -1496,13 +1568,11 @@ class _PlayerPageState extends State<PlayerPage>
       // fullscreen and exits the player in one press. Only the bindings that
       // asked for it repeat; the rest fire once and swallow the rest of the
       // burst.
-      if (!shortcut.repeats && event is KeyRepeatEvent) {
-        return KeyEventResult.handled;
-      }
+      if (!shortcut.repeats && repeat) return true;
       shortcut.onKey(k);
-      return KeyEventResult.handled;
+      return true;
     }
-    return KeyEventResult.ignored;
+    return false;
   }
 
   /// Whether there is a stream to act on yet.
@@ -1595,15 +1665,21 @@ class _PlayerPageState extends State<PlayerPage>
       hint: '↑  /  ↓',
       label: 'player.shortcut_volume'.tr(),
       repeats: true,
-      onKey: (k) => _setPlayerVolume(
-        _volume + (k == LogicalKeyboardKey.arrowUp ? 0.1 : -0.1),
-      ),
+      onKey: (k) {
+        _setPlayerVolume(
+          _volume + (k == LogicalKeyboardKey.arrowUp ? 0.1 : -0.1),
+        );
+        _showVolumeNote();
+      },
     ),
     _PlayerShortcut(
       keys: const [LogicalKeyboardKey.keyM],
       hint: 'M',
       label: 'player.shortcut_mute'.tr(),
-      onKey: (_) => _toggleMute(),
+      onKey: (_) {
+        _toggleMute();
+        _showVolumeNote();
+      },
     ),
     _PlayerShortcut(
       keys: const [
@@ -1615,7 +1691,9 @@ class _PlayerPageState extends State<PlayerPage>
       // The unshifted legends, because those are the keys that are bound:
       // `equal`, not the `+` that needs Shift, and the hyphen-minus engraved
       // on the key rather than a typographic minus sign.
-      hint: '[  /  ]   ·   -  /  =',
+      hint: isDesktopPlatform
+          ? '<  /  >   ·   [  /  ]   ·   -  /  ='
+          : '[  /  ]   ·   -  /  =',
       label: 'player.shortcut_speed'.tr(),
       drivesPlayback: true,
       onKey: (k) => _stepSpeed(
@@ -1625,8 +1703,8 @@ class _PlayerPageState extends State<PlayerPage>
       ),
     ),
     _PlayerShortcut(
-      keys: const [LogicalKeyboardKey.keyF],
-      hint: 'F',
+      keys: const [LogicalKeyboardKey.keyF, LogicalKeyboardKey.f11],
+      hint: 'F  ·  F11',
       label: 'player.fullscreen'.tr(),
       onKey: (_) => _toggleFullscreen(),
     ),
@@ -1651,6 +1729,12 @@ class _PlayerPageState extends State<PlayerPage>
       onKey: (_) => _openSubtitleSheet(),
     ),
     _PlayerShortcut(
+      keys: const [LogicalKeyboardKey.keyC],
+      hint: 'C',
+      label: 'player.shortcut_subtitles_toggle'.tr(),
+      onKey: (_) => _toggleSubtitles(),
+    ),
+    _PlayerShortcut(
       keys: const [LogicalKeyboardKey.keyA],
       hint: 'A',
       label: 'player.audio_track'.tr(),
@@ -1671,6 +1755,38 @@ class _PlayerPageState extends State<PlayerPage>
       available: _affordances.hasEpisodes,
       onKey: (k) {
         final forward = k == LogicalKeyboardKey.keyN;
+        if (forward ? _hasNextEpisode : _hasPrevEpisode) {
+          _partyEpisodeNav(_episodeIndex + (forward ? 1 : -1));
+        }
+      },
+    ),
+    // The other media keys of a keyboard or a headset. Not printed: their
+    // legends say it.
+    _PlayerShortcut(
+      keys: const [
+        LogicalKeyboardKey.mediaPlay,
+        LogicalKeyboardKey.mediaPause,
+        LogicalKeyboardKey.mediaStop,
+      ],
+      hint: '',
+      label: '',
+      drivesPlayback: true,
+      available: false,
+      onKey: (k) {
+        final playing = _controller?.value.isPlaying ?? false;
+        if (playing != (k == LogicalKeyboardKey.mediaPlay)) _togglePlay();
+      },
+    ),
+    _PlayerShortcut(
+      keys: const [
+        LogicalKeyboardKey.mediaTrackNext,
+        LogicalKeyboardKey.mediaTrackPrevious,
+      ],
+      hint: '',
+      label: '',
+      available: false,
+      onKey: (k) {
+        final forward = k == LogicalKeyboardKey.mediaTrackNext;
         if (forward ? _hasNextEpisode : _hasPrevEpisode) {
           _partyEpisodeNav(_episodeIndex + (forward ? 1 : -1));
         }
@@ -1730,11 +1846,19 @@ class _PlayerPageState extends State<PlayerPage>
     }
   }
 
-  /// No engine here exposes a frame step, so this nudges by roughly one frame
-  /// at 24fps — close enough to walk through a shot, far enough that the seek
-  /// actually lands somewhere new.
-  void _stepFrame(int direction) =>
-      _seekRelative(Duration(milliseconds: 42 * direction));
+  /// One frame, and only on a stopped picture: a playing one stops first, as
+  /// in mpv. The platform engines have no frame step, so there it is a seek of
+  /// about a frame at 24 fps.
+  Future<void> _stepFrame(int direction) async {
+    final c = _controller;
+    if (c == null || !c.value.isInitialized) return;
+    if (c.value.isPlaying) {
+      _togglePlay();
+      return;
+    }
+    if (await c.stepFrame(direction)) return;
+    _seekRelative(Duration(milliseconds: 42 * direction));
+  }
 
   void _seekToDecile(LogicalKeyboardKey key) {
     final c = _controller;
@@ -1910,6 +2034,14 @@ class _PlayerShortcut {
   final bool repeats;
 }
 
+/// What still goes through the page's own gestures on the desktop.
+const _kFingerDevices = <PointerDeviceKind>{
+  PointerDeviceKind.touch,
+  PointerDeviceKind.stylus,
+  PointerDeviceKind.invertedStylus,
+  PointerDeviceKind.trackpad,
+};
+
 /// How much further J and L go than the arrows. A multiple of the viewer's own
 /// seek step rather than a fixed thirty seconds, so the long jump stays
 /// clearly longer than the short one however the step was set in Settings.
@@ -1951,6 +2083,11 @@ const _kKeyboardSpeeds = <double>[0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 const _kDockKeys = <LogicalKeyboardKey>[
   LogicalKeyboardKey.space,
   LogicalKeyboardKey.mediaPlayPause,
+  LogicalKeyboardKey.mediaPlay,
+  LogicalKeyboardKey.mediaPause,
+  LogicalKeyboardKey.mediaStop,
+  LogicalKeyboardKey.mediaTrackNext,
+  LogicalKeyboardKey.mediaTrackPrevious,
   LogicalKeyboardKey.keyK,
   LogicalKeyboardKey.arrowLeft,
   LogicalKeyboardKey.arrowRight,

@@ -303,6 +303,8 @@ class AppConstants {
   static const String longPressBoostKey = 'long_press_boost';
   static const String desktopVolumeKey = 'desktop_player_volume';
   static const String desktopMutedKey = 'desktop_player_muted';
+  static const String desktopSubtitleKey = 'desktop_player_subtitle';
+  static const String desktopAudioKey = 'desktop_player_audio';
   static const String brightnessGestureKey = 'brightness_gesture';
 
   /// Whether the detail header plays a title's trailer by itself.

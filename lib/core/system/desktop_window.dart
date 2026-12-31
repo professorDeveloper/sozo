@@ -20,6 +20,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
+import 'mini_window_place.dart';
 
 /// Desktop window helpers: a custom (frameless) title bar and a shared
 /// fullscreen state so the title bar can get out of the way for the player.
@@ -62,17 +63,86 @@ class DesktopWindow {
     // main source of the fullscreen jank; the caption stays hidden from the
     // startup TitleBarStyle.hidden.
     fullscreen.value = value;
+    if (await _setNativeFullscreen(value)) return;
     try {
       await windowManager.setFullScreen(value);
     } catch (_) {}
   }
 
-  // ─── mini player ────────────────────────────────────────────────────────
+  /// Windows: one resize straight to the monitor's edges and one back
+  /// (windows/runner/flutter_window.cpp). False where the runner has no such
+  /// call, and window_manager's two steps do.
+  static Future<bool> _setNativeFullscreen(bool value) async {
+    if (!Platform.isWindows) return false;
+    try {
+      return await const MethodChannel(
+            'sozo/window',
+          ).invokeMethod<bool>('setFullscreen', value) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
 
-  /// True while the window is the small always-on-top player — the desktop's
-  /// picture-in-picture. The player draws its own compact controls for it,
-  /// and the window's geometry is not saved while it lasts, or the next
-  /// launch would open at thumbnail size.
+  /// Moves the window with the mouse button already down.
+  static Future<void> startDragging() async {
+    try {
+      await windowManager.startDragging();
+    } catch (_) {}
+  }
+
+  /// "Always on top" for the ordinary window, chosen in the player and given
+  /// back when it closes.
+  static final ValueNotifier<bool> pinned = ValueNotifier<bool>(false);
+
+  static Future<void> setPinned(bool value) async {
+    if (pinned.value == value) return;
+    pinned.value = value;
+    if (mini.value) return;
+    try {
+      await windowManager.setAlwaysOnTop(value);
+    } catch (_) {}
+  }
+
+  /// How many monitors there are, 1 when the platform will not say.
+  static Future<int> displayCount() async =>
+      math.max(1, (await _displayRects()).length);
+
+  /// The window is on its way out: nothing may resize or float it now.
+  static bool closing = false;
+
+  static final List<Future<void> Function()> _beforeClose = [];
+
+  /// Runs [save] before the window goes, for what `dispose` would do too late:
+  /// closing the window ends the process without tearing the pages down.
+  static void addBeforeClose(Future<void> Function() save) =>
+      _beforeClose.add(save);
+
+  static void removeBeforeClose(Future<void> Function() save) =>
+      _beforeClose.remove(save);
+
+  /// Every [addBeforeClose] and the geometry, inside [limit] whatever any of
+  /// them does. [hide] takes the window away once its bounds are read, so a
+  /// slow save is not a window that will not close.
+  @visibleForTesting
+  static Future<void> runBeforeClose({
+    Duration limit = const Duration(seconds: 2),
+    Future<void> Function()? hide,
+  }) async {
+    closing = true;
+    final saves = [
+      for (final save in List.of(_beforeClose))
+        Future.sync(save).catchError((_) {}),
+    ];
+    try {
+      await Future(() async {
+        await _saveGeometry();
+        await hide?.call();
+        await Future.wait(saves);
+      }).timeout(limit);
+    } catch (_) {}
+  }
+
   static final ValueNotifier<bool> mini = ValueNotifier<bool>(false);
 
   static Rect? _beforeMini;
@@ -92,20 +162,39 @@ class DesktopWindow {
     if (mini.value) return;
     final a = aspect.isFinite && aspect > 0 ? aspect.clamp(0.5, 2.6) : 16 / 9;
     try {
-      _miniFromFullscreen = await windowManager.isFullScreen();
+      _miniFromFullscreen =
+          fullscreen.value || await windowManager.isFullScreen();
       if (_miniFromFullscreen) {
-        fullscreen.value = false;
-        await windowManager.setFullScreen(false);
+        await setFullscreen(false);
         // macOS animates out of a full-screen space; resizing mid-animation
         // is ignored.
-        await Future<void>.delayed(const Duration(milliseconds: 650));
+        if (!Platform.isWindows) {
+          await Future<void>.delayed(const Duration(milliseconds: 650));
+        }
       }
       _miniFromMaximized = await windowManager.isMaximized();
-      if (_miniFromMaximized) await windowManager.unmaximize();
+      if (_miniFromMaximized) {
+        await windowManager.unmaximize();
+        // Windows restores when it gets to the message; bounds read before
+        // that are the maximised ones.
+        for (var i = 0; i < 20 && await windowManager.isMaximized(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 16));
+        }
+      }
       final before = await windowManager.getBounds();
       _beforeMini = before;
       mini.value = true;
-      final size = Size(miniWidth, (miniWidth / a).roundToDouble());
+      final displays = await _displayRects();
+      final centre = before.center;
+      final place = miniWindowPlace(
+        aspect: a.toDouble(),
+        saved: _savedMini(),
+        displays: displays,
+        home:
+            displays.where((r) => r.contains(centre)).firstOrNull ??
+            displays.firstOrNull,
+        width: miniWidth,
+      );
       // Only the video: no caption, no traffic lights, whatever the title-bar
       // setting is (the native one drew "Sozo" across the top of the mini).
       await windowManager.setTitleBarStyle(
@@ -115,20 +204,15 @@ class DesktopWindow {
       await windowManager.setHasShadow(true);
       await windowManager.setMinimumSize(Size(240, (240 / a).roundToDouble()));
       await windowManager.setAlwaysOnTop(true);
-      await windowManager.setSize(size);
+      if (displays.isEmpty) {
+        await windowManager.setSize(place.size);
+      } else {
+        await windowManager.setBounds(place);
+      }
       try {
         await windowManager.setAspectRatio(a.toDouble());
       } catch (_) {}
-      final displays = await _displayRects();
-      final centre = before.center;
-      final area =
-          displays.where((r) => r.contains(centre)).firstOrNull ??
-          displays.firstOrNull;
-      if (area != null) {
-        await windowManager.setPosition(
-          Offset(area.right - size.width - 24, area.bottom - size.height - 24),
-        );
-      }
+      _miniSettled = true;
       // Last: setAlwaysOnTop above sets its own level, which this replaces.
       if (Platform.isMacOS) {
         try {
@@ -142,6 +226,8 @@ class DesktopWindow {
   /// maximised or full screen as it was.
   static Future<void> exitMini() async {
     if (!mini.value) return;
+    await _saveMini();
+    _miniSettled = false;
     mini.value = false;
     try {
       // First: the window takes full screen again only once it is a
@@ -154,7 +240,7 @@ class DesktopWindow {
       try {
         await windowManager.setAspectRatio(0);
       } catch (_) {}
-      await windowManager.setAlwaysOnTop(false);
+      await windowManager.setAlwaysOnTop(pinned.value);
       // The caption as main() set it, not setNativeTitleBar(): that one hides
       // the macOS traffic lights, which the app always shows.
       await windowManager.setTitleBarStyle(
@@ -170,15 +256,36 @@ class DesktopWindow {
     _beforeMini = null;
   }
 
-  static Future<void> toggleFullscreen() async {
-    bool current;
+  /// Where the viewer left the mini player.
+  static const String _miniKey = 'desktop_mini_geometry';
+
+  /// The mini window stands where it was put, so a move is the viewer's.
+  static bool _miniSettled = false;
+
+  static Rect? _savedMini() {
     try {
-      current = await windowManager.isFullScreen();
+      final raw = Hive.box(AppConstants.settingsBox).get(_miniKey);
+      final m = jsonDecode(raw as String) as Map<String, dynamic>;
+      double at(String k) => (m[k] as num).toDouble();
+      return Rect.fromLTWH(at('x'), at('y'), at('w'), at('h'));
     } catch (_) {
-      current = fullscreen.value;
+      return null;
     }
-    await setFullscreen(!current);
   }
+
+  static Future<void> _saveMini() async {
+    if (!mini.value || !_miniSettled) return;
+    try {
+      final b = await windowManager.getBounds();
+      if (b.width <= 0 || b.height <= 0) return;
+      await Hive.box(AppConstants.settingsBox).put(
+        _miniKey,
+        jsonEncode({'x': b.left, 'y': b.top, 'w': b.width, 'h': b.height}),
+      );
+    } catch (_) {}
+  }
+
+  static Future<void> toggleFullscreen() => setFullscreen(!fullscreen.value);
 
   /// Where the window was when the app last closed, as a JSON blob in the
   /// settings box — the same box and the same direct-`Hive.box` access the
@@ -316,11 +423,10 @@ class DesktopWindow {
   /// That is what lets the listener call this from cheap, frequent events —
   /// focus loss most of all — without turning every alt-tab into a disk write.
   static Future<void> _saveGeometry() async {
-    if (mini.value) return;
+    if (mini.value) return _saveMini();
     try {
-      final maximized =
-          await windowManager.isMaximized() ||
-          await windowManager.isFullScreen();
+      final covers = fullscreen.value || await windowManager.isFullScreen();
+      final maximized = covers || await windowManager.isMaximized();
       final box = Hive.box(AppConstants.settingsBox);
       Map<String, dynamic> entry;
       if (maximized) {
@@ -338,7 +444,9 @@ class DesktopWindow {
           'displays': _fingerprint(await _displayRects()),
         };
       }
-      entry['maximized'] = maximized;
+      // Closed in full screen it opens next time as the window it was before,
+      // not maximised.
+      if (!covers) entry['maximized'] = maximized;
       final encoded = jsonEncode(entry);
       if (box.get(_geometryKey) == encoded) return;
       await box.put(_geometryKey, encoded);
@@ -588,9 +696,10 @@ class _DesktopWindowListener with WindowListener {
   }
 
   Future<void> _flushAndClose() async {
-    try {
-      await DesktopWindow._saveGeometry().timeout(_closeFlush);
-    } catch (_) {}
+    await DesktopWindow.runBeforeClose(
+      limit: _closeFlush,
+      hide: windowManager.hide,
+    );
     try {
       await windowManager.destroy();
     } catch (_) {}
@@ -686,7 +795,9 @@ class WindowButtons extends StatelessWidget {
           icon: Icons.crop_square_rounded,
           iconSize: 13,
           onTap: () async {
-            if (await windowManager.isMaximized()) {
+            if (DesktopWindow.fullscreen.value) {
+              await DesktopWindow.setFullscreen(false);
+            } else if (await windowManager.isMaximized()) {
               await windowManager.unmaximize();
             } else {
               await windowManager.maximize();

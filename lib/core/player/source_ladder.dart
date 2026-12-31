@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/player/quality_preference.dart';
+import 'package:soplay/core/player/weak_pc.dart';
 import 'package:soplay/features/detail/data/title_prefs_store.dart';
 import 'package:soplay/features/detail/domain/video_option_groups.dart';
 import 'package:soplay/features/detail/domain/entities/video_source_entity.dart';
@@ -119,6 +120,7 @@ class SourceLadder {
     this.avoidCodec,
     this.triedUrls = const <String>{},
     this.preferredHeight = QualityPreference.auto,
+    this.autoCeiling,
   });
 
   final List<VideoSourceEntity> sources;
@@ -145,6 +147,10 @@ class SourceLadder {
   /// below a remembered label but above the provider's default, because it
   /// is the viewer's decision and the default is the provider's.
   final int preferredHeight;
+
+  /// The tallest source to start on while the choice is Auto. Desktop only,
+  /// from the size of the display.
+  final int? autoCeiling;
 
   /// Whether this candidate is worth handing to the player at all.
   ///
@@ -232,6 +238,13 @@ class SourceLadder {
     // The preference picks a height on the server that would have played
     // anyway. Across servers it would trade a provider's adaptive default for
     // some other host's fixed file, which is a server choice, not a quality one.
+    final preferredHeight = candidates.isEmpty
+        ? this.preferredHeight
+        : cappedAuto(
+            this.preferredHeight,
+            height: height(candidates.first),
+            ceiling: autoCeiling,
+          );
     if (preferredHeight != QualityPreference.auto && candidates.isNotEmpty) {
       server = VideoOptionGroups.serverOf(sources[candidates.first].quality);
       target = QualityPreference.pick([

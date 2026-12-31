@@ -350,4 +350,48 @@ void main() {
       expect(TitleMatch.normalise("Naruto (O'zbekcha tarjima)"), 'naruto');
     });
   });
+
+  group('what may be opened without a question', () {
+    bool opens(String query, String found, {int? year, int? foundYear}) =>
+        TitleMatch.of(
+          query: query,
+          candidate: found,
+          queryYear: year,
+          candidateYear: foundYear,
+        ).isSafeUnasked;
+
+    test('another film with a longer name is not', () {
+      for (final (query, year, found) in const [
+        ('Frozen', 2013, 'Frozen Planet'),
+        ('Cars', 2006, 'Cars 2'),
+        ('Gladiator', 2000, 'Gladiator II'),
+        ('Joker', 2019, 'Joker: Folie à Deux'),
+        ('Dune', 2021, 'Dune: Part Two'),
+        ('Blade Runner', 1982, 'Blade Runner 2049'),
+        ('Naruto', null, 'Naruto Shippuden (Uzbek tilida) barcha qismlar'),
+        ('Test film', null, 'Film Shows Rocket Test'),
+      ]) {
+        expect(opens(query, found, year: year), isFalse, reason: found);
+      }
+    });
+
+    test('the same one is, however the source dresses its name', () {
+      for (final (query, year, found) in const [
+        ('Frozen', 2013, 'Frozen'),
+        ('Frozen', 2013, 'Frozen Uzbek tilida premyera'),
+        ('Inception', 2010, 'Inception 2010 1080p BluRay'),
+        ('Solo Leveling', null, 'Solo Leveling [English Sub]'),
+        ('Dandadan', null, 'Dan Da Dan'),
+        ('Bleach: Thousand-Year Blood War', null, 'Bleach'),
+        ('Spider-Man: No Way Home', 2021, 'Spider Man No Way Home'),
+      ]) {
+        expect(opens(query, found, year: year), isTrue, reason: found);
+      }
+    });
+
+    test('a longer name is, when the year is the same', () {
+      expect(opens('Dune', 'Dune: Part One', year: 2021, foundYear: 2021), isTrue);
+      expect(opens('Dune', 'Dune: Part Two', year: 2021, foundYear: 2024), isFalse);
+    });
+  });
 }

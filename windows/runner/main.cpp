@@ -24,6 +24,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
+  // Impeller, Flutter's default here since 3.47, draws through OpenGL ES on
+  // Windows. It is slower than Skia there and crashes on some machines
+  // (flutter/flutter#191353, #192092, #199182).
+  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
@@ -38,6 +43,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
-  ::CoUninitialize();
+  // Dart has saved what it had to before it let the window go
+  // (desktop_window.dart). Tearing the engine down under a playing video can
+  // wait for ever on a texture nobody returns, and leaves the process behind.
+  ::TerminateProcess(::GetCurrentProcess(), EXIT_SUCCESS);
   return EXIT_SUCCESS;
 }
