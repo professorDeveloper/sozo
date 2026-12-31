@@ -97,6 +97,10 @@ extension _PlayerControls on _PlayerPageState {
 
   void _scheduleHide() {
     _hideTimer?.cancel();
+    if (isDesktopPlatform) {
+      _idle.poke();
+      return;
+    }
     // A remote takes longer to aim than a finger, so TV gets a longer grace
     // period before the overlay disappears out from under the cursor.
     _hideTimer = Timer(Duration(seconds: isTvPlatform ? 7 : 4), () {
@@ -133,6 +137,7 @@ extension _PlayerControls on _PlayerPageState {
     final wasPlaying = c.value.isPlaying;
     if (wasPlaying) {
       c.pause();
+      if (isDesktopPlatform) _revealControlsForHover();
     } else {
       c.play();
       _scheduleHide();
@@ -172,13 +177,11 @@ extension _PlayerControls on _PlayerPageState {
   }
 
   void _setDesktopVolume(DesktopVolume next) {
-    setState(() {
-      _desktopVolume = next;
-      _volume = next.applied;
-    });
+    _desktopVolumeNote.value = next;
+    _volume = next.applied;
     final c = _controller;
     if (c != null) unawaited(next.applyTo(c.setVolume, max: c.maxVolume));
-    unawaited(_hive.saveDesktopVolume(next.level, next.muted));
+    _saveVolumeSoon();
     _scheduleHide();
   }
 
@@ -223,6 +226,7 @@ extension _PlayerControls on _PlayerPageState {
     }
     final clamped = _clampToMedia(target, c.value.duration);
     _stallWatch.noteSeek(_now);
+    _frameDrops.restart();
     c.seekTo(clamped);
     _scheduleHide();
     if (!_isLive) {
@@ -330,6 +334,9 @@ extension _PlayerControls on _PlayerPageState {
           speed,
         ),
       );
+      if (isDesktopPlatform && !_hive.isIncognito) {
+        unawaited(_hive.saveDefaultPlaybackSpeed(speed));
+      }
     }
     await _controller?.setPlaybackSpeed(speed);
     _partyEmit('rate', rate: speed);
@@ -726,16 +733,20 @@ extension _PlayerControls on _PlayerPageState {
       return _buildCompactStatus();
     }
     if (_initializing) {
-      return ColoredBox(
-        color: Colors.black,
-        child: _LoadingOverlay(
-          stage: _stage,
-          title: _episodeTitle(),
-          serverSwitch: _serverSwitch,
-          onStopSwitch: _stopAutoSwitch,
-          stopFocus: _tvStopSwitchFocus,
-        ),
+      final loading = _LoadingOverlay(
+        stage: _stage,
+        title: _episodeTitle(),
+        serverSwitch: _serverSwitch,
+        onStopSwitch: _stopAutoSwitch,
+        stopFocus: _tvStopSwitchFocus,
       );
+      if (isDesktopPlatform) {
+        return DesktopLoadingStill(
+          imageUrl: widget.args.thumbnail,
+          child: loading,
+        );
+      }
+      return ColoredBox(color: Colors.black, child: loading);
     }
     final pluginCap = _pluginRequired;
     if (pluginCap != null) {
@@ -754,6 +765,9 @@ extension _PlayerControls on _PlayerPageState {
     if (_errorMessage != null) return _buildErrorView();
     final c = _controller;
     if (c == null || !c.value.isInitialized) {
+      if (isDesktopPlatform) {
+        return DesktopLoadingStill(imageUrl: widget.args.thumbnail);
+      }
       return const ColoredBox(color: Colors.black);
     }
     return RepaintBoundary(
@@ -1334,145 +1348,148 @@ extension _PlayerControls on _PlayerPageState {
               top: 0,
               left: 0,
               right: 0,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  // One read of the picture for every button along the top,
-                  // not one each (MediaGlass).
-                  child: MediaGlassLayer(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: PlayerTopBarRow(
-                            portrait: _isPortrait,
-                            leading: [
-                              _IconButton(
-                                icon: Icons.arrow_back_ios_new_rounded,
-                                onTap: _exit,
-                              ),
-                              if (_canMinimise) _minimiseButton(),
-                              const SizedBox(width: 3),
-                            ],
-                            // Text takes the hit but has no gesture, so a tap on
-                            // the title did nothing while the same tap anywhere
-                            // else on the dimmed video hides the controls.
-                            title: IgnorePointer(child: _topTitle()),
-                            // The action set outgrows a portrait phone: it scales a
-                            // few percent there, so every one of them is on screen.
-                            actions: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  // TV and desktop only. A phone draws its bar
-                                  // from the viewer's arrangement below, which
-                                  // has the language pill in it — adding this one
-                                  // as well put two SUB pills side by side.
-                                  if (hasLangSwitcher &&
-                                      (isTvPlatform || isDesktopPlatform)) ...[
-                                    _LangPill(
-                                      label: (_currentLang ?? _kSubLang)
-                                          .toUpperCase(),
-                                      onTap: _openLangSheet,
-                                    ),
-                                    const SizedBox(width: 5),
-                                  ],
-                                  // CloudStream (cs:) sources are excluded from Watch2Gether
-                                  // for now (they need an on-device plugin per peer).
-                                  //
-                                  if ((isTvPlatform || isDesktopPlatform) &&
-                                      (_inParty ||
-                                          !widget.args.provider.startsWith(
-                                            'cs:',
-                                          ))) ...[
-                                    _IconButton(
-                                      icon: _inParty
-                                          ? Icons.groups_rounded
-                                          : Icons.groups_2_rounded,
-                                      color: _inParty
-                                          ? AppColors.primary
-                                          : null,
-                                      onTap: _openWatchParty,
-                                    ),
-                                    const SizedBox(width: 2),
-                                  ],
-                                  // TV drops three phone-only affordances outright rather
-                                  // than adapting them: orientation lock is meaningless on
-                                  // a fixed landscape panel, PiP semantics differ on
-                                  // leanback, and the touch lock swaps in an overlay whose
-                                  // only escape is a non-focusable tap target — on a remote
-                                  // that is an unrecoverable state.
-                                  if (isTvPlatform) ...[
-                                    _IconButton(
-                                      icon: Icons.closed_caption_rounded,
-                                      onTap: _openSubtitleSheet,
-                                    ),
-                                    const SizedBox(width: 2),
-                                    if (canDownload) ...[
-                                      _IconButton(
-                                        icon: Icons.download_rounded,
-                                        onTap: _startDownload,
+              child: _holdsControls(
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    // One read of the picture for every button along the top,
+                    // not one each (MediaGlass).
+                    child: MediaGlassLayer(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: PlayerTopBarRow(
+                              portrait: _isPortrait,
+                              leading: [
+                                _IconButton(
+                                  icon: Icons.arrow_back_ios_new_rounded,
+                                  onTap: _exit,
+                                ),
+                                if (_canMinimise) _minimiseButton(),
+                                const SizedBox(width: 3),
+                              ],
+                              // Text takes the hit but has no gesture, so a tap on
+                              // the title did nothing while the same tap anywhere
+                              // else on the dimmed video hides the controls.
+                              title: IgnorePointer(child: _topTitle()),
+                              // The action set outgrows a portrait phone: it scales a
+                              // few percent there, so every one of them is on screen.
+                              actions: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // TV and desktop only. A phone draws its bar
+                                    // from the viewer's arrangement below, which
+                                    // has the language pill in it — adding this one
+                                    // as well put two SUB pills side by side.
+                                    if (hasLangSwitcher &&
+                                        (isTvPlatform ||
+                                            isDesktopPlatform)) ...[
+                                      _LangPill(
+                                        label: (_currentLang ?? _kSubLang)
+                                            .toUpperCase(),
+                                        onTap: _openLangSheet,
                                       ),
-                                      const SizedBox(width: 2),
+                                      const SizedBox(width: 5),
                                     ],
-                                    _IconButton(
-                                      icon: Icons.settings_rounded,
-                                      onTap: _openSettingsSheet,
-                                    ),
-                                    if (hasServers) ...[
-                                      const SizedBox(width: 2),
-                                      _IconButton(
-                                        icon: Icons.dns_rounded,
-                                        onTap: _openServerSheet,
-                                      ),
-                                    ],
-                                    if (hasQualities) ...[
-                                      const SizedBox(width: 2),
-                                      _IconButton(
-                                        icon: Icons.high_quality_rounded,
-                                        onTap: () =>
-                                            _openPanel(_SidePanel.quality),
-                                      ),
-                                    ],
-                                    if (hasEpisodes) ...[
-                                      const SizedBox(width: 2),
-                                      _IconButton(
-                                        icon: Icons.video_library_rounded,
-                                        onTap: () =>
-                                            _openPanel(_SidePanel.episodes),
-                                      ),
-                                    ],
-                                  ] else if (!isDesktopPlatform) ...[
-                                    // Phone: the viewer's arrangement, in their
-                                    // order. What they keep off the bars is a
-                                    // named row in the settings sheet.
+                                    // CloudStream (cs:) sources are excluded from Watch2Gether
+                                    // for now (they need an on-device plugin per peer).
                                     //
-                                    // The capacity that PlayerControlsLayout
-                                    // enforces is this bar's: the group is wrapped
-                                    // in a FittedBox, so an extra button does not
-                                    // wrap or scroll, it shrinks all of them.
-                                    ..._controlsFor(
-                                      PlayerControlSlot.topBar,
-                                      topBar: true,
-                                    ),
+                                    if ((isTvPlatform || isDesktopPlatform) &&
+                                        (_inParty ||
+                                            !widget.args.provider.startsWith(
+                                              'cs:',
+                                            ))) ...[
+                                      _IconButton(
+                                        icon: _inParty
+                                            ? Icons.groups_rounded
+                                            : Icons.groups_2_rounded,
+                                        color: _inParty
+                                            ? AppColors.primary
+                                            : null,
+                                        onTap: _openWatchParty,
+                                      ),
+                                      const SizedBox(width: 2),
+                                    ],
+                                    // TV drops three phone-only affordances outright rather
+                                    // than adapting them: orientation lock is meaningless on
+                                    // a fixed landscape panel, PiP semantics differ on
+                                    // leanback, and the touch lock swaps in an overlay whose
+                                    // only escape is a non-focusable tap target — on a remote
+                                    // that is an unrecoverable state.
+                                    if (isTvPlatform) ...[
+                                      _IconButton(
+                                        icon: Icons.closed_caption_rounded,
+                                        onTap: _openSubtitleSheet,
+                                      ),
+                                      const SizedBox(width: 2),
+                                      if (canDownload) ...[
+                                        _IconButton(
+                                          icon: Icons.download_rounded,
+                                          onTap: _startDownload,
+                                        ),
+                                        const SizedBox(width: 2),
+                                      ],
+                                      _IconButton(
+                                        icon: Icons.settings_rounded,
+                                        onTap: _openSettingsSheet,
+                                      ),
+                                      if (hasServers) ...[
+                                        const SizedBox(width: 2),
+                                        _IconButton(
+                                          icon: Icons.dns_rounded,
+                                          onTap: _openServerSheet,
+                                        ),
+                                      ],
+                                      if (hasQualities) ...[
+                                        const SizedBox(width: 2),
+                                        _IconButton(
+                                          icon: Icons.high_quality_rounded,
+                                          onTap: () =>
+                                              _openPanel(_SidePanel.quality),
+                                        ),
+                                      ],
+                                      if (hasEpisodes) ...[
+                                        const SizedBox(width: 2),
+                                        _IconButton(
+                                          icon: Icons.video_library_rounded,
+                                          onTap: () =>
+                                              _openPanel(_SidePanel.episodes),
+                                        ),
+                                      ],
+                                    ] else if (!isDesktopPlatform) ...[
+                                      // Phone: the viewer's arrangement, in their
+                                      // order. What they keep off the bars is a
+                                      // named row in the settings sheet.
+                                      //
+                                      // The capacity that PlayerControlsLayout
+                                      // enforces is this bar's: the group is wrapped
+                                      // in a FittedBox, so an extra button does not
+                                      // wrap or scroll, it shrinks all of them.
+                                      ..._controlsFor(
+                                        PlayerControlSlot.topBar,
+                                        topBar: true,
+                                      ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        if (isDesktopPlatform)
-                          ValueListenableBuilder<bool>(
-                            valueListenable: DesktopWindow.immersive,
-                            builder: (_, imm, _) => imm
-                                ? const WindowButtons()
-                                : const SizedBox.shrink(),
-                          ),
-                      ],
+                          if (isDesktopPlatform)
+                            ValueListenableBuilder<bool>(
+                              valueListenable: DesktopWindow.immersive,
+                              builder: (_, imm, _) => imm
+                                  ? const WindowButtons()
+                                  : const SizedBox.shrink(),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1857,11 +1874,14 @@ extension _PlayerControls on _PlayerPageState {
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: _DesktopVolumeControl(
-                volume: _volume,
-                max: _maxVolume,
-                onChanged: _setPlayerVolume,
-                onToggleMute: _toggleMute,
+              child: ValueListenableBuilder<DesktopVolume>(
+                valueListenable: _desktopVolumeNote,
+                builder: (_, volume, _) => _DesktopVolumeControl(
+                  volume: volume.applied,
+                  max: _maxVolume,
+                  onChanged: _setPlayerVolume,
+                  onToggleMute: _toggleMute,
+                ),
               ),
             ),
           ),
@@ -1887,10 +1907,11 @@ extension _PlayerControls on _PlayerPageState {
                 },
               ),
               const SizedBox(width: 6),
-              ValueListenableBuilder<VideoPlayerValue>(
-                valueListenable: c,
-                builder: (_, value, _) => _IconButton(
-                  icon: value.isPlaying
+              SelectBuilder<bool>(
+                listenable: c,
+                select: () => c.value.isPlaying,
+                builder: (_, playing) => _IconButton(
+                  icon: playing
                       ? Icons.pause_rounded
                       : Icons.play_arrow_rounded,
                   onTap: _togglePlay,
@@ -2272,7 +2293,21 @@ extension _PlayerControls on _PlayerPageState {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            bar,
+            if (isDesktopPlatform)
+              DesktopSeekHover(
+                enabled: !scrubbing && !_isLive,
+                total: value.duration,
+                cardWidth: previewWidth,
+                inset: inset,
+                card: (at, caretX) => _buildScrubPreviewCard(
+                  at,
+                  total: value.duration,
+                  caretX: caretX,
+                ),
+                child: bar,
+              )
+            else
+              bar,
             _buildReactionHeatmap(inset),
             if (showPreview)
               ValueListenableBuilder<bool>(
@@ -2901,207 +2936,214 @@ extension _PlayerControls on _PlayerPageState {
       left: 0,
       right: 0,
       bottom: 0,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Its own layer: the thumb moves on every playhead tick and on
-              // every drag event (120 Hz on a Samsung S22), and without a
-              // boundary each of those repainted the whole controls overlay —
-              // scrim, title, every icon and its text shadow — not the bar.
-              _fadeFlutter(
-                RepaintBoundary(
-                  child: ValueListenableBuilder<double?>(
-                    valueListenable: _sliderDragValue,
-                    builder: (_, dragVal, _) {
-                      return ValueListenableBuilder<VideoPlayerValue>(
-                        valueListenable: c,
-                        builder: (_, value, _) {
-                          // Faded out, nothing below this line is on screen —
-                          // but the engine ticks ten times a second and the
-                          // bar is mounted unconditionally, hidden only by an
-                          // IgnorePointer and a FadeTransition. FadeTransition
-                          // stops PAINTING at opacity 0; it does not stop
-                          // building. So the Slider, its theme, the buffered
-                          // range lookup, both duration label strings, the
-                          // LayoutBuilder and the reaction heatmap were rebuilt
-                          // on every tick for the whole time nobody was looking
-                          // at them.
-                          //
-                          // Handed back is the widget the last visible build
-                          // produced, not a box of a guessed height: an
-                          // identical widget instance short-circuits
-                          // Element.updateChild without descending, so the row
-                          // keeps the exact layout it had and the fade-in has
-                          // nothing to relayout. A guessed SizedBox would have
-                          // had to match three different bars — the touch
-                          // Slider, the TV bar and the live bar — and any
-                          // mismatch is a jump at the moment the controls come
-                          // back, which is the very thing being fixed here.
-                          if (!_controlsVisible &&
-                              _controlsAnimation.isDismissed) {
-                            final resting = _restingSeekRow;
-                            if (resting != null) return resting;
-                          }
-                          if (_isLive) {
-                            return _restingSeekRow = _buildLiveBar();
-                          }
-                          final duration = value.duration.inMilliseconds == 0
-                              ? Duration.zero
-                              : value.duration;
-                          final maxMs = duration.inMilliseconds
-                              .toDouble()
-                              .clamp(1.0, double.infinity);
-                          // Three sources, in order of how much they know
-                          // about where the playhead is meant to be: the
-                          // finger on the bar, then the seek the engine has
-                          // been asked for and has not confirmed, then the
-                          // playhead itself. The middle one is what used to be
-                          // missing — the bar fell straight through to a
-                          // position AVPlayer was still polling from before
-                          // the seek, which is the backwards snap, and the
-                          // real landing arriving later is the forward jump.
-                          final pending = c.pendingSeekTarget;
-                          final sliderVal =
-                              dragVal ??
-                              pending?.inMilliseconds.toDouble() ??
-                              (duration.inMilliseconds == 0
-                                  ? 0.0
-                                  : value.position.inMilliseconds
-                                        .clamp(0, duration.inMilliseconds)
-                                        .toDouble());
-                          final displayPos = dragVal != null
-                              ? Duration(milliseconds: dragVal.toInt())
-                              : pending ?? value.position;
+      child: _holdsControls(
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Its own layer: the thumb moves on every playhead tick and on
+                // every drag event (120 Hz on a Samsung S22), and without a
+                // boundary each of those repainted the whole controls overlay —
+                // scrim, title, every icon and its text shadow — not the bar.
+                _fadeFlutter(
+                  RepaintBoundary(
+                    child: ValueListenableBuilder<double?>(
+                      valueListenable: _sliderDragValue,
+                      builder: (_, dragVal, _) {
+                        return ValueListenableBuilder<VideoPlayerValue>(
+                          valueListenable: c,
+                          builder: (_, value, _) {
+                            // Faded out, nothing below this line is on screen —
+                            // but the engine ticks ten times a second and the
+                            // bar is mounted unconditionally, hidden only by an
+                            // IgnorePointer and a FadeTransition. FadeTransition
+                            // stops PAINTING at opacity 0; it does not stop
+                            // building. So the Slider, its theme, the buffered
+                            // range lookup, both duration label strings, the
+                            // LayoutBuilder and the reaction heatmap were rebuilt
+                            // on every tick for the whole time nobody was looking
+                            // at them.
+                            //
+                            // Handed back is the widget the last visible build
+                            // produced, not a box of a guessed height: an
+                            // identical widget instance short-circuits
+                            // Element.updateChild without descending, so the row
+                            // keeps the exact layout it had and the fade-in has
+                            // nothing to relayout. A guessed SizedBox would have
+                            // had to match three different bars — the touch
+                            // Slider, the TV bar and the live bar — and any
+                            // mismatch is a jump at the moment the controls come
+                            // back, which is the very thing being fixed here.
+                            if (!_controlsVisible &&
+                                _controlsAnimation.isDismissed) {
+                              final resting = _restingSeekRow;
+                              if (resting != null) return resting;
+                            }
+                            if (_isLive) {
+                              return _restingSeekRow = _buildLiveBar();
+                            }
+                            final duration = value.duration.inMilliseconds == 0
+                                ? Duration.zero
+                                : value.duration;
+                            final maxMs = duration.inMilliseconds
+                                .toDouble()
+                                .clamp(1.0, double.infinity);
+                            // Three sources, in order of how much they know
+                            // about where the playhead is meant to be: the
+                            // finger on the bar, then the seek the engine has
+                            // been asked for and has not confirmed, then the
+                            // playhead itself. The middle one is what used to be
+                            // missing — the bar fell straight through to a
+                            // position AVPlayer was still polling from before
+                            // the seek, which is the backwards snap, and the
+                            // real landing arriving later is the forward jump.
+                            final pending = c.pendingSeekTarget;
+                            final sliderVal =
+                                dragVal ??
+                                pending?.inMilliseconds.toDouble() ??
+                                (duration.inMilliseconds == 0
+                                    ? 0.0
+                                    : value.position.inMilliseconds
+                                          .clamp(0, duration.inMilliseconds)
+                                          .toDouble());
+                            final displayPos = dragVal != null
+                                ? Duration(milliseconds: dragVal.toInt())
+                                : pending ?? value.position;
 
-                          return _restingSeekRow = Row(
-                            children: [
-                              IgnorePointer(
-                                child: Text(
-                                  _positionLabel(displayPos, duration),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    shadows: _kControlShadow,
+                            return _restingSeekRow = Row(
+                              children: [
+                                IgnorePointer(
+                                  child: Text(
+                                    _positionLabel(displayPos, duration),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      shadows: _kControlShadow,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Expanded(
-                                child: _buildSeekBar(
-                                  value: value,
-                                  sliderVal: sliderVal.clamp(0.0, maxMs),
-                                  maxMs: maxMs,
-                                  scrubbing: dragVal != null,
-                                  previewPosition: displayPos,
-                                ),
-                              ),
-                              IgnorePointer(
-                                child: Text(
-                                  _formatDuration(duration),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    shadows: _kControlShadow,
+                                Expanded(
+                                  child: _buildSeekBar(
+                                    value: value,
+                                    sliderVal: sliderVal.clamp(0.0, maxMs),
+                                    maxMs: maxMs,
+                                    scrubbing: dragVal != null,
+                                    previewPosition: displayPos,
                                   ),
                                 ),
-                              ),
-                            ],
+                                IgnorePointer(
+                                  child: Text(
+                                    _formatDuration(duration),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      shadows: _kControlShadow,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                // The seek bar's box is as tall as its overlay (32 pt) and the
+                // 4 pt track sits in the middle of it, so there are only 14 pt
+                // of slider below the line you can see — and then, four points
+                // later, a row of 44 pt buttons. A grab that lands a little low
+                // on a 4 pt line in landscape did not miss harmlessly: it hit
+                // subtitles, speed or lock. Twelve points turns that near-miss
+                // into nothing happening, which is the right outcome for a
+                // gesture that was aimed at the bar.
+                const SizedBox(height: 12),
+                if (isDesktopPlatform)
+                  _buildDesktopControlRow(
+                    c,
+                    hasEpisodes,
+                    hasServers,
+                    hasQualities,
+                    hasPrev,
+                    hasNext,
+                  )
+                else
+                  // Centred, not spread to the edges — see PlayerBottomControlRow
+                  // for why. This row reached that shape the long way round: a
+                  // bare Row in a scroll view left a 844pt landscape phone with
+                  // six buttons in its leftmost 540pt, spaceBetween fixed the
+                  // dead third by pushing the two groups into the two corners,
+                  // and the corners are what the viewer is complaining about now.
+                  Builder(
+                    builder: (context) {
+                      final left = _facesFor(
+                        PlayerControlSlot.bottomLeft,
+                        topBar: false,
+                      );
+                      final rightAll = _facesFor(
+                        PlayerControlSlot.bottomRight,
+                        topBar: false,
+                      );
+                      return LayoutBuilder(
+                        builder: (context, box) {
+                          // Portrait keeps what fits and drops the rest.
+                          //
+                          // Icon-only, the row still wants more than a phone has
+                          // sideways, so its tail lived past the right edge of a scroll
+                          // view with no scrollbar — present, and invisible. The
+                          // controls that do not fit are reachable from the top bar and
+                          // the settings sheet; a row that runs off the screen is not a
+                          // place to put anything.
+                          final right = !_compactBottomBar
+                              ? rightAll
+                              : rightAll
+                                    .take(
+                                      _fittingControls(
+                                        box.maxWidth,
+                                        left.length,
+                                      ),
+                                    )
+                                    .toList();
+                          final flutter = MediaGlassLayer(
+                            child: PlayerBottomControlRow(
+                              leading: [
+                                for (final f in left) _flutterBottom(f),
+                              ],
+                              trailing: [
+                                for (final f in right) _flutterBottom(f),
+                              ],
+                            ),
+                          );
+                          if (!_nativeBars || left.length + right.length == 0) {
+                            return _fadeFlutter(flutter);
+                          }
+                          final trailingGroup = left.isEmpty ? 0 : 1;
+                          return Center(
+                            child: NativeGlassBar(
+                              look: NativeBarLook.capsule,
+                              shown: _controlsVisible,
+                              accent: AppColors.primary,
+                              onMenuOpen: _nativeMenuOpened,
+                              onMenuClose: _nativeMenuClosed,
+                              items: [
+                                for (final f in left) f.toNative(),
+                                for (final f in right)
+                                  f.toNative(group: trailingGroup),
+                              ],
+                              // Too long even tightened: the Flutter row,
+                              // which scrolls.
+                              fallback: (_) => _fadeFlutter(flutter),
+                            ),
                           );
                         },
                       );
                     },
                   ),
-                ),
-              ),
-              // The seek bar's box is as tall as its overlay (32 pt) and the
-              // 4 pt track sits in the middle of it, so there are only 14 pt
-              // of slider below the line you can see — and then, four points
-              // later, a row of 44 pt buttons. A grab that lands a little low
-              // on a 4 pt line in landscape did not miss harmlessly: it hit
-              // subtitles, speed or lock. Twelve points turns that near-miss
-              // into nothing happening, which is the right outcome for a
-              // gesture that was aimed at the bar.
-              const SizedBox(height: 12),
-              if (isDesktopPlatform)
-                _buildDesktopControlRow(
-                  c,
-                  hasEpisodes,
-                  hasServers,
-                  hasQualities,
-                  hasPrev,
-                  hasNext,
-                )
-              else
-                // Centred, not spread to the edges — see PlayerBottomControlRow
-                // for why. This row reached that shape the long way round: a
-                // bare Row in a scroll view left a 844pt landscape phone with
-                // six buttons in its leftmost 540pt, spaceBetween fixed the
-                // dead third by pushing the two groups into the two corners,
-                // and the corners are what the viewer is complaining about now.
-                Builder(
-                  builder: (context) {
-                    final left = _facesFor(
-                      PlayerControlSlot.bottomLeft,
-                      topBar: false,
-                    );
-                    final rightAll = _facesFor(
-                      PlayerControlSlot.bottomRight,
-                      topBar: false,
-                    );
-                    return LayoutBuilder(
-                      builder: (context, box) {
-                        // Portrait keeps what fits and drops the rest.
-                        //
-                        // Icon-only, the row still wants more than a phone has
-                        // sideways, so its tail lived past the right edge of a scroll
-                        // view with no scrollbar — present, and invisible. The
-                        // controls that do not fit are reachable from the top bar and
-                        // the settings sheet; a row that runs off the screen is not a
-                        // place to put anything.
-                        final right = !_compactBottomBar
-                            ? rightAll
-                            : rightAll
-                                  .take(
-                                    _fittingControls(box.maxWidth, left.length),
-                                  )
-                                  .toList();
-                        final flutter = MediaGlassLayer(
-                          child: PlayerBottomControlRow(
-                            leading: [for (final f in left) _flutterBottom(f)],
-                            trailing: [
-                              for (final f in right) _flutterBottom(f),
-                            ],
-                          ),
-                        );
-                        if (!_nativeBars || left.length + right.length == 0) {
-                          return _fadeFlutter(flutter);
-                        }
-                        final trailingGroup = left.isEmpty ? 0 : 1;
-                        return Center(
-                          child: NativeGlassBar(
-                            look: NativeBarLook.capsule,
-                            shown: _controlsVisible,
-                            accent: AppColors.primary,
-                            onMenuOpen: _nativeMenuOpened,
-                            onMenuClose: _nativeMenuClosed,
-                            items: [
-                              for (final f in left) f.toNative(),
-                              for (final f in right)
-                                f.toNative(group: trailingGroup),
-                            ],
-                            // Too long even tightened: the Flutter row,
-                            // which scrolls.
-                            fallback: (_) => _fadeFlutter(flutter),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
