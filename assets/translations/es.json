@@ -1507,7 +1507,15 @@
     "how_it_works_desc": "Usa tus fuentes de CloudStream, Aniyomi y manga en la app de escritorio de Sozo. El móvil ejecuta las fuentes; el PC solo las ve.",
     "internet_still_unavailable": "Internet sigue sin estar disponible",
     "offline_watch_downloads": "Puedes seguir viendo los vídeos descargados mientras no haya conexión.",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "nav_side": "Menú lateral",
+    "nav_floating": "Barra flotante",
+    "keys_everywhere": "En toda la aplicación",
+    "key_tabs": "Cambiar de sección",
+    "key_close": "Cerrar o volver",
+    "key_row": "Desplazar una fila de lado",
+    "key_page": "Desplazar la página",
+    "key_wheel": "rueda"
   },
   "detail": {
     "offline_copy": "Copia sin conexión",
@@ -2514,7 +2522,8 @@
     "install_insecure": "El enlace de la actualización no es una dirección segura (https), así que no se descargó nada.",
     "install_not_sozo": "El archivo descargado no es una actualización de Sozo, así que no se instaló.",
     "install_download_failed": "No se pudo descargar la actualización. Comprueba tu conexión e inténtalo de nuevo.",
-    "download_in_browser": "Descargar en el navegador"
+    "download_in_browser": "Descargar en el navegador",
+    "new_version": "Nueva versión {}"
   },
   "ext": {
     "cloudstream_title": "Fuentes de CloudStream",

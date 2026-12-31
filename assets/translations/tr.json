@@ -1507,7 +1507,15 @@
     "how_it_works_desc": "CloudStream, Aniyomi ve manga kaynaklarını Sozo masaüstü uygulamasında kullan. Kaynakları telefon çalıştırır; bilgisayar yalnızca görüntüler.",
     "internet_still_unavailable": "İnternet hâlâ yok",
     "offline_watch_downloads": "Bağlantı yokken indirdiğin videoları izlemeye devam edebilirsin.",
-    "refresh": "Yenile"
+    "refresh": "Yenile",
+    "nav_side": "Yan menü",
+    "nav_floating": "Kayan çubuk",
+    "keys_everywhere": "Uygulamanın her yerinde",
+    "key_tabs": "Bölümler arasında geçiş",
+    "key_close": "Kapat veya geri dön",
+    "key_row": "Satırı yana kaydır",
+    "key_page": "Sayfayı kaydır",
+    "key_wheel": "tekerlek"
   },
   "detail": {
     "offline_copy": "Çevrimdışı kopya",
@@ -2514,7 +2522,8 @@
     "install_insecure": "Güncelleme bağlantısı güvenli (https) bir adres değil, bu yüzden hiçbir şey indirilmedi.",
     "install_not_sozo": "İndirilen dosya bir Sozo güncellemesi değil, bu yüzden yüklenmedi.",
     "install_download_failed": "Güncelleme indirilemedi. Bağlantını kontrol edip tekrar dene.",
-    "download_in_browser": "Tarayıcıda indir"
+    "download_in_browser": "Tarayıcıda indir",
+    "new_version": "Yeni sürüm {}"
   },
   "ext": {
     "cloudstream_title": "CloudStream kaynakları",

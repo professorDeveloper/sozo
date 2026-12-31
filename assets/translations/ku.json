@@ -1507,7 +1507,15 @@
     "how_it_works_desc": "Çavkaniyên xwe yên CloudStream, Aniyomi û mangayê li ser sepana sermaseyê ya Sozo bi kar bîne. Telefon çavkaniyan dixebitîne; PC tenê wan nîşan dide.",
     "internet_still_unavailable": "Înternet hîn jî tune ye",
     "offline_watch_downloads": "Dema girêdan offline be, tu dikarî temaşekirina vîdyoyên daxistî bidomînî.",
-    "refresh": "Nû bike"
+    "refresh": "Nû bike",
+    "nav_side": "Menuya kêlekê",
+    "nav_floating": "Darika li ser rûpelê",
+    "keys_everywhere": "Li her derê sepanê",
+    "key_tabs": "Di navbera beşan de biguhere",
+    "key_close": "Bigire an vegere",
+    "key_row": "Rêzê ber bi kêlekê ve bişemitîne",
+    "key_page": "Rûpelê bişemitîne",
+    "key_wheel": "teker"
   },
   "detail": {
     "offline_copy": "Kopiya offline",
@@ -2514,7 +2522,8 @@
     "install_insecure": "Girêdana nûkirinê navnîşaneke ewle (https) nîne, ji ber vê yekê tiştek nehat daxistin.",
     "install_not_sozo": "Pelê daxistî nûkirineke Sozo nîne, ji ber vê yekê nehat sazkirin.",
     "install_download_failed": "Nûkirin nehat daxistin. Girêdana xwe kontrol bike û dîsa biceribîne.",
-    "download_in_browser": "Bi gerokê daxîne"
+    "download_in_browser": "Bi gerokê daxîne",
+    "new_version": "Guhertoya nû {}"
   },
   "ext": {
     "cloudstream_title": "Çavkaniyên CloudStream",

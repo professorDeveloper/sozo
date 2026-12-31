@@ -1507,7 +1507,15 @@
     "how_it_works_desc": "Gebruik je CloudStream-, Aniyomi- en mangabronnen in de Sozo-desktopapp. De telefoon draait de bronnen; de pc bekijkt ze alleen.",
     "internet_still_unavailable": "Er is nog steeds geen internet",
     "offline_watch_downloads": "Gedownloade video's kun je gewoon blijven kijken zonder verbinding.",
-    "refresh": "Verversen"
+    "refresh": "Verversen",
+    "nav_side": "Zijmenu",
+    "nav_floating": "Zwevende balk",
+    "keys_everywhere": "Overal in de app",
+    "key_tabs": "Wisselen tussen onderdelen",
+    "key_close": "Sluiten of teruggaan",
+    "key_row": "Rij opzij scrollen",
+    "key_page": "Pagina scrollen",
+    "key_wheel": "wiel"
   },
   "detail": {
     "offline_copy": "Offline kopie",
@@ -2514,7 +2522,8 @@
     "install_insecure": "De updatelink is geen beveiligd (https) adres, dus er is niets gedownload.",
     "install_not_sozo": "Het gedownloade bestand is geen Sozo-update en is daarom niet geïnstalleerd.",
     "install_download_failed": "De update kon niet worden gedownload. Controleer je verbinding en probeer het opnieuw.",
-    "download_in_browser": "In browser downloaden"
+    "download_in_browser": "In browser downloaden",
+    "new_version": "Nieuwe versie {}"
   },
   "ext": {
     "cloudstream_title": "CloudStream-bronnen",

@@ -1507,7 +1507,15 @@
     "how_it_works_desc": "Sozo kompyuter ilovasida CloudStream, Aniyomi va manga manbalaringizdan foydalaning. Manbalarni telefon ishga tushiradi; kompyuter faqat ko'rsatadi.",
     "internet_still_unavailable": "Internet hali ham mavjud emas",
     "offline_watch_downloads": "Ulanish oflayn bo'lganda yuklab olingan videolarni ko'rishda davom etishingiz mumkin.",
-    "refresh": "Yangilash"
+    "refresh": "Yangilash",
+    "nav_side": "Yon menyu",
+    "nav_floating": "Suzuvchi panel",
+    "keys_everywhere": "Ilovaning hamma joyida",
+    "key_tabs": "Bo'limlar orasida o'tish",
+    "key_close": "Yopish yoki orqaga qaytish",
+    "key_row": "Qatorni yon tomonga surish",
+    "key_page": "Sahifani surish",
+    "key_wheel": "g'ildirak"
   },
   "detail": {
     "offline_copy": "Oflayn nusxa",
@@ -2514,7 +2522,8 @@
     "install_insecure": "Yangilanish havolasi xavfsiz (https) manzil emas, shuning uchun hech narsa yuklab olinmadi.",
     "install_not_sozo": "Yuklab olingan fayl Sozo yangilanishi emas, shuning uchun o‘rnatilmadi.",
     "install_download_failed": "Yangilanishni yuklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.",
-    "download_in_browser": "Brauzerda yuklab olish"
+    "download_in_browser": "Brauzerda yuklab olish",
+    "new_version": "Yangi versiya: {}"
   },
   "ext": {
     "cloudstream_title": "CloudStream manbalari",

@@ -1507,7 +1507,15 @@
     "how_it_works_desc": "अपने CloudStream, Aniyomi और मांगा सोर्स Sozo डेस्कटॉप ऐप पर इस्तेमाल करें। सोर्स फ़ोन पर चलते हैं; PC पर सिर्फ़ दिखते हैं।",
     "internet_still_unavailable": "इंटरनेट अभी भी उपलब्ध नहीं है",
     "offline_watch_downloads": "कनेक्शन ऑफ़लाइन होने पर भी आप डाउनलोड किए गए वीडियो देखते रह सकते हैं।",
-    "refresh": "रीफ़्रेश करें"
+    "refresh": "रीफ़्रेश करें",
+    "nav_side": "साइड मेन्यू",
+    "nav_floating": "तैरता बार",
+    "keys_everywhere": "ऐप में हर जगह",
+    "key_tabs": "अनुभागों के बीच बदलें",
+    "key_close": "बंद करें या वापस जाएँ",
+    "key_row": "पंक्ति को बगल में स्क्रॉल करें",
+    "key_page": "पेज स्क्रॉल करें",
+    "key_wheel": "व्हील"
   },
   "detail": {
     "offline_copy": "ऑफ़लाइन कॉपी",
@@ -2514,7 +2522,8 @@
     "install_insecure": "अपडेट लिंक सुरक्षित (https) पता नहीं है, इसलिए कुछ भी डाउनलोड नहीं हुआ।",
     "install_not_sozo": "डाउनलोड की गई फ़ाइल Sozo का अपडेट नहीं है, इसलिए वह इंस्टॉल नहीं हुई।",
     "install_download_failed": "अपडेट डाउनलोड नहीं हो सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
-    "download_in_browser": "ब्राउज़र में डाउनलोड करें"
+    "download_in_browser": "ब्राउज़र में डाउनलोड करें",
+    "new_version": "नया संस्करण {}"
   },
   "ext": {
     "cloudstream_title": "CloudStream सोर्स",

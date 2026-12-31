@@ -16,7 +16,9 @@ class _AppearanceSection extends StatefulWidget {
 class _AppearanceSectionState extends State<_AppearanceSection> {
   late bool _native = getIt<HiveService>().useNativeTitleBar;
   late bool _compactOnScroll = getIt<HiveService>().compactNavOnScroll;
-  late String _navStyle = getIt<HiveService>().navStyle;
+  late String _navStyle = isDesktopPlatform
+      ? getIt<HiveService>().desktopNavStyle
+      : getIt<HiveService>().navStyle;
 
   Future<void> _toggle(bool value) async {
     setState(() => _native = value);
@@ -27,6 +29,11 @@ class _AppearanceSectionState extends State<_AppearanceSection> {
   Future<void> _setNavStyle(String value) async {
     if (value == _navStyle) return;
     setState(() => _navStyle = value);
+    if (isDesktopPlatform) {
+      NavPrefs.desktopStyle.value = value;
+      await getIt<HiveService>().setDesktopNavStyle(value);
+      return;
+    }
     await getIt<HiveService>().setNavStyle(value);
     // Push to the shared notifier so the floating nav rebuilds instantly.
     NavPrefs.navStyle.value = value;
@@ -55,6 +62,19 @@ class _AppearanceSectionState extends State<_AppearanceSection> {
         );
       }
       return Icon(icons[i], size: 9, color: muted);
+    }
+
+    if (value == NavPrefs.side) {
+      return Container(
+        width: 40,
+        height: 24,
+        alignment: AlignmentDirectional.centerStart,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: accent.withValues(alpha: 0.45), width: 0.8),
+        ),
+        child: Container(width: 11, color: accent.withValues(alpha: 0.4)),
+      );
     }
 
     final row = Row(
@@ -99,7 +119,7 @@ class _AppearanceSectionState extends State<_AppearanceSection> {
                 ],
               )
             : null,
-        color: value == 'solid' ? accent.withValues(alpha: 0.16) : null,
+        color: value == 'glass' ? null : accent.withValues(alpha: 0.16),
         border: Border.all(color: accent.withValues(alpha: 0.45), width: 0.8),
       ),
       child: row,
@@ -167,7 +187,22 @@ class _AppearanceSectionState extends State<_AppearanceSection> {
           ],
           SettingsCard(
             children: [
-              if (isDesktopPlatform)
+              if (isDesktopPlatform) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        _navSegment(NavPrefs.side, 'desktop.nav_side'),
+                        _navSegment(NavPrefs.floating, 'desktop.nav_floating'),
+                      ],
+                    ),
+                  ),
+                ),
                 SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   value: _native,
@@ -192,6 +227,7 @@ class _AppearanceSectionState extends State<_AppearanceSection> {
                   ),
                   onChanged: _toggle,
                 ),
+              ],
               if (isMobilePlatform) ...[
                 if (widget.showLabel)
                   Padding(
