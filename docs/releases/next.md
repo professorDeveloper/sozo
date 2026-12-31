@@ -5,7 +5,7 @@ python3 tool/release_post.py preview -->
 <!-- banner
 line1: Less choosing,
 line2: more watching.
-chips: What to watch | Folders | One-tap Continue | Title page
+chips: What to watch | Folders | Title page | Made for PC
 -->
 
 <!-- telegram
@@ -15,9 +15,9 @@ tagline: Less choosing, more watching.
 - **Continue in one tap.** Home opens on what you were watching and plays that episode.
 - **A source fails? Sozo moves on.** It finds another one that plays and keeps your place.
 - **New title page.** Episodes, seasons, the sequel and season downloads in one place.
-- **Mini player on phones.** Keep watching while you browse.
+- **On a computer:** Sozo no longer closes itself on some Windows machines, runs much lighter, and the mouse and keys do what you expect.
+- **On phones:** a mini player while you browse, and iPhone downloads that go on after you leave the app.
 - **More to watch.** Stremio addons by link, free films from the Internet Archive, and CloudStream plugins that used to fail on Android.
-- **iPhone downloads** go on after you leave the app. This is new, so tell us how it works for you.
 -->
 
 <p align="center">
@@ -89,6 +89,8 @@ One suggestion instead of a wall of posters. The card is on Home after Continue 
 - **Seasons no longer mix.** On some sources, season 1 episode 4 and season 3 episode 4 shared one number, so progress and downloads went to the wrong season.
 - **More to read:** the score, "Ends at", when the next episode airs, what an episode is about on a long press, and a page for every actor.
 - **Trailers.** If YouTube refuses to play one inside the app, the button opens it on YouTube.
+- **It opens with its poster** and scrolls much lighter. A title that isn't out yet says when it comes out.
+- **Folders from the page:** the More menu puts a title in a folder.
 
 ---
 
@@ -110,6 +112,23 @@ One suggestion instead of a wall of posters. The card is on Home after Continue 
 
 ---
 
+## 🖥️ On a computer
+
+<p align="center"><img src="../images/next/desktop.jpg" alt="Home on Windows: the menu with names on the left and a whole row of posters on the first screen" width="95%"/></p>
+
+- **It stays open on Windows.** On our test machine without a graphics card, Sozo closed itself a few seconds after Home opened, at every start. Flutter's new way of drawing was the reason, and Sozo no longer uses it on Windows. If your Sozo closed or stuttered, try this version.
+- **Films open without a video decoder in the graphics card.** Before, such a computer showed "Could not load video" for every film. Decoding on the processor is heavy, so there 720p is the better choice.
+- **Films on the first screen.** The first row of posters stands right under the big picture.
+- **The mouse does what you expect.** Click to pause, double click for full screen, turn the wheel for volume, right click for a menu. Rows have arrows, and Shift with the wheel moves them.
+- **Keys work in any layout,** Russian included. Press <kbd>?</kbd> for the whole list. <kbd>Ctrl</kbd>+<kbd>K</kbd> searches, <kbd>F11</kbd> is full screen, <kbd>C</kbd> turns subtitles on and off.
+- **It carries on.** "Continuing from 42:10", with Start over. Speed, quality, subtitle and sound language go on to the next film.
+- **Much lighter.** On that machine a standing Home kept almost four processor cores busy. Now it takes 1 % of one. The player redraws far less too. On a 1080p screen, Auto plays 1080p instead of 4K.
+- **If your computer cannot keep up,** the player notices the lost frames and steps down by itself, with Undo.
+- **Full screen without a flash on Windows,** and closing the window really closes the app.
+- **A wide window shows more,** not bigger. The menu is on the left with names; the old floating bar is in Settings.
+
+---
+
 ## ❄️ Everywhere
 
 - **Winter mode** in Appearance: cold blue tones and falling snow, each with its own switch. There is no snow in the player or the reader.
@@ -122,7 +141,11 @@ One suggestion instead of a wall of posters. The card is on Home after Continue 
 <summary><b>🔧 Other fixes</b></summary>
 
 - **Messages** such as "Added to My List" no longer cover the tab bar.
-- **Desktop:** Home and Shorts ask much less of the graphics card, and Settings, with the 18+ switch, can now be opened on a computer.
+- **Settings on a computer,** with the 18+ switch, can now be opened.
+- **Auto keeps to your film:** when a source fails, it no longer opens another film with a longer name, such as Cars 2 for Cars.
+- **The error card** in the player answers the mouse.
+- **Source names:** a saved title keeps its source's name when the server does not answer.
+- **The update window** shows what is new before you download it.
 - **Home:** the name, Play and the dots share one line, and a save button stands beside Play.
 - **18+ switch:** it now means the same everywhere and asks for your age everywhere.
 - **Kids profile:** switching to it no longer shows the previous profile's rows for a moment.
@@ -142,7 +165,7 @@ We tried this version on an iPhone simulator and Android emulators, not on every
 
 - iPhone: downloads in the background, headphones, the lock screen and a real phone call.
 - Tablets, and the app on a TV with a remote.
-- Slow computers. The desktop changes come from reading the code, not from a measurement.
+- Slow computers. We tried the Windows app on a test machine without a graphics card, not on an old laptop.
 - Kurdish and Cantonese texts. No native speaker has read them yet.
 
 Some things wait for an update of our server: folders on your other devices, *Watching* and *Dropped* on your other devices, and *Delete account* in Profile. Until then, *Delete account* shows a message and changes nothing.
@@ -192,6 +215,7 @@ The `tv-` files are this same app, named for the television. There is also a sep
 - 🔁 **Manba ishlamasa,** Sozo boshqasini o'zi topadi va to'xtagan joyingizni saqlaydi.
 - 🎬 **Film va serial sahifasi yangilandi:** qismlar, fasllar, davomi va faslni yuklab olish bir joyda.
 - 🧩 **Manbalar.** Android'da avval yuklanmagan CloudStream plaginlari endi yuklanadi (ishlamagan plaginda *O'rnatish*ni qayta bosing). Stremio addonlari va Internet Archive'dagi bepul filmlar qo'shildi.
+- 🖥️ **Kompyuterda** endi haqiqiy kompyuter ilovasidek: bosib to'xtatish, g'ildirak bilan ovoz, o'ng tugma menyusi, istalgan klaviatura tilida tugmalar. Windows'da ba'zi kompyuterlarda o'zi yopilib qolishi tuzatildi, Home esa protsessorni deyarli band qilmaydi.
 - 📱 **iPhone.** Ilovadan chiqsangiz ham yuklab olish davom etadi. Buni haqiqiy iPhone'da hali sinamadik, natijasini yozib yuboring.
 - ❄️ **Qishki rejim:** *Ko'rinish* sozlamalarida.
 
