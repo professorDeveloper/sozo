@@ -176,6 +176,7 @@ extension _PlayerPanels on _PlayerPageState {
         _titlePrefs.rememberHeight(widget.args.provider, contentUrl, height),
       );
     }
+    if (remember) _rememberDesktopQuality(height);
   }
 
   /// The current server's other files, for the quality panel beside the
@@ -761,6 +762,7 @@ extension _PlayerPanels on _PlayerPageState {
     final c = _controller;
     if (c == null) return;
     await c.setAudioTrack(id);
+    _rememberDesktopAudio(id);
     if (mounted) setState(() {});
   }
 

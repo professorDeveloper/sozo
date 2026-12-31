@@ -294,6 +294,8 @@ extension _PlayerMedia on _PlayerPageState {
   /// counters are left alone, and resetting them there would loop between the
   /// first two mirrors forever.
   void _resetForEpisode(int index, {required bool keepRetryCount}) {
+    _offSubtitleIndex = null;
+    _offSubtitleTrack = null;
     if (!keepRetryCount) {
       _retryAttempts = 0;
       _lifetimeRetries = 0;
@@ -312,6 +314,7 @@ extension _PlayerMedia on _PlayerPageState {
     _endHandled = false;
     _endOfStream.reset();
     _stallWatch.reset();
+    _frameDrops.restart();
     _videoTrackAppliedFor = null;
     // The previous episode's playhead is no place to retry this one from.
     _lastPlayedPosition = Duration.zero;
@@ -547,6 +550,7 @@ extension _PlayerMedia on _PlayerPageState {
         ? null
         : _titlePrefs.subtitleFor(widget.args.provider, contentUrl);
     _pendingEmbeddedChoice = null;
+    if (remembered == null && _pickDesktopSubtitle(subs)) return;
     if (remembered == TitlePrefsStore.subtitleOff) {
       // Off stays off, the stream's own tracks included.
       _pendingEmbeddedChoice = TitlePrefsStore.subtitleOff;
@@ -574,7 +578,13 @@ extension _PlayerMedia on _PlayerPageState {
   /// variant of the title, and the dub of the same episode carries different
   /// tracks or none at all.
   void _pickExternalSubtitle(List<SubtitleEntity> subs, String? remembered) {
-    if (subs.isEmpty) return;
+    final pick = _externalSubtitleFor(subs, remembered);
+    if (pick >= 0) unawaited(_loadSubtitle(pick, remember: false));
+  }
+
+  /// The row of [subs] to start with, -1 for none.
+  int _externalSubtitleFor(List<SubtitleEntity> subs, String? remembered) {
+    if (subs.isEmpty) return -1;
     var pick = -1;
     if (remembered != null) {
       pick = subs.indexWhere((s) => s.label == remembered);
@@ -594,7 +604,7 @@ extension _PlayerMedia on _PlayerPageState {
       );
     }
     if (pick < 0) pick = subs.indexWhere((s) => s.isDefault);
-    if (pick >= 0) unawaited(_loadSubtitle(pick, remember: false));
+    return pick;
   }
 
   /// Applies [_pendingEmbeddedChoice] once the stream's tracks are listed.
@@ -702,8 +712,8 @@ extension _PlayerMedia on _PlayerPageState {
   /// Applies [_pendingAudioChoice] once the stream's tracks are listed:
   /// the same language and title, else the same language.
   void _applyPendingAudioChoice() {
-    final choice = _pendingAudioChoice;
     final c = _controller;
+    final choice = _pendingAudioChoice ?? _desktopAudioChoice(c);
     if (choice == null || c == null || !c.supportsAudioTracks) return;
     final tracks = c.audioTracks;
     if (tracks.isEmpty) return;
@@ -713,7 +723,15 @@ extension _PlayerMedia on _PlayerPageState {
         tracks
             .where((t) => t.language == lang && t.title == title)
             .firstOrNull ??
-        tracks.where((t) => lang != null && t.language == lang).firstOrNull;
+        tracks.where((t) => lang != null && t.language == lang).firstOrNull ??
+        (isDesktopPlatform && lang != null
+            ? tracks
+                  .where(
+                    (t) =>
+                        DesktopMemory.languageKey(t.language, t.title) == lang,
+                  )
+                  .firstOrNull
+            : null);
     if (match != null && match.id != c.activeAudioTrackId) {
       unawaited(c.setAudioTrack(match.id));
     }
@@ -743,7 +761,13 @@ extension _PlayerMedia on _PlayerPageState {
     avoidCodec: _decoderAvoidCodec,
     triedUrls: _triedSourceUrls,
     preferredHeight: _qualityPreference,
+    autoCeiling: _autoCeiling,
   );
+
+  int? get _autoCeiling {
+    if (!isDesktopPlatform || !mounted) return null;
+    return autoCeilingFor(View.of(context).display.size.height);
+  }
 
   /// What to start on: this session's pick, then this title's, then the
   /// standing setting.
@@ -900,6 +924,7 @@ extension _PlayerMedia on _PlayerPageState {
           height,
         ),
       );
+      _rememberDesktopQuality(height);
     }
     final keepPosition = _keepPosition;
     _carryChoicesAcrossReload();
@@ -1734,6 +1759,7 @@ extension _PlayerMedia on _PlayerPageState {
             network: _qualityPreference == QualityPreference.auto
                 ? await _networkKind()
                 : NetworkKind.unknown,
+            ceiling: _autoCeiling,
           );
       if (!mounted || generation != _mediaGeneration) return;
       controller = PlayerController.networkUrl(
@@ -1888,6 +1914,7 @@ extension _PlayerMedia on _PlayerPageState {
       }
       _plog('play started — total ${stopwatch.elapsedMilliseconds}ms');
       _schedulePreviewWarm(generation);
+      _noteResumed(resumeAt);
       // Against the source that SERVED this, which is the whole point.
       //
       // Searching well and playing are different skills, and until now the only
@@ -2144,7 +2171,9 @@ extension _PlayerMedia on _PlayerPageState {
     if (c == null) return;
     final v = c.value;
 
-    _syncWakelock(v.isPlaying);
+    // A failed stream can go on reading as playing, and the error screen kept
+    // the computer awake all night.
+    _syncWakelock(v.isPlaying && !(isDesktopPlatform && v.hasError));
     _syncPlayerSystem();
     _syncTraktScrobble(v.isPlaying);
     _applyEmbeddedSubtitleChoice();
@@ -2412,7 +2441,62 @@ extension _PlayerMedia on _PlayerPageState {
     if (_stallWatch.recordStall(_now)) unawaited(_lowerAutoQuality(c));
   }
 
-  Future<void> _lowerAutoQuality(PlayerController c) async {
+  bool get _canLowerQuality =>
+      _isHls &&
+      !_isLive &&
+      _qualityPreference == QualityPreference.auto &&
+      !_stallWatch.disabled &&
+      !_autoRetrying &&
+      PlayerController.mpvHlsBitrate != 'min';
+
+  /// Every five seconds of playing on a computer: is it keeping up?
+  Future<void> _checkFrameDrops() async {
+    final c = _controller;
+    final v = c?.value;
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (c == null ||
+        v == null ||
+        !c.isMpv ||
+        !v.isPlaying ||
+        v.isBuffering ||
+        v.playbackSpeed > 1 ||
+        // A window nobody sees is not drawn, and mpv counts that as drops.
+        (life != null &&
+            life != AppLifecycleState.resumed &&
+            life != AppLifecycleState.inactive)) {
+      _frameDrops.restart();
+      return;
+    }
+    final load = await c.playbackLoad();
+    if (load == null || !mounted || !identical(c, _controller)) return;
+    if (!_frameDrops.observe(load, _now)) return;
+    final size = v.size;
+    final relief = nextRelief(
+      hwdec: load.hwdec,
+      height: QualityPreference.displayHeight(
+        size.width.round(),
+        size.height.round(),
+      ),
+      canLower: _canLowerQuality,
+      done: _reliefs,
+    );
+    _plog(
+      'dropping frames (${load.dropped}, hwdec ${load.hwdec}) — $relief',
+      level: LogLevel.warn,
+    );
+    if (relief == null) return;
+    _reliefs.add(relief);
+    if (relief == PcRelief.lowerQuality) {
+      await _lowerAutoQuality(c, reason: 'player.quality_lowered_pc');
+    } else {
+      await c.relieve(relief);
+    }
+  }
+
+  Future<void> _lowerAutoQuality(
+    PlayerController c, {
+    String reason = 'player.quality_lowered',
+  }) async {
     final current = PlayerController.mpvHlsBitrate;
     final size = c.value.size;
     final next = MpvAutoQuality.stepDown(
@@ -2425,12 +2509,9 @@ extension _PlayerMedia on _PlayerPageState {
     if (next == null) return;
     _autoBitrateBefore ??= current;
     _autoBitrate = next;
-    _plog(
-      'repeated stalls — hls-bitrate $current -> $next',
-      level: LogLevel.warn,
-    );
+    _plog('$reason — hls-bitrate $current -> $next', level: LogLevel.warn);
     _toast(
-      'player.quality_lowered'.tr(),
+      reason.tr(),
       icon: Icons.network_check_rounded,
       duration: const Duration(seconds: 6),
       action: 'player.undo'.tr(),
@@ -2857,6 +2938,7 @@ extension _PlayerMedia on _PlayerPageState {
     _jellyfinStop();
     final generation = ++_mediaGeneration;
     _hideTimer?.cancel();
+    _idle.cancel();
     final c = _controller;
     _controller = null;
     unawaited(FramePreviewService.close());
@@ -2868,6 +2950,7 @@ extension _PlayerMedia on _PlayerPageState {
       } catch (_) {}
       await c.dispose();
     }
+    if (isDesktopPlatform) _syncWakelock(false);
     if (generation != _mediaGeneration) return generation;
     _wasPlaying = false;
     _wasBuffering = false;

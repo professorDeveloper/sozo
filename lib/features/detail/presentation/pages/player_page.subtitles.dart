@@ -44,6 +44,7 @@ extension _PlayerSubtitles on _PlayerPageState {
   }
 
   void _rememberSubtitle(String choice) {
+    _rememberDesktopSubtitle(choice);
     final contentUrl = widget.args.contentUrl ?? '';
     if (contentUrl.isEmpty || _hive.isIncognito) return;
     unawaited(
@@ -570,6 +571,7 @@ extension _PlayerSubtitles on _PlayerPageState {
   /// with no separate path through any of that.
   Future<void> _pickLocalSubtitle() async {
     FilePickerResult? picked;
+    _systemDialogOpen = true;
     try {
       picked = await FilePicker.pickFiles(
         // `custom` with extensions, not `any`: a file manager that lets you
@@ -583,6 +585,8 @@ extension _PlayerSubtitles on _PlayerPageState {
       // for anything is better than the button doing nothing.
       _plog('subtitle picker error: $e', level: LogLevel.warn);
       picked = await FilePicker.pickFiles(withData: false);
+    } finally {
+      _systemDialogOpen = false;
     }
     final path = picked?.files.singleOrNull?.path;
     if (path == null || path.isEmpty || !mounted) return;
@@ -1963,14 +1967,14 @@ extension _PlayerSubtitles on _PlayerPageState {
       // the page has to repaint with it.
       child: RepaintBoundary(
         child: IgnorePointer(
-          child: ListenableBuilder(
+          child: SelectBuilder<(String, String)>(
             listenable: Listenable.merge([
               _subtitleOffsetMs,
               _subtitleRate,
               c,
               ?embedded,
             ]),
-            builder: (_, _) {
+            select: () {
               final rate = _subtitleRate.value;
               var position =
                   c.value.position -
@@ -1995,6 +1999,10 @@ extension _PlayerSubtitles on _PlayerPageState {
               final secondary = _secondaryCaptionFile == null
                   ? ''
                   : _captionTextAt(_secondaryCaptionFile!, position);
+              return (primary, secondary);
+            },
+            builder: (_, line) {
+              final (primary, secondary) = line;
               if (primary.isEmpty && secondary.isEmpty) {
                 return const SizedBox.shrink();
               }

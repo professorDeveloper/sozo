@@ -149,9 +149,9 @@ extension _PlayerHistory on _PlayerPageState {
       nextPlace: _placeOf(next),
     );
     if (notify) {
-      _history.save(item);
+      _historyWrite = _history.save(item);
     } else {
-      _history.saveQuietly(item);
+      _historyWrite = _history.saveQuietly(item);
     }
   }
 

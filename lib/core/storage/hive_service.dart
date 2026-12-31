@@ -794,6 +794,26 @@ class HiveService {
     await _settingsBox.put(AppConstants.desktopMutedKey, muted);
   }
 
+  /// The language of the last subtitle and sound track picked on this
+  /// computer ("off" for no subtitles), for a title with no choice of its own.
+  ({String? subtitle, String? audio}) getDesktopTracks() {
+    String? text(String key) {
+      final v = _settingsBox.get(key);
+      return v is String && v.isNotEmpty ? v : null;
+    }
+
+    return (
+      subtitle: text(AppConstants.desktopSubtitleKey),
+      audio: text(AppConstants.desktopAudioKey),
+    );
+  }
+
+  Future<void> saveDesktopSubtitle(String choice) =>
+      _settingsBox.put(AppConstants.desktopSubtitleKey, choice);
+
+  Future<void> saveDesktopAudio(String language) =>
+      _settingsBox.put(AppConstants.desktopAudioKey, language);
+
   /// Whether to remind before an episode on the AniList list airs.
   bool get airingRemindersEnabled =>
       _settingsBox.get(AppConstants.airingRemindersKey, defaultValue: false) ==

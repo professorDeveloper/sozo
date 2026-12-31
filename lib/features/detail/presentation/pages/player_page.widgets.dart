@@ -613,37 +613,30 @@ class _DesktopVolumeControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Listener(
-      onPointerSignal: (e) {
-        if (e is PointerScrollEvent) {
-          final step = e.scrollDelta.dy < 0 ? 0.05 : -0.05;
-          onChanged((volume + step).clamp(0.0, max));
-        }
-      },
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _IconButton(icon: _icon, onTap: onToggleMute),
-          SizedBox(
-            width: 104,
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
-                activeTrackColor: Colors.white,
-                inactiveTrackColor: Colors.white24,
-                thumbColor: Colors.white,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-              ),
-              child: Slider(
-                value: volume.clamp(0.0, max),
-                max: max,
-                onChanged: onChanged,
-              ),
+    // The wheel over it is the wheel over the picture (DesktopVideoMouse).
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _IconButton(icon: _icon, onTap: onToggleMute),
+        SizedBox(
+          width: 104,
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 3,
+              activeTrackColor: Colors.white,
+              inactiveTrackColor: Colors.white24,
+              thumbColor: Colors.white,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+            ),
+            child: Slider(
+              value: volume.clamp(0.0, max),
+              max: max,
+              onChanged: onChanged,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
