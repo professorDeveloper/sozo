@@ -112,11 +112,33 @@ void main() {
     });
 
     for (final platform in const [
-      TargetPlatform.android,
       TargetPlatform.macOS,
       TargetPlatform.windows,
       TargetPlatform.linux,
     ]) {
+      testWidgets('open at once on $platform', (tester) async {
+        await _onPlatform(platform, () async {
+          final context = await _pumpContext(tester);
+          for (final path in _opening.keys) {
+            expect(_pageFor(context, path), isA<MaterialPage<void>>());
+          }
+          final builder = Theme.of(
+            context,
+          ).pageTransitionsTheme.builders[platform]!;
+          expect(builder.transitionDuration, Duration.zero);
+          expect(builder.reverseTransitionDuration, Duration.zero);
+
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const Text('opened')));
+          await tester.pump();
+          expect(find.text('opened'), findsOneWidget);
+          expect(tester.hasRunningAnimations, isFalse);
+        });
+      });
+    }
+
+    for (final platform in const [TargetPlatform.android]) {
       testWidgets('bloom on $platform', (tester) async {
         await _onPlatform(platform, () async {
           final context = await _pumpContext(tester);
@@ -177,11 +199,7 @@ void main() {
         );
         expect(cupertino.key, bloomed.key, reason: path);
         expect(cupertino.name, bloomed.name, reason: path);
-        expect(
-          cupertino.restorationId,
-          bloomed.restorationId,
-          reason: path,
-        );
+        expect(cupertino.restorationId, bloomed.restorationId, reason: path);
         expect(cupertino.restorationId, isNotNull, reason: path);
       }
     });

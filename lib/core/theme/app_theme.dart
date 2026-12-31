@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../system/platform_utils.dart';
+import '../widgets/instant_page_transition.dart';
 import 'app_colors.dart';
 
 /// The app's one button height and one corner radius.
@@ -32,9 +33,9 @@ class AppTheme {
       builders: {
         TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.windows: ZoomPageTransitionsBuilder(),
-        TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+        TargetPlatform.macOS: InstantPageTransitionsBuilder(),
+        TargetPlatform.windows: InstantPageTransitionsBuilder(),
+        TargetPlatform.linux: InstantPageTransitionsBuilder(),
       },
     ),
     scaffoldBackgroundColor: AppColors.background,
