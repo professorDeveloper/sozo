@@ -13,6 +13,7 @@ import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/player/playback_readiness.dart';
 import 'package:soplay/core/player/shader_presets.dart';
 import 'package:soplay/core/player/source_ladder.dart' show PlayableContainer;
+import 'package:soplay/core/player/weak_pc.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:video_player/video_player.dart' as vp;
 
@@ -301,6 +302,17 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
   /// frame-grab API at all — the pixels live in a platform texture the Dart
   /// side never sees.
   Future<Uint8List?> grabFrame() async => null;
+
+  /// Moves a paused picture one frame on ([direction] 1) or back (-1). False
+  /// where the engine has no such step, and the caller seeks instead.
+  Future<bool> stepFrame(int direction) async => false;
+
+  /// How well the engine keeps up, null where it does not say.
+  Future<PlaybackLoad?> playbackLoad() async => null;
+
+  /// Asks less of the machine while playing on. Lowering the quality is the
+  /// caller's: it takes another stream.
+  Future<void> relieve(PcRelief relief) async {}
 
   Widget buildView({BoxFit fit = BoxFit.contain});
 
@@ -602,8 +614,14 @@ bool _useMediaKit() =>
 @visibleForTesting
 mkv.VideoControllerConfiguration mediaKitVideoConfiguration({
   required bool isLinux,
+  bool isWindows = false,
 }) => isLinux
     ? const mkv.VideoControllerConfiguration(hwdec: 'auto-copy')
+    // media_kit's "auto" is "forcibly enable any hw decoder found" (mpv
+    // manual); "auto-safe" is the list mpv's authors support: d3d11va first,
+    // its copying form next, then software.
+    : isWindows
+    ? const mkv.VideoControllerConfiguration(hwdec: 'auto-safe')
     : const mkv.VideoControllerConfiguration();
 
 /// media_kit needs its native side initialised exactly once before the first
@@ -993,7 +1011,10 @@ class _MediaKitController extends PlayerController with SeekIntent {
     // native lifetimes.
     _videoController = mkv.VideoController(
       _player,
-      configuration: mediaKitVideoConfiguration(isLinux: Platform.isLinux),
+      configuration: mediaKitVideoConfiguration(
+        isLinux: Platform.isLinux,
+        isWindows: Platform.isWindows,
+      ),
     );
   }
 
@@ -1165,6 +1186,15 @@ class _MediaKitController extends PlayerController with SeekIntent {
         _boostReady = true;
       } catch (e) {
         debugPrint('[player] volume-max not applied: $e');
+      }
+      if (isDesktopPlatform) {
+        for (final option in kDesktopCacheOptions.entries) {
+          try {
+            await platform.setProperty(option.key, option.value);
+          } catch (e) {
+            debugPrint('[player] ${option.key} not applied: $e');
+          }
+        }
       }
       final hwdec = PlayerController.mpvHwdec;
       if (hwdec != null) {
@@ -1428,9 +1458,10 @@ class _MediaKitController extends PlayerController with SeekIntent {
         ),
       )
       ..add(
-        _player.stream.playing.listen(
-          (p) => _emit(value.copyWith(isPlaying: p)),
-        ),
+        _player.stream.playing.listen((p) {
+          if (p && _stepping) return;
+          _emit(value.copyWith(isPlaying: p));
+        }),
       )
       ..add(
         _player.stream.buffering.listen(
@@ -1677,7 +1708,77 @@ class _MediaKitController extends PlayerController with SeekIntent {
   );
 
   @override
-  Future<void> play() => _fallback?.play() ?? _player.play();
+  Future<void> play() {
+    _stepping = false;
+    return _fallback?.play() ?? _player.play();
+  }
+
+  @override
+  Future<PlaybackLoad?> playbackLoad() async {
+    final platform = _player.platform;
+    if (_fallback != null || _disposed || platform is! mk.NativePlayer) {
+      return null;
+    }
+    try {
+      final vo = int.tryParse(await platform.getProperty('frame-drop-count'));
+      final decoder = int.tryParse(
+        await platform.getProperty('decoder-frame-drop-count'),
+      );
+      if (vo == null && decoder == null) return null;
+      return PlaybackLoad(
+        dropped: (vo ?? 0) + (decoder ?? 0),
+        fps: double.tryParse(await platform.getProperty('container-fps')) ?? 0,
+        hwdec: await platform.getProperty('hwdec-current'),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> relieve(PcRelief relief) async {
+    final platform = _player.platform;
+    if (_fallback != null || _disposed || platform is! mk.NativePlayer) return;
+    try {
+      switch (relief) {
+        case PcRelief.copyBack:
+          await platform.setProperty('hwdec', 'auto-copy-safe');
+        case PcRelief.skipFrames:
+          await platform.setProperty('framedrop', 'decoder+vo');
+        case PcRelief.lowerQuality:
+          break;
+      }
+    } catch (e) {
+      debugPrint('[player] $relief not applied: $e');
+    }
+  }
+
+  /// mpv lets go of the pause for the one frame it shows, and says so. Passed
+  /// on, that would be a play and a pause on every press.
+  bool _stepping = false;
+  Timer? _stepDone;
+
+  @override
+  Future<bool> stepFrame(int direction) async {
+    final platform = _player.platform;
+    if (_fallback != null || _disposed || platform is! mk.NativePlayer) {
+      return false;
+    }
+    _stepping = true;
+    _stepDone?.cancel();
+    _stepDone = Timer(const Duration(milliseconds: 500), () {
+      _stepping = false;
+    });
+    try {
+      await platform.command([
+        direction < 0 ? 'frame-back-step' : 'frame-step',
+      ]);
+      return true;
+    } catch (_) {
+      _stepping = false;
+      return false;
+    }
+  }
 
   @override
   bool get handlesAudioFocus => _fallback?.handlesAudioFocus ?? false;
@@ -1937,6 +2038,7 @@ class _MediaKitController extends PlayerController with SeekIntent {
     // Nor a held network error judged against a player that is gone.
     _networkGraceTimer?.cancel();
     _networkGraceTimer = null;
+    _stepDone?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }

@@ -7,6 +7,7 @@
 library;
 
 import 'package:soplay/core/player/media_controller.dart';
+import 'package:soplay/core/player/weak_pc.dart';
 
 enum NetworkKind { unmetered, cellular, unknown }
 
@@ -16,14 +17,18 @@ abstract final class MpvAutoQuality {
 
   static const List<int> rungs = [2160, 1440, 1080, 720, 480, 360];
 
-  /// The `hls-bitrate` to open with. Only Auto (0) depends on the network.
+  /// The `hls-bitrate` to open with. Only Auto (0) depends on the network, and
+  /// on a computer on [ceiling] (see [autoCeilingFor]).
   static String startBitrate({
     required int preference,
     required NetworkKind network,
+    int? ceiling,
   }) {
     if (preference != 0) return PlayerController.hlsBitrateFor(preference);
     return network == NetworkKind.cellular
         ? PlayerController.hlsBitrateFor(cellularCap)
+        : ceiling != null
+        ? kAutoHdBitrate
         : 'max';
   }
 
