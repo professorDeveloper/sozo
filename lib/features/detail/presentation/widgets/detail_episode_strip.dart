@@ -11,6 +11,7 @@ import 'package:soplay/core/format/episode_place.dart';
 import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/data/watched_episodes.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
@@ -289,33 +290,36 @@ class _DetailEpisodeStripState extends State<DetailEpisodeStrip> {
             height: measures.height,
             child: waiting
                 ? _Waiting(measures: measures)
-                : ListView.separated(
+                : SideScroll(
                     controller: _scroll ??= ScrollController(
                       initialScrollOffset: _offsetOfCurrent(context),
                     ),
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: shown.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: _gap),
-                    itemBuilder: (context, i) {
-                      final episode = shown[i];
-                      final row = _rows[episode.episode];
-                      final begun =
-                          row != null && row.positionMs > 0 && !isOver(row);
-                      return _EpisodeCard(
-                        episode: episode,
-                        measures: measures,
-                        current: episode.episode == _current,
-                        watched: !begun && _watched.contains(episode.episode),
-                        progress: begun ? row.progress : 0,
-                        fallback: widget.picture,
-                        headers: widget.playback!.headers,
-                        onTap: () => widget.onPlay(episode),
-                        onAbout: episode.overview?.trim().isEmpty ?? true
-                            ? null
-                            : () => _about(episode),
-                      );
-                    },
+                    builder: (scroll) => ListView.separated(
+                      controller: scroll,
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: shown.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: _gap),
+                      itemBuilder: (context, i) {
+                        final episode = shown[i];
+                        final row = _rows[episode.episode];
+                        final begun =
+                            row != null && row.positionMs > 0 && !isOver(row);
+                        return _EpisodeCard(
+                          episode: episode,
+                          measures: measures,
+                          current: episode.episode == _current,
+                          watched: !begun && _watched.contains(episode.episode),
+                          progress: begun ? row.progress : 0,
+                          fallback: widget.picture,
+                          headers: widget.playback!.headers,
+                          onTap: () => widget.onPlay(episode),
+                          onAbout: episode.overview?.trim().isEmpty ?? true
+                              ? null
+                              : () => _about(episode),
+                        );
+                      },
+                    ),
                   ),
           ),
         ],

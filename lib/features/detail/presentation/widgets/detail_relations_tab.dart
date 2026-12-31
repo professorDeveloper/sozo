@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/detail/data/title_relations.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
@@ -147,14 +148,18 @@ class _DetailRelationsTabState extends State<DetailRelationsTab> {
             ),
             SizedBox(
               height: _stripHeight(context),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.only(start: 16, end: 16),
-                itemCount: entry.value.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) => _RelationCard(
-                  relation: entry.value[i],
-                  onTap: () => openRelation(context, entry.value[i]),
+              child: SideScroll(
+                captionHeight: 48,
+                builder: (scroll) => ListView.separated(
+                  controller: scroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsetsDirectional.only(start: 16, end: 16),
+                  itemCount: entry.value.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) => _RelationCard(
+                    relation: entry.value[i],
+                    onTap: () => openRelation(context, entry.value[i]),
+                  ),
                 ),
               ),
             ),
