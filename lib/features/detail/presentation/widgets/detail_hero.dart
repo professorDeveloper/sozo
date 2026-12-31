@@ -1,9 +1,12 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:soplay/features/detail/presentation/widgets/poster_in_memory.dart';
+import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/network/image_headers.dart';
@@ -56,17 +59,23 @@ class DetailHeroBackground extends StatelessWidget {
         // Only the image travels; the gradients and the title stay with the
         // page. A gradient in flight is a dark rectangle sliding across the
         // screen, and a title in flight is text scaling from 9pt to 26pt.
-        _Bloom(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              PosterHero(
-                tag: heroTag,
-                url: thumbnail,
-                child: _ThumbnailImage(url: thumbnail, preview: preview),
-              ),
-              _WideBanner(url: banner),
-            ],
+        //
+        // A point short of the foot: where the height is not whole pixels, the
+        // artwork's edge showed through the scrim as a bright line.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 1),
+          child: _Bloom(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PosterHero(
+                  tag: heroTag,
+                  url: thumbnail,
+                  child: _ThumbnailImage(url: thumbnail, preview: preview),
+                ),
+                _WideBanner(url: banner),
+              ],
+            ),
           ),
         ),
         // Between the poster and the furniture, and NOT inside the PosterHero:
@@ -170,24 +179,52 @@ class _ThumbnailImage extends StatelessWidget {
   final String? url;
   final String? preview;
 
-  static Widget _image(String url, Widget Function() otherwise) =>
-      CachedNetworkImage(
-        imageUrl: url,
-        // The same headers the grid sent. A poster the host served to one
-        // widget and refused to the other is a header the hero flies into
-        // and then loses.
-        httpHeaders: posterImageHeaders(url),
-        fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
-        // Faces are in the upper part of a poster, which is what a header
-        // wider than the poster would otherwise crop away.
-        alignment: const Alignment(0, -0.4),
-        fadeInDuration: const Duration(milliseconds: 240),
-        fadeInCurve: Curves.easeOut,
-        placeholder: (_, _) => otherwise(),
-        errorWidget: (_, _, _) => otherwise(),
-      );
+  /// [shape] is the width over the height such artwork usually has. The decode
+  /// is set by height, so a picture that is wider than that stays sharp.
+  static Widget _image(
+    String url,
+    Widget Function() otherwise, {
+    double shape = 2 / 3,
+  }) => LayoutBuilder(
+    builder: (context, box) => CachedNetworkImage(
+      imageUrl: url,
+      // The same headers the grid sent. A poster the host served to one
+      // widget and refused to the other is a header the hero flies into
+      // and then loses.
+      httpHeaders: posterImageHeaders(url),
+      memCacheHeight: decodeWidthFor(
+        math.max(box.maxHeight, box.maxWidth / shape),
+        MediaQuery.devicePixelRatioOf(context),
+      ),
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      // Faces are in the upper part of a poster, which is what a header
+      // wider than the poster would otherwise crop away.
+      alignment: _faces,
+      fadeInDuration: const Duration(milliseconds: 240),
+      fadeInCurve: Curves.easeOut,
+      placeholder: (_, _) => _held(url) ?? otherwise(),
+      errorWidget: (_, _, _) => otherwise(),
+    ),
+  );
+
+  static const _faces = Alignment(0, -0.4);
+
+  /// The poster as the card that was tapped has decoded it: small, but there
+  /// on the first frame.
+  static Widget? _held(String url) {
+    final image = posterInMemory(url);
+    if (image == null) return null;
+    return Image(
+      image: image,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      alignment: _faces,
+      excludeFromSemantics: true,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +252,7 @@ class _WideBanner extends StatelessWidget {
     Widget poster() => const SizedBox.shrink();
     return LayoutBuilder(
       builder: (_, box) => box.maxWidth > box.maxHeight * 1.2
-          ? _ThumbnailImage._image(banner, poster)
+          ? _ThumbnailImage._image(banner, poster, shape: 16 / 9)
           : poster(),
     );
   }

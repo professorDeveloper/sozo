@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/ui/decode_width.dart';
+import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/glass/app_glass.dart';
@@ -436,6 +438,13 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                       borderRadius: BorderRadius.circular(7),
                       child: CachedNetworkImage(
                         imageUrl: widget.entity.thumbnail,
+                        httpHeaders: posterImageHeaders(
+                          widget.entity.thumbnail,
+                        ),
+                        memCacheWidth: decodeWidthFor(
+                          38,
+                          MediaQuery.devicePixelRatioOf(context),
+                        ),
                         width: 38,
                         height: 54,
                         fit: BoxFit.cover,

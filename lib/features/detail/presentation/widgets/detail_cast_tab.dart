@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/cast_entity.dart';
@@ -242,6 +243,7 @@ class _CastAvatar extends StatelessWidget {
       child: imageUrl.isNotEmpty
           ? CachedNetworkImage(
               imageUrl: imageUrl,
+              httpHeaders: posterImageHeaders(imageUrl),
               fit: BoxFit.cover,
               memCacheWidth: (64 * MediaQuery.devicePixelRatioOf(context))
                   .round(),

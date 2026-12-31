@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/ui/decode_width.dart';
+import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -178,13 +180,15 @@ class _RelatedThumbnail extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) => CachedNetworkImage(
         imageUrl: url!,
+        httpHeaders: posterImageHeaders(url!),
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        memCacheWidth: constraints.maxWidth.isFinite
-            ? (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context))
-                  .round()
-            : null,
+        // In steps, as home does it: the page this opens finds the picture.
+        memCacheWidth: decodeWidthFor(
+          constraints.maxWidth,
+          MediaQuery.devicePixelRatioOf(context),
+        ),
         fadeInDuration: const Duration(milliseconds: 180),
         placeholder: (_, _) => ColoredBox(color: AppColors.surfaceVariant),
         errorWidget: (_, _, _) => Container(
