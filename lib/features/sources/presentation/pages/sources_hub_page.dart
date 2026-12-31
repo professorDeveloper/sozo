@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soplay/core/widgets/new_mark.dart';
 import 'package:soplay/core/widgets/quick_return_header.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -501,6 +502,7 @@ class _SourcesHubPageState extends State<SourcesHubPage>
             ),
           ),
         PopupMenuButton<String>(
+          icon: const _MenuIcon(),
           onSelected: (v) => switch (v) {
             'jellyfin' => JellyfinServersPage.open(context),
             'stremio' => StremioAddonsPage.open(context),
@@ -513,7 +515,13 @@ class _SourcesHubPageState extends State<SourcesHubPage>
             ),
             PopupMenuItem(
               value: 'stremio',
-              child: Text('stremio.add_menu'.tr()),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: Text('stremio.add_menu'.tr())),
+                  const NewBadge(['stremio']),
+                ],
+              ),
             ),
             PopupMenuItem(
               value: 'jellyfin',
@@ -1531,4 +1539,17 @@ class _LevelPill extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MenuIcon extends StatelessWidget {
+  const _MenuIcon();
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Icon(Icons.adaptive.more_rounded),
+      const PositionedDirectional(top: 0, end: -4, child: NewDot(['stremio'])),
+    ],
+  );
 }

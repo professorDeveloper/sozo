@@ -16,9 +16,14 @@ import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
+import 'package:soplay/core/widgets/new_mark.dart';
 import 'package:soplay/core/widgets/sheet_check.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
+import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
+import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_event.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_save_sheet.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
 import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
@@ -29,11 +34,14 @@ import 'package:soplay/features/my_list/domain/entities/list_folder.dart';
 import 'package:soplay/features/my_list/domain/repositories/my_list_repository.dart';
 import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dart';
 import 'package:soplay/features/my_list/domain/usecases/get_favorites_usecase.dart';
+import 'package:soplay/features/my_list/domain/usecases/remove_favorite_usecase.dart';
 import 'package:soplay/features/my_list/presentation/pages/my_list_page.dart';
 import 'package:soplay/features/my_list/presentation/widgets/add_to_folder_sheet.dart';
 import 'package:soplay/features/my_list/presentation/widgets/favorite_card.dart';
 import 'package:soplay/features/my_list/presentation/widgets/folder_bar.dart';
+import 'package:soplay/features/my_list/presentation/widgets/folder_choices.dart';
 import 'package:soplay/features/my_list/presentation/widgets/my_list_header.dart';
+import 'package:soplay/features/my_list/presentation/widgets/my_list_state_views.dart';
 import 'package:soplay/features/tracker/data/release_feed_store.dart';
 import 'package:soplay/features/trakt/data/trakt_link_store.dart';
 import 'package:soplay/features/user_lists/data/datasources/user_lists_remote_data_source.dart';
@@ -84,6 +92,13 @@ class _LocalOnly implements MyListRepository {
   }
 
   @override
+  Future<Result<void>> removeFavorite(String contentUrl) async {
+    await local.removeByUrl(contentUrl);
+    await getIt<ListFolderStore>().removeTitle(contentUrl);
+    return Success<void>(null);
+  }
+
+  @override
   Future<Result<List<FavoriteEntity>>> getFavorites() async =>
       Success(local.getAll());
   @override
@@ -93,8 +108,10 @@ class _LocalOnly implements MyListRepository {
 class _Favorites implements GetFavoritesUseCase {
   _Favorites(this.local);
   final MyListLocalDataSource local;
+  bool fails = false;
   @override
-  Future<Result<List<FavoriteEntity>>> call() async => Success(local.getAll());
+  Future<Result<List<FavoriteEntity>>> call() async =>
+      fails ? Failure(Exception('No answer')) : Success(local.getAll());
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -154,8 +171,9 @@ void main() {
     Widget home, {
     String language = 'en',
     double text = 1,
+    Size size = const Size(360, 740),
   }) async {
-    tester.view.physicalSize = const Size(360, 740);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -545,6 +563,231 @@ void main() {
         await tester.tap(row);
         await tester.pumpAndSettle();
         expect(store.folders().first.items, [_in('Frieren')]);
+      });
+    }
+  });
+
+  group('the Save sheet', () {
+    late FavoriteBloc saved;
+
+    void read() => saved.add(
+      const FavoriteLoad(
+        contentUrl: 'https://a/Frieren',
+        provider: 'src',
+        isFavorited: false,
+      ),
+    );
+
+    Future<void> openSaveSheet(
+      WidgetTester tester, {
+      String language = 'en',
+      double text = 1,
+      List<String> names = const [],
+    }) async {
+      final repository = _LocalOnly(local);
+      // Made here, so that its events run on the test's clock.
+      saved = FavoriteBloc(
+        addFavorite: AddFavoriteUseCase(repository),
+        removeFavorite: RemoveFavoriteUseCase(repository),
+        local: local,
+      );
+      addTearDown(saved.close);
+      read();
+      final title = _item('Frieren');
+      await show(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDetailSaveSheet(
+                context,
+                entity: title,
+                saved: saved,
+                showFollow: true,
+                following: false,
+                folders: FolderChoices(
+                  title: title,
+                  names: names,
+                  folds: true,
+                  onChanged: read,
+                ),
+                onToggleMyList: () => saved.add(
+                  FavoriteToggle(
+                    contentUrl: title.contentUrl,
+                    provider: title.provider,
+                    title: title.title,
+                    thumbnail: '',
+                  ),
+                ),
+                onToggleFollow: () {},
+                onMoveToPrivate: () {},
+                onPrivateActions: () {},
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        language: language,
+        text: text,
+      );
+      await openSheet(tester);
+    }
+
+    bool ticked(WidgetTester tester, String label) => tester
+        .widget<SheetCheck>(find.widgetWithText(SheetCheck, label))
+        .checked;
+
+    testWidgets('a folder ticked there ticks My List too, signed out', (
+      tester,
+    ) async {
+      await store.create('Winter');
+      await openSaveSheet(tester);
+      expect(ticked(tester, 'My List'), isFalse);
+      await tester.tap(find.text('Winter'));
+      await tester.pumpAndSettle();
+      expect(ticked(tester, 'Winter'), isTrue);
+      expect(ticked(tester, 'My List'), isTrue);
+      expect(local.isFavoriteByUrl('https://a/Frieren'), isTrue);
+
+      await tester.tap(find.text('My List'));
+      await tester.pumpAndSettle();
+      expect(ticked(tester, 'Winter'), isFalse);
+      expect(store.folders().single.items, isEmpty);
+    });
+
+    testWidgets('without a folder it asks what the first is called', (
+      tester,
+    ) async {
+      await Hive.box(
+        AppConstants.settingsBox,
+      ).put(AppConstants.whatsNewVersionKey, '3.2.1');
+      await openSaveSheet(tester, names: ['Fantasy']);
+      expect(find.byType(NewBadge), findsOneWidget);
+      expect(find.text('NEW'), findsOneWidget);
+      await tester.tap(find.text('Add to folder'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      expect(store.folders().single.name, 'Fantasy');
+      expect(ticked(tester, 'Fantasy'), isTrue);
+      expect(ticked(tester, 'My List'), isTrue);
+      expect(find.text('NEW'), findsNothing);
+    });
+
+    testWidgets('many folders wait behind one row that names the right ones', (
+      tester,
+    ) async {
+      for (var i = 0; i < 30; i++) {
+        await store.create('F$i', withItem: i < 2 ? _in('Frieren') : null);
+      }
+      await openSaveSheet(tester);
+      expect(find.widgetWithText(SheetCheck, 'F0'), findsNothing);
+      expect(find.text('F0, F1'), findsOneWidget);
+      await tester.tap(find.text('Add to folder'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SheetCheck, 'F0'), findsOneWidget);
+      expect(find.text('New folder'), findsOneWidget);
+      expect(find.text('F0, F1'), findsNothing);
+    });
+
+    testWidgets('a private title is offered no folder', (tester) async {
+      await store.create('Winter');
+      await getIt<PrivateListService>().add(_item('Frieren'));
+      await openSaveSheet(tester);
+      expect(find.text('Add to folder'), findsNothing);
+      expect(find.text('Winter'), findsNothing);
+    });
+
+    for (final (language, text) in [('ru', 1.6), ('ar', 1.6), ('uz', 1.6)]) {
+      testWidgets('holds together in $language at $text', (tester) async {
+        for (var i = 0; i < 6; i++) {
+          await store.create('${'Q' * 36} $i', withItem: _in('Frieren'));
+        }
+        await openSaveSheet(tester, language: language, text: text);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byIcon(Icons.expand_more_rounded));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  testWidgets('the mark on New folder goes once it was opened', (tester) async {
+    await Hive.box(
+      AppConstants.settingsBox,
+    ).put(AppConstants.whatsNewVersionKey, '3.2.1');
+    await save(['A']);
+    await show(tester, const MyListPage());
+    expect(WhatsNew.isNew('list_folders'), isTrue);
+    await tester.tap(chip('New folder'));
+    await tester.pumpAndSettle();
+    expect(WhatsNew.isNew('list_folders'), isFalse);
+  });
+
+  group('My List fits', () {
+    const places = [
+      ('a narrow phone', Size(320, 568), 1.6, 'ru'),
+      ('a phone on its side', Size(667, 375), 1.6, 'de'),
+      ('right to left', Size(360, 740), 1.6, 'ar'),
+      ('a tablet', Size(1024, 1366), 1.6, 'uz'),
+      ('a television', Size(960, 540), 1.0, 'tr'),
+    ];
+    for (final (name, size, text, language) in places) {
+      testWidgets('$name with 200 long titles in many folders', (tester) async {
+        debugSetTvPlatform(name == 'a television');
+        addTearDown(() => debugSetTvPlatform(false));
+        final titles = [
+          for (var i = 0; i < 200; i++) '$i ${'Långnamn und so weiter ' * 9}',
+        ];
+        await save(titles);
+        for (var i = 0; i < 12; i++) {
+          final folder = await store.create('Folder of mine number $i');
+          for (var j = i; j < 200; j += 12) {
+            await store.put(folder!.id, _in(titles[j]));
+          }
+        }
+        await show(
+          tester,
+          const MyListPage(),
+          language: language,
+          text: text,
+          size: size,
+        );
+        expect(tester.takeException(), isNull);
+        expect(inChip('Folder of mine number 0', '17'), findsOneWidget);
+        await tester.drag(
+          find.byType(CustomScrollView),
+          const Offset(0, -60000),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(FavoriteCard), findsWidgets);
+      });
+
+      testWidgets('$name with nothing saved, and with nothing answered', (
+        tester,
+      ) async {
+        await show(
+          tester,
+          const MyListPage(),
+          language: language,
+          text: text,
+          size: size,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(MyListEmptyView), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+        (getIt<GetFavoritesUseCase>() as _Favorites).fails = true;
+        await show(
+          tester,
+          const MyListPage(),
+          language: language,
+          text: text,
+          size: size,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(MyListErrorView), findsOneWidget);
       });
     }
   });

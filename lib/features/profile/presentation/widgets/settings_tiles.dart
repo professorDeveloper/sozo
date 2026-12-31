@@ -1,10 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
+import 'package:soplay/core/widgets/new_mark.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 
 /// The tile vocabulary shared by Profile and every settings screen it opens,
@@ -121,7 +121,7 @@ class SettingsLabel extends StatelessWidget {
               ),
             ),
           ),
-          if (featureIds.isNotEmpty) SettingsNewDot(ids: featureIds),
+          if (featureIds.isNotEmpty) NewDot(featureIds),
         ],
       ),
     );
@@ -272,66 +272,6 @@ class SettingsTileLogo extends StatelessWidget {
   }
 }
 
-/// The NEW mark on a row for a feature the viewer has not opened yet.
-class SettingsNewBadge extends StatelessWidget {
-  const SettingsNewBadge({super.key, required this.id});
-
-  final String id;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: WhatsNew.revision,
-      builder: (context, _, _) {
-        if (!WhatsNew.isNew(id)) return const SizedBox.shrink();
-        return Container(
-          margin: const EdgeInsetsDirectional.only(start: 7),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: Text(
-            'general.new_badge'.tr(),
-            style: TextStyle(
-              color: AppColors.onPrimary,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.4,
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// A small accent dot, shown while anything in [ids] is unseen.
-class SettingsNewDot extends StatelessWidget {
-  const SettingsNewDot({super.key, required this.ids});
-
-  final List<String> ids;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: WhatsNew.revision,
-      builder: (context, _, _) {
-        if (!WhatsNew.anyNew(ids)) return const SizedBox.shrink();
-        return Container(
-          margin: const EdgeInsetsDirectional.only(start: 6),
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            shape: BoxShape.circle,
-          ),
-        );
-      },
-    );
-  }
-}
-
 /// A row that opens something.
 ///
 /// The trailing area is, by default, [valueLeading] + [value] + a chevron when
@@ -350,6 +290,7 @@ class SettingsNavTile extends StatelessWidget {
     this.onTap,
     this.destructive = false,
     this.featureId,
+    this.leadsTo = const [],
     this.enabled = true,
   });
 
@@ -366,6 +307,9 @@ class SettingsNavTile extends StatelessWidget {
 
   /// Registered [WhatsNew] id: shows a NEW badge until the row is opened.
   final String? featureId;
+
+  /// What is new further in, which only opening it there clears.
+  final List<String> leadsTo;
   final bool enabled;
 
   @override
@@ -404,7 +348,7 @@ class SettingsNavTile extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       destructive: destructive,
-      featureId: featureId,
+      featureIds: [?featureId, ...leadsTo],
       enabled: enabled,
       trailing: trail,
       onTap: tap == null
@@ -528,12 +472,14 @@ class SettingsSwitchTile extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
+    this.featureId,
     this.enabled = true,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
+  final String? featureId;
   final bool value;
   final ValueChanged<bool> onChanged;
   final bool enabled;
@@ -544,6 +490,7 @@ class SettingsSwitchTile extends StatelessWidget {
       icon: icon,
       title: title,
       subtitle: subtitle,
+      featureIds: [?featureId],
       enabled: enabled,
       onTap: enabled ? () => onChanged(!value) : null,
       // Thumb explicitly white: at its default it resolves to the same primary
@@ -570,7 +517,7 @@ class _SettingsRow extends StatelessWidget {
     this.subtitle,
     this.onTap,
     this.destructive = false,
-    this.featureId,
+    this.featureIds = const [],
   });
 
   final IconData? icon;
@@ -581,7 +528,7 @@ class _SettingsRow extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onTap;
   final bool destructive;
-  final String? featureId;
+  final List<String> featureIds;
 
   @override
   Widget build(BuildContext context) {
@@ -627,8 +574,7 @@ class _SettingsRow extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (featureId != null)
-                              SettingsNewBadge(id: featureId!),
+                            if (featureIds.isNotEmpty) NewBadge(featureIds),
                           ],
                         ),
                         if (sub != null && sub.isNotEmpty) ...[

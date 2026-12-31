@@ -9,8 +9,10 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/glass/glass_circle_button.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
+import 'package:soplay/core/widgets/capsule_button.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
@@ -20,7 +22,6 @@ import 'package:soplay/features/tonight/domain/tonight_candidate.dart';
 import 'package:soplay/features/tonight/presentation/bloc/tonight_cubit.dart';
 import 'package:soplay/features/tonight/presentation/bloc/tonight_state.dart';
 import 'package:soplay/features/tonight/presentation/widgets/tonight_art.dart';
-import 'package:soplay/features/tonight/presentation/widgets/tonight_button.dart';
 import 'package:soplay/features/tonight/presentation/widgets/tonight_words.dart';
 
 /// "What do we watch tonight?": one title at a time, from what the person
@@ -60,6 +61,12 @@ class _TonightViewState extends State<_TonightView> {
   final PageController _pages = PageController();
 
   TonightCubit get _cubit => context.read<TonightCubit>();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(WhatsNew.markSeen('tonight'));
+  }
 
   @override
   void dispose() {
@@ -166,17 +173,17 @@ class _TonightViewState extends State<_TonightView> {
 
   Widget _buttons(TonightState state, {required bool wide}) {
     final title = state.current;
-    final previous = TonightRound(
+    final previous = RoundIconButton(
       label: 'tonight.previous'.tr(),
       icon: Icons.undo_rounded,
       onTap: state.index > 0 ? () => _turnTo(state.index - 1) : null,
     );
     if (title == null) {
       if (state.asking && state.index == 0) {
-        return const SizedBox(height: TonightCapsule.height);
+        return const SizedBox(height: CapsuleButton.height);
       }
       final filtered = state.mood != null || state.kind != null;
-      final again = TonightCapsule(
+      final again = CapsuleButton(
         key: const ValueKey('tonight.again'),
         label:
             (state.canStartOver
@@ -192,7 +199,7 @@ class _TonightViewState extends State<_TonightView> {
             ? _cubit.startOver
             : _cubit.anyMood,
       );
-      final anyMood = TonightCapsule(
+      final anyMood = CapsuleButton(
         label: 'tonight.any_mood'.tr(),
         icon: Icons.all_inclusive_rounded,
         onTap: _cubit.anyMood,
@@ -206,7 +213,7 @@ class _TonightViewState extends State<_TonightView> {
     }
     return _Rows(
       wide: wide,
-      first: TonightCapsule(
+      first: CapsuleButton(
         key: const ValueKey('tonight.watch'),
         label: 'detail.play'.tr(),
         icon: Icons.play_arrow_rounded,
@@ -215,7 +222,7 @@ class _TonightViewState extends State<_TonightView> {
         onTap: () => _open(title, play: true),
       ),
       firstRound: _Save(title: title),
-      second: TonightCapsule(
+      second: CapsuleButton(
         label: 'tonight.another'.tr(),
         icon: Icons.arrow_forward_rounded,
         onTap: () => _turnTo(state.index + 1),
@@ -400,7 +407,7 @@ class _Save extends StatelessWidget {
         provider: movie.provider.isEmpty ? null : movie.provider,
       );
       final saved = listing.isSaved;
-      return TonightRound(
+      return RoundIconButton(
         icon: saved ? Icons.check_rounded : Icons.add_rounded,
         label:
             (saved

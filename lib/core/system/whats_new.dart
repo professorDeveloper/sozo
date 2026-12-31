@@ -25,11 +25,13 @@ abstract final class WhatsNew {
   /// Feature id → the version it first shipped in.
   ///
   /// Ids are stable strings, not enum indices: they end up in stored state and
-  /// must survive reordering. Add a row here when a feature lands; there is
-  /// nothing else to wire.
+  /// must survive reordering. A row here needs a mark on what leads to the
+  /// feature and a [markSeen] where it is opened.
   static const Map<String, String> features = {
-    // Landing together in the next build. Every one of these is somewhere in
-    // Profile that nobody has a reason to open unprompted.
+    'list_folders': '3.3.0',
+    'tonight': '3.3.0',
+    'stremio': '3.3.0',
+    'winter_mode': '3.3.0',
     'stats': '3.0.4',
     'home_rails': '3.0.4',
     'relations': '3.0.4',
@@ -44,6 +46,7 @@ abstract final class WhatsNew {
   };
 
   static Box get _box => Hive.box(AppConstants.settingsBox);
+  static bool get _isOpen => Hive.isBoxOpen(AppConstants.settingsBox);
 
   /// Bumped whenever a badge is cleared.
   ///
@@ -82,7 +85,7 @@ abstract final class WhatsNew {
   /// Whether [id] is worth pointing at for this viewer.
   static bool isNew(String id) {
     final introduced = features[id];
-    if (introduced == null) return false;
+    if (introduced == null || !_isOpen) return false;
     if (_dismissed.contains(id)) return false;
     final seen = lastSeenVersion;
     // No stamp yet means init() has not run; say nothing rather than guess.
@@ -98,7 +101,7 @@ abstract final class WhatsNew {
   /// Called when the viewer opens the feature. One id at a time, because
   /// opening a section should not silently clear badges further in.
   static Future<void> markSeen(String id) async {
-    if (!features.containsKey(id)) return;
+    if (!isNew(id)) return;
     final seen = _dismissed..add(id);
     await _box.put(AppConstants.whatsNewSeenKey, seen.toList());
     revision.value++;

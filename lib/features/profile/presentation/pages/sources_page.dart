@@ -3,8 +3,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
-import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/system/extension_dns.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -127,6 +127,7 @@ class SourcesPage extends StatelessWidget {
       ),
       title: 'stremio.row_title'.tr(),
       subtitle: 'stremio.row_subtitle'.tr(),
+      featureId: 'stremio',
       onTap: () => StremioAddonsPage.open(context),
     ),
     _jellyfinRow(context),
@@ -184,10 +185,8 @@ class ProviderTile extends StatelessWidget {
         final loaded = state is ProviderLoaded ? state : null;
         final current = loaded?.currentProvider;
         final id = loaded?.currentProviderId;
-        final name =
-            current?.name ??
-            (kStoreEdition && id != null ? Catalogue.displayName(id) : id) ??
-            '—';
+        final known = current?.name ?? sourceName(id ?? '');
+        final name = known.isEmpty ? '—' : known;
         final total = loaded?.providers.length ?? 0;
         return SettingsNavTile(
           icon: Icons.movie_filter_outlined,

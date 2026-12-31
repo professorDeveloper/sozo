@@ -18,6 +18,7 @@ import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/matching/title_match.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -569,6 +570,7 @@ void main() {
 
   setUp(() async {
     await getIt.reset();
+    SourceNames.shared = SourceNames();
     for (final box in [
       AppConstants.historyBox,
       AppConstants.favoritesBox,
@@ -1787,6 +1789,7 @@ void main() {
   });
 
   testWidgets('a slow source is named, with a way out', (tester) async {
+    SourceNames.shared.take([_Manager().getProvider('src')!]);
     source.loading = Completer<void>();
     await open(tester, card());
     final play = find.byKey(const ValueKey('play-placeholder'));
@@ -1986,7 +1989,7 @@ void main() {
   testWidgets('a series says nothing about an end', (tester) async {
     source.duration = '24 min';
     await open(tester, plain);
-    expect(find.text('24 min'), findsOneWidget);
+    expect(find.text('24m'), findsOneWidget);
     expect(find.textContaining('Ends at '), findsNothing);
   });
 

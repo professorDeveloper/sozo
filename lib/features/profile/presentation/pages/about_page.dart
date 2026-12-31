@@ -365,8 +365,10 @@ class _ServerCountdownTileState extends State<_ServerCountdownTile> {
     final h = rem.inHours.remainder(24);
     final m = rem.inMinutes.remainder(60);
     final s = rem.inSeconds.remainder(60);
-    if (d > 0) return '${d}d ${h}h ${m}m';
-    return '${h}h ${m}m ${s}s';
+    final hm = 'time.hm'.tr(args: ['$h', '$m']);
+    return d > 0
+        ? '${'notifications.time_days'.tr(args: ['$d'])} $hm'
+        : '$hm ${'profile.seconds_short'.tr(args: ['$s'])}';
   }
 
   @override

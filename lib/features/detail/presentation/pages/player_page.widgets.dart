@@ -1601,7 +1601,7 @@ class _SubtitlePreview extends StatelessWidget {
     }
 
     Widget textWidget = Text(
-      'The quick brown fox',
+      'player.subtitle_preview_text'.tr(),
       textAlign: TextAlign.center,
       style: TextStyle(
         color: color,
@@ -1618,7 +1618,7 @@ class _SubtitlePreview extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           Text(
-            'The quick brown fox',
+            'player.subtitle_preview_text'.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: style.fontSize,

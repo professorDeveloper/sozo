@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
 
-/// The page's capsule: white for the one main action, translucent for the
-/// rest.
-class TonightCapsule extends StatelessWidget {
-  const TonightCapsule({
+/// A capsule: white for the one main action in view, translucent for the rest.
+class CapsuleButton extends StatelessWidget {
+  const CapsuleButton({
     super.key,
     required this.label,
-    required this.icon,
+    this.icon,
     required this.onTap,
     this.main = false,
     this.autofocus = false,
@@ -17,7 +16,7 @@ class TonightCapsule extends StatelessWidget {
   static const double height = 48;
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
   final VoidCallback onTap;
   final bool main;
   final bool autofocus;
@@ -27,7 +26,7 @@ class TonightCapsule extends StatelessWidget {
     final button = TextButton.icon(
       onPressed: onTap,
       autofocus: autofocus && !isTvPlatform,
-      icon: Icon(icon, size: main ? 24 : 20),
+      icon: icon == null ? null : Icon(icon, size: main ? 24 : 20),
       label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       style: TextButton.styleFrom(
         backgroundColor: main
@@ -35,7 +34,10 @@ class TonightCapsule extends StatelessWidget {
             : Colors.white.withValues(alpha: 0.18),
         foregroundColor: main ? Colors.black : AppColors.textPrimary,
         minimumSize: const Size(0, height),
-        padding: const EdgeInsetsDirectional.only(start: 18, end: 22),
+        padding: EdgeInsetsDirectional.only(
+          start: icon == null ? 22 : 18,
+          end: 22,
+        ),
         shape: const StadiumBorder(),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -45,8 +47,8 @@ class TonightCapsule extends StatelessWidget {
   }
 }
 
-class TonightRound extends StatelessWidget {
-  const TonightRound({
+class RoundIconButton extends StatelessWidget {
+  const RoundIconButton({
     super.key,
     required this.label,
     required this.icon,
@@ -65,8 +67,8 @@ class TonightRound extends StatelessWidget {
       onPressed: onTap,
       tooltip: label,
       constraints: const BoxConstraints.tightFor(
-        width: TonightCapsule.height,
-        height: TonightCapsule.height,
+        width: CapsuleButton.height,
+        height: CapsuleButton.height,
       ),
       style: IconButton.styleFrom(
         backgroundColor: Colors.white.withValues(alpha: 0.18),
@@ -98,7 +100,7 @@ Widget _onTv(
     child: TvFocusable(
       onPressed: onTap ?? () {},
       autofocus: autofocus,
-      borderRadius: TonightCapsule.height / 2,
+      borderRadius: CapsuleButton.height / 2,
       child: ExcludeFocus(child: IgnorePointer(child: button)),
     ),
   );

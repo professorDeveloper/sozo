@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/edition/title_address.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_about_tab.dart';
@@ -49,6 +50,7 @@ import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_state.dart';
 import 'package:soplay/features/history/data/chapter_read.dart';
 import 'package:soplay/features/history/data/history_service.dart';
+import 'package:soplay/features/my_list/presentation/widgets/folder_choices.dart';
 import 'package:soplay/features/tracker/data/follow_service.dart';
 import 'package:soplay/features/tracker/data/release_watch.dart';
 import 'package:soplay/features/tracker/domain/release_entry.dart';
@@ -410,10 +412,8 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
 
   String _awaitedName() {
     final link = _awaitedLink;
-    if (link != null) return link.providerName;
-    final id = _awaited;
-    return getIt<ProviderManager>().getProvider(id)?.name ??
-        Catalogue.displayName(id);
+    final name = sourceName(_awaited, saved: link?.providerName);
+    return name.isEmpty ? 'profile.provider'.tr() : name;
   }
 
   Future<void> _findOther(BuildContext context, String provider) =>
@@ -1887,6 +1887,15 @@ class _DetailViewState extends State<_DetailView>
       saved: context.read<FavoriteBloc>(),
       showFollow: widget.detail.isSerial,
       following: _isFollowing,
+      folders: _isPrivate
+          ? null
+          : FolderChoices(
+              title: _entity,
+              urls: _addresses,
+              names: _folderNames,
+              folds: true,
+              onChanged: _rereadFavorite,
+            ),
       onToggleMyList: _toggleMyList,
       onToggleFollow: _toggleFollow,
       onMoveToPrivate: _onMoveToPrivate,
@@ -1899,9 +1908,16 @@ class _DetailViewState extends State<_DetailView>
       context,
       title: _entity,
       urls: _addresses,
-      names: widget.detail.genres.map(genreText).toList(),
+      names: _folderNames,
     );
-    if (!mounted) return;
+    if (mounted) _rereadFavorite();
+  }
+
+  List<String> get _folderNames => widget.detail.genres.map(genreText).toList();
+
+  bool get _isPrivate => _addresses.any(getIt<PrivateListService>().contains);
+
+  void _rereadFavorite() {
     final saved = context.read<FavoriteBloc>().state;
     _readFavorite(isFavorited: saved is FavoriteReady && saved.isInList);
   }
@@ -1918,9 +1934,7 @@ class _DetailViewState extends State<_DetailView>
       onToggleFollow: _toggleFollow,
       onFindSources: kStoreEdition ? null : _onFindOtherSources,
       onWatchTogether: _canWatchTogether ? _onWatchTogether : null,
-      onAddToFolder: _addresses.any(getIt<PrivateListService>().contains)
-          ? null
-          : _onAddToFolder,
+      onAddToFolder: _isPrivate ? null : _onAddToFolder,
       onShare: _onShare,
       shareUrl: _shareLink,
       // Moving a title to the private list was a long-press on the + button and

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/extractor/extractor_entity.dart';
 import 'package:soplay/core/extractor/extractor_runner.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -54,6 +55,7 @@ class ProviderManager {
       ..clear()
       ..addAll(providers.where((p) => edition.allowsProvider(p.id)));
     _offline = offline;
+    SourceNames.shared.take(_providers, offline: offline);
     if (!_listed.isCompleted) _listed.complete();
   }
 

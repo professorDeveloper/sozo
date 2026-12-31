@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/format/duration_text.dart';
 import 'package:soplay/core/format/episode_place.dart';
 import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -472,7 +473,7 @@ class _EpisodeCard extends StatelessWidget {
 
   String _facts(BuildContext context) => [
     if (episode.runtime?.trim().isNotEmpty ?? false)
-      durationText(episode.runtime!),
+      lengthText(episode.runtime!),
     if (episode.airdate?.trim().isNotEmpty ?? false)
       airDateText(context, episode.airdate!),
   ].join(' · ');

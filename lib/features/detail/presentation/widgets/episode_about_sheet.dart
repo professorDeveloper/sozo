@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/format/duration_text.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
@@ -40,7 +41,7 @@ class _EpisodeAbout extends StatelessWidget {
     final facts = [
       if (episode.airdate?.isNotEmpty ?? false)
         airDateText(context, episode.airdate!),
-      if (episode.runtime?.isNotEmpty ?? false) durationText(episode.runtime!),
+      if (episode.runtime?.isNotEmpty ?? false) lengthText(episode.runtime!),
     ].join(' · ');
 
     return SafeArea(

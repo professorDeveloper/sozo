@@ -1,112 +1,77 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_html/flutter_html.dart';
-import 'package:markdown/markdown.dart' as md;
+import 'package:intl/intl.dart' as intl;
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/app_updater/presentation/release_notes.dart';
 
+/// What is new, set as a short post.
 class ReleaseNotesView extends StatelessWidget {
-  const ReleaseNotesView({
-    super.key,
-    required this.text,
-    this.fontSize = 13,
-  });
+  const ReleaseNotesView({super.key, required this.text});
 
   final String text;
-  final double fontSize;
 
-  static final _htmlTagPattern = RegExp(r'<[a-zA-Z][^>]*>');
-
-  bool get _looksLikeHtml => _htmlTagPattern.hasMatch(text);
-
-  String get _html => _looksLikeHtml
-      ? text
-      : md.markdownToHtml(
-          text,
-          extensionSet: md.ExtensionSet.gitHubWeb,
-          inlineSyntaxes: [md.InlineHtmlSyntax()],
-        );
+  static const _body = TextStyle(
+    color: AppColors.textSecondary,
+    fontSize: 14.5,
+    height: 1.42,
+  );
+  static const _lead = TextStyle(
+    color: AppColors.textPrimary,
+    fontWeight: FontWeight.w700,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final fs = fontSize;
-    return Html(
-      data: _html,
-      style: {
-        'body': Style(
-          margin: Margins.zero,
-          padding: HtmlPaddings.zero,
-          color: AppColors.textSecondary,
-          fontSize: FontSize(fs),
-          lineHeight: const LineHeight(1.45),
-        ),
-        'p': Style(
-          margin: Margins.only(bottom: 8),
-        ),
-        'h1': Style(
-          fontSize: FontSize(fs + 6),
-          fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
-          margin: Margins.only(bottom: 8),
-        ),
-        'h2': Style(
-          fontSize: FontSize(fs + 4),
-          fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
-          margin: Margins.only(bottom: 6),
-        ),
-        'h3': Style(
-          fontSize: FontSize(fs + 2),
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-          margin: Margins.only(bottom: 6),
-        ),
-        'strong': Style(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
-        'em': Style(fontStyle: FontStyle.italic),
-        'a': Style(
-          color: AppColors.primary,
-          textDecoration: TextDecoration.underline,
-        ),
-        'ul': Style(
-          margin: Margins.only(left: 4, bottom: 8),
-          padding: HtmlPaddings.only(left: 16),
-        ),
-        'ol': Style(
-          margin: Margins.only(left: 4, bottom: 8),
-          padding: HtmlPaddings.only(left: 16),
-        ),
-        'li': Style(margin: Margins.only(bottom: 4)),
-        'code': Style(
-          backgroundColor: AppColors.surfaceVariant,
-          color: AppColors.textPrimary,
-          fontFamily: 'monospace',
-          fontSize: FontSize(fs - 1),
-          padding: HtmlPaddings.symmetric(horizontal: 4, vertical: 1),
-        ),
-        'pre': Style(
-          backgroundColor: AppColors.surfaceVariant,
-          color: AppColors.textPrimary,
-          padding: HtmlPaddings.all(10),
-          margin: Margins.only(bottom: 8),
-          fontFamily: 'monospace',
-          fontSize: FontSize(fs - 1),
-        ),
-        'blockquote': Style(
-          margin: Margins.only(bottom: 8),
-          padding: HtmlPaddings.only(left: 10),
-          border: Border(
-            left: BorderSide(color: AppColors.border, width: 3),
-          ),
-          color: AppColors.textSecondary,
-          fontStyle: FontStyle.italic,
-        ),
-        'hr': Style(
-          backgroundColor: AppColors.border,
-          height: Height(1),
-          margin: Margins.symmetric(vertical: 8),
-        ),
+    final lines = readReleaseNotes(text);
+    return Directionality(
+      // Notes are written in one language, whichever the app speaks.
+      textDirection: intl.Bidi.detectRtlDirectionality(text)
+          ? TextDirection.rtl
+          : TextDirection.ltr,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, line) in lines.indexed) ...[
+            if (i > 0) SizedBox(height: _gap(lines[i - 1], line)),
+            _line(line),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static double _gap(NoteLine before, NoteLine line) => switch (line.kind) {
+    NoteKind.heading => 20,
+    _ when before.kind == NoteKind.tagline => 14,
+    NoteKind.bullet => 9,
+    _ => line.apart || before.kind == NoteKind.bullet ? 12 : 4,
+  };
+
+  static Widget _line(NoteLine line) {
+    final words = Text.rich(
+      TextSpan(
+        children: [
+          for (final span in line.spans)
+            TextSpan(text: span.text, style: span.strong ? _lead : null),
+        ],
+      ),
+      style: switch (line.kind) {
+        NoteKind.tagline => _lead.copyWith(fontSize: 16.5, height: 1.35),
+        NoteKind.heading => _lead.copyWith(fontSize: 15.5, height: 1.35),
+        _ => _body,
       },
+    );
+    if (line.kind != NoteKind.bullet) return words;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        ExcludeSemantics(
+          child: Text('•', style: _body.copyWith(color: AppColors.textHint)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: words),
+      ],
     );
   }
 }

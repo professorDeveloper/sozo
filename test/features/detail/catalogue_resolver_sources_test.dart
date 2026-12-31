@@ -2,6 +2,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/extractor/extractor_runner.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/matching/title_match.dart';
@@ -148,6 +149,13 @@ void main() {
     ], offline: true);
     await locate(using(down()));
     expect(search.asked, ['an:here']);
+  });
+
+  test('its sources keep their names meanwhile', () {
+    SourceNames.shared = SourceNames();
+    manager.updateProviders([_provider('vidapi', name: 'VixSrc')]);
+    manager.updateProviders([_provider('an:here')], offline: true);
+    expect(sourceName('vidapi', saved: 'VidAPI'), 'VixSrc');
   });
 
   test('a backend that came back since is asked again', () async {

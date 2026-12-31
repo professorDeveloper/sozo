@@ -32,14 +32,6 @@ String factText(BuildContext context, RecordFact fact) {
 String titleFormatText(String code) =>
     _keyed(_formats, code) ?? code.replaceAll('_', ' ');
 
-/// "24 min" in the viewer's words. Any other wording is a source's own.
-String durationText(String duration) {
-  final minutes = RegExp(r'^(\d+)\s*min$').firstMatch(duration.trim());
-  return minutes == null
-      ? duration.trim()
-      : 'notifications.time_minutes'.tr(args: [minutes.group(1)!]);
-}
-
 /// A genre as AniList or TMDB names it, "Action & Adventure" included. A
 /// source's own word stays.
 String genreText(String genre) {
@@ -206,6 +198,8 @@ const _countries = {
   'Ireland': 'IE',
   'New Zealand': 'NZ',
   'Poland': 'PL',
+  'Qatar': 'QA',
+  'Slovakia': 'SK',
   'Czech Republic': 'CZ',
   'Hungary': 'HU',
   'Romania': 'RO',

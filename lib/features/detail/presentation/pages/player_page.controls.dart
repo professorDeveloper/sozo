@@ -1066,7 +1066,7 @@ extension _PlayerControls on _PlayerPageState {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '${burst.secs}s',
+                            'profile.seconds_short'.tr(args: ['${burst.secs}']),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14,

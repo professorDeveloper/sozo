@@ -1,7 +1,9 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
@@ -91,8 +93,10 @@ class TonightPool {
 
   String get source => hive.getCurrentProvider();
 
-  String get sourceName =>
-      providers.getProvider(source)?.name ?? Catalogue.displayName(source);
+  String get askedName {
+    final name = sourceName(source);
+    return name.isEmpty ? 'profile.provider'.tr() : name;
+  }
 
   TonightPicker picker({
     TonightMood? mood,

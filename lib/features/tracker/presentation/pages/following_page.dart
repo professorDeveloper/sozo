@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
@@ -421,9 +422,14 @@ class _FollowTile extends StatelessWidget {
                           color: AppColors.textSecondary,
                         ),
                         if (title.provider.isNotEmpty)
-                          AnilistChip(
-                            label: title.provider,
-                            color: AppColors.textHint,
+                          SourceName(
+                            title.provider,
+                            builder: (_, name) => name.isEmpty
+                                ? const SizedBox.shrink()
+                                : AnilistChip(
+                                    label: name,
+                                    color: AppColors.textHint,
+                                  ),
                           ),
                         if (title.autoDownload)
                           AnilistChip(

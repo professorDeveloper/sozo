@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/extensions/source_name.dart';
+import 'package:soplay/core/format/duration_text.dart';
 import 'package:soplay/core/system/app_dates.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
@@ -386,42 +388,43 @@ class _ProviderBreakdown extends StatelessWidget {
       children: [
         for (final row in top)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Column(
               children: [
-                SizedBox(
-                  width: 92,
-                  child: Text(
-                    row.key,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
+                Row(
+                  children: [
+                    Expanded(
+                      child: SourceName(
+                        row.key,
+                        builder: (_, name) => Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Text(
+                      durationText(Duration(seconds: row.value)),
+                      style: const TextStyle(
+                        color: AppColors.textHint,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: peak == 0 ? 0 : row.value / peak,
-                      minHeight: 6,
-                      backgroundColor: Colors.white.withValues(alpha: 0.06),
-                      valueColor: AlwaysStoppedAnimation(AppColors.primary),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 52,
-                  child: Text(
-                    _short(row.value),
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(
-                      color: AppColors.textHint,
-                      fontSize: 11.5,
-                    ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: peak == 0 ? 0 : row.value / peak,
+                    minHeight: 6,
+                    backgroundColor: Colors.white.withValues(alpha: 0.06),
+                    valueColor: AlwaysStoppedAnimation(AppColors.primary),
                   ),
                 ),
               ],
@@ -429,12 +432,6 @@ class _ProviderBreakdown extends StatelessWidget {
           ),
       ],
     );
-  }
-
-  static String _short(int seconds) {
-    final h = seconds ~/ 3600;
-    final m = (seconds % 3600) ~/ 60;
-    return h > 0 ? '${h}h ${m}m' : '${m}m';
   }
 }
 

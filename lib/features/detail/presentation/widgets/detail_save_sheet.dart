@@ -24,12 +24,15 @@ import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
 /// common case and no way at all to reach the other three without the menu.
 /// Now it opens this, where every list the title could be in is visible at
 /// once — including which ones it is already in, which nothing showed before.
+///
+/// [folders] are gone while the title is private: they are never to show it.
 Future<void> showDetailSaveSheet(
   BuildContext context, {
   required FavoriteEntity entity,
   required FavoriteBloc saved,
   required bool showFollow,
   required bool following,
+  Widget? folders,
   required VoidCallback onToggleMyList,
   required VoidCallback onToggleFollow,
   required VoidCallback onMoveToPrivate,
@@ -47,6 +50,7 @@ Future<void> showDetailSaveSheet(
       saved: saved,
       showFollow: showFollow,
       following: following,
+      folders: folders,
       onToggleMyList: onToggleMyList,
       onToggleFollow: onToggleFollow,
       onMoveToPrivate: onMoveToPrivate,
@@ -61,6 +65,7 @@ class _SaveSheet extends StatefulWidget {
     required this.saved,
     required this.showFollow,
     required this.following,
+    required this.folders,
     required this.onToggleMyList,
     required this.onToggleFollow,
     required this.onMoveToPrivate,
@@ -71,6 +76,7 @@ class _SaveSheet extends StatefulWidget {
   final FavoriteBloc saved;
   final bool showFollow;
   final bool following;
+  final Widget? folders;
   final VoidCallback onToggleMyList;
   final VoidCallback onToggleFollow;
   final VoidCallback onMoveToPrivate;
@@ -168,6 +174,7 @@ class _SaveSheetState extends State<_SaveSheet> {
                   widget.onToggleFollow();
                 },
               ),
+            if (!inPrivate) ?widget.folders,
             const Divider(height: 17, indent: 20, endIndent: 20),
             // Not a checkbox: moving a title to the private list is a move, and
             // it opens its own flow. A box that ticks and then asks something
