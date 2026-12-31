@@ -36,6 +36,7 @@ Future<void> showDetailMoreMenu(
   required VoidCallback onToggleFollow,
   required VoidCallback? onFindSources,
   VoidCallback? onWatchTogether,
+  VoidCallback? onAddToFolder,
   required VoidCallback onShare,
   required String? shareUrl,
   required bool inPrivate,
@@ -59,6 +60,7 @@ Future<void> showDetailMoreMenu(
       onToggleFollow: onToggleFollow,
       onFindSources: onFindSources,
       onWatchTogether: onWatchTogether,
+      onAddToFolder: onAddToFolder,
       onShare: onShare,
       shareUrl: shareUrl,
       inPrivate: inPrivate,
@@ -154,6 +156,7 @@ class _DetailMoreMenu extends StatefulWidget {
     required this.onToggleFollow,
     required this.onFindSources,
     required this.onWatchTogether,
+    required this.onAddToFolder,
     required this.onShare,
     required this.shareUrl,
     required this.inPrivate,
@@ -169,6 +172,9 @@ class _DetailMoreMenu extends StatefulWidget {
 
   /// Null for something a party cannot play.
   final VoidCallback? onWatchTogether;
+
+  /// Null for a private title.
+  final VoidCallback? onAddToFolder;
   final VoidCallback onShare;
 
   /// The same link Share sends — held here so Copy can hand it over without
@@ -511,6 +517,17 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                       indent: 16,
                       endIndent: 16,
                     ),
+                    if (widget.onAddToFolder case final VoidCallback add)
+                      _MenuRow(
+                        icon: Icons.create_new_folder_outlined,
+                        label: 'my_list.folder_add'.tr(),
+                        trailing: const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textHint,
+                          size: 20,
+                        ),
+                        onTap: () => _run(add),
+                      ),
                     if (widget.onFindSources != null)
                       _MenuRow(
                         icon: Icons.travel_explore_rounded,

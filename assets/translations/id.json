@@ -1194,7 +1194,20 @@
     "search_hint": "Cari di Daftar saya",
     "search_none": "Tidak ada yang cocok dengan “{}” di daftarmu",
     "status_all": "Semua",
-    "set_status": "Atur status"
+    "set_status": "Atur status",
+    "folder_new": "Folder baru",
+    "folder_add": "Tambahkan ke folder",
+    "folder_name": "Nama folder",
+    "folder_create": "Buat",
+    "folder_rename": "Ganti nama folder",
+    "folder_delete": "Hapus folder",
+    "folder_delete_title": "Hapus “{}”?",
+    "folder_delete_note": "Judul di dalamnya tetap ada di Daftar saya.",
+    "folder_empty": "Folder ini masih kosong. Tekan lama judul mana pun, lalu pilih “Tambahkan ke folder”.",
+    "folder_taken": "Kamu sudah punya folder dengan nama ini.",
+    "folder_long": "Maksimal {} karakter.",
+    "folder_limit": "Kamu bisa punya maksimal {} folder. Hapus satu untuk membuat yang baru.",
+    "folder_full": "Folder ini penuh: maksimal {} judul."
   },
   "deeplink": {
     "opt_in_title": "Buka tautan Sozo di aplikasi ini?",

@@ -67,6 +67,7 @@ import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/domain/entities/view_all.dart';
 import 'package:soplay/features/mal/data/mal_service.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_remote_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
@@ -572,6 +573,7 @@ void main() {
       AppConstants.historyBox,
       AppConstants.favoritesBox,
       AppConstants.privateFavoritesBox,
+      AppConstants.listFoldersBox,
     ]) {
       await Hive.openBox(box, bytes: Uint8List(0));
     }
@@ -638,6 +640,9 @@ void main() {
       ..registerSingleton<ProviderManager>(_Manager())
       ..registerSingleton<AlternateSourceService>(elsewhere)
       ..registerSingleton<PrivateListService>(private)
+      ..registerSingleton<ListFolderStore>(ListFolderStore())
+      ..registerSingleton<MyListLocalDataSource>(local)
+      ..registerSingleton<AddFavoriteUseCase>(AddFavoriteUseCase(repository))
       ..registerSingleton<GetDownloadsUseCase>(
         GetDownloadsUseCase(_Downloads()),
       )
@@ -1688,6 +1693,21 @@ void main() {
     expect(ticked(), findsNothing);
     expect(local.getAll(), isEmpty);
     expect(find.text('Removed from My List'), findsOneWidget);
+  });
+
+  testWidgets('More puts the title in a folder, and in My List', (
+    tester,
+  ) async {
+    await getIt<ListFolderStore>().create('Winter');
+    await open(tester, plain);
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await settle(tester);
+    await tester.tap(find.text('Add to folder'));
+    await settle(tester);
+    await tester.tap(find.text('Winter'));
+    await settle(tester);
+    expect(getIt<ListFolderStore>().folders().single.holds({_src}), isTrue);
+    expect(local.isFavoriteByUrl(_src), isTrue);
   });
 
   DetailArgs card({String title = 'Plain title'}) => DetailArgs(

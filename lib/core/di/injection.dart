@@ -242,11 +242,14 @@ import 'package:soplay/features/trivia/presentation/bloc/hub/trivia_hub_bloc.dar
 import 'package:soplay/features/trivia/presentation/bloc/leaderboard/leaderboard_bloc.dart';
 import 'package:soplay/features/trivia/presentation/bloc/topfans/top_fans_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folders_remote_data_source.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_remote_data_source.dart';
 import 'package:soplay/features/user_lists/data/datasources/user_lists_remote_data_source.dart';
 import 'package:soplay/features/user_lists/data/repositories/user_lists_repository_impl.dart';
 import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
+import 'package:soplay/features/my_list/data/list_folder_sync.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/private_list/data/private_mover.dart';
 import 'package:soplay/features/my_list/data/repositories/my_list_repository_impl.dart';
@@ -501,7 +504,9 @@ Future<void> configureDependencies() async {
     ),
   );
   getIt.registerLazySingleton<AniSkipService>(() => AniSkipService());
-  getIt.registerLazySingleton<BackupService>(() => BackupService());
+  getIt.registerLazySingleton<BackupService>(
+    () => BackupService(folders: getIt<ListFolderStore>()),
+  );
 
   getIt.registerLazySingleton<ProviderProbe>(
     () => ProviderProbe(
@@ -941,11 +946,26 @@ Future<void> configureDependencies() async {
   );
   getIt.registerSingleton<MyListLocalDataSource>(MyListLocalDataSource());
   getIt.registerSingleton<PrivateListService>(PrivateListService());
+  getIt.registerSingleton<ListFolderStore>(ListFolderStore());
+  getIt.registerSingleton<ListFolderSync>(
+    ListFolderSync(
+      remote: ListFoldersRemoteDataSource(dio: getIt<Dio>()),
+      store: getIt<ListFolderStore>(),
+      account: () {
+        final hive = getIt<HiveService>();
+        return hive.isLoggedIn ? hive.getUser()?.id ?? '' : null;
+      },
+      reconnects: Connectivity().onConnectivityChanged.where(
+        (r) => r.any((c) => c != ConnectivityResult.none),
+      ),
+    ),
+  );
   getIt.registerSingleton<MyListRepository>(
     MyListRepositoryImpl(
       getIt<MyListRemoteDataSource>(),
       getIt<MyListLocalDataSource>(),
       getIt<HiveService>(),
+      folders: getIt<ListFolderSync>(),
       reconnects: Connectivity().onConnectivityChanged.where(
         (r) => r.any((c) => c != ConnectivityResult.none),
       ),
@@ -1428,6 +1448,7 @@ Future<void> configureDependencies() async {
 Future<void> _onProfileScopeChanged({required bool resync}) async {
   getIt<HistoryService>().revision.value++;
   getIt<MyListLocalDataSource>().revision.value++;
+  getIt<ListFolderStore>().revision.value++;
   final private = getIt<PrivateListService>()..lock();
   private.revision.value++;
   final hive = getIt<HiveService>();

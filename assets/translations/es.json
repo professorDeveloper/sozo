@@ -1194,7 +1194,20 @@
     "search_hint": "Buscar en Mi lista",
     "search_none": "Nada de tu lista coincide con «{}»",
     "status_all": "Todo",
-    "set_status": "Elegir estado"
+    "set_status": "Elegir estado",
+    "folder_new": "Nueva carpeta",
+    "folder_add": "Añadir a una carpeta",
+    "folder_name": "Nombre de la carpeta",
+    "folder_create": "Crear",
+    "folder_rename": "Cambiar nombre",
+    "folder_delete": "Eliminar carpeta",
+    "folder_delete_title": "¿Eliminar «{}»?",
+    "folder_delete_note": "Sus títulos se quedan en Mi lista.",
+    "folder_empty": "Aún no hay nada en esta carpeta. Mantén pulsado un título y elige «Añadir a una carpeta».",
+    "folder_taken": "Ya tienes una carpeta con este nombre.",
+    "folder_long": "{} caracteres como máximo.",
+    "folder_limit": "Puedes tener {} carpetas como máximo. Elimina una para crear otra.",
+    "folder_full": "Esta carpeta está llena: caben {} títulos como máximo."
   },
   "deeplink": {
     "opt_in_title": "¿Abrir los enlaces de Sozo en esta app?",

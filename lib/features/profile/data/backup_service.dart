@@ -8,7 +8,9 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
+import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/profile/data/extension_backup.dart';
 import 'package:soplay/features/profiles/data/profile_session.dart';
 
@@ -75,10 +77,12 @@ class BackupService {
   /// still restores: it simply has neither.
   static const int formatVersion = 2;
 
-  BackupService({ExtensionBackup? extensions})
-    : _extensions = extensions ?? ExtensionBackup();
+  BackupService({ExtensionBackup? extensions, ListFolderStore? folders})
+    : _extensions = extensions ?? ExtensionBackup(),
+      _folders = folders ?? ListFolderStore();
 
   final ExtensionBackup _extensions;
+  final ListFolderStore _folders;
 
   /// Boxes worth carrying to another device.
   static const List<String> _boxes = [
@@ -88,6 +92,8 @@ class BackupService {
     AppConstants.privateFavoritesBox,
     AppConstants.userListsBox,
     AppConstants.streakBox,
+    // Last: what is private has to be known by then.
+    AppConstants.listFoldersBox,
   ];
 
   /// Settings that are caches or device-local, and would be wrong elsewhere.
@@ -139,6 +145,10 @@ class BackupService {
     for (final name in _boxes) {
       final actual = ProfileScope.box(name);
       if (!Hive.isBoxOpen(actual)) continue;
+      if (name == AppConstants.listFoldersBox) {
+        boxes[name] = _folders.export();
+        continue;
+      }
       final box = Hive.box(actual);
       final out = <String, dynamic>{};
       final Iterable<(String, dynamic)> keys = name == AppConstants.settingsBox
@@ -300,6 +310,15 @@ class BackupService {
       final values = entry.value;
       if (values is! Map) {
         skipped++;
+        continue;
+      }
+      if (name == AppConstants.listFoldersBox) {
+        final here = await _folders.restore(
+          values.values,
+          leaveOut: PrivateListService().contains,
+        );
+        restored += here;
+        skipped += values.length - here;
         continue;
       }
       final box = Hive.box(actual);

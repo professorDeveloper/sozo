@@ -1194,7 +1194,20 @@
     "search_hint": "Search My List",
     "search_none": "Nothing in your list matches “{}”",
     "status_all": "All",
-    "set_status": "Set status"
+    "set_status": "Set status",
+    "folder_new": "New folder",
+    "folder_add": "Add to folder",
+    "folder_name": "Folder name",
+    "folder_create": "Create",
+    "folder_rename": "Rename folder",
+    "folder_delete": "Delete folder",
+    "folder_delete_title": "Delete “{}”?",
+    "folder_delete_note": "Its titles stay in My List.",
+    "folder_empty": "Nothing in this folder yet. Hold any title and choose “Add to folder”.",
+    "folder_taken": "You already have a folder with this name.",
+    "folder_long": "{} characters at most.",
+    "folder_limit": "You can have {} folders at most. Delete one to make a new one.",
+    "folder_full": "This folder is full: it holds {} titles at most."
   },
   "deeplink": {
     "opt_in_title": "Open Sozo links in this app?",

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/sheet_check.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_state.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_more_menu.dart';
@@ -138,7 +139,7 @@ class _SaveSheetState extends State<_SaveSheet> {
               ),
             ),
             const SizedBox(height: 6),
-            _Check(
+            SheetCheck(
               label: 'detail.my_list'.tr(),
               icon: Icons.bookmark_rounded,
               checked: inList && !inPrivate,
@@ -150,7 +151,7 @@ class _SaveSheetState extends State<_SaveSheet> {
                 kind: kind,
                 entity: widget.entity,
                 sync: _sync,
-                builder: (_, active, toggle) => _Check(
+                builder: (_, active, toggle) => SheetCheck(
                   label: kind.labelKey.tr(),
                   icon: kind.icon,
                   checked: active,
@@ -158,7 +159,7 @@ class _SaveSheetState extends State<_SaveSheet> {
                 ),
               ),
             if (widget.showFollow)
-              _Check(
+              SheetCheck(
                 label: 'detail.follow_series'.tr(),
                 icon: Icons.notifications_active_rounded,
                 checked: _following,
@@ -193,38 +194,6 @@ class _SaveSheetState extends State<_SaveSheet> {
             ),
             const SizedBox(height: 4),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Check extends StatelessWidget {
-  const _Check({
-    required this.label,
-    required this.icon,
-    required this.checked,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool checked;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: Semantics(
-        checked: checked,
-        child: ListTile(
-          leading: Icon(icon, color: checked ? AppColors.primary : null),
-          title: Text(label),
-          trailing: Icon(
-            checked ? Icons.check_circle_rounded : Icons.circle_outlined,
-            color: checked ? AppColors.primary : AppColors.textSecondary,
-          ),
-          onTap: onTap,
         ),
       ),
     );

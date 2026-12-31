@@ -43,6 +43,7 @@ class ProfileScope {
     AppConstants.favoritesBox,
     AppConstants.privateFavoritesBox,
     AppConstants.userListsBox,
+    AppConstants.listFoldersBox,
   };
 
   /// Settings keys that describe one person rather than the device.

@@ -473,6 +473,7 @@ Future<void> _initHive() async {
       AppConstants.streakBox,
       AppConstants.favoritesBox,
       AppConstants.userListsBox,
+      AppConstants.listFoldersBox,
     ])
       BoxRecovery.open(name, directory: dir.path),
     secure(AppConstants.privateFavoritesBox),

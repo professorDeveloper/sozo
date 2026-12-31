@@ -1194,7 +1194,20 @@
     "search_hint": "Buscar na Minha lista",
     "search_none": "Nada na sua lista corresponde a “{}”",
     "status_all": "Tudo",
-    "set_status": "Definir status"
+    "set_status": "Definir status",
+    "folder_new": "Nova pasta",
+    "folder_add": "Adicionar a uma pasta",
+    "folder_name": "Nome da pasta",
+    "folder_create": "Criar",
+    "folder_rename": "Renomear pasta",
+    "folder_delete": "Excluir pasta",
+    "folder_delete_title": "Excluir “{}”?",
+    "folder_delete_note": "Os títulos dela continuam em Minha lista.",
+    "folder_empty": "Ainda não há nada nesta pasta. Segure qualquer título e escolha “Adicionar a uma pasta”.",
+    "folder_taken": "Você já tem uma pasta com esse nome.",
+    "folder_long": "No máximo {} caracteres.",
+    "folder_limit": "Você pode ter no máximo {} pastas. Exclua uma para criar outra.",
+    "folder_full": "Esta pasta está cheia: cabem no máximo {} títulos."
   },
   "deeplink": {
     "opt_in_title": "Abrir links do Sozo neste app?",
