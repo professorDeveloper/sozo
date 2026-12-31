@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/localization/line_height.dart';
@@ -69,7 +71,9 @@ int searchGridColumns(double width) {
   if (width < 620) return 4;
   if (width < 900) return 5;
   if (width < 1200) return 6;
-  return 7;
+  if (!isDesktopPlatform) return 7;
+  // A wider window gets more posters, not bigger ones.
+  return math.max(7, width ~/ 176);
 }
 
 double searchCardHeight(double tileWidth, [BuildContext? context]) =>
