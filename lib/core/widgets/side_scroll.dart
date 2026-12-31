@@ -162,7 +162,7 @@ class _DesktopSideScrollState extends State<_DesktopSideScroll> {
                   child: Center(
                     child: ListenableBuilder(
                       listenable: Listenable.merge([_hover, _ends]),
-                      builder: (context, _) => _Arrow(
+                      builder: (context, _) => SideArrow(
                         forward: forward,
                         size: row.arrowSize,
                         shown:
@@ -193,8 +193,10 @@ class _SidesOnly extends CustomClipper<Rect> {
   bool shouldReclip(_SidesOnly oldClipper) => false;
 }
 
-class _Arrow extends StatefulWidget {
-  const _Arrow({
+/// The round button at one end of something that has more to show there.
+class SideArrow extends StatefulWidget {
+  const SideArrow({
+    super.key,
     required this.forward,
     required this.size,
     required this.shown,
@@ -207,10 +209,10 @@ class _Arrow extends StatefulWidget {
   final VoidCallback onPressed;
 
   @override
-  State<_Arrow> createState() => _ArrowState();
+  State<SideArrow> createState() => _SideArrowState();
 }
 
-class _ArrowState extends State<_Arrow> {
+class _SideArrowState extends State<SideArrow> {
   bool _over = false;
 
   @override

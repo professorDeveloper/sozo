@@ -408,6 +408,25 @@ class PointerRegion extends StatelessWidget {
   }
 }
 
+/// Names a control that is only an icon when the mouse rests on it. Not on a
+/// phone, where a tooltip would answer a long press.
+class DesktopTip extends StatelessWidget {
+  const DesktopTip({super.key, required this.message, required this.child});
+
+  final String message;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => isDesktopPlatform
+      ? Tooltip(
+          message: message,
+          excludeFromSemantics: true,
+          waitDuration: const Duration(milliseconds: 500),
+          child: child,
+        )
+      : child;
+}
+
 class DesktopRefreshButton extends StatelessWidget {
   const DesktopRefreshButton({
     super.key,

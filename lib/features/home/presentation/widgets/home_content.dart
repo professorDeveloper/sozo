@@ -21,6 +21,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/nav_prefs.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/system/startup_prompts.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -525,7 +526,9 @@ class _HomeContentBody extends StatelessWidget {
                   // Clear the floating nav capsule: desktop pill (~66+18) and
                   // mobile glass capsule (62 bar + 12 gap + safe area).
                   height: isDesktopPlatform
-                      ? 100
+                      ? NavPrefs.desktopStyle.value == NavPrefs.floating
+                            ? 100
+                            : 20
                       : MediaQuery.paddingOf(context).bottom + 88,
                 ),
               ),
