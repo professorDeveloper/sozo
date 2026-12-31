@@ -10,6 +10,7 @@ import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/home/presentation/pages/genres_page.dart';
 import 'package:soplay/features/search/presentation/widgets/genre_tile.dart';
+import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 
 import '../../support/desktop_app.dart';
@@ -144,6 +145,29 @@ void main() {
       expect(
         tester.getSize(find.byType(GenreTile).first).width,
         inInclusiveRange(200, 345),
+      );
+    });
+  }
+
+  for (final width in const [800.0, 1366.0, 1920.0, 2560.0]) {
+    testWidgets('settings at $width are a column to read', (tester) async {
+      setWindow(tester, Size(width, 768));
+      await tester.pumpWidget(
+        desktopApp(
+          home: const SettingsPageScaffold(
+            title: 'Settings',
+            children: [SizedBox(key: Key('row'), height: 40)],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final row = tester.getRect(find.byKey(const Key('row')));
+      expect(row.width, 720 - 2 * 16);
+      expect(row.center.dx, width / 2);
+      expect(
+        tester.getSize(find.byType(ListView)).width,
+        width,
+        reason: 'the wheel works beside the column too',
       );
     });
   }

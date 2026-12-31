@@ -114,6 +114,15 @@ SliverGridDelegate responsiveGridDelegate({
 int columnsAcross(double width, {required int least, required double tile}) =>
     isDesktopPlatform ? math.max(least, width ~/ tile) : least;
 
+/// What is left on each side of a column of [width] in the middle of a
+/// computer's window; nothing off a computer. As padding inside a scroll view
+/// rather than a [MaxWidthBox] round it, so the wheel works beside the text
+/// too and the scroll bar stays at the window's edge.
+double columnMargin(BuildContext context, {double width = 720}) =>
+    isDesktopPlatform
+    ? math.max(0, (MediaQuery.sizeOf(context).width - width) / 2)
+    : 0;
+
 /// Stops a column of text from running the full width of a wide window.
 ///
 /// The clamp is the [ConstrainedBox] alone, with no platform gate in front of

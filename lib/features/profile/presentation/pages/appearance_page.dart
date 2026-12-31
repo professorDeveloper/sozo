@@ -49,9 +49,14 @@ class AppearancePage extends StatelessWidget {
         ),
         actions: const [_ResetAction()],
       ),
-      body: const SingleChildScrollView(
-        padding: EdgeInsets.only(top: 4, bottom: 40),
-        child: AppearanceSettings(),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          columnMargin(context),
+          4,
+          columnMargin(context),
+          40,
+        ),
+        child: const AppearanceSettings(),
       ),
     );
   }

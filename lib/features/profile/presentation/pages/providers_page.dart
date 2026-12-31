@@ -9,6 +9,7 @@ import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/extensions/source_language.dart' as srclang;
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/bundled_logo.dart';
@@ -133,7 +134,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
               ? _filteredProviders(state.providers)
               : const <ProviderEntity>[];
           final favorites = getIt<HiveService>().getFavoriteProviders().toSet();
-          return Column(
+          final list = Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
@@ -290,6 +291,9 @@ class _ProvidersPageState extends State<ProvidersPage> {
               ),
             ],
           );
+          return isDesktopPlatform
+              ? MaxWidthBox(maxWidth: 760, child: list)
+              : list;
         },
       ),
     );

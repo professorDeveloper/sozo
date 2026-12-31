@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
@@ -62,9 +63,9 @@ class SettingsPageScaffold extends StatelessWidget {
       body: ListView(
         scrollCacheExtent: SettingsReveal.cacheExtent,
         padding: EdgeInsets.fromLTRB(
-          16,
+          16 + columnMargin(context),
           8,
-          16,
+          16 + columnMargin(context),
           MediaQuery.paddingOf(context).bottom + 24,
         ),
         children: children,

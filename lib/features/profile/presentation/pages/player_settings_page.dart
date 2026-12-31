@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/detail/presentation/pages/player_controls_page.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_info_fields_sheet.dart';
@@ -15,7 +16,6 @@ import 'package:soplay/core/player/media_controller.dart'
 import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/player/quality_preference.dart';
 import 'package:soplay/core/storage/hive_service.dart';
-import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/subtitles/subtitle_languages.dart';
 import 'package:soplay/features/detail/domain/entities/subtitle_style.dart';
@@ -186,7 +186,12 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
       ),
       body: ListView(
         scrollCacheExtent: SettingsReveal.cacheExtent,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+        padding: EdgeInsets.fromLTRB(
+          16 + columnMargin(context),
+          12,
+          16 + columnMargin(context),
+          40,
+        ),
         children: [
           if (canChoosePlayerEngine) ...[
             SettingsLabel('profile.player_engine_section'.tr()),
