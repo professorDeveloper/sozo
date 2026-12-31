@@ -260,3 +260,15 @@ bool isSeekRefusal(String error) {
 /// device another program holds. The picture goes on.
 bool isMissingSound(String error) =>
     error.toLowerCase().contains('initialize audio device');
+
+/// mpv or ffmpeg saying that one way of decoding in hardware is not to be had
+/// here: "Failed to allocate AVHWDeviceContext.", "Failed to create D3D11
+/// Device", "Hardware decoding of this stream is unsupported?". The next way
+/// is tried by itself, software last.
+bool isHardwareRefusal(String error) {
+  final l = error.toLowerCase();
+  return l.contains('hwdevice') ||
+      l.contains('hwdec') ||
+      l.contains('hardware decoding') ||
+      RegExp(r'\b(could not|failed to) create (a )?(d3d\w* )?device').hasMatch(l);
+}

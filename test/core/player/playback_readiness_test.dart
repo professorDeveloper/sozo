@@ -412,4 +412,25 @@ void main() {
     expect(isMissingSound('Error decoding audio.'), isFalse);
     expect(isMissingSound('Failed to open https://example.com/a.mkv.'), isFalse);
   });
+
+  test('a computer that cannot decode in hardware still opens the film', () {
+    for (final line in const [
+      // Windows without a graphics card, 2027-01-01.
+      'Failed to allocate AVHWDeviceContext.',
+      'Failed to create D3D11 Device: E_FAIL',
+      'Could not create device.',
+      'Hardware decoding of this stream is unsupported?',
+    ]) {
+      expect(isHardwareRefusal(line), isTrue, reason: line);
+    }
+    for (final line in const [
+      'Could not open codec.',
+      'Failed to open https://example.com/a.mkv.',
+      'tcp: ffurl_read returned 0xffffff92',
+      'Failed to recognize file format.',
+      'Could not open/initialize audio device -> no sound.',
+    ]) {
+      expect(isHardwareRefusal(line), isFalse, reason: line);
+    }
+  });
 }
