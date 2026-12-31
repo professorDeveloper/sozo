@@ -261,16 +261,17 @@ bool isSeekRefusal(String error) {
 bool isMissingSound(String error) =>
     error.toLowerCase().contains('initialize audio device');
 
-/// mpv or ffmpeg saying that one way of decoding in hardware is not to be had
-/// here: "Failed to allocate AVHWDeviceContext.", "Failed to create D3D11
-/// Device", "Hardware decoding of this stream is unsupported?". The next way
-/// is tried by itself, software last.
+/// mpv saying that one way of decoding in hardware is not to be had here:
+/// "Failed to allocate AVHWDeviceContext.", "Failed to create D3D11 Device",
+/// "Failed to create Direct3D device" (mpv's video/d3d.c). It tries the next
+/// way by itself, software last.
 bool isHardwareRefusal(String error) {
   final l = error.toLowerCase();
   // A frame lost in the middle of a film: the page reopens it in software.
   if (l.contains('error while decoding')) return false;
   return l.contains('hwdevice') ||
       l.contains('hwdec') ||
-      l.contains('hardware decoding') ||
-      RegExp(r'\b(could not|failed to) create (a )?(d3d\w* )?device').hasMatch(l);
+      l.contains('hw frames') ||
+      l.contains('hardware decod') ||
+      RegExp(r'\bi?(direct3d|d3d\d)').hasMatch(l);
 }

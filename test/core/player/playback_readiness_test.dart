@@ -418,7 +418,10 @@ void main() {
       // Windows without a graphics card, 2027-01-01.
       'Failed to allocate AVHWDeviceContext.',
       'Failed to create D3D11 Device: E_FAIL',
-      'Could not create device.',
+      'Failed to create Direct3D device: E_FAIL',
+      'Failed to create IDirect3D9Ex object',
+      'Failed to load D3D11 library',
+      'Failed to allocate hw frames.',
       'Hardware decoding of this stream is unsupported?',
     ]) {
       expect(isHardwareRefusal(line), isTrue, reason: line);
