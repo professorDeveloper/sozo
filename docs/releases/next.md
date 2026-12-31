@@ -15,7 +15,7 @@ tagline: Less choosing, more watching.
 - **Continue in one tap.** Home opens on what you were watching and plays that episode.
 - **A source fails? Sozo moves on.** It finds another one that plays and keeps your place.
 - **New title page.** Episodes, seasons, the sequel and season downloads in one place.
-- **On a computer:** click, wheel, right click and keys in any layout, and lighter on a plain laptop.
+- **On a computer:** Sozo no longer closes itself on some Windows machines, runs much lighter, and the mouse and keys do what you expect.
 - **On phones:** a mini player while you browse, and iPhone downloads that go on after you leave the app.
 - **More to watch.** Stremio addons by link, free films from the Internet Archive, and CloudStream plugins that used to fail on Android.
 -->
@@ -114,12 +114,14 @@ One suggestion instead of a wall of posters. The card is on Home after Continue 
 
 ## 🖥️ On a computer
 
-<p align="center"><img src="../images/next/desktop.jpg" alt="Home on a computer: the menu with names on the left, a whole row of posters, and the right-click menu" width="95%"/></p>
+<p align="center"><img src="../images/next/desktop.jpg" alt="Home on Windows: the menu with names on the left and a whole row of posters on the first screen" width="95%"/></p>
 
+- **It stays open on Windows.** v3.2.1 closed itself a few seconds after Home opened on our test machine without a graphics card, at every start. The new way of drawing in Flutter was the reason, and Sozo no longer uses it on Windows. If your Sozo closed or stuttered, try this version.
+- **Films on the first screen.** The first row of posters stands right under the big picture.
 - **The mouse does what you expect.** Click to pause, double click for full screen, turn the wheel for volume, right click for a menu. Rows have arrows, and Shift with the wheel moves them.
 - **Keys work in any layout,** Russian included. Press <kbd>?</kbd> for the whole list. <kbd>Ctrl</kbd>+<kbd>K</kbd> searches, <kbd>F11</kbd> is full screen, <kbd>C</kbd> turns subtitles on and off.
 - **It carries on.** "Continuing from 42:10", with Start over. Speed, quality, subtitle and sound language go on to the next film.
-- **Lighter.** Nothing is blurred behind the bars, tabs are built when you open them, and the player redraws far less. On a 1080p screen, Auto plays 1080p instead of 4K.
+- **Much lighter.** On that machine a standing Home kept almost four processor cores busy. Now it takes 1 % of one. The player redraws far less too. On a 1080p screen, Auto plays 1080p instead of 4K.
 - **If your computer cannot keep up,** the player notices the lost frames and steps down by itself, with Undo.
 - **Full screen without a flash on Windows,** and closing the window really closes the app.
 - **A wide window shows more,** not bigger. The menu is on the left with names; the old floating bar is in Settings.
@@ -139,6 +141,8 @@ One suggestion instead of a wall of posters. The card is on Home after Continue 
 
 - **Messages** such as "Added to My List" no longer cover the tab bar.
 - **Settings on a computer,** with the 18+ switch, can now be opened.
+- **Auto keeps to your film:** when a source fails, it no longer opens another film with a longer name, such as Cars 2 for Cars.
+- **The error card** in the player answers the mouse.
 - **Source names:** a saved title keeps its source's name when the server does not answer.
 - **The update window** shows what is new before you download it.
 - **Home:** the name, Play and the dots share one line, and a save button stands beside Play.
@@ -210,7 +214,7 @@ The `tv-` files are this same app, named for the television. There is also a sep
 - 🔁 **Manba ishlamasa,** Sozo boshqasini o'zi topadi va to'xtagan joyingizni saqlaydi.
 - 🎬 **Film va serial sahifasi yangilandi:** qismlar, fasllar, davomi va faslni yuklab olish bir joyda.
 - 🧩 **Manbalar.** Android'da avval yuklanmagan CloudStream plaginlari endi yuklanadi (ishlamagan plaginda *O'rnatish*ni qayta bosing). Stremio addonlari va Internet Archive'dagi bepul filmlar qo'shildi.
-- 🖥️ **Kompyuterda** endi haqiqiy kompyuter ilovasidek: bosib to'xtatish, g'ildirak bilan ovoz, o'ng tugma menyusi, istalgan klaviatura tilida tugmalar. Oddiy noutbukda ham yengilroq ishlaydi.
+- 🖥️ **Kompyuterda** endi haqiqiy kompyuter ilovasidek: bosib to'xtatish, g'ildirak bilan ovoz, o'ng tugma menyusi, istalgan klaviatura tilida tugmalar. Windows'da ba'zi kompyuterlarda o'zi yopilib qolishi tuzatildi, Home esa protsessorni deyarli band qilmaydi.
 - 📱 **iPhone.** Ilovadan chiqsangiz ham yuklab olish davom etadi. Buni haqiqiy iPhone'da hali sinamadik, natijasini yozib yuboring.
 - ❄️ **Qishki rejim:** *Ko'rinish* sozlamalarida.
 
