@@ -24,6 +24,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
+  // Impeller, Flutter's default here since 3.47, draws through OpenGL ES on
+  // Windows. It is slower than Skia there and crashes on some machines
+  // (flutter/flutter#191353, #192092, #199182).
+  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
