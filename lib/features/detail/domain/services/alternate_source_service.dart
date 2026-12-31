@@ -41,6 +41,9 @@ class AlternateSource {
 
   /// Whether this is good enough to pick for someone rather than offer them.
   bool get isTrustworthy => match.isTrustworthy;
+
+  /// Whether this may start playing without being asked for.
+  bool get isSafeUnasked => match.isSafeUnasked;
 }
 
 /// Finding the thing you are watching on a source that still works.
