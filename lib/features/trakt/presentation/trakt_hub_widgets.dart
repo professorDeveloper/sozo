@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/format/duration_text.dart';
 import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -639,8 +640,8 @@ class _TraktItemSheetState extends State<TraktItemSheet> {
                             ),
                           if (m.runtime != null && m.runtime! > 0)
                             AnilistChip(
-                              label: 'notifications.time_minutes'.tr(
-                                args: ['${m.runtime}'],
+                              label: durationText(
+                                Duration(minutes: m.runtime!),
                               ),
                               icon: Icons.schedule_rounded,
                               color: AppColors.textSecondary,

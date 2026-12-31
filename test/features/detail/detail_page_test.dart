@@ -1989,7 +1989,7 @@ void main() {
   testWidgets('a series says nothing about an end', (tester) async {
     source.duration = '24 min';
     await open(tester, plain);
-    expect(find.text('24 min'), findsOneWidget);
+    expect(find.text('24m'), findsOneWidget);
     expect(find.textContaining('Ends at '), findsNothing);
   });
 

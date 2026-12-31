@@ -2278,6 +2278,7 @@
     "minutes": "{} phút trước",
     "hours": "{} giờ trước",
     "m": "{} phút",
+    "h": "{} giờ",
     "hm": "{} giờ {} phút",
     "days": "{} ngày trước"
   },

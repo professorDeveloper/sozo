@@ -2278,6 +2278,7 @@
     "minutes": "hace {} min",
     "hours": "hace {} h",
     "m": "{} min",
+    "h": "{} h",
     "hm": "{} h {} min",
     "days": "hace {} d"
   },

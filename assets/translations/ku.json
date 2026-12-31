@@ -2278,6 +2278,7 @@
     "minutes": "{} deq berê",
     "hours": "{} s berê",
     "m": "{} deqe",
+    "h": "{} s",
     "hm": "{} s {} d",
     "days": "{} r berê"
   },

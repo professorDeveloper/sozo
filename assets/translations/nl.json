@@ -2278,6 +2278,7 @@
     "minutes": "{} min geleden",
     "hours": "{} u geleden",
     "m": "{} min",
+    "h": "{} u",
     "hm": "{} u {} min",
     "days": "{} d geleden"
   },

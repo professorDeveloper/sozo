@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/source_name.dart';
+import 'package:soplay/core/format/duration_text.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/detail/presentation/widgets/not_here_card.dart';
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
@@ -490,7 +491,7 @@ class _MetaLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final score = detail.record?.score ?? detail.score;
-    final duration = durationText(detail.duration ?? '');
+    final duration = lengthText(detail.duration ?? '');
     final country = countryText(detail.country ?? '');
     final ahead = this.ahead;
 

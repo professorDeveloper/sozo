@@ -2278,6 +2278,7 @@
     "minutes": "{} min ago",
     "hours": "{} h ago",
     "m": "{}m",
+    "h": "{}h",
     "hm": "{}h {}m",
     "days": "{} d ago"
   },

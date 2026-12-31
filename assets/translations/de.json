@@ -2278,6 +2278,7 @@
     "minutes": "vor {} Min.",
     "hours": "vor {} Std.",
     "m": "{} Min.",
+    "h": "{} Std.",
     "hm": "{} Std. {} Min.",
     "days": "vor {} T."
   },

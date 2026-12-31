@@ -2278,6 +2278,7 @@
     "minutes": "{} daqiqa oldin",
     "hours": "{} soat oldin",
     "m": "{} daqiqa",
+    "h": "{} soat",
     "hm": "{} soat {} daqiqa",
     "days": "{} kun oldin"
   },

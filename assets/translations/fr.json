@@ -2278,6 +2278,7 @@
     "minutes": "il y a {} min",
     "hours": "il y a {} h",
     "m": "{} min",
+    "h": "{} h",
     "hm": "{} h {} min",
     "days": "il y a {} j"
   },

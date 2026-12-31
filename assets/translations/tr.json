@@ -2278,6 +2278,7 @@
     "minutes": "{} dk önce",
     "hours": "{} sa önce",
     "m": "{} dk",
+    "h": "{} sa",
     "hm": "{} sa {} dk",
     "days": "{} g önce"
   },

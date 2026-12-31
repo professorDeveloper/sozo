@@ -1,3 +1,4 @@
+import 'package:soplay/core/format/duration_text.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/detail/domain/services/episode_row_title.dart';
 import 'package:soplay/features/detail/presentation/widgets/load_error_text.dart';
@@ -3231,7 +3232,7 @@ class _EpisodeRow extends StatelessWidget {
     final group = e.scanlator;
     if (isManga && group != null && group.isNotEmpty) parts.add(group);
     if (air != null && air.isNotEmpty) parts.add(airDateText(context, air));
-    if (run != null && run.isNotEmpty) parts.add(durationText(run));
+    if (run != null && run.isNotEmpty) parts.add(lengthText(run));
     return parts.join(' · ');
   }
 }

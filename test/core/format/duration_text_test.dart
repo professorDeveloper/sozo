@@ -30,6 +30,25 @@ void main() {
     expect(durationText(long), '1 ч 12 мин');
   });
 
+  test('a round hour has no empty minutes after it', () {
+    const two = Duration(hours: 2);
+    _speak('en');
+    expect(durationText(two), '2h');
+    _speak('uz');
+    expect(durationText(two), '2 soat');
+    _speak('ru');
+    expect(durationText(two), '2 ч');
+  });
+
+  test('a length a source wrote is read, whatever its form', () {
+    _speak('uz');
+    expect(lengthText('1h 46m'), '1 soat 46 daqiqa');
+    expect(lengthText('106 min'), '1 soat 46 daqiqa');
+    expect(lengthText('2h'), '2 soat');
+    expect(lengthText(' feature length '), 'feature length');
+    expect(lengthText(''), '');
+  });
+
   test('so is a place in a run with seasons', () {
     _speak('en');
     expect(episodePlaceText('S2 E5'), 'S2 · E5');

@@ -2278,6 +2278,7 @@
     "minutes": "{} mnt lalu",
     "hours": "{} jam lalu",
     "m": "{} mnt",
+    "h": "{} jam",
     "hm": "{} j {} mnt",
     "days": "{} hr lalu"
   },

@@ -13,6 +13,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soplay/core/format/duration_text.dart';
 import 'package:soplay/core/localization/borrowed_localizations.dart';
 import 'package:soplay/core/widgets/flip_clock.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
@@ -259,8 +260,8 @@ void main() {
       tester,
     ) async {
       await pumpAbout(tester, recordOf(const []), language: 'uz');
-      expect(durationText('24 min'), '24 daq');
-      expect(durationText('1h 40m'), '1h 40m');
+      expect(lengthText('24 min'), '24 daqiqa');
+      expect(lengthText('1h 40m'), '1 soat 40 daqiqa');
       expect(countryText('Japan'), 'Yaponiya');
       expect(countryText('United States of America'), 'AQSH');
       expect(countryText('US'), 'AQSH');

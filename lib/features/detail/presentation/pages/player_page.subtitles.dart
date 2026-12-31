@@ -1368,7 +1368,7 @@ extension _PlayerSubtitles on _PlayerPageState {
   String _fmtSubtitleOffset(int ms) {
     final s = (ms / 1000.0).abs().toStringAsFixed(2);
     final sign = ms > 0 ? '+' : (ms < 0 ? '−' : '');
-    return '$sign$s s';
+    return 'automation.seconds'.tr(args: ['$sign$s']);
   }
 
   String _fmtSubtitleRate(double rate) =>
