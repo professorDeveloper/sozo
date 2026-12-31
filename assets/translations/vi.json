@@ -2498,13 +2498,13 @@
     "unreachable": "Liên kết này không phản hồi khi kiểm tra"
   },
   "update": {
-    "available_title": "Đã có phiên bản mới (v{})",
+    "available_title": "Đã có phiên bản mới",
     "available_body": "Đã có phiên bản mới của ứng dụng.",
     "later": "Để sau",
     "now": "Cập nhật",
     "open_store": "Mở trong App Store",
     "required_title": "Cần cập nhật",
-    "required_body": "Vui lòng cài phiên bản mới (v{}) để tiếp tục dùng ứng dụng.",
+    "required_body": "Vui lòng cài phiên bản mới để tiếp tục dùng ứng dụng.",
     "exit_app": "Thoát ứng dụng",
     "downloading": "Đang tải bản cập nhật…",
     "install_failed": "Không cài được bản cập nhật",

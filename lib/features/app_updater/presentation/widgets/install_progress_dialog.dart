@@ -64,12 +64,12 @@ void showInstallProgressDialog(
                   ClipRRect(
                     borderRadius: BorderRadius.circular(6),
                     child: LinearProgressIndicator(
-                      value: controller.progress > 0 ? controller.progress : null,
+                      value: controller.progress > 0
+                          ? controller.progress
+                          : null,
                       minHeight: 8,
                       backgroundColor: AppColors.surfaceVariant,
-                      valueColor: const AlwaysStoppedAnimation(
-                        Color(0xFF10B981),
-                      ),
+                      valueColor: const AlwaysStoppedAnimation(Colors.white),
                     ),
                   ),
                   const SizedBox(height: 10),

@@ -2498,13 +2498,13 @@
     "unreachable": "Dieser Link hat bei der Prüfung nicht geantwortet"
   },
   "update": {
-    "available_title": "Neue Version verfügbar (v{})",
+    "available_title": "Neue Version verfügbar",
     "available_body": "Eine neue Version der App ist verfügbar.",
     "later": "Später",
     "now": "Aktualisieren",
     "open_store": "Im App Store öffnen",
     "required_title": "Update erforderlich",
-    "required_body": "Installiere die neue Version (v{}), um die App weiter zu nutzen.",
+    "required_body": "Installiere die neue Version, um die App weiter zu nutzen.",
     "exit_app": "App beenden",
     "downloading": "Update wird geladen …",
     "install_failed": "Update wurde nicht installiert",

@@ -2498,13 +2498,13 @@
     "unreachable": "Tautan ini tidak menjawab saat diperiksa"
   },
   "update": {
-    "available_title": "Versi baru tersedia (v{})",
+    "available_title": "Versi baru tersedia",
     "available_body": "Versi baru aplikasi sudah tersedia.",
     "later": "Nanti",
     "now": "Perbarui",
     "open_store": "Buka di App Store",
     "required_title": "Perlu pembaruan",
-    "required_body": "Pasang versi baru (v{}) untuk terus menggunakan aplikasi.",
+    "required_body": "Pasang versi baru untuk terus menggunakan aplikasi.",
     "exit_app": "Keluar dari aplikasi",
     "downloading": "Mengunduh pembaruan…",
     "install_failed": "Pembaruan tidak terpasang",

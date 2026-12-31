@@ -2498,13 +2498,13 @@
     "unreachable": "Dema hat kontrolkirin vê girêdanê bersiv neda"
   },
   "update": {
-    "available_title": "Guhertoyeke nû heye (v{})",
+    "available_title": "Guhertoyeke nû heye",
     "available_body": "Guhertoyeke nû ya sepanê heye.",
     "later": "Paşê",
     "now": "Nû bike",
     "open_store": "Di App Store de veke",
     "required_title": "Nûkirin pêwîst e",
-    "required_body": "Ji kerema xwe guhertoya nû (v{}) saz bike da ku bikaranîna sepanê bidomînî.",
+    "required_body": "Ji kerema xwe guhertoya nû saz bike da ku bikaranîna sepanê bidomînî.",
     "exit_app": "Ji sepanê derkeve",
     "downloading": "Nûkirin tê daxistin…",
     "install_failed": "Nûkirin nehat sazkirin",

@@ -15,15 +15,13 @@ import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/network/external_dio.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/capsule_button.dart';
 import 'package:soplay/features/app_updater/domain/entities/app_version_check.dart';
 import 'package:soplay/features/app_updater/domain/repositories/app_updater_repository.dart';
 import 'package:soplay/features/app_updater/presentation/pages/force_update_page.dart';
 import 'package:soplay/features/app_updater/presentation/widgets/install_progress_dialog.dart';
 import 'package:soplay/features/app_updater/presentation/widgets/update_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-/// The green the updater's own surfaces share with the force-update page.
-const Color _accent = Color(0xFF10B981);
 
 class UpdateChecker {
   static const MethodChannel _platform = MethodChannel('soplay/platform');
@@ -236,17 +234,16 @@ class UpdateChecker {
         ),
         actions: [
           if (downloadUrl != null)
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(
-                'update.download_in_browser'.tr(),
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
+            CapsuleButton(
+              label: 'update.download_in_browser'.tr(),
+              main: true,
+              autofocus: true,
+              onTap: () => Navigator.of(ctx).pop(true),
             ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _accent),
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('general.close'.tr()),
+          CapsuleButton(
+            label: 'general.close'.tr(),
+            autofocus: downloadUrl == null,
+            onTap: () => Navigator.of(ctx).pop(false),
           ),
         ],
       ),

@@ -2498,13 +2498,13 @@
     "unreachable": "Bu bağlantı kontrol edildiğinde yanıt vermedi"
   },
   "update": {
-    "available_title": "Yeni sürüm mevcut (v{})",
+    "available_title": "Yeni sürüm mevcut",
     "available_body": "Uygulamanın yeni bir sürümü mevcut.",
     "later": "Daha sonra",
     "now": "Güncelle",
     "open_store": "App Store’da aç",
     "required_title": "Güncelleme gerekli",
-    "required_body": "Uygulamayı kullanmaya devam etmek için yeni sürümü (v{}) yükle.",
+    "required_body": "Uygulamayı kullanmaya devam etmek için yeni sürümü yükle.",
     "exit_app": "Uygulamadan çık",
     "downloading": "Güncelleme indiriliyor…",
     "install_failed": "Güncelleme yüklenemedi",

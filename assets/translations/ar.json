@@ -2502,13 +2502,13 @@
     "unreachable": "لم يستجب هذا الرابط عند فحصه"
   },
   "update": {
-    "available_title": "يتوفر إصدار جديد (v{})",
+    "available_title": "يتوفر إصدار جديد",
     "available_body": "يتوفر إصدار جديد من التطبيق.",
     "later": "لاحقًا",
     "now": "تحديث",
     "open_store": "فتح في App Store",
     "required_title": "التحديث مطلوب",
-    "required_body": "ثبّت الإصدار الجديد (v{}) لمتابعة استخدام التطبيق.",
+    "required_body": "ثبّت الإصدار الجديد لمتابعة استخدام التطبيق.",
     "exit_app": "إغلاق التطبيق",
     "downloading": "جارٍ تنزيل التحديث…",
     "install_failed": "تعذّر تثبيت التحديث",

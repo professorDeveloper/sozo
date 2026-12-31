@@ -2498,13 +2498,13 @@
     "unreachable": "Bu havola tekshirilganda javob bermadi"
   },
   "update": {
-    "available_title": "Yangi versiya chiqdi (v{})",
+    "available_title": "Yangi versiya chiqdi",
     "available_body": "Ilovaning yangi versiyasi mavjud.",
     "later": "Keyinroq",
     "now": "Yangilash",
     "open_store": "App Store’da ochish",
     "required_title": "Yangilash shart",
-    "required_body": "Ilovadan foydalanishni davom ettirish uchun yangi versiyani (v{}) o‘rnating.",
+    "required_body": "Ilovadan foydalanishni davom ettirish uchun yangi versiyani o‘rnating.",
     "exit_app": "Ilovadan chiqish",
     "downloading": "Yangilanish yuklanmoqda…",
     "install_failed": "Yangilanish o‘rnatilmadi",

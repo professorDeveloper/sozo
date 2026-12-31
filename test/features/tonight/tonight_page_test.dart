@@ -16,10 +16,10 @@ import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
+import 'package:soplay/core/widgets/capsule_button.dart';
 import 'package:soplay/features/tonight/domain/tonight_mood.dart';
 import 'package:soplay/features/tonight/presentation/pages/tonight_page.dart';
 import 'package:soplay/features/tonight/presentation/widgets/tonight_art.dart';
-import 'package:soplay/features/tonight/presentation/widgets/tonight_button.dart';
 
 import 'tonight_support.dart';
 
@@ -480,8 +480,8 @@ void main() {
 
         final bounds = Offset.zero & size;
         for (final button in [
-          ...find.byType(TonightCapsule).evaluate(),
-          ...find.byType(TonightRound).evaluate(),
+          ...find.byType(CapsuleButton).evaluate(),
+          ...find.byType(RoundIconButton).evaluate(),
         ]) {
           final box = button.renderObject! as RenderBox;
           final rect = box.localToGlobal(Offset.zero) & box.size;
@@ -491,7 +491,7 @@ void main() {
         }
 
         for (var i = 0; i < 3; i++) {
-          await tester.tap(find.byType(TonightCapsule).last);
+          await tester.tap(find.byType(CapsuleButton).last);
           await settle(tester);
           expect(tester.takeException(), isNull);
         }
@@ -509,7 +509,7 @@ void main() {
     final first = shown(tester, ['Heat', 'Ronin']);
     final watch = tester.getCenter(find.byKey(_watch));
     expect(
-      tester.getCenter(find.byType(TonightRound).first).dx,
+      tester.getCenter(find.byType(RoundIconButton).first).dx,
       lessThan(watch.dx),
     );
     await tester.fling(
@@ -528,8 +528,8 @@ void main() {
       String? label;
       context.visitAncestorElements((element) {
         label = switch (element.widget) {
-          TonightCapsule(:final label) => label,
-          TonightRound(:final label) => label,
+          CapsuleButton(:final label) => label,
+          RoundIconButton(:final label) => label,
           AppChip(:final label) => label,
           _ => null,
         };

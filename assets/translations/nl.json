@@ -2498,13 +2498,13 @@
     "unreachable": "Deze link reageerde niet bij de controle"
   },
   "update": {
-    "available_title": "Nieuwe versie beschikbaar (v{})",
+    "available_title": "Nieuwe versie beschikbaar",
     "available_body": "Er is een nieuwe versie van de app beschikbaar.",
     "later": "Later",
     "now": "Bijwerken",
     "open_store": "Openen in de App Store",
     "required_title": "Update vereist",
-    "required_body": "Installeer de nieuwe versie (v{}) om de app te blijven gebruiken.",
+    "required_body": "Installeer de nieuwe versie om de app te blijven gebruiken.",
     "exit_app": "App afsluiten",
     "downloading": "Update downloaden…",
     "install_failed": "Update is niet geïnstalleerd",

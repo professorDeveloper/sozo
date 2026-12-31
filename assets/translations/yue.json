@@ -2498,13 +2498,13 @@
     "unreachable": "檢查嘅時候呢條連結冇回應"
   },
   "update": {
-    "available_title": "有新版本 (v{})",
+    "available_title": "有新版本",
     "available_body": "呢個 app 有新版本喇。",
     "later": "遲啲先",
     "now": "更新",
     "open_store": "喺 App Store 開啟",
     "required_title": "必須更新",
-    "required_body": "請安裝新版本 (v{}) 先可以繼續用呢個 app。",
+    "required_body": "請安裝新版本先可以繼續用呢個 app。",
     "exit_app": "結束 app",
     "downloading": "下載緊更新…",
     "install_failed": "裝唔到更新",

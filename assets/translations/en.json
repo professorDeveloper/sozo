@@ -2498,13 +2498,13 @@
     "unreachable": "This link did not respond when checked"
   },
   "update": {
-    "available_title": "New version available (v{})",
+    "available_title": "New version available",
     "available_body": "A new version of the app is available.",
     "later": "Later",
     "now": "Update",
     "open_store": "Open in App Store",
     "required_title": "Update required",
-    "required_body": "Please install the new version (v{}) to continue using the app.",
+    "required_body": "Please install the new version to continue using the app.",
     "exit_app": "Exit app",
     "downloading": "Downloading update…",
     "install_failed": "Update couldn't be installed",

@@ -1,15 +1,11 @@
-import 'dart:io';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soplay/core/theme/app_colors.dart';
-import 'package:soplay/core/theme/app_theme.dart';
+import 'package:soplay/core/widgets/capsule_button.dart';
 import 'package:soplay/features/app_updater/domain/entities/app_version_check.dart';
+import 'package:soplay/features/app_updater/presentation/widgets/notes_scroller.dart';
 import 'package:soplay/features/app_updater/presentation/widgets/release_notes_view.dart';
-
-const Color _androidAccent = Color(0xFF10B981);
-const Color _iosAccent = Color(0xFF0F172A);
 
 class ForceUpdatePage extends StatelessWidget {
   const ForceUpdatePage({
@@ -23,105 +19,118 @@ class ForceUpdatePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Platform.isIOS ? _iosAccent : _androidAccent;
-    final hasAction = Platform.isAndroid ||
-        (check.storeUrl != null && check.storeUrl!.isNotEmpty);
-    final actionLabel = Platform.isIOS
-        ? 'update.open_store'.tr()
-        : 'update.now'.tr();
+    final onApple = Theme.of(context).platform == TargetPlatform.iOS;
+    final notes = check.releaseNotes?.trim() ?? '';
 
     return PopScope(
       canPop: false,
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
-            child: Column(
-              children: [
-                const Spacer(),
-                Container(
-                  width: 88,
-                  height: 88,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.system_update_alt,
-                    color: accent,
-                    size: 44,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'update.required_title'.tr(),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'update.required_body'.tr(args: ['${check.version}']),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
-                    height: 1.4,
-                  ),
-                ),
-                if ((check.releaseNotes ?? '').trim().isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, space) => NotesScroller(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: space.maxHeight,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                            child: _words(notes),
+                          ),
+                        ),
+                      ),
                     ),
-                    child: ReleaseNotesView(
-                      text: check.releaseNotes!,
-                      fontSize: 13,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!onApple || (check.storeUrl ?? '').isNotEmpty)
+                          CapsuleButton(
+                            label:
+                                (onApple ? 'update.open_store' : 'update.now')
+                                    .tr(),
+                            main: true,
+                            autofocus: true,
+                            onTap: () => onUpdate(context),
+                          ),
+                        // iOS does not let an app close itself.
+                        if (!onApple) ...[
+                          const SizedBox(height: 10),
+                          CapsuleButton(
+                            label: 'update.exit_app'.tr(),
+                            onTap: SystemNavigator.pop,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
-                const Spacer(),
-                if (hasAction)
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: accent,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(kButtonRadius),
-                        ),
-                      ),
-                      onPressed: () => onUpdate(context),
-                      child: Text(
-                        actionLabel,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => SystemNavigator.pop(),
-                  child: Text(
-                    'update.exit_app'.tr(),
-                    style: const TextStyle(color: AppColors.textHint),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _words(String notes) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Container(
+        width: 76,
+        height: 76,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.1),
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.system_update_alt_rounded,
+          color: AppColors.textPrimary,
+          size: 34,
+        ),
+      ),
+      const SizedBox(height: 22),
+      Text(
+        'update.required_title'.tr(),
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+          height: 1.25,
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text(
+        'update.required_body'.tr(),
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 14.5,
+          height: 1.42,
+        ),
+      ),
+      if (notes.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: ReleaseNotesView(text: notes),
+        ),
+      ],
+    ],
+  );
 }

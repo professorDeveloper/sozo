@@ -1,131 +1,104 @@
-import 'dart:io';
-
-import 'package:flutter/cupertino.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/system/star_prompt.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/tv/tv.dart';
+import 'package:soplay/core/widgets/capsule_button.dart';
 import 'package:soplay/features/app_updater/domain/entities/app_version_check.dart';
+import 'package:soplay/features/app_updater/presentation/widgets/notes_scroller.dart';
 import 'package:soplay/features/app_updater/presentation/widgets/release_notes_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const Color _androidAccent = Color(0xFF10B981);
-const Color _iosAccent = Color(0xFF0F172A);
-
-Future<bool?> showUpdateDialog(
-  BuildContext context,
-  AppVersionCheck check,
-) {
-  if (Platform.isIOS) {
-    return showCupertinoDialog<bool>(
+/// Whether the viewer wants the update now. Null or false: not now.
+Future<bool?> showUpdateDialog(BuildContext context, AppVersionCheck check) =>
+    showDialog<bool>(
       context: context,
-      barrierDismissible: true,
-      builder: (ctx) => _CupertinoUpdateDialog(check: check),
+      builder: (_) => _UpdateDialog(check: check),
     );
-  }
-  return showDialog<bool>(
-    context: context,
-    barrierDismissible: true,
-    builder: (ctx) => _MaterialUpdateDialog(check: check),
-  );
-}
 
-class _MaterialUpdateDialog extends StatelessWidget {
-  const _MaterialUpdateDialog({required this.check});
+class _UpdateDialog extends StatelessWidget {
+  const _UpdateDialog({required this.check});
+
   final AppVersionCheck check;
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    final notes = check.releaseNotes?.trim() ?? '';
+    final onApple = Theme.of(context).platform == TargetPlatform.iOS;
+    final canOpen = !onApple || (check.storeUrl ?? '').isNotEmpty;
+    void answer(bool now) => Navigator.of(context).pop(now);
+
+    return Dialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(
-        'update.available_title'.tr(args: ['${check.version}']),
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w700,
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: isTvPlatform ? 620 : 440,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
         ),
-      ),
-      content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            (check.releaseNotes ?? '').trim().isEmpty
-                ? Text(
-                    'update.available_body'.tr(),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      height: 1.4,
+            Flexible(
+              child: NotesScroller(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'update.available_title'.tr(),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ReleaseNotesView(
+                        text: notes.isEmpty
+                            ? 'update.available_body'.tr()
+                            : notes,
+                      ),
+                      if (!isTvPlatform) const _StarOnGitHubButton(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: 10,
+                overflowSpacing: 10,
+                overflowAlignment: OverflowBarAlignment.end,
+                overflowDirection: VerticalDirection.up,
+                children: [
+                  if (canOpen)
+                    CapsuleButton(
+                      label: 'update.later'.tr(),
+                      onTap: () => answer(false),
                     ),
-                  )
-                : ReleaseNotesView(text: check.releaseNotes!, fontSize: 14),
-            const SizedBox(height: 8),
-            const _StarOnGitHubButton(),
+                  CapsuleButton(
+                    label: !canOpen
+                        ? 'general.ok'.tr()
+                        : (onApple ? 'update.open_store' : 'update.now').tr(),
+                    main: true,
+                    autofocus: true,
+                    onTap: () => answer(canOpen),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(
-            'update.later'.tr(),
-            style: const TextStyle(color: AppColors.textSecondary),
-          ),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: _androidAccent),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text('update.now'.tr()),
-        ),
-      ],
-    );
-  }
-}
-
-class _CupertinoUpdateDialog extends StatelessWidget {
-  const _CupertinoUpdateDialog({required this.check});
-  final AppVersionCheck check;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasStore = check.storeUrl != null && check.storeUrl!.isNotEmpty;
-    return CupertinoAlertDialog(
-      title: Text('update.available_title'.tr(args: ['${check.version}'])),
-      content: Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            (check.releaseNotes ?? '').trim().isEmpty
-                ? Text('update.available_body'.tr())
-                : ReleaseNotesView(text: check.releaseNotes!, fontSize: 14),
-            const SizedBox(height: 6),
-            const _StarOnGitHubButton(),
-          ],
-        ),
-      ),
-      actions: [
-        if (hasStore)
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('update.later'.tr()),
-          ),
-        if (hasStore)
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            textStyle: const TextStyle(color: _iosAccent),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text('update.open_store'.tr()),
-          )
-        else
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('general.ok'.tr()),
-          ),
-      ],
     );
   }
 }
@@ -144,20 +117,15 @@ class _StarOnGitHubButton extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      type: MaterialType.transparency,
-      child: TextButton.icon(
-        onPressed: _star,
-        icon: const Icon(Icons.star_rounded, size: 16),
-        label: Text('star.update_button'.tr()),
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.textSecondary,
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          textStyle: const TextStyle(fontSize: 12.5),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: _star,
+    icon: const Icon(Icons.star_rounded, size: 16),
+    label: Text('star.update_button'.tr()),
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.textHint,
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(0, 44),
+      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+    ),
+  );
 }
