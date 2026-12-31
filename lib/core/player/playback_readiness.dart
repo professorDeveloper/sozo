@@ -267,6 +267,8 @@ bool isMissingSound(String error) =>
 /// is tried by itself, software last.
 bool isHardwareRefusal(String error) {
   final l = error.toLowerCase();
+  // A frame lost in the middle of a film: the page reopens it in software.
+  if (l.contains('error while decoding')) return false;
   return l.contains('hwdevice') ||
       l.contains('hwdec') ||
       l.contains('hardware decoding') ||

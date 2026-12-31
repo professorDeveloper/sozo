@@ -425,6 +425,7 @@ void main() {
     }
     for (final line in const [
       'Could not open codec.',
+      'Error while decoding frame (hardware decoding)!',
       'Failed to open https://example.com/a.mkv.',
       'tcp: ffurl_read returned 0xffffff92',
       'Failed to recognize file format.',
