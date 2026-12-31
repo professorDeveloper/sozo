@@ -5,7 +5,8 @@ The dragon artwork and its animation come from the v3.2.0 banner. Only the
 right-hand column changes: the eyebrow, the version badge, two tagline lines
 and up to four chips.
 
-The words come from a comment in docs/releases/v<version>.md:
+The words come from a comment in the notes, docs/releases/v<version>.md or
+next.md:
 
     <!-- banner
     eyebrow: PATCH RELEASE
@@ -18,8 +19,8 @@ Every key is optional. Without the comment, the eyebrow says NEW or PATCH
 RELEASE and the month, the tagline is a generic one, and the chips name the
 areas of the merged changes (see banner_text).
 
---still writes a copy without animation, the frame a viewer with reduced motion
-sees. It is the one rendered to PNG for Telegram, which cannot show SVG.
+still_banner() is a copy without animation, the frame a viewer with reduced
+motion sees. It is the one rendered to PNG for Telegram, which cannot show SVG.
 """
 import argparse
 import datetime as dt
@@ -27,6 +28,9 @@ import html
 import re
 import sys
 from pathlib import Path
+
+import release_app as app
+from release_post import areas, changes, read_log, read_notes
 
 TEMPLATE = Path("docs/images/v3.2.0/banner.svg")
 RIGHT = '<g transform="translate(640,0)">'
@@ -94,6 +98,21 @@ def banner_text(version, notes_text="", areas=(), today=None):
             "line2": line2, "chips": chips[:MAX_CHIPS]}
 
 
+def tagline_of(version, notes_text):
+    t = banner_text(version, notes_text)
+    return f"{t['line1']} {t['line2']}"
+
+
+def still_banner(root, version, notes_text, items, names=None):
+    """The frame for a picture. A banner already in the repository, drawn or
+    hand-edited, is the one people see on the release page; it is used as it is."""
+    committed = Path(root) / app.BANNER.format(version=version)
+    if committed.is_file():
+        return still(committed.read_text(encoding="utf-8"))
+    template = (Path(root) / TEMPLATE).read_text(encoding="utf-8")
+    return render(template, banner_text(version, notes_text, areas(items)), still_frame=True)
+
+
 def fitted(x, y, cls, text, size, extra=""):
     attrs = f'x="{x}" y="{y}" class="{cls}"{extra}'
     if text_width(text, size) > COLUMN:
@@ -151,31 +170,17 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--version", required=True)
     p.add_argument("--out", required=True)
-    p.add_argument("--still", action="store_true")
     p.add_argument("--root", default=".")
-    p.add_argument("--log", default="", help="`git log --format=%%s` since the last tag; its areas are the chips when the notes name none")
+    p.add_argument("--log", default="", help="what `release_post.py log` wrote; its areas are the chips when the notes name none")
     p.add_argument("--keep", action="store_true", help="leave an existing banner alone")
     a = p.parse_args()
-    root = Path(a.root)
-    out = Path(a.out)
+    root, out = Path(a.root), Path(a.out)
     if a.keep and out.is_file():
         print(f"{out} already exists; left as it is")
         return 0
-    notes = root / "docs" / "releases" / f"v{a.version}.md"
-    notes_text = notes.read_text(encoding="utf-8") if notes.is_file() else ""
-    committed = root / "docs" / "images" / f"v{a.version}" / "banner.svg"
-    if a.still and committed.is_file():
-        # A banner already in the repository, drawn or hand-edited, is the one
-        # people saw on the release page; the PNG shows the same.
-        svg = still(committed.read_text(encoding="utf-8"))
-        t = {"from": str(committed)}
-    else:
-        from compose_release_notes import areas, changes
-        log = Path(a.log).read_text(encoding="utf-8").splitlines() if a.log else []
-        t = banner_text(a.version, notes_text, areas(changes(log)))
-        svg = render((root / TEMPLATE).read_text(encoding="utf-8"), t, a.still)
+    t = banner_text(a.version, read_notes(root, a.version), areas(changes(read_log(a.log))))
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(svg, encoding="utf-8")
+    out.write_text(render((root / TEMPLATE).read_text(encoding="utf-8"), t), encoding="utf-8")
     print(f"{out}: {t}")
     return 0
 
