@@ -236,6 +236,27 @@ void main() {
     expect(dot(), 0);
   });
 
+  testWidgets('passing to the next slide rebuilds no slide', (tester) async {
+    await show(tester);
+    await tester.pump();
+    bool isSlide(Element e) =>
+        '${e.widget.runtimeType}' == '_MovieSlideContent';
+    final built = tester.allElements.where(isSlide).toSet();
+    expect(built, isNotEmpty);
+    final rebuilt = <Element>[];
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (built.contains(element)) rebuilt.add(element);
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1200);
+    await tester.pumpAndSettle();
+    debugOnRebuildDirtyWidget = null;
+
+    expect(tester.widget<PageView>(find.byType(PageView)).controller!.page, 1);
+    expect(rebuilt, isEmpty);
+  });
+
   testWidgets('a slide does not leave under a finger', (tester) async {
     await show(tester);
     await tester.pump(const Duration(seconds: 6));

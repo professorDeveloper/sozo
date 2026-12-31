@@ -50,7 +50,10 @@ class HomeBanner extends StatefulWidget {
 class _HomeBannerState extends State<HomeBanner> {
   late final PageController _ctrl;
   Timer? _timer;
-  int _page = 0;
+
+  /// The slide shown. The dots alone listen: rebuilding the pager as it
+  /// crosses to the next slide costs a frame in the middle of the swipe.
+  final _page = ValueNotifier<int>(0);
   final Set<String> _trackedBanners = {};
 
   @override
@@ -67,9 +70,7 @@ class _HomeBannerState extends State<HomeBanner> {
     super.didUpdateWidget(old);
     // Another source: the pager goes with its slides and comes back at the
     // first one.
-    if (_page >= widget.slides.length) {
-      _page = math.max(0, widget.slides.length - 1);
-    }
+    _page.value = math.min(_page.value, math.max(0, widget.slides.length - 1));
   }
 
   /// Counted afresh from every slide and every touch, so a slide never leaves
@@ -86,7 +87,7 @@ class _HomeBannerState extends State<HomeBanner> {
       // Auto-advancing on top of a drag or a fling yanked the slide out from
       // under the finger; skip this tick and take the next one instead.
       if (_ctrl.position.isScrollingNotifier.value) return;
-      final next = (_page + 1) % widget.slides.length;
+      final next = (_page.value + 1) % widget.slides.length;
       _ctrl.animateToPage(
         next,
         duration: const Duration(milliseconds: 700),
@@ -120,6 +121,7 @@ class _HomeBannerState extends State<HomeBanner> {
   void dispose() {
     _timer?.cancel();
     _ctrl.dispose();
+    _page.dispose();
     super.dispose();
   }
 
@@ -159,7 +161,7 @@ class _HomeBannerState extends State<HomeBanner> {
               physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
               itemCount: widget.slides.length,
               onPageChanged: (i) {
-                setState(() => _page = i);
+                _page.value = i;
                 _trackBannerView(i);
               },
               itemBuilder: (_, index) => _HeroMotion(
@@ -179,7 +181,13 @@ class _HomeBannerState extends State<HomeBanner> {
               right: 16,
               bottom: 12,
               child: IgnorePointer(
-                child: _HeroDots(count: widget.slides.length, index: _page),
+                child: RepaintBoundary(
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _page,
+                    builder: (context, page, _) =>
+                        _HeroDots(count: widget.slides.length, index: page),
+                  ),
+                ),
               ),
             ),
         ],
