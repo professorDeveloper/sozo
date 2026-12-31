@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 class PinKeypad extends StatefulWidget {
   const PinKeypad({
@@ -264,7 +265,11 @@ class _KeyButtonState extends State<_KeyButton> {
           color: Colors.transparent,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(onTap: widget.onTap, child: child),
+          child: InkWell(
+            mouseCursor: clickCursor,
+            onTap: widget.onTap,
+            child: child,
+          ),
         ),
       ),
     );

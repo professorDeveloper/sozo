@@ -4,6 +4,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/nav_prefs.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 
@@ -11,7 +12,7 @@ import 'package:soplay/core/theme/app_theme.dart';
 /// quick-nav customizer to soplay tokens: a draft copy edited freely, persisted
 /// only on Save; reorder by drag; 4–6 tabs; mandatory tabs locked.
 Future<void> showTabCustomizer(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

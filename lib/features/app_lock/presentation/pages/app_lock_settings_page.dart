@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/app_lock/domain/repositories/app_lock_repository.dart';
 
 class AppLockSettingsPage extends StatefulWidget {
@@ -231,6 +232,7 @@ class _Row extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

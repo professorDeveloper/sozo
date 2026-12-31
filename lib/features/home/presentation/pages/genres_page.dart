@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
@@ -84,7 +85,11 @@ class _GenresPageState extends State<GenresPage> {
     // Fewer, bigger covers than Search's grid: this page is only genres, so
     // each can be a picture worth recognising rather than a thumbnail — two
     // across a phone, three on a small tablet, four on anything wider.
-    final columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
+    final columns = columnsAcross(
+      width,
+      least: width >= 900 ? 4 : (width >= 600 ? 3 : 2),
+      tile: 280,
+    );
     final shown = _shown;
 
     return Scaffold(
@@ -100,12 +105,23 @@ class _GenresPageState extends State<GenresPage> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                    child: TextField(
-                      onChanged: (v) => setState(() => _query = v),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'search.filter_genres_hint'.tr(),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: isDesktopPlatform ? 720 : double.infinity,
+                        ),
+                        child: TextField(
+                          onChanged: (v) => setState(() => _query = v),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: 'search.filter_genres_hint'.tr(),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

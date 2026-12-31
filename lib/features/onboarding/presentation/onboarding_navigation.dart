@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/home/domain/home_rail.dart';
 import 'package:soplay/features/onboarding/data/taste_sources.dart';
@@ -27,6 +28,13 @@ OnboardingController get _controller => getIt<OnboardingController>();
 /// The page every setup route is built with: a shared-axis move in the
 /// reading direction, and a plain fade when animations are turned off.
 Page<void> onboardingPage(GoRouterState state, Widget child) {
+  if (isDesktopPlatform) {
+    return MaterialPage<void>(
+      key: state.pageKey,
+      name: state.uri.path,
+      child: child,
+    );
+  }
   return CustomTransitionPage<void>(
     key: state.pageKey,
     name: state.uri.path,

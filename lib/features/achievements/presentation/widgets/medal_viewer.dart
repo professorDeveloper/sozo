@@ -8,6 +8,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'package:soplay/core/system/share_sheet.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_medal.dart';
 
@@ -533,6 +534,7 @@ class _TierLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       child: Container(
         color: selected ? tier.labelColor.withValues(alpha: 0.08) : null,

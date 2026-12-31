@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/sources/data/source_check_store.dart';
 import 'package:soplay/features/sources/domain/source_check_service.dart';
@@ -84,7 +85,7 @@ class DeviceVerdictBadge extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
         onTap: () {
           HapticFeedback.selectionClick();
@@ -439,7 +440,7 @@ Future<void> showSourceCheckSheet(
   required String name,
   String? note,
 }) {
-  return showModalBottomSheet<void>(
+  return showSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(

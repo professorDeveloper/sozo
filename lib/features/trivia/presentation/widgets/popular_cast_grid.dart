@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/features/trivia/domain/entities/cast_person_entity.dart';
 import 'package:soplay/features/trivia/presentation/widgets/cast_card.dart';
 
@@ -82,10 +83,18 @@ const EdgeInsets kCastGridPadding = EdgeInsets.fromLTRB(12, 8, 12, 24);
 ///
 /// The ratio is 0.80 rather than 0.92 because the name wraps to two lines (a
 /// one-line name at this tile width truncates people like "Victoria Pedretti").
-const SliverGridDelegateWithFixedCrossAxisCount _delegate =
-    SliverGridDelegateWithFixedCrossAxisCount(
-  crossAxisCount: 3,
-  mainAxisSpacing: 14,
-  crossAxisSpacing: 8,
-  childAspectRatio: 0.80,
-);
+///
+/// A computer's window is many such tiles wide.
+SliverGridDelegate get _delegate => isDesktopPlatform
+    ? const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 132,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.80,
+      )
+    : const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.80,
+      );

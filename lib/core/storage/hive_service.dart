@@ -1300,6 +1300,13 @@ class HiveService {
   Future<void> setNavStyle(String value) =>
       _settingsBox.put('nav_style', value);
 
+  /// 'side' unless 'floating' was chosen on this computer.
+  String get desktopNavStyle =>
+      _settingsBox.get('desktop_nav_style') == 'floating' ? 'floating' : 'side';
+
+  Future<void> setDesktopNavStyle(String value) =>
+      _settingsBox.put('desktop_nav_style', value);
+
   // Bottom-nav tab set + order (list of TabId.name). Absent ⇒ current shipped
   // 5 tabs ⇒ existing users see an identical bar (back-compat).
   List<String> get tabOrder {

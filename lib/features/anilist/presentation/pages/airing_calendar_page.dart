@@ -7,7 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/data/airing_reminders.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/anilist/domain/anilist_error_text.dart';
@@ -387,7 +390,7 @@ class _AiringCalendarPageState extends State<AiringCalendarPage>
       AnilistEntrySheet.show(context, entryId: entry.id, controller: _library);
       return;
     }
-    showModalBottomSheet<void>(
+    showSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -447,93 +450,97 @@ class _DayStrip extends StatelessWidget {
       // The pill holds two stacked labels at a fixed height, so the height has
       // to follow the text size the user chose or they overlap.
       height: MediaQuery.textScalerOf(context).scale(52) + 24,
-      child: ListView.separated(
+      child: SideScroll.chips(
         controller: scrollController,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: padding),
-        itemCount: days.length,
-        separatorBuilder: (_, _) => const SizedBox(width: gap),
-        itemBuilder: (context, i) {
-          final day = days[i];
-          final selected = day == controller.selected;
-          final isToday = day == controller.today;
-          // Null means "not fetched": a marker on every day would claim an
-          // empty schedule for a fortnight nobody has looked at yet.
-          final count = controller.countFor(day);
+        builder: (scroll) => ListView.separated(
+          controller: scroll,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: padding),
+          itemCount: days.length,
+          separatorBuilder: (_, _) => const SizedBox(width: gap),
+          itemBuilder: (context, i) {
+            final day = days[i];
+            final selected = day == controller.selected;
+            final isToday = day == controller.today;
+            // Null means "not fetched": a marker on every day would claim an
+            // empty schedule for a fortnight nobody has looked at yet.
+            final count = controller.countFor(day);
 
-          return Semantics(
-            button: true,
-            selected: selected,
-            label: DateFormat.yMMMMEEEEd(locale).format(day),
-            // ExcludeSemantics below drops the InkWell's own tap action along
-            // with its labels, which would leave the pill unusable by a screen
-            // reader.
-            onTap: () => controller.select(day),
-            child: ExcludeSemantics(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                width: pillWidth,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: selected ? kAnilistBlue : AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isToday && !selected
-                        ? kAnilistBlue.withValues(alpha: 0.55)
-                        : Colors.transparent,
-                    width: 1.4,
+            return Semantics(
+              button: true,
+              selected: selected,
+              label: DateFormat.yMMMMEEEEd(locale).format(day),
+              // ExcludeSemantics below drops the InkWell's own tap action along
+              // with its labels, which would leave the pill unusable by a screen
+              // reader.
+              onTap: () => controller.select(day),
+              child: ExcludeSemantics(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: pillWidth,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: selected ? kAnilistBlue : AppColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isToday && !selected
+                          ? kAnilistBlue.withValues(alpha: 0.55)
+                          : Colors.transparent,
+                      width: 1.4,
+                    ),
                   ),
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => controller.select(day),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          DateFormat.E(locale).format(day).toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
-                            color: selected
-                                ? Colors.white.withValues(alpha: 0.85)
-                                : AppColors.textHint,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      mouseCursor: clickCursor,
+                      onTap: () => controller.select(day),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            DateFormat.E(locale).format(day).toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                              color: selected
+                                  ? Colors.white.withValues(alpha: 0.85)
+                                  : AppColors.textHint,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${day.day}',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: selected
-                                ? Colors.white
-                                : AppColors.textPrimary,
+                          const SizedBox(height: 4),
+                          Text(
+                            '${day.day}',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: selected
+                                  ? Colors.white
+                                  : AppColors.textPrimary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 5),
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: (count ?? 0) > 0
-                                ? (selected
-                                      ? Colors.white.withValues(alpha: 0.9)
-                                      : kAnilistBlue)
-                                : Colors.transparent,
+                          const SizedBox(height: 5),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: (count ?? 0) > 0
+                                  ? (selected
+                                        ? Colors.white.withValues(alpha: 0.9)
+                                        : kAnilistBlue)
+                                  : Colors.transparent,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -630,6 +637,7 @@ class _FilterPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -938,6 +946,7 @@ class _AiringCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(9),

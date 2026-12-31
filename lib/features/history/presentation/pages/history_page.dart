@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/system/app_dates.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
-import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/profile/presentation/widgets/library_accents.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -127,6 +128,7 @@ class _HistoryPageState extends State<HistoryPage> {
   @override
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.paddingOf(context).bottom;
+    final side = columnMargin(context, width: 960);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -146,7 +148,7 @@ class _HistoryPageState extends State<HistoryPage> {
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
-              titleSpacing: 16,
+              titleSpacing: 16 + side,
               title: Row(
                 children: [
                   _CircleBackButton(
@@ -181,36 +183,39 @@ class _HistoryPageState extends State<HistoryPage> {
                 child: _EmptyState(),
               )
             else
-              SliverList.separated(
-                itemCount: _items.length,
-                separatorBuilder: (_, _) =>
-                    Divider(color: AppColors.divider, height: 1, indent: 82),
-                itemBuilder: (_, i) {
-                  final item = _items[i];
-                  return _HistoryRow(
-                    item: item,
-                    onTap: () {
-                      context.push(
-                        '/detail',
-                        extra: DetailArgs(
-                          contentUrl: item.contentUrl,
-                          // A series that is over would start from the top.
-                          autoPlay:
-                              !item.isSerial || continueEntry(item) != null,
-                          resumeEpisodeIndex: item.episodeIndex,
-                          provider: item.provider,
-                          preview: MovieEntity.brief(
-                            title: item.title,
-                            url: item.contentUrl,
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: side),
+                sliver: SliverList.separated(
+                  itemCount: _items.length,
+                  separatorBuilder: (_, _) =>
+                      Divider(color: AppColors.divider, height: 1, indent: 82),
+                  itemBuilder: (_, i) {
+                    final item = _items[i];
+                    return _HistoryRow(
+                      item: item,
+                      onTap: () {
+                        context.push(
+                          '/detail',
+                          extra: DetailArgs(
+                            contentUrl: item.contentUrl,
+                            // A series that is over would start from the top.
+                            autoPlay:
+                                !item.isSerial || continueEntry(item) != null,
+                            resumeEpisodeIndex: item.episodeIndex,
                             provider: item.provider,
-                            thumbnail: item.thumbnail,
+                            preview: MovieEntity.brief(
+                              title: item.title,
+                              url: item.contentUrl,
+                              provider: item.provider,
+                              thumbnail: item.thumbnail,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                    onDismissed: () => _removeItem(item),
-                  );
-                },
+                        );
+                      },
+                      onDismissed: () => _removeItem(item),
+                    );
+                  },
+                ),
               ),
             SliverToBoxAdapter(child: SizedBox(height: bottomPad + 24)),
           ],
@@ -232,6 +237,7 @@ class _CircleBackButton extends StatelessWidget {
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: const SizedBox(
           width: 36,
@@ -260,6 +266,7 @@ class _PillButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -310,6 +317,7 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final row = InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       onLongPress: isDesktopPlatform ? null : () => _showActions(context),
       child: Padding(

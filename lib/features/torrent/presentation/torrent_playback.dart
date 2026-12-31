@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/torrent/torrent_engine.dart';
 import 'package:soplay/core/torrent/torrent_status.dart';
@@ -204,7 +205,7 @@ abstract final class TorrentPlayback {
 
   static void _openSheet(NavigatorState navigator, _PreparationProgress progress) {
     if (!navigator.mounted) return;
-    unawaited(showModalBottomSheet<void>(
+    unawaited(showSheet<void>(
       context: navigator.context,
       backgroundColor: AppColors.surface,
       isDismissible: false,

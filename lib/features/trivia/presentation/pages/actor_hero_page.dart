@@ -10,6 +10,7 @@ import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:soplay/features/auth/presentation/bloc/auth_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
@@ -520,12 +521,16 @@ class _FilmographySection extends StatelessWidget {
           height: _kFilmRailHeight,
           child: loading
               ? _railSkeleton()
-              : ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) => _PosterCard(item: items[i]),
+              : SideScroll(
+                  captionHeight: 37,
+                  builder: (scroll) => ListView.separated(
+                    controller: scroll,
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) => _PosterCard(item: items[i]),
+                  ),
                 ),
         ),
         const SizedBox(height: 4),

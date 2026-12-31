@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/remote/data/remote_control_service.dart';
 import 'package:soplay/features/remote/presentation/remote_controller.dart';
 
@@ -575,6 +576,7 @@ class _Key extends StatelessWidget {
         color: primary ? AppColors.primary : AppColors.surfaceVariant,
         shape: const CircleBorder(),
         child: InkWell(
+          mouseCursor: clickCursor,
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(

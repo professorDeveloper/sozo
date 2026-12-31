@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
@@ -64,8 +65,11 @@ class _WatchServicesPageState extends State<WatchServicesPage> {
     super.dispose();
   }
 
-  static int columnsFor(double width) =>
-      width >= 900 ? 8 : (width >= 620 ? 6 : 4);
+  static int columnsFor(double width) => columnsAcross(
+    width,
+    least: width >= 900 ? 8 : (width >= 620 ? 6 : 4),
+    tile: 150,
+  );
 
   List<WatchServiceEntity> _match(List<WatchServiceEntity> all) {
     final q = _query.trim().toLowerCase();

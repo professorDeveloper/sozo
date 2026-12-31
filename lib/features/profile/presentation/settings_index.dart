@@ -6,6 +6,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
 import 'package:soplay/core/localization/language_picker.dart';
+import 'package:soplay/core/navigation/shortcuts_panel.dart';
 import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
@@ -289,6 +290,13 @@ final List<SettingsPlace> settingsPlaces = [
         shown: (s) => s.phone,
       ),
     ],
+  ),
+  SettingsPlace(
+    'player.shortcuts_title',
+    icon: Icons.keyboard_outlined,
+    open: showShortcutsPanel,
+    words: 'keyboard shortcut hotkey keys',
+    shown: (s) => s.desktop,
   ),
   SettingsPlace(
     'profile.section_player',

@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 
 /// The app's one chip: a grey capsule, white while it is the choice made.
 ///
@@ -62,6 +64,7 @@ class AppChip extends StatelessWidget {
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: isTvPlatform || onTap == null ? null : _handleTap,
           onLongPress: isTvPlatform ? null : onMore,
           onSecondaryTap: isTvPlatform ? null : onMore,
@@ -154,6 +157,7 @@ class _Remove extends StatelessWidget {
       button: true,
       label: '${'general.remove'.tr()} $label',
       child: InkResponse(
+        mouseCursor: clickCursor,
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
@@ -185,6 +189,7 @@ class _More extends StatelessWidget {
       button: true,
       label: '${MaterialLocalizations.of(context).moreButtonTooltip} $label',
       child: InkResponse(
+        mouseCursor: clickCursor,
         onTap: onTap,
         radius: 20,
         child: const SizedBox(
@@ -205,9 +210,12 @@ class AppChipRow extends StatelessWidget {
   final double bottom;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),
-    child: Row(spacing: 8, children: chips),
+  Widget build(BuildContext context) => SideScroll.chips(
+    builder: (scroll) => SingleChildScrollView(
+      controller: scroll,
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),
+      child: Row(spacing: 8, children: chips),
+    ),
   );
 }

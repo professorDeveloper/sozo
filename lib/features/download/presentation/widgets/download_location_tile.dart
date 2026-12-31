@@ -1,7 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/download/domain/entities/download_location.dart';
 import 'package:soplay/features/download/presentation/download_messages.dart';
 
@@ -38,6 +40,7 @@ class DownloadLocationTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: busy ? null : () => _openPicker(context),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -97,7 +100,7 @@ class DownloadLocationTile extends StatelessWidget {
   }
 
   void _openPicker(BuildContext context) {
-    showModalBottomSheet<void>(
+    showSheet<void>(
       context: context,
       backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(

@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -107,13 +109,16 @@ class _LiveTvSectionState extends State<LiveTvSection> {
           ),
           SizedBox(
             height: 88 + text.scale(16),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              itemCount: _channels.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (_, i) =>
-                  _ChannelTile(channel: _channels[i], onTap: _play),
+            child: SideScroll(
+              builder: (scroll) => ListView.separated(
+                controller: scroll,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                itemCount: _channels.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (_, i) =>
+                    _ChannelTile(channel: _channels[i], onTap: _play),
+              ),
             ),
           ),
         ],
@@ -145,6 +150,7 @@ class _ChannelTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
+              mouseCursor: clickCursor,
               onTap: () => onTap(channel),
               child: Container(
                 width: 76,

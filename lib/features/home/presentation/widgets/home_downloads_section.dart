@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -79,12 +80,16 @@ class _DownloadsSectionState extends State<DownloadsSection> {
               posterHeight: _thumbnailHeight,
               subtitle: false,
             ),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: _items.length > 20 ? 20 : _items.length,
-              itemBuilder: (_, i) =>
-                  _DownloadCard(item: _items[i], siblings: _items),
+            child: SideScroll(
+              captionHeight: 22,
+              builder: (scroll) => ListView.builder(
+                controller: scroll,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: _items.length > 20 ? 20 : _items.length,
+                itemBuilder: (_, i) =>
+                    _DownloadCard(item: _items[i], siblings: _items),
+              ),
             ),
           ),
         ],

@@ -5,6 +5,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
@@ -108,8 +109,49 @@ class PrivateListPage extends StatelessWidget {
     );
   }
 
-  void _showActions(BuildContext context, FavoriteEntity item) {
+  Future<void> _moveOut(
+    ScaffoldMessengerState messenger,
+    FavoriteEntity item,
+  ) async {
+    await getIt<PrivateMover>().moveOut(item, {item.contentUrl});
+    messenger.showSnackBar(
+      SnackBar(content: Text('detail.added_to_my_list'.tr())),
+    );
+  }
+
+  Future<void> _remove(
+    ScaffoldMessengerState messenger,
+    FavoriteEntity item,
+  ) async {
+    await getIt<PrivateListService>().remove(item.contentUrl);
+    messenger.showSnackBar(
+      SnackBar(content: Text('app_lock.removed_from_private'.tr())),
+    );
+  }
+
+  Future<void> _showActions(BuildContext context, FavoriteEntity item) async {
     final messenger = ScaffoldMessenger.of(context);
+    if (isDesktopPlatform) {
+      final keep = await showActionSheet<bool>(
+        context,
+        title: item.title,
+        actions: [
+          SheetAction(
+            value: true,
+            icon: Icons.playlist_add_rounded,
+            label: 'app_lock.move_to_my_list'.tr(),
+          ),
+          SheetAction(
+            value: false,
+            icon: Icons.delete_outline_rounded,
+            label: 'app_lock.remove_from_private'.tr(),
+            iconColor: AppColors.errorLight,
+          ),
+        ],
+      );
+      if (keep != null) await (keep ? _moveOut : _remove)(messenger, item);
+      return;
+    }
     showAdaptiveModal<void>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -142,10 +184,7 @@ class PrivateListPage extends StatelessWidget {
                 ),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  await getIt<PrivateMover>().moveOut(item, {item.contentUrl});
-                  messenger.showSnackBar(
-                    SnackBar(content: Text('detail.added_to_my_list'.tr())),
-                  );
+                  await _moveOut(messenger, item);
                 },
               ),
               ListTile(
@@ -159,12 +198,7 @@ class PrivateListPage extends StatelessWidget {
                 ),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  await getIt<PrivateListService>().remove(item.contentUrl);
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text('app_lock.removed_from_private'.tr()),
-                    ),
-                  );
+                  await _remove(messenger, item);
                 },
               ),
               const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/torrent/torrent_status.dart';
 
@@ -29,7 +30,7 @@ class TorrentFilePickerSheet extends StatelessWidget {
     BuildContext context,
     List<TorrentFileEntry> files,
   ) {
-    return showModalBottomSheet<TorrentFileEntry>(
+    return showSheet<TorrentFileEntry>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,

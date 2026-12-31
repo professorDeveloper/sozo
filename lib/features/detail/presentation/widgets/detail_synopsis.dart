@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/detail/data/title_synopsis.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 
@@ -211,6 +212,7 @@ class ExpandableTextState extends State<ExpandableText> {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: () => setState(() => _expanded = !_expanded),
           borderRadius: BorderRadius.circular(8),
           splashColor: Colors.transparent,

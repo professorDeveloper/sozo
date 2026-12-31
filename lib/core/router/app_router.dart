@@ -140,6 +140,9 @@ import 'package:soplay/features/progress/presentation/pages/progress_page.dart';
 /// one-handed the back button in the corner is not a substitute. A shared
 /// arrival is worth having; it is not worth the way out. Everywhere else there
 /// is no such gesture to lose, so everywhere else blooms.
+///
+/// Except a computer, where a page changes at once
+/// ([InstantPageTransitionsBuilder]).
 Page<void> _bloomPage(GoRouterState state, Widget child) {
   // Named, because a hand-built Page does not get the name go_router puts on
   // the one it builds for a plain `builder:`, and Android's
@@ -148,7 +151,7 @@ Page<void> _bloomPage(GoRouterState state, Widget child) {
   // five routes below are the only screens in the app that stop reporting.
   final name = state.name ?? state.path;
   final restorationId = state.pageKey.value;
-  if (defaultTargetPlatform == TargetPlatform.iOS) {
+  if (defaultTargetPlatform != TargetPlatform.android) {
     return MaterialPage<void>(
       key: state.pageKey,
       name: name,
@@ -179,15 +182,6 @@ String? extraOr<T>(GoRouterState state) => state.extra is T ? null : '/main';
 
 class AppRouter {
   AppRouter._();
-
-  static bool dismissTopmost() {
-    final nav = router.routerDelegate.navigatorKey.currentState;
-    if (nav != null && nav.canPop()) {
-      nav.maybePop();
-      return true;
-    }
-    return false;
-  }
 
   static final router = GoRouter(
     initialLocation: '/splash',

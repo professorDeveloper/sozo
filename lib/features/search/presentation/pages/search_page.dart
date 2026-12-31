@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import '../widgets/catalogue_discovery_sheet.dart';
@@ -9,7 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
@@ -18,6 +21,7 @@ import 'package:soplay/features/search/presentation/widgets/voice_search_button.
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/search/presentation/widgets/search_filter_sheet.dart';
 import 'package:soplay/features/search/presentation/widgets/search_header.dart';
+import 'package:soplay/features/search/presentation/widgets/search_result_card.dart';
 import 'package:soplay/features/search/presentation/widgets/search_state_views.dart';
 
 class SearchPage extends StatelessWidget {
@@ -36,7 +40,10 @@ class _SearchView extends StatefulWidget {
 
 class _SearchViewState extends State<_SearchView> {
   final _controller = TextEditingController();
-  final _focus = FocusNode();
+  late final _focus = FocusNode(
+    onKeyEvent: isDesktopPlatform ? _onFieldKey : null,
+  );
+  final _resultsKey = GlobalKey();
   final _scrollController = ScrollController();
 
   /// The scroll the header answers to: its fold, and a pull past the top.
@@ -52,15 +59,90 @@ class _SearchViewState extends State<_SearchView> {
     // must show it instead of looking empty over a full grid of results. The
     // bloc loads itself, so re-entering the tab never clears the results.
     _controller.text = context.read<SearchBloc>().state.criteria.text;
+    if (isDesktopPlatform) {
+      _caretAsked.addListener(_takeCaret);
+      _takeCaret();
+    }
+  }
+
+  late final ValueNotifier<bool> _caretAsked =
+      getIt<NavController>().searchCaret;
+
+  void _takeCaret() {
+    if (!_caretAsked.value) return;
+    // After the frame that shows this tab: a hidden one cannot be focused.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _caretAsked.value = false;
+      _focus.requestFocus();
+      _controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _controller.text.length,
+      );
+    });
+    // Asked on this very page, nothing else would draw one.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   @override
   void dispose() {
+    if (isDesktopPlatform) _caretAsked.removeListener(_takeCaret);
     _controller.dispose();
     _focus.dispose();
     _scrollController.dispose();
     _headerScroll.dispose();
     super.dispose();
+  }
+
+  /// Down from the field into what it found; from there the arrows walk the
+  /// cards by themselves.
+  KeyEventResult _onFieldKey(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent ||
+        event.logicalKey != LogicalKeyboardKey.arrowDown) {
+      return KeyEventResult.ignored;
+    }
+    final card = _firstCard();
+    if (card == null) return KeyEventResult.ignored;
+    card.requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  FocusNode? _firstCard() {
+    final results = _resultsKey.currentContext;
+    if (results == null) return null;
+    final ltr = Directionality.of(context) == ui.TextDirection.ltr;
+    FocusNode? first;
+    for (final node in FocusScope.of(results).traversalDescendants) {
+      if (node.context?.findAncestorWidgetOfExactType<SearchResultCard>() ==
+          null) {
+        continue;
+      }
+      final (here, best) = (node.rect, first?.rect);
+      if (best == null ||
+          here.top < best.top - 1 ||
+          (here.top <= best.top + 1 &&
+              (ltr ? here.left < best.left : here.right > best.right))) {
+        first = node;
+      }
+    }
+    return first;
+  }
+
+  /// Enter with the answers already there opens the first of them; before
+  /// that it asks at once instead of waiting for the typing to stop.
+  void _onEnter(String query) {
+    final bloc = context.read<SearchBloc>();
+    final text = query.trim();
+    final state = bloc.state;
+    if (isDesktopPlatform &&
+        text.isNotEmpty &&
+        state.status == SearchStatus.loaded &&
+        state.items.isNotEmpty &&
+        state.criteria.text.trim() == text) {
+      openSearchResult(context, state.items.first, 0);
+      return;
+    }
+    bloc.add(SearchSubmitted(query));
   }
 
   void _onScroll() {
@@ -258,6 +340,19 @@ class _SearchViewState extends State<_SearchView> {
                   ],
                 );
               }
+              if (isDesktopPlatform) {
+                return Column(
+                  children: [
+                    _header(state, topPad: topPad, progress: 1),
+                    Expanded(
+                      child: KeyedSubtree(
+                        key: _resultsKey,
+                        child: _content(state, 0, bottomPad),
+                      ),
+                    ),
+                  ],
+                );
+              }
               // A phone on its side has no room for the open header.
               final open = constraints.maxHeight >= metrics.expanded * 2;
               _foldRange = open ? metrics.range : 0;
@@ -334,7 +429,7 @@ class _SearchViewState extends State<_SearchView> {
           : null,
       onMultiSearchTap: kStoreEdition ? null : _openCrossSearch,
       onQueryChanged: (q) => bloc.add(SearchQueryChanged(q)),
-      onSubmitted: (q) => bloc.add(SearchSubmitted(q)),
+      onSubmitted: _onEnter,
       onClear: _clearSearch,
       // What is heard fills the field; only the finished phrase is searched.
       // Searching every partial ran a whole search for "attack on" and kept

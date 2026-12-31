@@ -8,6 +8,7 @@ import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/detail/domain/entities/screenshot_entity.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_empty_state.dart';
 
@@ -484,6 +485,7 @@ class _CircleButton extends StatelessWidget {
         color: Colors.black54,
         shape: const CircleBorder(),
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           focusNode: focusNode,
           focusColor: Colors.white38,

@@ -9,10 +9,12 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/analytics/analytics.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
@@ -218,7 +220,7 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
     // Scrollable and height-capped: the list is as long as the number of sources that
     // matched, which is exactly what all-source search is for, and a fixed Column ran off
     // the bottom of the sheet as soon as it found more than a handful.
-    showModalBottomSheet<void>(
+    showSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -799,23 +801,27 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
         ),
         SizedBox(
           height: searchCardHeight(116),
-          child: ListView.separated(
-            key: PageStorageKey('cross-rail-${r.provider.id}'),
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: r.items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (_, i) {
-              final m = r.items[i];
-              final hit = TitleHit(provider: r.provider, item: m);
-              return SearchResultCard(
-                width: 116,
-                movie: m,
-                provider: _providerIdOf(hit),
-                sourceLabel: m.year != null ? '${m.year}' : '',
-                onTap: () => _push(hit),
-              );
-            },
+          child: SideScroll(
+            captionHeight: 40,
+            builder: (scroll) => ListView.separated(
+              controller: scroll,
+              key: PageStorageKey('cross-rail-${r.provider.id}'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: r.items.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, i) {
+                final m = r.items[i];
+                final hit = TitleHit(provider: r.provider, item: m);
+                return SearchResultCard(
+                  width: 116,
+                  movie: m,
+                  provider: _providerIdOf(hit),
+                  sourceLabel: m.year != null ? '${m.year}' : '',
+                  onTap: () => _push(hit),
+                );
+              },
+            ),
           ),
         ),
       ],

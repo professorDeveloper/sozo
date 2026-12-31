@@ -1,10 +1,14 @@
-// The search tab's header as it folds over the page.
+// The search tab's header as it folds over the page of a phone.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/features/search/presentation/widgets/search_header.dart';
 
 void main() {
   late SearchHeaderMetrics metrics;
+
+  setUp(() => debugPhoneLayout = true);
+  tearDown(() => debugPhoneLayout = false);
 
   Future<void> show(
     WidgetTester tester,

@@ -8,8 +8,10 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
-import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
@@ -20,7 +22,11 @@ const double _kGutter = 14;
 const double _kSpacing = 10;
 
 // Keep channel tiles compact on phones; the skeleton uses the same layout.
-int _columnsFor(double width) => width >= 900 ? 5 : (width >= 480 ? 4 : 3);
+int _columnsFor(double width) => columnsAcross(
+  width,
+  least: width >= 900 ? 5 : (width >= 480 ? 4 : 3),
+  tile: 210,
+);
 
 /// Width factor for a channel card's progress hairline, or null for no bar.
 ///
@@ -1044,17 +1050,20 @@ class _PinRail extends StatelessWidget {
     return SliverToBoxAdapter(
       child: SizedBox(
         height: height,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: _kGutter),
-          itemCount: channels.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 10),
-          itemBuilder: (context, i) => _PinTile(
-            channel: channels[i],
-            favourite: favourites.contains(channels[i].id),
-            selected: channels[i].id == selectedId,
-            onPlay: onPlay,
-            onMore: onMore,
+        child: SideScroll(
+          builder: (scroll) => ListView.separated(
+            controller: scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: _kGutter),
+            itemCount: channels.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) => _PinTile(
+              channel: channels[i],
+              favourite: favourites.contains(channels[i].id),
+              selected: channels[i].id == selectedId,
+              onPlay: onPlay,
+              onMore: onMore,
+            ),
           ),
         ),
       ),
@@ -1103,6 +1112,7 @@ class _PinTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
+                mouseCursor: clickCursor,
                 onTap: () => onPlay(channel),
                 onLongPress: () => onMore(channel),
                 onSecondaryTap: () => onMore(channel),
@@ -1204,8 +1214,11 @@ class _CategoryGrid extends StatelessWidget {
   static IconData _glyphFor(String name) =>
       _glyphs[name.toLowerCase()] ?? Icons.folder_rounded;
 
-  static int columnsFor(double width) =>
-      width >= 900 ? 4 : (width >= 620 ? 3 : 2);
+  static int columnsFor(double width) => columnsAcross(
+    width,
+    least: width >= 900 ? 4 : (width >= 620 ? 3 : 2),
+    tile: 280,
+  );
 
   /// Two lines of text plus the tile's own padding, floored at the height the
   /// tile has always had — so it is unchanged at normal text size and grows
@@ -1234,6 +1247,7 @@ class _CategoryGrid extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
+              mouseCursor: clickCursor,
               onTap: () => onOpen(folder.name),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1325,52 +1339,58 @@ class _ScopeHistoryRail extends StatelessWidget {
     return SliverToBoxAdapter(
       child: SizedBox(
         height: 40,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: _kGutter),
-          itemCount: scopes.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, i) {
-            final scope = scopes[i];
-            final l = labelOf(scope);
-            return Material(
-              color: AppColors.primary.withValues(alpha: i == 0 ? 0.16 : 0.08),
-              borderRadius: BorderRadius.circular(20),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => onOpen(scope),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 13),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (l.lead.isNotEmpty) ...[
-                        Text(l.lead, style: const TextStyle(fontSize: 15)),
-                        const SizedBox(width: 7),
-                      ] else ...[
-                        Icon(
-                          scope == 'all'
-                              ? Icons.live_tv_rounded
-                              : Icons.folder_open_rounded,
-                          size: 15,
-                          color: AppColors.primary,
+        child: SideScroll.chips(
+          builder: (scroll) => ListView.separated(
+            controller: scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: _kGutter),
+            itemCount: scopes.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final scope = scopes[i];
+              final l = labelOf(scope);
+              return Material(
+                color: AppColors.primary.withValues(
+                  alpha: i == 0 ? 0.16 : 0.08,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  mouseCursor: clickCursor,
+                  onTap: () => onOpen(scope),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (l.lead.isNotEmpty) ...[
+                          Text(l.lead, style: const TextStyle(fontSize: 15)),
+                          const SizedBox(width: 7),
+                        ] else ...[
+                          Icon(
+                            scope == 'all'
+                                ? Icons.live_tv_rounded
+                                : Icons.folder_open_rounded,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 7),
+                        ],
+                        Text(
+                          l.label,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                        const SizedBox(width: 7),
                       ],
-                      Text(
-                        l.label,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1402,59 +1422,63 @@ class _CountryRail extends StatelessWidget {
     return SliverToBoxAdapter(
       child: SizedBox(
         height: 40,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: _kGutter),
-          itemCount: countries.length < _cap ? countries.length : _cap,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, i) {
-            final country = countries[i];
-            final flag = showFlags ? flagOf(country.code) : '';
-            return Material(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(20),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => onOpen(country.code),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 13),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.06),
+        child: SideScroll.chips(
+          builder: (scroll) => ListView.separated(
+            controller: scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: _kGutter),
+            itemCount: countries.length < _cap ? countries.length : _cap,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final country = countries[i];
+              final flag = showFlags ? flagOf(country.code) : '';
+              return Material(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  mouseCursor: clickCursor,
+                  onTap: () => onOpen(country.code),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.06),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (flag.isNotEmpty) ...[
+                          Text(flag, style: const TextStyle(fontSize: 15)),
+                          const SizedBox(width: 7),
+                        ],
+                        Text(
+                          nameOf(country.code),
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${country.count}',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (flag.isNotEmpty) ...[
-                        Text(flag, style: const TextStyle(fontSize: 15)),
-                        const SizedBox(width: 7),
-                      ],
-                      Text(
-                        nameOf(country.code),
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${country.count}',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1580,6 +1604,7 @@ class _ChannelCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onPlay,
           onLongPress: onMore,
           onSecondaryTap: onMore,

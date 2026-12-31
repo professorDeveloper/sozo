@@ -1,9 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/system/desktop_window.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 void main() {
   group('SozoWidth', () {
@@ -190,9 +194,53 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('Space bubbles past a focused card instead of activating it', (
+    testWidgets('Space presses a focused card, and not on key repeat', (
       tester,
     ) async {
+      var taps = 0;
+      await pumpTap(tester, desktop: true, onTap: () => taps++);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      expect(taps, 1);
+    });
+
+    testWidgets('the ring is there for the keyboard and gone with the mouse', (
+      tester,
+    ) async {
+      DesktopInput.debugReset();
+      DesktopInput.watch();
+      await pumpTap(tester, desktop: true);
+      Color ring() =>
+          ((tester
+                          .widget<AnimatedContainer>(
+                            find.descendant(
+                              of: find.byType(HoverTap),
+                              matching: find.byType(AnimatedContainer),
+                            ),
+                          )
+                          .foregroundDecoration!
+                      as BoxDecoration)
+                  .border!
+              as Border)
+              .top
+              .color;
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(ring(), AppColors.textPrimary);
+
+      await tester.tapAt(const Offset(5, 5), kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      expect(ring(), Colors.transparent);
+    });
+
+    testWidgets('in the player and the reader Space goes past a focused card', (
+      tester,
+    ) async {
+      DesktopWindow.immersive.value = true;
+      addTearDown(() => DesktopWindow.immersive.value = false);
       // Space is play/pause in the player and page-forward in the reader, and
       // both handlers sit ABOVE the posters. If the card reports Space as
       // handled, Tab-ing onto one kills the app's most important key.
@@ -239,6 +287,57 @@ void main() {
     });
   });
 
+  group('showSheet', () {
+    Future<void> pumpSheet(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      late BuildContext host;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              host = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      unawaited(
+        showSheet<void>(
+          context: host,
+          isScrollControlled: true,
+          builder: (_) => const SizedBox(
+            key: Key('body'),
+            width: double.infinity,
+            height: 120,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('stands in the middle of a computer window', (tester) async {
+      await pumpSheet(tester, const Size(1366, 768));
+      expect(find.byType(BottomSheet), findsNothing);
+      final body = tester.getRect(find.byKey(const Key('body')));
+      expect(body.center, const Offset(683, 384));
+      expect(body.width, 560);
+    });
+
+    testWidgets('rises from the bottom of a tablet, as it always did', (
+      tester,
+    ) async {
+      debugPhoneLayout = true;
+      addTearDown(() => debugPhoneLayout = false);
+      await pumpSheet(tester, const Size(1112, 834));
+      expect(find.byType(Dialog), findsNothing);
+      final body = tester.getRect(find.byKey(const Key('body')));
+      expect(body.bottom, 834);
+      expect(body.width, 640);
+    });
+  });
+
   group('showAdaptiveModal', () {
     /// Drives the real entry point rather than a predicate, because the whole
     /// defect was that the *route* chosen for ~37 call sites flipped.
@@ -273,6 +372,8 @@ void main() {
       // 844x390 is an ordinary phone turned sideways — and it is 844dp WIDE, so
       // any width-based test calls it a tablet. It is exactly the geometry the
       // subtitle, audio-track and quality pickers are used in.
+      debugPhoneLayout = true;
+      addTearDown(() => debugPhoneLayout = false);
       await pumpModal(tester, const Size(844, 390));
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.byType(Dialog), findsNothing);
@@ -300,6 +401,13 @@ void main() {
       await pumpModal(tester, const Size(500, 900));
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.byType(Dialog), findsNothing);
+    });
+
+    testWidgets('the smallest window of a computer gets the dialog', (
+      tester,
+    ) async {
+      await pumpModal(tester, const Size(800, 560));
+      expect(find.byType(Dialog), findsOneWidget);
     });
 
     Future<double> sheetHeight(WidgetTester tester, double content) async {

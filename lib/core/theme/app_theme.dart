@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../system/platform_utils.dart';
+import '../ui/desktop_input.dart';
+import '../widgets/instant_page_transition.dart';
 import 'app_colors.dart';
 
 /// The app's one button height and one corner radius.
@@ -32,9 +34,9 @@ class AppTheme {
       builders: {
         TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.windows: ZoomPageTransitionsBuilder(),
-        TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+        TargetPlatform.macOS: InstantPageTransitionsBuilder(),
+        TargetPlatform.windows: InstantPageTransitionsBuilder(),
+        TargetPlatform.linux: InstantPageTransitionsBuilder(),
       },
     ),
     scaffoldBackgroundColor: AppColors.background,
@@ -141,6 +143,10 @@ class AppTheme {
     // `AuthPrimaryButton`, and they are here now so every ElevatedButton and
     // FilledButton in the app is that button — no screen has to opt in, and
     // none can drift.
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(mouseCursor: clickCursor),
+    ),
+    popupMenuTheme: PopupMenuThemeData(mouseCursor: clickCursor),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primary,
@@ -157,7 +163,7 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
         ),
-      ),
+      ).copyWith(mouseCursor: clickCursor),
     ),
     // Mirrors elevatedButtonTheme, minus minimumSize: FilledButtons are
     // used compactly inside Rows, where Size(double.infinity, 50) would
@@ -178,7 +184,7 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
         ),
-      ),
+      ).copyWith(mouseCursor: clickCursor),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -193,13 +199,13 @@ class AppTheme {
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
         ),
-      ),
+      ).copyWith(mouseCursor: clickCursor),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.textPrimary,
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-      ),
+      ).copyWith(mouseCursor: clickCursor),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -322,6 +328,7 @@ class AppTheme {
       contentPadding: EdgeInsets.symmetric(horizontal: 16),
     ),
     checkboxTheme: CheckboxThemeData(
+      mouseCursor: clickCursor,
       fillColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) return AppColors.primary;
         return Colors.transparent;

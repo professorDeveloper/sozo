@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -371,14 +372,18 @@ class NewReleasesRail extends StatelessWidget {
                 // Poster and gaps, then the two lines of text as they scale.
                 height:
                     173 + MediaQuery.textScalerOf(context).scale(23.5) * 1.5,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  itemCount: visible.length,
-                  itemBuilder: (_, i) => ItemAppear(
-                    index: i,
-                    axis: Axis.horizontal,
-                    child: _RailCard(entry: visible[i]),
+                child: SideScroll(
+                  captionHeight: 40,
+                  builder: (scroll) => ListView.builder(
+                    controller: scroll,
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    itemCount: visible.length,
+                    itemBuilder: (_, i) => ItemAppear(
+                      index: i,
+                      axis: Axis.horizontal,
+                      child: _RailCard(entry: visible[i]),
+                    ),
                   ),
                 ),
               ),

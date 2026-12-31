@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/home/domain/home_rail.dart';
 
@@ -19,7 +20,7 @@ import 'package:soplay/features/home/domain/home_rail.dart';
 /// Each row has a visibility switch and a dedicated drag handle. Keeping the
 /// list compact lets the complete home order fit without placeholder artwork.
 Future<void> showHomeRailCustomizer(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

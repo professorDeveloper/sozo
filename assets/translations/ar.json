@@ -1512,7 +1512,15 @@
     "how_it_works_desc": "استخدم مصادر CloudStream وAniyomi والمانغا على تطبيق Sozo لسطح المكتب. الهاتف يشغّل المصادر، والحاسوب يعرضها فقط.",
     "internet_still_unavailable": "الإنترنت ما زال غير متاح",
     "offline_watch_downloads": "يمكنك متابعة مشاهدة الفيديوهات المنزّلة أثناء انقطاع الاتصال.",
-    "refresh": "تحديث"
+    "refresh": "تحديث",
+    "nav_side": "قائمة جانبية",
+    "nav_floating": "شريط عائم",
+    "keys_everywhere": "في كل التطبيق",
+    "key_tabs": "التنقّل بين الأقسام",
+    "key_close": "إغلاق أو رجوع",
+    "key_row": "تمرير الصف جانبيًا",
+    "key_page": "تمرير الصفحة",
+    "key_wheel": "العجلة"
   },
   "detail": {
     "offline_copy": "نسخة بلا اتصال",
@@ -2523,7 +2531,8 @@
     "install_insecure": "رابط التحديث ليس عنوانًا آمنًا (https)، لذلك لم يجرِ تنزيل أي شيء.",
     "install_not_sozo": "الملف الذي جرى تنزيله ليس تحديثًا لـ Sozo، لذلك لم يُثبَّت.",
     "install_download_failed": "تعذّر تنزيل التحديث. تحقّق من اتصالك وحاول مرة أخرى.",
-    "download_in_browser": "التنزيل عبر المتصفح"
+    "download_in_browser": "التنزيل عبر المتصفح",
+    "new_version": "إصدار جديد {}"
   },
   "ext": {
     "cloudstream_title": "مصادر CloudStream",

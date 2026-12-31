@@ -11,6 +11,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
 import 'package:soplay/features/detail/data/title_relations.dart';
@@ -217,6 +218,7 @@ class _Card extends StatelessWidget {
                 child: body,
               )
             : InkWell(
+                mouseCursor: clickCursor,
                 onTap: onTap,
                 focusColor: Colors.white.withValues(alpha: 0.14),
                 child: Semantics(button: true, child: body),

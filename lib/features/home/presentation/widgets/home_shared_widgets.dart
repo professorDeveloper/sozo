@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 // Re-exported so the dozen existing `ShimmerWrapper` call sites in this
 // feature keep working while the definition lives in core.
@@ -290,6 +291,7 @@ class _HomeSectionTapTargetState extends State<HomeSectionTapTarget> {
     final enabled = widget.onTap != null;
 
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: widget.onTap,
       // Transparent, not absent: keeping the InkWell keeps focus traversal —
       // which the TV build depends on — and the semantics that make the strip

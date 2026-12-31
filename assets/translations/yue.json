@@ -1512,7 +1512,15 @@
     "how_it_works_desc": "喺 Sozo 桌面版度用你嘅 CloudStream、Aniyomi 同漫畫來源。電話負責行啲來源，PC 淨係負責睇。",
     "internet_still_unavailable": "仲係連唔到互聯網",
     "offline_watch_downloads": "離線嘅時候，你一樣可以繼續睇已下載嘅影片。",
-    "refresh": "重新整理"
+    "refresh": "重新整理",
+    "nav_side": "側邊選單",
+    "nav_floating": "浮動列",
+    "keys_everywhere": "App 入面任何地方",
+    "key_tabs": "切換分頁",
+    "key_close": "關閉或返回",
+    "key_row": "橫向捲動一行",
+    "key_page": "捲動頁面",
+    "key_wheel": "滾輪"
   },
   "detail": {
     "offline_copy": "離線副本",
@@ -2519,7 +2527,8 @@
     "install_insecure": "更新連結唔係安全（https）網址，所以乜都冇下載。",
     "install_not_sozo": "下載咗嘅檔案唔係 Sozo 更新，所以冇安裝。",
     "install_download_failed": "下載唔到更新。檢查下網絡再試過。",
-    "download_in_browser": "用瀏覽器下載"
+    "download_in_browser": "用瀏覽器下載",
+    "new_version": "新版本 {}"
   },
   "ext": {
     "cloudstream_title": "CloudStream 來源",

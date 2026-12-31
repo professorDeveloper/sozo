@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 class CommentCompose extends StatefulWidget {
   /// The server's limit, in UTF-16 units: an emoji counts as two or more.
@@ -203,6 +204,7 @@ class _CommentComposeState extends State<CommentCompose> {
                         : AppColors.surfaceVariant,
                     shape: const CircleBorder(),
                     child: InkWell(
+                      mouseCursor: clickCursor,
                       onTap: widget.enabled && !widget.submitting
                           ? _submit
                           : null,
@@ -273,6 +275,7 @@ class _SpoilerToggle extends StatelessWidget {
           toggled: on,
           button: true,
           child: InkWell(
+            mouseCursor: clickCursor,
             onTap: enabled ? () => value.value = !on : null,
             borderRadius: BorderRadius.circular(14),
             child: Container(

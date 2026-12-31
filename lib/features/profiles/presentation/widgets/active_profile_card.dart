@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/profiles/data/profile_session.dart';
 import 'package:soplay/features/profiles/presentation/widgets/profile_avatar.dart';
 
@@ -56,6 +57,7 @@ class _ActiveProfileCardState extends State<ActiveProfileCard> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
+          mouseCursor: clickCursor,
           borderRadius: BorderRadius.circular(14),
           onTap: () => context.push(several ? '/profiles' : '/profiles/manage'),
           child: Container(

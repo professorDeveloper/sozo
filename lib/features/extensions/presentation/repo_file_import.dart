@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/features/extensions/data/mangayomi_repo_store.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -95,7 +96,7 @@ class RepoFileImport {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _contextProvider?.call();
       if (ctx == null || !ctx.mounted) return;
-      showModalBottomSheet<void>(
+      showSheet<void>(
         context: ctx,
         backgroundColor: Colors.transparent,
         isScrollControlled: true,

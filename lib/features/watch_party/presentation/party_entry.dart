@@ -7,6 +7,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_content.dart';
 import 'package:soplay/features/watch_party/domain/pending_party_code.dart';
 import 'package:soplay/features/watch_party/presentation/widgets/party_code_sheet.dart';
@@ -206,6 +207,7 @@ class _EntryCard extends StatelessWidget {
           : AppColors.surfaceVariant,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(

@@ -16,6 +16,13 @@ class NavPrefs {
   static const String solid = 'solid';
   static const String classic = 'classic';
 
+  /// The computer's navigation (`desktop_nav_style`): a column beside the page
+  /// unless the person chose the floating bar.
+  static const String side = 'side';
+  static const String floating = 'floating';
+
+  static final ValueNotifier<String> desktopStyle = ValueNotifier<String>(side);
+
   static final ValueNotifier<bool> compactOnScroll = ValueNotifier<bool>(true);
 
   static final ValueNotifier<String> navStyle = ValueNotifier<String>(solid);

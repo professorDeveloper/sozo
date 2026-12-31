@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/extensions/source_language.dart' as srclang;
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/extensions/domain/entities/mangayomi_source.dart';
 
 /// One chip in a [SourceFilterChipRow].
@@ -37,12 +38,16 @@ class SourceFilterChipRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: padding,
-        itemCount: options.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (context, i) => Center(child: _chip(context, options[i])),
+      child: SideScroll.chips(
+        builder: (scroll) => ListView.separated(
+          controller: scroll,
+          scrollDirection: Axis.horizontal,
+          padding: padding,
+          itemCount: options.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
+          itemBuilder: (context, i) =>
+              Center(child: _chip(context, options[i])),
+        ),
       ),
     );
   }

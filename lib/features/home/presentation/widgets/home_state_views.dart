@@ -72,26 +72,8 @@ class HomeSkeleton extends StatelessWidget {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: SizedBox(
-                  // The loaded rail's own height, asked of it rather than
-                  // copied: both grow with the caption at large text sizes, and
-                  // a skeleton that stayed at the old flat 195 would drop the
-                  // page by the difference the moment the sections landed.
-                  height: homeRailHeight(
-                    context,
-                    posterHeight: homeRailPosterHeight,
-                  ),
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: 6,
-                    itemBuilder: (_, _) => const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: HomeRailSkeletonCard(),
-                    ),
-                  ),
-                ),
+                padding: EdgeInsets.only(bottom: 4),
+                child: HomeSkeletonRow(),
               ),
             ),
           ],

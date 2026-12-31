@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/onboarding/data/library_import_service.dart';
@@ -357,7 +358,7 @@ Future<void> showLibraryImportSheet(
   LibraryImportService? service,
 }) {
   final svc = service ?? LibraryImportService.fromApp();
-  return showModalBottomSheet<void>(
+  return showSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

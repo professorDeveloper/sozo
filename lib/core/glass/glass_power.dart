@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 
 import 'glass_step_down.dart';
 
@@ -247,10 +248,22 @@ class GlassPower extends StatefulWidget {
           .reducesEffects ??
       false;
 
+  /// Whether [context] is drawn by a computer, where glass is its tint alone:
+  /// a window is ten phones of pixels on graphics no better than one phone's,
+  /// and a blur reads all of them again on every frame of a scroll.
+  static bool computerAt(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_GlassPowerScope>()?.computer ??
+      false;
+
   /// Puts [reading] in scope without asking the platform.
   @visibleForTesting
   static Widget withReading(GlassPowerReading reading, {required Widget child}) =>
-      _GlassPowerScope(reading: reading, steppedDown: false, child: child);
+      _GlassPowerScope(
+        reading: reading,
+        steppedDown: false,
+        computer: false,
+        child: child,
+      );
 
   static bool affordsAt(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_GlassPowerScope>()?.affords ??
@@ -341,6 +354,7 @@ class _GlassPowerState extends State<GlassPower> with WidgetsBindingObserver {
   Widget build(BuildContext context) => _GlassPowerScope(
     reading: _reading,
     steppedDown: GlassFrameWatch.down.value,
+    computer: isDesktopPlatform,
     child: widget.child,
   );
 }
@@ -349,6 +363,7 @@ class _GlassPowerScope extends InheritedWidget {
   const _GlassPowerScope({
     required this.reading,
     required this.steppedDown,
+    required this.computer,
     required super.child,
   });
 
@@ -358,9 +373,12 @@ class _GlassPowerScope extends InheritedWidget {
   /// ([GlassFrameWatch]).
   final bool steppedDown;
 
+  final bool computer;
+
   /// The whole judgement, both halves: what the phone said it could do and
   /// what it then did.
-  bool get affords => reading.affordsRefraction && !steppedDown;
+  bool get affords =>
+      reading.affordsRefraction && !steppedDown && !computer;
 
   /// Only a change of the answer that matters wakes the glass. A reading
   /// that changed in some field the gate does not look at — a core count, a

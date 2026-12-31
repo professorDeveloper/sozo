@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv_focusable.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
+import 'desktop_window.dart';
 import 'platform_utils.dart';
 
 export 'platform_utils.dart';
@@ -102,6 +106,22 @@ SliverGridDelegate responsiveGridDelegate({
     mainAxisSpacing: mainAxisSpacing,
   );
 }
+
+/// The columns of a grid that was made for a phone's and a tablet's width: at
+/// least [least], and past that a computer's window gets another one for every
+/// [tile] of its width, where three times the width used to mean cards three
+/// times the size.
+int columnsAcross(double width, {required int least, required double tile}) =>
+    isDesktopPlatform ? math.max(least, width ~/ tile) : least;
+
+/// What is left on each side of a column of [width] in the middle of a
+/// computer's window; nothing off a computer. As padding inside a scroll view
+/// rather than a [MaxWidthBox] round it, so the wheel works beside the text
+/// too and the scroll bar stays at the window's edge.
+double columnMargin(BuildContext context, {double width = 720}) =>
+    isDesktopPlatform
+    ? math.max(0, (MediaQuery.sizeOf(context).width - width) / 2)
+    : 0;
 
 /// Stops a column of text from running the full width of a wide window.
 ///
@@ -202,23 +222,45 @@ class _HoverTapState extends State<HoverTap> {
   bool _focused = false;
   bool _pressed = false;
 
-  static const Duration _hoverDuration = Duration(milliseconds: 140);
+  static const Duration _hoverDuration = Duration(milliseconds: 120);
 
   /// Shorter than the hover animation: a press has to land under the finger,
   /// not glide after it.
   static const Duration _pressDuration = Duration(milliseconds: 110);
 
-  /// Enter only, deliberately — Space is NOT an activation key here.
+  /// Enter, and Space away from the player and the reader.
   ///
   /// Key events bubble up from the focused node, so anything this widget
   /// reports as handled never reaches the ancestor shortcut handlers. Space is
   /// play/pause in the player (player_page.dart) and page-forward in the manga
   /// reader (reader_page.dart), and both of those live above posters wrapped in
   /// a [HoverTap]: the moment Tab landed on one, the most important key in a
-  /// media app went dead. Enter is the unambiguous "activate the focused thing"
-  /// key and collides with nothing.
-  static bool _isActivationKey(LogicalKeyboardKey key) =>
-      key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter;
+  /// media app went dead.
+  static bool _activates(FocusNode node, LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.numpadEnter ||
+      // A space typed into a field inside the card is not a press.
+      (key == LogicalKeyboardKey.space &&
+          node.hasPrimaryFocus &&
+          !DesktopWindow.immersive.value);
+
+  bool get _ringed => _focused && DesktopInput.byKeyboard.value;
+
+  void _ringChanged() => setState(() {});
+
+  void _setFocused(bool value) {
+    if (!mounted || value == _focused) return;
+    value
+        ? DesktopInput.byKeyboard.addListener(_ringChanged)
+        : DesktopInput.byKeyboard.removeListener(_ringChanged);
+    setState(() => _focused = value);
+  }
+
+  @override
+  void dispose() {
+    if (_focused) DesktopInput.byKeyboard.removeListener(_ringChanged);
+    super.dispose();
+  }
 
   void _setPressed(bool value) {
     if (_pressed != value && mounted) setState(() => _pressed = value);
@@ -230,8 +272,15 @@ class _HoverTapState extends State<HoverTap> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final menu = widget.onSecondaryTap ?? widget.onLongPress;
+    if (menu != null &&
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.contextMenu) {
+      menu();
+      return KeyEventResult.handled;
+    }
     if (widget.onTap == null) return KeyEventResult.ignored;
-    if (!_isActivationKey(event.logicalKey)) return KeyEventResult.ignored;
+    if (!_activates(node, event.logicalKey)) return KeyEventResult.ignored;
     if (event is KeyDownEvent) {
       _handleTap();
       return KeyEventResult.handled;
@@ -332,11 +381,9 @@ class _HoverTapState extends State<HoverTap> {
         canRequestFocus: tappable,
         skipTraversal: !tappable,
         onKeyEvent: _onKey,
-        onFocusChange: (value) {
-          if (mounted) setState(() => _focused = value);
-        },
+        onFocusChange: _setFocused,
         child: AnimatedScale(
-          scale: _hovering || _focused ? widget.scale : 1.0,
+          scale: _hovering || _ringed ? widget.scale : 1.0,
           duration: _hoverDuration,
           curve: Curves.easeOut,
           child: AnimatedContainer(
@@ -348,7 +395,7 @@ class _HoverTapState extends State<HoverTap> {
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(widget.borderRadius),
               border: Border.all(
-                color: _focused
+                color: _ringed
                     ? (widget.ringColor ?? AppColors.textPrimary)
                     : Colors.transparent,
                 width: widget.ringWidth,
@@ -377,6 +424,50 @@ class PointerRegion extends StatelessWidget {
     if (!isDesktopPlatform) return child;
     return MouseRegion(cursor: cursor, child: child);
   }
+}
+
+/// A tap for what draws its own button: a bare [GestureDetector] everywhere but
+/// at a computer, where it is also the hand cursor, a stop for Tab, Enter and
+/// Space, and the ring.
+class TapArea extends StatelessWidget {
+  const TapArea({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.radius = 10,
+    this.behavior,
+  });
+
+  final VoidCallback? onTap;
+  final Widget child;
+
+  /// Of the focus ring: that of [child].
+  final double radius;
+  final HitTestBehavior? behavior;
+
+  @override
+  Widget build(BuildContext context) => isDesktopPlatform && onTap != null
+      ? HoverTap(onTap: onTap, scale: 1, borderRadius: radius, child: child)
+      : GestureDetector(behavior: behavior, onTap: onTap, child: child);
+}
+
+/// Names a control that is only an icon when the mouse rests on it. Not on a
+/// phone, where a tooltip would answer a long press.
+class DesktopTip extends StatelessWidget {
+  const DesktopTip({super.key, required this.message, required this.child});
+
+  final String message;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => isDesktopPlatform
+      ? Tooltip(
+          message: message,
+          excludeFromSemantics: true,
+          waitDuration: const Duration(milliseconds: 500),
+          child: child,
+        )
+      : child;
 }
 
 class DesktopRefreshButton extends StatelessWidget {
@@ -531,15 +622,75 @@ class _TvFocusEntryState extends State<_TvFocusEntry> {
 /// in both orientations. Note that a shortest side at or above 600 already
 /// implies a width at or above 600, so no separate width test is needed.
 ///
-/// Desktop gets a second chance at the widest tier, for the window shape the
-/// shortest side alone would misread — dragged wide but short, where a bottom
-/// sheet would stretch into the same unusable strip a television gets. It is
-/// gated on [SozoWidth.isExpanded] rather than being unconditional so that a
-/// desktop window squeezed narrow still gets the sheet.
+/// A computer is asked for its width alone: its windows are wide and short, and
+/// the least of them is 800x560. Only the mini window is narrower.
 bool _prefersCentredDialog(BuildContext context) {
   final size = MediaQuery.sizeOf(context);
   return size.shortestSide >= SozoWidth.mediumMin ||
-      (isDesktopPlatform && SozoWidth.fromWidth(size.width).isExpanded);
+      (isDesktopPlatform && size.width >= SozoWidth.mediumMin);
+}
+
+/// [showModalBottomSheet], except in a computer's window: there a sheet from
+/// the bottom edge is a long way from the mouse that asked for it, so the same
+/// content stands in the middle.
+Future<T?> showSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  Color? backgroundColor,
+  Color? barrierColor,
+  ShapeBorder? shape,
+  BoxConstraints? constraints,
+  bool isScrollControlled = false,
+  bool useSafeArea = false,
+  bool useRootNavigator = false,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool? showDragHandle,
+}) {
+  if (!isDesktopPlatform || !_prefersCentredDialog(context)) {
+    return showModalBottomSheet<T>(
+      context: context,
+      builder: builder,
+      backgroundColor: backgroundColor,
+      barrierColor: barrierColor,
+      shape: shape,
+      constraints: constraints,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
+      useRootNavigator: useRootNavigator,
+      isDismissible: isDismissible,
+      enableDrag: enableDrag,
+      showDragHandle: showDragHandle,
+    );
+  }
+  // As wide as a sheet makes its content, whatever that content asks for.
+  final width = math.min(constraints?.maxWidth ?? 560, 720.0);
+  return showDialog<T>(
+    context: context,
+    barrierColor: barrierColor,
+    barrierDismissible: isDismissible,
+    useRootNavigator: useRootNavigator,
+    builder: (context) => Dialog(
+      backgroundColor: backgroundColor,
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: width,
+          maxWidth: width,
+          maxHeight: math.min(
+            constraints?.maxHeight ?? double.infinity,
+            MediaQuery.sizeOf(context).height * 0.85,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(top: showDragHandle ?? false ? 20 : 0),
+          child: builder(context),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A centred dialog where there is room for one, a bottom sheet where there is

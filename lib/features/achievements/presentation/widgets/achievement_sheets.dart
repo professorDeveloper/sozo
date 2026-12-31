@@ -2,14 +2,16 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/achievements/data/achievements_service.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_medal.dart';
 import 'package:soplay/features/achievements/presentation/widgets/medal_viewer.dart';
 
 Future<T?> _sheet<T>(BuildContext context, Widget child) {
-  return showModalBottomSheet<T>(
+  return showSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -129,6 +131,7 @@ class _ShowcasePickerState extends State<_ShowcasePicker> {
                   final order = _picked.indexOf(id);
                   final on = order >= 0;
                   return InkWell(
+                    mouseCursor: clickCursor,
                     borderRadius: BorderRadius.circular(16),
                     onTap: () => _toggle(id),
                     child: AnimatedContainer(

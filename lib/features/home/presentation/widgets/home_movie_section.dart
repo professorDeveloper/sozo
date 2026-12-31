@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/section_label_text.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -59,6 +61,25 @@ double homeRailHeight(
   bool subtitle = true,
 }) => posterHeight + homeRailCaptionHeight(context, subtitle: subtitle);
 
+/// A computer's card in a row of posters: a whole 2:3 poster, two lines for
+/// the title and one for the year.
+const double _deskCardWidth = 152;
+const double _deskCardInset = 6;
+const double _deskPosterHeight = (_deskCardWidth - _deskCardInset * 2) * 1.5;
+
+/// What the hover lift needs above and below the card.
+const double _deskRowInset = 4;
+
+double _deskCaptionHeight(BuildContext context) {
+  final scaler = MediaQuery.textScalerOf(context);
+  return 16 + scaler.scale(15) * 1.3 * 2 + scaler.scale(12.5) * 1.3;
+}
+
+/// The height of a row of posters on Home, its skeleton's included.
+double homeRowHeight(BuildContext context) => isDesktopPlatform
+    ? _deskPosterHeight + _deskCaptionHeight(context) + _deskRowInset * 2
+    : homeRailHeight(context, posterHeight: homeRailPosterHeight);
+
 class MovieSection extends StatelessWidget {
   const MovieSection({
     super.key,
@@ -107,28 +128,30 @@ class MovieSection extends StatelessWidget {
                       ),
           ),
           SizedBox(
-            height: isDesktopPlatform
-                ? 300
-                : homeRailHeight(context, posterHeight: homeRailPosterHeight),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              // Don't clip the hover scale/ring on desktop.
-              clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
-              padding: EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: isDesktopPlatform ? 4 : 0,
-              ),
-              itemCount: movies.length > 16 ? 16 : movies.length,
-              itemBuilder: (_, index) => ItemAppear(
-                index: index,
-                // A rail scrolls sideways, so its cards come in from the edge
-                // they are travelling from, one after the other.
-                axis: Axis.horizontal,
-                child: _MovieCard(
-                  movie: movies[index],
-                  // Section slug + position: unique on screen even when two
-                  // rows carry the same title, and stable across a rebuild.
-                  heroTag: 'poster:$slug:$index',
+            height: homeRowHeight(context),
+            child: SideScroll(
+              captionHeight: _deskCaptionHeight(context),
+              builder: (scroll) => ListView.builder(
+                controller: scroll,
+                scrollDirection: Axis.horizontal,
+                // Don't clip the hover scale/ring on desktop.
+                clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: isDesktopPlatform ? _deskRowInset : 0,
+                ),
+                itemCount: movies.length > 16 ? 16 : movies.length,
+                itemBuilder: (_, index) => ItemAppear(
+                  index: index,
+                  // A rail scrolls sideways, so its cards come in from the edge
+                  // they are travelling from, one after the other.
+                  axis: Axis.horizontal,
+                  child: _MovieCard(
+                    movie: movies[index],
+                    // Section slug + position: unique on screen even when two
+                    // rows carry the same title, and stable across a rebuild.
+                    heroTag: 'poster:$slug:$index',
+                  ),
                 ),
               ),
             ),
@@ -155,6 +178,8 @@ class _MovieCard extends StatefulWidget {
 class _MovieCardState extends State<_MovieCard> {
   bool _hover = false;
 
+  static const Duration _lift = Duration(milliseconds: 120);
+
   void _openDetail() {
     final movie = widget.movie;
     if (movie.url.isNotEmpty) {
@@ -180,13 +205,21 @@ class _MovieCardState extends State<_MovieCard> {
       showTitleActions(context, movie: widget.movie, onDetails: _openDetail);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => isDesktopPlatform
+      ? KeyboardFocusable(
+          onPressed: _openDetail,
+          onMenu: _showActions,
+          builder: (context, ring) => _card(context, ringed: ring),
+        )
+      : _card(context, ringed: false);
+
+  Widget _card(BuildContext context, {required bool ringed}) {
     final movie = widget.movie;
     final quality = primaryQuality(movie);
     final desktop = isDesktopPlatform;
 
     // Sozo-Desktop item sizing/styling on desktop; untouched on mobile.
-    final width = desktop ? 152.0 : 118.0;
+    final width = desktop ? _deskCardWidth : 118.0;
     final radius = desktop ? 12.0 : 10.0;
 
     // Computed once here rather than inside the image, so the tile and the
@@ -203,16 +236,14 @@ class _MovieCardState extends State<_MovieCard> {
 
     final cover = Expanded(
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: _lift,
         curve: Curves.easeOut,
-        // foregroundDecoration paints the hover ring OVER the poster, so the
-        // image stays full-bleed (no permanent inset gap) when not hovered.
+        // foregroundDecoration paints the keyboard's ring OVER the poster, so
+        // the image stays full-bleed (no permanent inset gap) without it.
         foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
-            color: desktop && _hover
-                ? AppColors.textPrimary
-                : Colors.transparent,
+            color: ringed ? AppColors.textPrimary : Colors.transparent,
             width: 2.5,
           ),
         ),
@@ -292,63 +323,70 @@ class _MovieCardState extends State<_MovieCard> {
       ),
     );
 
+    final title = Text(
+      movieTitle(movie),
+      maxLines: desktop ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: desktop ? 15 : homeCaptionSize,
+        fontWeight: desktop ? FontWeight.w800 : FontWeight.w600,
+        height: desktop ? 1.3 : 1.25,
+      ),
+    );
+    final year = movie.year == null
+        ? null
+        : Row(
+            children: [
+              if (desktop) ...[
+                const Icon(
+                  Icons.calendar_today_rounded,
+                  size: 12,
+                  color: AppColors.textHint,
+                ),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                movie.year.toString(),
+                style: TextStyle(
+                  color: desktop ? AppColors.textHint : AppColors.textSecondary,
+                  fontSize: desktop ? 12.5 : homeSubcaptionSize,
+                  fontWeight: desktop ? FontWeight.w600 : FontWeight.w400,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          );
+
     final content = SizedBox(
       width: width,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: desktop ? 6 : 4),
+        padding: EdgeInsets.symmetric(horizontal: desktop ? _deskCardInset : 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             cover,
             SizedBox(height: desktop ? 10 : 6),
-            FixedTextLines(
-              fontSize: desktop ? 15 : homeCaptionSize,
-              lineHeight: desktop ? 1.3 : 1.25,
-              lines: desktop ? 2 : 1,
-              child: Text(
-                movieTitle(movie),
-                maxLines: desktop ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: desktop ? 15 : homeCaptionSize,
-                  fontWeight: desktop ? FontWeight.w800 : FontWeight.w600,
-                  height: desktop ? 1.3 : 1.25,
+            if (desktop)
+              SizedBox(
+                height: _deskCaptionHeight(context) - 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [title, const SizedBox(height: 5), ?year],
                 ),
+              )
+            else ...[
+              FixedTextLines(
+                fontSize: homeCaptionSize,
+                lineHeight: 1.25,
+                child: title,
               ),
-            ),
-            SizedBox(height: desktop ? 6 : 0),
-            FixedTextLines(
-              fontSize: desktop ? 12.5 : homeSubcaptionSize,
-              lineHeight: 1.3,
-              child: movie.year == null
-                  ? null
-                  : Row(
-                      children: [
-                        if (desktop) ...[
-                          const Icon(
-                            Icons.calendar_today_rounded,
-                            size: 12,
-                            color: AppColors.textHint,
-                          ),
-                          const SizedBox(width: 5),
-                        ],
-                        Text(
-                          movie.year.toString(),
-                          style: TextStyle(
-                            color: desktop
-                                ? AppColors.textHint
-                                : AppColors.textSecondary,
-                            fontSize: desktop ? 12.5 : homeSubcaptionSize,
-                            fontWeight: desktop
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
+              FixedTextLines(
+                fontSize: homeSubcaptionSize,
+                lineHeight: 1.3,
+                child: year,
+              ),
+            ],
           ],
         ),
       ),
@@ -371,8 +409,8 @@ class _MovieCardState extends State<_MovieCard> {
         onLongPress: _showActions,
         onSecondaryTap: _showActions,
         child: AnimatedScale(
-          scale: _hover ? 1.06 : 1.0,
-          duration: const Duration(milliseconds: 200),
+          scale: _hover || ringed ? 1.05 : 1.0,
+          duration: _lift,
           curve: Curves.easeOut,
           child: content,
         ),
@@ -397,59 +435,40 @@ class CollectionLoadingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desktop = isDesktopPlatform;
-    if (!desktop) {
-      return ShimmerWrapper(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              HomeSectionHeader.skeleton(context, width: 148),
-              SizedBox(
-                height: homeRailHeight(
-                  context,
-                  posterHeight: homeRailPosterHeight,
-                ),
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  itemCount: 6,
-                  itemBuilder: (_, _) => const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: HomeRailSkeletonCard(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    const cardW = 152.0;
-    const posterH = 225.0;
     return ShimmerWrapper(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-        child: SizedBox(
-          height: posterH + 40,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.zero,
-            itemCount: 6,
-            itemBuilder: (_, i) => const Padding(
-              padding: EdgeInsetsDirectional.only(end: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  HomeSkeletonBox(width: cardW, height: posterH, radius: 12),
-                  SizedBox(height: 10),
-                  HomeSkeletonBox(width: cardW * 0.8, height: 13, radius: 4),
-                ],
-              ),
-            ),
-          ),
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            HomeSectionHeader.skeleton(context, width: 148),
+            const HomeSkeletonRow(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The row of cards under a heading while its titles are on their way.
+class HomeSkeletonRow extends StatelessWidget {
+  const HomeSkeletonRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final desktop = isDesktopPlatform;
+    return SizedBox(
+      height: homeRowHeight(context),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(
+          horizontal: desktop ? 10 : 12,
+          vertical: desktop ? _deskRowInset : 0,
+        ),
+        itemCount: desktop ? 16 : 6,
+        itemBuilder: (_, _) => Padding(
+          padding: EdgeInsets.symmetric(horizontal: desktop ? 0 : 4),
+          child: const HomeRailSkeletonCard(),
         ),
       ),
     );
@@ -468,6 +487,38 @@ class HomeRailSkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) {
+      return const SizedBox(
+        width: _deskCardWidth,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: _deskCardInset),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: HomeSkeletonBox(
+                  width: double.infinity,
+                  height: double.infinity,
+                  radius: 12,
+                ),
+              ),
+              SizedBox(height: 10),
+              FixedTextLines(
+                fontSize: 15,
+                lineHeight: 1.3,
+                lines: 2,
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: HomeSkeletonBox(width: 112, height: 13, radius: 4),
+                ),
+              ),
+              SizedBox(height: 6),
+              FixedTextLines(fontSize: 12.5, lineHeight: 1.3),
+            ],
+          ),
+        ),
+      );
+    }
     // Two caption lines, matching _MovieCard — a third line here would make the
     // skeleton poster shorter than the real one.
     return const SizedBox(

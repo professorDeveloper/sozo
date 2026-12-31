@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/trakt/data/trakt_hub_models.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
@@ -528,24 +529,27 @@ class _UpNextTab extends StatelessWidget {
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 196,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: hub.playback.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, i) {
-                    final e = hub.playback.items[i];
-                    return TraktPlaybackCard(
-                      entry: e,
-                      onTap: () => openTraktTitle(context, e.media),
-                      onRemove: () async {
-                        final err = await hub.removePlayback(e);
-                        if (context.mounted) {
-                          _toast(context, err, 'trakt.removed'.tr());
-                        }
-                      },
-                    );
-                  },
+                child: SideScroll(
+                  builder: (scroll) => ListView.separated(
+                    controller: scroll,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: hub.playback.items.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, i) {
+                      final e = hub.playback.items[i];
+                      return TraktPlaybackCard(
+                        entry: e,
+                        onTap: () => openTraktTitle(context, e.media),
+                        onRemove: () async {
+                          final err = await hub.removePlayback(e);
+                          if (context.mounted) {
+                            _toast(context, err, 'trakt.removed'.tr());
+                          }
+                        },
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

@@ -1512,7 +1512,15 @@
     "how_it_works_desc": "Dùng nguồn CloudStream, Aniyomi và manga trên ứng dụng Sozo cho máy tính. Điện thoại chạy nguồn; máy tính chỉ hiển thị.",
     "internet_still_unavailable": "Vẫn chưa có Internet",
     "offline_watch_downloads": "Bạn vẫn có thể xem video đã tải xuống khi mất kết nối.",
-    "refresh": "Làm mới"
+    "refresh": "Làm mới",
+    "nav_side": "Menu bên",
+    "nav_floating": "Thanh nổi",
+    "keys_everywhere": "Ở mọi nơi trong ứng dụng",
+    "key_tabs": "Chuyển giữa các mục",
+    "key_close": "Đóng hoặc quay lại",
+    "key_row": "Cuộn ngang một hàng",
+    "key_page": "Cuộn trang",
+    "key_wheel": "con lăn"
   },
   "detail": {
     "offline_copy": "Bản ngoại tuyến",
@@ -2519,7 +2527,8 @@
     "install_insecure": "Liên kết cập nhật không phải địa chỉ an toàn (https) nên không tải gì cả.",
     "install_not_sozo": "Tệp vừa tải không phải bản cập nhật của Sozo nên không được cài.",
     "install_download_failed": "Không tải được bản cập nhật. Hãy kiểm tra kết nối rồi thử lại.",
-    "download_in_browser": "Tải bằng trình duyệt"
+    "download_in_browser": "Tải bằng trình duyệt",
+    "new_version": "Phiên bản mới {}"
   },
   "ext": {
     "cloudstream_title": "Nguồn CloudStream",

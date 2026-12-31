@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/torrent/domain/entities/torrent_result.dart';
 
 /// One search result.
@@ -38,6 +39,7 @@ class TorrentResultTile extends StatelessWidget {
     final dead = result.health == SwarmHealth.dead;
 
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: dead ? null : onTap,
       onLongPress: onLongPress,
       child: Opacity(
