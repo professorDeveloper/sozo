@@ -114,22 +114,18 @@ class DesktopPlayerMenuState extends State<DesktopPlayerMenu> {
         style: _rowStyle,
         menuStyle: _style,
         leadingIcon: icon,
-        trailingIcon: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (e.value case final v?)
-              ConstrainedBox(
+        // The button draws the arrow itself.
+        trailingIcon: e.value == null
+            ? null
+            : ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 110),
                 child: Text(
-                  v,
+                  e.value!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _hintStyle,
                 ),
               ),
-            const Icon(Icons.chevron_right_rounded, size: 18),
-          ],
-        ),
         menuChildren: [
           for (final o in sub.options)
             MenuItemButton(

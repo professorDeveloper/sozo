@@ -1156,7 +1156,10 @@ extension _PlayerControls on _PlayerPageState {
           top: 0,
           bottom: 0,
           left: isBrightness ? 48 + insets.left : null,
-          right: isBrightness ? null : 48 + insets.right,
+          // On a computer clear of the round buttons on that edge.
+          right: isBrightness
+              ? null
+              : (isDesktopPlatform ? 80 : 48) + insets.right,
           // Its own layer: the bar fills as the finger slides, at pointer rate.
           child: RepaintBoundary(
             child: Center(

@@ -1534,6 +1534,11 @@ class _PlayerPageState extends State<PlayerPage>
 
   /// Runs the binding of [k]; false when it has none.
   bool _runPlayerKey(LogicalKeyboardKey k, {required bool repeat}) {
+    if (_menuOpen) {
+      if (k != LogicalKeyboardKey.escape) return false;
+      _menuKey.currentState?.close();
+      return true;
+    }
     if (_desktopMini && k == LogicalKeyboardKey.escape) {
       _toggleDesktopMini();
       return true;
