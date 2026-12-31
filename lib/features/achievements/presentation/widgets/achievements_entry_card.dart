@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/achievements/data/achievements_service.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_medal.dart';
@@ -62,6 +63,7 @@ class _AchievementsEntryCardState extends State<AchievementsEntryCard> {
               Material(
                 color: Colors.transparent,
                 child: InkWell(
+                  mouseCursor: clickCursor,
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => context.push('/achievements'),
                   child: Ink(

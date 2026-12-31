@@ -13,6 +13,7 @@ import 'package:soplay/core/theme/app_accent.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_palette.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/profile/presentation/widgets/library_accents.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
@@ -424,8 +425,9 @@ class _Swatch extends StatelessWidget {
       label: semanticLabel,
       selected: selected,
       button: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
+        radius: size / 2,
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
@@ -560,6 +562,7 @@ class _ActionRow extends StatelessWidget {
     final row = Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
@@ -686,8 +689,9 @@ class _DarknessTile extends StatelessWidget {
       label: labelKey.tr(),
       selected: selected,
       button: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
+        radius: 14,
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -787,6 +791,7 @@ class _ResetRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: enabled ? onReset : null,
         child: Opacity(
           opacity: enabled ? 1 : 0.45,

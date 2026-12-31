@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:soplay/features/support/data/support_models.dart';
@@ -196,6 +197,7 @@ class _TicketTile extends StatelessWidget {
         ? '${'support.team'.tr()}: ${ticket.preview}'
         : ticket.preview;
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

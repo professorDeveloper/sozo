@@ -6,6 +6,7 @@ import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/watch_party/data/watch_party_service.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_content.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_room.dart';
@@ -404,6 +405,7 @@ class _GhostButton extends StatelessWidget {
       color: AppColors.surfaceVariant,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(

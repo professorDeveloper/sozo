@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/system/share_sheet.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_medal.dart';
 
@@ -472,6 +473,7 @@ class _EmberButton extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
+          mouseCursor: clickCursor,
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: SizedBox(

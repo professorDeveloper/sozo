@@ -11,6 +11,7 @@ import 'package:soplay/core/format/episode_place.dart';
 import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/data/watched_episodes.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
@@ -386,6 +387,7 @@ class _Heading extends StatelessWidget {
                       alignment: AlignmentDirectional.centerStart,
                       heightFactor: 1,
                       child: InkWell(
+                        mouseCursor: clickCursor,
                         onTap: onSeason,
                         borderRadius: BorderRadius.circular(12),
                         child: ConstrainedBox(

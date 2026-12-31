@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/download/data/datasources/download_native_data_source.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
@@ -116,6 +117,7 @@ class _GroupHeader extends StatelessWidget {
     final done = group.countWhere((i) => i.status == DownloadStatus.completed);
 
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: onToggle,
       onLongPress: onRemoveAll,
       child: Padding(
@@ -231,6 +233,7 @@ class _DownloadRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      mouseCursor: clickCursor,
       // `missing` is tappable on purpose: the tap re-downloads. A row that
       // says the file is gone and then does nothing when pressed is the state
       // this whole screen was rebuilt to remove.
@@ -615,6 +618,7 @@ class _CircleAction extends StatelessWidget {
         width: 44,
         height: 44,
         child: InkResponse(
+          mouseCursor: clickCursor,
           onTap: onTap,
           radius: 22,
           child: Center(child: disc),

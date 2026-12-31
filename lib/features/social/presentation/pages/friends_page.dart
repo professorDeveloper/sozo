@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/features/social/data/social_service.dart';
 import 'package:soplay/features/social/domain/social_models.dart';
@@ -274,6 +275,7 @@ class _ShareNudge extends StatelessWidget {
       color: AppColors.primary.withValues(alpha: 0.1),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
+        mouseCursor: clickCursor,
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(

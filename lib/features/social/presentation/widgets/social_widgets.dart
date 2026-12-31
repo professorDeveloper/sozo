@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/format/age_text.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/progress/presentation/widgets/user_badge_line.dart';
 import 'package:soplay/features/social/domain/social_models.dart';
 
@@ -142,6 +143,7 @@ class SocialUserTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = subtitle ?? '@${user.username}';
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -211,6 +213,7 @@ class SocialPillButton extends StatelessWidget {
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: enabled ? onPressed : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

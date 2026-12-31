@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_glass.dart';
+import '../system/responsive.dart';
 import 'glass_surface.dart';
 
 /// A round glass button floating over artwork: the back arrow over an
@@ -51,12 +52,13 @@ class GlassCircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final box = size < target ? target : size;
-    return Semantics(
+    final button = Semantics(
       button: true,
       enabled: onTap != null,
       label: semanticLabel,
-      child: GestureDetector(
+      child: TapArea(
         onTap: onTap,
+        radius: box / 2,
         // The whole 44 answers, not the glass alone: the corner of a large
         // phone is where a thumb is least accurate.
         behavior: HitTestBehavior.opaque,
@@ -79,5 +81,6 @@ class GlassCircleButton extends StatelessWidget {
         ),
       ),
     );
+    return DesktopTip(message: semanticLabel, child: button);
   }
 }

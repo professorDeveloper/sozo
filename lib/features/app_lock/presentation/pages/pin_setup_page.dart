@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/app_lock/domain/repositories/app_lock_repository.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_bloc.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_event.dart';
@@ -128,6 +129,7 @@ class _LengthOption extends StatelessWidget {
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Padding(

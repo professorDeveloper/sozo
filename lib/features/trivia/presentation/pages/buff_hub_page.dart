@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/trivia/domain/entities/cast_person_entity.dart';
@@ -648,6 +649,7 @@ class _SectionHeader extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
+          mouseCursor: clickCursor,
           borderRadius: const BorderRadius.only(
             topRight: Radius.circular(8),
             bottomRight: Radius.circular(8),
@@ -966,6 +968,7 @@ class _RankCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
+            mouseCursor: clickCursor,
             onTap: () => context.push('/trivia/leaderboard'),
             child: Container(
               decoration: BoxDecoration(

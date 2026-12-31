@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/stremio/domain/stremio_addon.dart';
 import 'package:soplay/features/stremio/domain/stremio_defaults.dart';
 import 'package:soplay/features/stremio/domain/stremio_manifest.dart';
@@ -103,6 +104,7 @@ class StremioAddonRow extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: () => onToggle(!addon.enabled),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 2, 10),
@@ -242,6 +244,7 @@ class StremioRecommendedRow extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),

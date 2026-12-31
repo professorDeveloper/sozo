@@ -7,6 +7,7 @@ import 'package:soplay/core/constants/legal_links.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/profile/presentation/widgets/contributors_section.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -106,6 +107,7 @@ class AboutSection extends StatelessWidget {
                   color: AppColors.surfaceVariant,
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
+                    mouseCursor: clickCursor,
                     borderRadius: BorderRadius.circular(12),
                     onTap: () => _open('https://t.me/ackles'),
                     child: const Padding(

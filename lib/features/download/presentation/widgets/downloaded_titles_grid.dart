@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/downloaded_title.dart';
 import 'package:soplay/features/download/presentation/download_messages.dart';
@@ -154,7 +155,11 @@ class _TitleCard extends StatelessWidget {
                   Positioned.fill(
                     child: Material(
                       color: Colors.transparent,
-                      child: InkWell(onTap: onOpen, onLongPress: onActions),
+                      child: InkWell(
+                        mouseCursor: clickCursor,
+                        onTap: onOpen,
+                        onLongPress: onActions,
+                      ),
                     ),
                   ),
                   PositionedDirectional(

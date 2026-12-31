@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 
@@ -149,6 +150,7 @@ class _ChannelTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
+              mouseCursor: clickCursor,
               onTap: () => onTap(channel),
               child: Container(
                 width: 76,

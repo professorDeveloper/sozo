@@ -4,6 +4,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 import 'package:soplay/features/recap/data/recap_remote_data_source.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
@@ -346,6 +347,7 @@ class _CoveredItemState extends State<_CoveredItem> {
         : episodeCode(item.season, item.episode);
     final hasOverview = item.overview.isNotEmpty;
     return InkWell(
+      mouseCursor: clickCursor,
       borderRadius: BorderRadius.circular(8),
       onTap: hasOverview ? () => setState(() => _open = !_open) : null,
       child: Padding(

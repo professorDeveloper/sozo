@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 
@@ -136,6 +137,7 @@ class _HomeAiringCardState extends State<HomeAiringCard>
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: () => context.push('/anilist/calendar'),
           child: Ink(
             // The same neutral card as the rest of Home: colour is kept for

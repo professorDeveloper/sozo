@@ -10,6 +10,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/extensions/source_language.dart' as srclang;
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/bundled_logo.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
@@ -511,6 +512,7 @@ class _LanguageFilterRow extends StatelessWidget {
           : AppColors.surface,
       borderRadius: BorderRadius.circular(19),
       child: InkWell(
+        mouseCursor: clickCursor,
         borderRadius: BorderRadius.circular(19),
         onTap: onTap,
         child: Container(
@@ -1007,6 +1009,7 @@ class _ProviderListTile extends StatelessWidget {
               : null,
         ),
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           onLongPress: _canSolveCloudflare
               ? () => _solveCloudflare(context)

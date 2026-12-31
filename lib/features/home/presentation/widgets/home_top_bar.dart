@@ -12,6 +12,7 @@ import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
@@ -148,6 +149,7 @@ class _ProviderSwitcher extends StatelessWidget {
         return Material(
           color: Colors.transparent,
           child: InkWell(
+            mouseCursor: clickCursor,
             borderRadius: BorderRadius.circular(20),
             onTap: () => openProviderQuickSwitch(context),
             // Keep a 48dp touch target without making the visible pill bulky.
@@ -330,6 +332,7 @@ class _NotificationsIndicatorState extends State<_NotificationsIndicator>
         child: Material(
           color: Colors.transparent,
           child: InkWell(
+            mouseCursor: clickCursor,
             borderRadius: BorderRadius.circular(24),
             onTap: () async {
               if (!_hive.isLoggedIn) {
@@ -479,6 +482,7 @@ class _DownloadIndicatorState extends State<_DownloadIndicator>
         child: Material(
           color: Colors.transparent,
           child: InkWell(
+            mouseCursor: clickCursor,
             borderRadius: BorderRadius.circular(24),
             onTap: () => context.push('/downloads'),
             child: Padding(

@@ -23,6 +23,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 /// Radius, fill and border shared by every detail row.
 const double kDetailRowRadius = 20;
@@ -74,6 +75,7 @@ class DetailRowShell extends StatelessWidget {
           border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
         ),
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           child: Padding(padding: padding, child: child),
         ),
@@ -187,6 +189,7 @@ class DetailRowAction extends StatelessWidget {
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Padding(
           // Asymmetric because the chevron carries its own optical space on

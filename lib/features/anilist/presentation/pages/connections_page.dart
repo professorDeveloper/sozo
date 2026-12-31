@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
 import 'package:soplay/features/trakt/presentation/trakt_brand.dart';
 import 'package:soplay/features/trakt/presentation/trakt_connect_sheet.dart';
@@ -608,6 +609,7 @@ class _Row extends StatelessWidget {
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/progress/presentation/widgets/user_badge_line.dart';
 import 'package:soplay/features/reports/domain/entities/report_payload.dart';
 import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
@@ -365,6 +366,7 @@ class _Badges extends StatelessWidget {
                       SizedBox(
                         width: width,
                         child: InkWell(
+                          mouseCursor: clickCursor,
                           borderRadius: BorderRadius.circular(12),
                           onTap: () =>
                               openAchievement(context, view: view, id: id),
@@ -423,6 +425,7 @@ class _Showcase extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: InkWell(
+                  mouseCursor: clickCursor,
                   customBorder: const CircleBorder(),
                   onTap: () => openAchievement(context, view: view, id: id),
                   child: AchievementBadge(

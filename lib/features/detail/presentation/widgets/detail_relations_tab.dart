@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/detail/data/title_relations.dart';
@@ -271,6 +272,7 @@ class _RelationCard extends StatelessWidget {
     return SizedBox(
       width: 116,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Column(

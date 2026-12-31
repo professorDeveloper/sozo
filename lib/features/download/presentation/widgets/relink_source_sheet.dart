@@ -9,6 +9,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
 import 'package:soplay/features/detail/domain/usecases/get_episodes_usecase.dart';
@@ -375,6 +376,7 @@ class _SourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final poster = source.item.thumbnail;
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: enabled ? onTap : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),

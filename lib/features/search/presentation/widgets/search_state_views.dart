@@ -757,7 +757,7 @@ class _ActionChip extends StatelessWidget {
         child: content,
       );
     }
-    return GestureDetector(onTap: onTap, child: content);
+    return TapArea(onTap: onTap, child: content);
   }
 }
 

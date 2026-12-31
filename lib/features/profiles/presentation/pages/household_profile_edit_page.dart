@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_event.dart';
@@ -469,6 +470,7 @@ class _ColorRow extends StatelessWidget {
             button: true,
             selected: hex == selected,
             child: InkWell(
+              mouseCursor: clickCursor,
               customBorder: const CircleBorder(),
               onTap: () => onSelected(hex),
               child: AnimatedContainer(

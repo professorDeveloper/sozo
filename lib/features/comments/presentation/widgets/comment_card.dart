@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/format/age_text.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/comments/domain/entities/comment_entity.dart';
 import 'package:soplay/features/comments/presentation/blocs/comments_bloc/comments_bloc.dart';
 import 'package:soplay/features/progress/presentation/widgets/user_badge_line.dart';
@@ -223,6 +224,7 @@ class _ActionButton extends StatelessWidget {
             ? AppColors.primary
             : AppColors.textSecondary;
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
       child: ConstrainedBox(

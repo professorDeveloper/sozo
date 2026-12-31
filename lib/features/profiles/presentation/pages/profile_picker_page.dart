@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_event.dart';
@@ -222,6 +223,7 @@ class _ProfileTileState extends State<_ProfileTile> {
     return SizedBox(
       width: widget.size + 12,
       child: InkWell(
+        mouseCursor: clickCursor,
         autofocus: widget.autofocus,
         borderRadius: BorderRadius.circular(widget.size * 0.24),
         onTap: widget.onTap,
@@ -294,6 +296,7 @@ class _AddTile extends StatelessWidget {
     return SizedBox(
       width: size + 12,
       child: InkWell(
+        mouseCursor: clickCursor,
         borderRadius: BorderRadius.circular(size * 0.24),
         onTap: onTap,
         child: Padding(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/support/data/support_models.dart';
 import 'package:soplay/features/support/data/support_repository.dart';
@@ -123,6 +124,7 @@ class ScreenshotStrip extends StatelessWidget {
               ),
             if (onAdd != null)
               InkWell(
+                mouseCursor: clickCursor,
                 onTap: onAdd,
                 borderRadius: BorderRadius.circular(10),
                 child: Container(

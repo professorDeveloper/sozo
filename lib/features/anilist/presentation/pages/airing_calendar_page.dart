@@ -9,6 +9,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/data/airing_reminders.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
@@ -491,6 +492,7 @@ class _DayStrip extends StatelessWidget {
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
+                      mouseCursor: clickCursor,
                       onTap: () => controller.select(day),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -635,6 +637,7 @@ class _FilterPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -943,6 +946,7 @@ class _AiringCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(9),

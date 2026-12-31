@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/comments/domain/entities/comment_author.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_avatar.dart';
@@ -363,6 +364,7 @@ class _Composer extends StatelessWidget {
                 color: AppColors.primary,
                 shape: const CircleBorder(),
                 child: InkWell(
+                  mouseCursor: clickCursor,
                   onTap: onSend,
                   customBorder: const CircleBorder(),
                   child: const SizedBox(

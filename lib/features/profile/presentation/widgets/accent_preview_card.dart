@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_palette.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 /// A theme option previews its own palette, independent of the active theme.
 /// One tap target and one semantic label; the miniature is decorative.
@@ -31,6 +32,7 @@ class AccentPreviewCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           child: AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context)

@@ -219,6 +219,7 @@ class _ConnectionsTileState extends State<_ConnectionsTile> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: () => context.push('/connections'),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 11, 12, 11),

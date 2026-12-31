@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/new_mark.dart';
 import 'package:soplay/core/widgets/quick_return_header.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
@@ -1524,6 +1525,7 @@ class _LevelPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: active ? null : onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/controllers/anilist_library_controller.dart';
 import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
@@ -414,6 +415,7 @@ class _StepButton extends StatelessWidget {
           : Colors.white.withValues(alpha: 0.06),
       borderRadius: BorderRadius.circular(11),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(11),
         child: SizedBox(
@@ -458,6 +460,7 @@ class _StatusPill extends StatelessWidget {
           : Colors.transparent,
       borderRadius: BorderRadius.circular(9),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(9),
         child: Container(

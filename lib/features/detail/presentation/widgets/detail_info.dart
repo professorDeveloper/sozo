@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/format/duration_text.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/detail/presentation/widgets/not_here_card.dart';
@@ -711,6 +712,7 @@ class _Chip extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.08),
         shape: const StadiumBorder(),
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: Padding(

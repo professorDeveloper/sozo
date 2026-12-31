@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/score_slider.dart';
 
 /// One tracker's row on the viewer's list, as the sheet sees it.
@@ -465,6 +466,7 @@ class _Pill extends StatelessWidget {
     borderRadius: BorderRadius.circular(999),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -566,6 +568,7 @@ class _Step extends StatelessWidget {
         ? null
         : {CustomSemanticsAction(label: longLabel): onLong!},
     child: InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       onLongPress: onLong,
       borderRadius: BorderRadius.circular(12),

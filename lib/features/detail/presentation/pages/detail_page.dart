@@ -4,6 +4,7 @@ import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/edition/title_address.dart';
 import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_about_tab.dart';
@@ -3051,6 +3052,7 @@ class _ActionPill extends StatelessWidget {
           color: Colors.white,
           shape: const CircleBorder(),
           child: InkWell(
+            mouseCursor: clickCursor,
             customBorder: const CircleBorder(),
             focusColor: Colors.black.withValues(alpha: 0.24),
             onTap: isLoading ? null : onTap,
@@ -3188,7 +3190,11 @@ class _ErrorBackButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'general.back'.tr(),
-      child: GestureDetector(onTap: onBack, child: button),
+      child: TapArea(
+        onTap: onBack,
+        radius: DetailCircleButton.size / 2,
+        child: button,
+      ),
     );
   }
 }

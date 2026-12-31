@@ -1,4 +1,5 @@
 import 'package:soplay/core/format/duration_text.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/domain/services/episode_row_title.dart';
@@ -2370,6 +2371,7 @@ class _BlockChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
@@ -2517,6 +2519,7 @@ class _ResumeJumpRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: busy ? null : onTap,
           focusColor: _kTvRowFocusFill,
           child: Padding(
@@ -2589,6 +2592,7 @@ class _JumpToEpisodeRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: busy ? null : onTap,
           focusColor: _kTvRowFocusFill,
           child: Padding(
@@ -2789,6 +2793,7 @@ class _SortToggle extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: busy ? null : onTap,
         borderRadius: BorderRadius.circular(22),
         child: ConstrainedBox(
@@ -3263,6 +3268,7 @@ class _RowTapState extends State<_RowTap> {
   Widget build(BuildContext context) {
     if (!isTvPlatform) {
       return InkWell(
+        mouseCursor: clickCursor,
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         onSecondaryTap: widget.onLongPress,
@@ -3331,6 +3337,7 @@ class _CommentCountChip extends StatelessWidget {
       child: onTap == null
           ? box
           : InkWell(
+              mouseCursor: clickCursor,
               onTap: onTap,
               borderRadius: BorderRadius.circular(22),
               child: box,
@@ -3632,6 +3639,7 @@ class _DownloadControl extends StatelessWidget {
           width: 48,
           height: 48,
           child: InkResponse(
+            mouseCursor: clickCursor,
             onTap: onDownload,
             radius: 24,
             child: Center(child: button),

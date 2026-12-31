@@ -12,6 +12,7 @@ import 'package:soplay/core/system/reduce_motion.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/trailer/trailer_query.dart';
 import 'package:soplay/core/trailer/trailer_service.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 /// The title's trailer, playing in the header behind everything else.
 ///
@@ -346,6 +347,7 @@ class _MuteButton extends StatelessWidget {
       button: true,
       label: muted ? 'detail.trailer_unmute'.tr() : 'detail.trailer_mute'.tr(),
       child: InkResponse(
+        mouseCursor: clickCursor,
         onTap: onTap,
         radius: 22,
         child: SizedBox.square(

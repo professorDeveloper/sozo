@@ -1,6 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:soplay/core/system/platform_utils.dart';
+
+/// The hand over what can be clicked, for the [InkWell]s and buttons Flutter
+/// gives it to on the web alone. Null, their own choice, off a computer.
+WidgetStateMouseCursor? get clickCursor =>
+    isDesktopPlatform ? WidgetStateMouseCursor.clickable : null;
 
 /// What the person at a computer used last.
 class DesktopInput {

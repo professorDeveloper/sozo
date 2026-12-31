@@ -18,6 +18,7 @@ import 'package:soplay/core/network/http_headers.dart';
 import 'package:soplay/core/system/desktop_window.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/system/system_controls.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/anilist/data/anilist_tracker.dart';
 import 'package:soplay/features/detail/domain/playback/wakelock_holds.dart';
 import 'package:soplay/features/detail/domain/usecases/get_pages_usecase.dart';
@@ -1734,6 +1735,7 @@ class _ReaderPageState extends State<ReaderPage> {
               borderRadius: BorderRadius.circular(14),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
+                mouseCursor: clickCursor,
                 onTap: _nextChapter,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

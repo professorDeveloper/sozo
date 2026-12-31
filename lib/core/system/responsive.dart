@@ -107,6 +107,13 @@ SliverGridDelegate responsiveGridDelegate({
   );
 }
 
+/// The columns of a grid that was made for a phone's and a tablet's width: at
+/// least [least], and past that a computer's window gets another one for every
+/// [tile] of its width, where three times the width used to mean cards three
+/// times the size.
+int columnsAcross(double width, {required int least, required double tile}) =>
+    isDesktopPlatform ? math.max(least, width ~/ tile) : least;
+
 /// Stops a column of text from running the full width of a wide window.
 ///
 /// The clamp is the [ConstrainedBox] alone, with no platform gate in front of
@@ -408,6 +415,31 @@ class PointerRegion extends StatelessWidget {
     if (!isDesktopPlatform) return child;
     return MouseRegion(cursor: cursor, child: child);
   }
+}
+
+/// A tap for what draws its own button: a bare [GestureDetector] everywhere but
+/// at a computer, where it is also the hand cursor, a stop for Tab, Enter and
+/// Space, and the ring.
+class TapArea extends StatelessWidget {
+  const TapArea({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.radius = 10,
+    this.behavior,
+  });
+
+  final VoidCallback? onTap;
+  final Widget child;
+
+  /// Of the focus ring: that of [child].
+  final double radius;
+  final HitTestBehavior? behavior;
+
+  @override
+  Widget build(BuildContext context) => isDesktopPlatform && onTap != null
+      ? HoverTap(onTap: onTap, scale: 1, borderRadius: radius, child: child)
+      : GestureDetector(behavior: behavior, onTap: onTap, child: child);
 }
 
 /// Names a control that is only an icon when the mouse rests on it. Not on a

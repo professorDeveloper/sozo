@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 
 /// The app's one chip: a grey capsule, white while it is the choice made.
@@ -63,6 +64,7 @@ class AppChip extends StatelessWidget {
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: isTvPlatform || onTap == null ? null : _handleTap,
           onLongPress: isTvPlatform ? null : onMore,
           onSecondaryTap: isTvPlatform ? null : onMore,
@@ -155,6 +157,7 @@ class _Remove extends StatelessWidget {
       button: true,
       label: '${'general.remove'.tr()} $label',
       child: InkResponse(
+        mouseCursor: clickCursor,
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
@@ -186,6 +189,7 @@ class _More extends StatelessWidget {
       button: true,
       label: '${MaterialLocalizations.of(context).moreButtonTooltip} $label',
       child: InkResponse(
+        mouseCursor: clickCursor,
         onTap: onTap,
         radius: 20,
         child: const SizedBox(

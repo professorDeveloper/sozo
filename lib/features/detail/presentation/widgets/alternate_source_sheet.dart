@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/source_name.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/extensions/presentation/pages/source_catalog_page.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -914,6 +915,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
                       button: true,
                       label: '${row.provider.name}, ${row.source.item.title}',
                       child: InkWell(
+                        mouseCursor: clickCursor,
                         onTap: enabled ? () => _pick(row.source) : null,
                       ),
                     ),
@@ -1046,6 +1048,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
         label: label,
         child: ExcludeSemantics(
           child: InkWell(
+            mouseCursor: clickCursor,
             onTap: _preparing == null && _walk == null
                 ? () => _correct(provider)
                 : null,
@@ -1082,6 +1085,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
     return [
       const Divider(color: Colors.white12, height: 1),
       InkWell(
+        mouseCursor: clickCursor,
         borderRadius: BorderRadius.circular(12),
         onTap: () => setState(() => _showSilent = !_showSilent),
         child: Padding(

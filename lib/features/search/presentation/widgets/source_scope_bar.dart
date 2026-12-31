@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 import 'package:soplay/features/search/domain/entities/cross_search_scope.dart';
@@ -140,6 +141,7 @@ class _Chip extends StatelessWidget {
         color: selected ? AppColors.primary : AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Container(

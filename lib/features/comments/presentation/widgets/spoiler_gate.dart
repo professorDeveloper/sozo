@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/comments/domain/spoiler_rules.dart';
 
 /// A comment blurred behind "tap to reveal" unless [visibility] says it can
@@ -39,6 +40,7 @@ class SpoilerGate extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
+              mouseCursor: clickCursor,
               onTap: onReveal,
               focusColor: AppColors.primary.withValues(alpha: 0.18),
               child: Center(

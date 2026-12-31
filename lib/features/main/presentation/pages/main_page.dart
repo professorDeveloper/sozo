@@ -1442,6 +1442,7 @@ class _SozoRailButtonState extends State<_SozoRailButton> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       child: InkWell(
+        mouseCursor: clickCursor,
         // InkWell is already focusable and already answers ActivateIntent, so
         // the remote's OK button works through it once app.dart binds
         // select/gameButtonA to that intent.
@@ -1674,6 +1675,7 @@ class ReadableNavigationBar extends StatelessWidget {
                     selected: i == index,
                     button: true,
                     child: InkWell(
+                      mouseCursor: clickCursor,
                       onTap: () => onTap(i),
                       child: Padding(
                         padding: const EdgeInsets.all(8),

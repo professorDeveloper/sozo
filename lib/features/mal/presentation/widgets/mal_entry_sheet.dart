@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/mal/domain/entities/mal_entities.dart';
 import 'package:soplay/features/mal/presentation/controllers/mal_library_controller.dart';
@@ -356,6 +357,7 @@ class _StepButton extends StatelessWidget {
       color: AppColors.surfaceVariant,
       borderRadius: BorderRadius.circular(11),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(11),
         child: SizedBox(
@@ -425,6 +427,7 @@ class _ScoreChip extends StatelessWidget {
       color: selected ? kMalBlue : AppColors.surfaceVariant,
       borderRadius: BorderRadius.circular(9),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(9),
         child: SizedBox(
@@ -463,6 +466,7 @@ class _StatusPill extends StatelessWidget {
       color: selected ? kMalBlue : AppColors.surfaceVariant,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
