@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
-"""Builds a release body from docs/releases/v<version>.md.
+"""Builds a release page from docs/releases/v<version>.md, or from next.md while
+no release has claimed it (see release_post.py).
 
 Images may be written relative to the notes file. They become links to the
 exact commit being released, so they work in a draft before anything reaches
 the default branch. An image that is not in the repository is removed and
 reported, so a release never shows a broken picture.
 
-<!-- downloads --> becomes a table of the files actually attached.
+{version}, {tag} and {previous} are filled in. <!-- summary --> becomes the
+short list the Telegram post and the in-app updater show. <!-- downloads -->
+becomes a table of the files actually attached.
 
 The version's banner (tool/release_banner.py) goes on top when the notes do not
 already show one.
 
-With --auto, a version that has no notes file still gets a full page in the
-same layout, built from the titles of what was merged since the last tag.
+With --auto, a version that has no notes still gets a full page in the same
+layout, built from the titles of what was merged since the last release.
 
---telegram writes the caption of the Telegram announcement (HTML, at most 1024
-visible characters): the notes' hidden `<!-- telegram -->` block when they have
-one, else the bold titles of the notes, else the merged changes.
+Notes without <!-- summary --> keep the hidden telegram block on the page: the
+post is built from the page when the release is published.
 
-Exit codes: 0 written, 3 no notes file for this version and no --auto.
+Exit codes: 0 written, 3 no notes for this version and no --auto.
 """
 import argparse
 import html
@@ -27,7 +29,9 @@ import re
 import sys
 from pathlib import Path
 
-from release_banner import banner_text, kind_of
+from release_banner import banner_text, kind_of, tagline_of
+from release_post import (BLOCK, areas, block, changes, fill, find_notes, ordered, read_log,
+                          summary, words)
 
 # Longest suffix first: "tv-arm64-v8a.apk" also ends in "arm64-v8a.apk".
 PLATFORMS = (
@@ -110,47 +114,11 @@ def downloads_table(assets, repo, tag, version):
 SITE = "https://github.com/professorDeveloper/sozo"
 BANNER_BLOCK = re.compile(r"<!--\s*banner\b.*?-->\n*", re.S)
 
-# Merged-change titles read "Area: what changed (#12)". These areas are about
-# the repository, not the app, and stay out of the notes.
-INTERNAL = {"release", "ci", "chore", "docs", "doc", "issue forms", "build", "test",
-            "tests", "deps", "workflow", "readme", "merge"}
 AREA_ICONS = {"player": "▶️", "desktop player": "🖥️", "desktop": "🖥️", "sources": "🧩",
               "source": "🧩", "downloads": "⬇️", "download": "⬇️", "novels": "📚",
               "manga": "📖", "tv": "📺", "ios": "📱", "android": "🤖", "settings": "⚙️",
               "search": "🔎", "home": "🏠", "profiles": "👨‍👩‍👧", "subtitles": "💬",
               "languages": "🌍", "highlights": "⭐"}
-TITLE = re.compile(r"^(?P<area>[^:]{1,30}):\s*(?P<text>.+?)(?:\s*\(#(?P<pr>\d+)\))?$")
-
-
-def changes(log_lines):
-    """[(area, text, pr)] from `git log --format=%s`, oldest first, app-facing only."""
-    out = []
-    for line in reversed([l.strip() for l in log_lines if l.strip()]):
-        m = TITLE.match(line)
-        if m:
-            area, text, pr = m.group("area").strip(), m.group("text"), m.group("pr")
-        else:
-            pr_m = re.search(r"\s*\(#(\d+)\)$", line)
-            area, text, pr = "", line[:pr_m.start()] if pr_m else line, pr_m and pr_m.group(1)
-        if area.lower() in INTERNAL or re.match(r"(?i)^(merge|revert|bump)\b", line):
-            continue
-        if re.match(r"(?i)^sozo\s+v?\d", area):
-            area = "Highlights"
-        text = text[:1].upper() + text[1:]
-        out.append((area or "Improvements", text, pr))
-    return out
-
-
-def ordered(items):
-    """Grouped by area: Highlights first, then in order of appearance, Improvements last."""
-    order = list(dict.fromkeys(a for a, _, _ in items))
-    rank = lambda a: 0 if a == "Highlights" else 2 if a == "Improvements" else 1
-    order.sort(key=rank)
-    return [(area, [i for i in items if i[0] == area]) for area in order]
-
-
-def areas(items):
-    return [a for a, _ in ordered(items) if a not in ("Highlights", "Improvements")]
 
 
 def icon(area):
@@ -167,23 +135,26 @@ def add_banner(text, version, repo, sha, repo_root):
             f"</p>\n\n{text}")
 
 
-def notes_path(repo_root, version):
-    return repo_root / "docs" / "releases" / f"v{version}.md"
-
-
-def compose(version, sha, repo, tag, assets, repo_root, warn):
-    notes = notes_path(repo_root, version)
-    if not notes.is_file():
+def compose(version, sha, repo, tag, assets, repo_root, warn, previous="", items=(), intro=""):
+    notes = find_notes(repo_root, version)
+    if not notes:
         return None
-    text = notes.read_text(encoding="utf-8")
+    raw = notes.read_text(encoding="utf-8")
+    tagline, lines = words(version, fill(raw, version), items, intro, tagline_of(version, raw))
+    text = fill(raw, version, tag, previous)
     text = rewrite_images(text, notes, repo_root, repo, sha, warn)
+    text = BLOCK.sub("", BANNER_BLOCK.sub("", text)).strip() + "\n"
+    if "<!-- summary -->" in text:
+        text = text.replace("<!-- summary -->", summary(tagline, lines), 1)
+    else:
+        intro = f"{intro.strip()}\n\n" if intro.strip() else ""
+        text = f"{intro}{text}\n{block(tagline, lines)}\n"
     text = add_banner(text, version, repo, sha, repo_root)
     return text.replace("<!-- downloads -->", downloads_table(assets, repo, tag, version))
 
 
-def generate(version, sha, repo, tag, previous, assets, repo_root, log_lines, intro=""):
+def generate(version, sha, repo, tag, previous, assets, repo_root, items, intro=""):
     """A page in the layout of docs/releases/v3.2.0.md, for a version nobody wrote up."""
-    items = changes(log_lines)
     t = banner_text(version, "", areas(items))
     patch = kind_of(version) == "PATCH RELEASE"
     lines = [
@@ -244,143 +215,31 @@ def generate(version, sha, repo, tag, previous, assets, repo_root, log_lines, in
     if previous:
         lines.append(f'<sub>Full list of changes: <a href="https://github.com/{repo}/compare/{previous}...{tag}">'
                      f"{previous}...{tag}</a></sub>")
-    body = "\n".join(lines) + "\n"
-    return add_banner(body, version, repo, sha, repo_root)
-
-
-# ---------------------------------------------------------------- Telegram ----
-
-CAPTION_LIMIT = 1024
-DISCORD = "https://discord.gg/n22URhYvMR"
-TG_BLOCK = re.compile(r"<!--\s*telegram\s*\n(.*?)-->", re.S)
-HEADLINE = re.compile(r"^\s*(?:\|\s*|[-*]\s+)(?:[^\w\s*|]+\s*)?\*\*(.+?)\*\*(:?)")
-NOT_NEWS = re.compile(r"(?i)\bdownload\s*$|community")
-
-
-def md_to_tg(text):
-    text = html.escape(text, quote=False)
-    text = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2">\1</a>', text)
-    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
-    text = re.sub(r"(?<![*\w])\*(?!\s)(.+?)(?<!\s)\*(?![*\w])", r"<i>\1</i>", text)
-    return re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
-
-
-def visible_length(caption):
-    """What Telegram counts against the limit: text without tags, in UTF-16 units."""
-    text = html.unescape(re.sub(r"<[^>]+>", "", caption))
-    return len(text.encode("utf-16-le")) // 2
-
-
-def telegram_lines(notes_text):
-    """(tagline, bullets) from a hidden `<!-- telegram -->` block in the notes.
-
-    <!-- telegram
-    tagline: Fixes for what you reported.
-    - No more endless "Video loading".
-    -->
-    """
-    m = TG_BLOCK.search(notes_text or "")
-    if not m:
-        return "", []
-    tagline, bullets = "", []
-    for line in m.group(1).splitlines():
-        line = line.strip()
-        if line.lower().startswith("tagline:"):
-            tagline = line.split(":", 1)[1].strip()
-        elif line.startswith("- "):
-            bullets.append(line[2:].strip())
-    return tagline, bullets
-
-
-def headlines(notes_text, most=7):
-    """The bold titles of the notes' rows and bullets: one per section in turn.
-
-    A bold label such as `**Windows:**` names a platform, not a change, and the
-    download and community sections are not news; both are left out.
-    """
-    sections, skip = [[]], False
-    for line in (notes_text or "").splitlines():
-        if line.startswith("## "):
-            sections.append([])
-            skip = bool(NOT_NEWS.search(line))
-            continue
-        m = HEADLINE.match(line)
-        if m and not skip and not m.group(2) and not m.group(1).rstrip().endswith(":"):
-            title = m.group(1).strip().rstrip(".")
-            if title and all(title not in s for s in sections):
-                sections[-1].append(title)
-    out = []
-    for i in range(max(len(s) for s in sections)):
-        out += [s[i] for s in sections if i < len(s)]
-    return out[:most]
-
-
-def telegram_caption(version, notes_text, log_lines, intro="", release_url="", tv_url=""):
-    t = banner_text(version, notes_text, areas(changes(log_lines)))
-    tagline, bullets = telegram_lines(notes_text)
-    tagline = intro.strip() or tagline or f"{t['line1']} {t['line2']}"
-    if not bullets:
-        bullets = headlines(notes_text)
-    if not bullets:
-        bullets = [txt for _, group in ordered(changes(log_lines)) for _, txt, _ in group]
-    if not bullets:
-        bullets = ["Fixes and small improvements."]
-
-    head = [f"🐉 <b>Sozo {html.escape(version)} is out!</b>", "",
-            f"<i>{html.escape(tagline)}</i>"]
-    tail = [""]
-    if release_url:
-        tail.append(f'<b>All files</b> (<i>Windows, macOS, Linux, iOS, Android</i>): '
-                    f'<a href="{html.escape(release_url)}">Link</a>')
-    if tv_url:
-        tail += ["", f'<b>TV Side</b>: <a href="{html.escape(tv_url)}">Link</a>']
-    tail += ["", f"💬 Discord: {DISCORD}", "🛟 <b>Need help? Profile → Help &amp; Support</b>"]
-
-    out = list(head)
-    for b in bullets:
-        line = "- " + md_to_tg(b)
-        if visible_length("\n".join(out + [line] + tail)) > CAPTION_LIMIT:
-            break
-        out.append(line)
-    if len(out) == len(head):
-        room = CAPTION_LIMIT - visible_length("\n".join(head + tail)) - 4
-        out.append("- " + html.escape(re.sub(r"[*`]", "", bullets[0]))[:max(room, 0)] + "…")
-    return "\n".join(out + tail)
-
-
-def read_log(path):
-    return Path(path).read_text(encoding="utf-8").splitlines() if path else []
+    lines += ["", block(*words(version, "", items, intro, tagline_of(version, "")))]
+    return add_banner("\n".join(lines) + "\n", version, repo, sha, repo_root)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", required=True)
-    for name in ("sha", "repo", "tag", "assets", "out", "telegram", "previous", "log",
-                 "release-url", "tv-url"):
+    for name in ("sha", "repo", "tag", "assets", "previous", "log"):
         parser.add_argument(f"--{name}", default="")
-    parser.add_argument("--intro", default="", help="text from the release form, put on top")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--intro", default="", help="text from the release form: the tagline, in place of the written one")
     parser.add_argument("--auto", action="store_true", help="generate a page when there are no notes")
     parser.add_argument("--root", default=".")
     args = parser.parse_args()
     root = Path(args.root).resolve()
-    log_lines = read_log(args.log)
-
-    if args.telegram:
-        notes = notes_path(root, args.version)
-        text = notes.read_text(encoding="utf-8") if notes.is_file() else ""
-        Path(args.telegram).write_text(
-            telegram_caption(args.version, text, log_lines, args.intro,
-                             args.release_url, args.tv_url), encoding="utf-8")
-    if not args.out:
-        return 0
+    items = changes(read_log(args.log))
 
     warn = lambda message: print(f"::warning::{message}")
-    body = compose(args.version, args.sha, args.repo, args.tag, Path(args.assets), root, warn)
+    body = compose(args.version, args.sha, args.repo, args.tag, Path(args.assets), root, warn,
+                   args.previous, items, args.intro)
     if body is None and args.auto:
         body = generate(args.version, args.sha, args.repo, args.tag, args.previous,
-                        Path(args.assets), root, log_lines, args.intro)
+                        Path(args.assets), root, items, args.intro)
     if body is None:
-        print(f"No docs/releases/v{args.version}.md")
+        print(f"No notes for {args.version}")
         return 3
     Path(args.out).write_text(body, encoding="utf-8")
     return 0

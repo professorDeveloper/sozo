@@ -1,0 +1,70 @@
+Merge pull request #104 from professorDeveloper/fix/messages-above-dockMessages rise above the tab bar, and the hero redraws less
+test/core/player/dock_floor_test.dart
+test/features/home/home_banner_test.dart
+lib/core/player/dock_floor.dart
+lib/features/home/presentation/widgets/home_banner.dart
+Merge pull request #103 from professorDeveloper/feat/what-to-watchWhat do we watch tonight?
+test/features/home/home_rail_test.dart
+test/features/incognito_leaves_nothing_test.dart
+test/features/tonight/tonight_entry_test.dart
+assets/translations/ar.json
+assets/translations/ckb.json
+Merge pull request #102 from professorDeveloper/feat/list-foldersFolders in My List
+test/features/detail/detail_page_test.dart
+test/features/home/title_actions_test.dart
+test/features/my_list/list_folder_store_test.dart
+assets/translations/ar.json
+assets/translations/ckb.json
+Merge pull request #101 from professorDeveloper/feat/home-hero-layoutHome hero: everything on one middle line, and saving beside Play
+test/features/home/home_banner_test.dart
+lib/features/home/presentation/widgets/home_banner.dart
+lib/features/home/presentation/widgets/title_actions.dart
+Merge pull request #100 from professorDeveloper/fix/download-test-raceDownload tests wait for the queue, not for a clock
+test/features/download/background_hand_over_test.dart
+lib/features/download/data/repositories/download_repository_impl.dart
+Merge pull request #98 from professorDeveloper/feat/store-editionApp Store edition with lawful sources only
+.github/workflows/ci.yml
+test/core/edition/edition_compiled_test.dart
+test/core/edition/edition_data_test.dart
+android/app/src/main/kotlin/com/soplay/sozo/DownloadForegroundService.kt
+android/app/src/main/kotlin/com/soplay/sozo/MainActivity.kt
+Merge pull request #93 from professorDeveloper/feat/detail-polishTitle page: does what it says, on every source
+test/core/format/age_text_test.dart
+test/core/format/duration_text_test.dart
+test/core/format/film_length_test.dart
+android/app/src/main/kotlin/com/soplay/sozo/manga/MangaHost.kt
+assets/translations/ar.json
+Merge pull request #92 from professorDeveloper/fix/windows-firebase-warningWindows builds again with the newer compiler
+windows/CMakeLists.txt
+Merge pull request #91 from professorDeveloper/fix/app-store-readinessApp Store readiness: legal links, blocking from a comment, a privacy file
+test/features/auth/terms_note_test.dart
+test/features/comments/block_and_limit_test.dart
+assets/translations/ar.json
+assets/translations/ckb.json
+Merge pull request #90 from professorDeveloper/chore/full-auditPlayer: one seek contract for both engines, and the jumping thumb goes
+test/core/native/native_glass_bar_test.dart
+test/core/player/seek_intent_test.dart
+test/core/player/solo_sound_test.dart
+android/app/src/main/AndroidManifest.xml
+android/app/src/main/kotlin/com/soplay/sozo/MainActivity.kt
+Merge pull request #85 from professorDeveloper/fix/remaining-gapsTwo months of player, glass, downloads and source work
+Merge pull request #86 from professorDeveloper/feat/new-yearNew Year: resume card, list statuses, calmer title page, account deletion
+android/app/src/test/kotlin/com/lagradost/CloudStreamStubContractTest.kt
+integration_test/cloudstream_playback_test.dart
+integration_test/cloudstream_plugins_test.dart
+android/app/build.gradle.kts
+android/app/src/main/AndroidManifest.xml
+Release: send the post to the owner's chat only, not to the channel (#81)The deliver job already sends the banner with the caption to TELEGRAM_CHAT_IDS;
+the owner forwards it to the channel when they choose.
+.github/workflows/release.yml
+Release: post every published version to the Telegram channel (#80)The caption is now the channel post the owner writes by hand: a bold
+"Sozo X is out!", an italic tagline, a short list, then All files and
+TV Side links, Discord and Help & Support. The list comes from a hidden
+.github/workflows/release.yml
+tool/compose_release_notes.py
+tool/compose_release_notes_test.py
+Mirror every published release to Sozo-app/sozo (#79)mirror-release.yml copies the tag (made through the API at the same commit),
+title, notes and files of a published release to the organization's copy.
+It runs on Publish, by hand, and from release.yml when that publishes or adds
+.github/workflows/mirror-release.yml
+.github/workflows/release.yml
