@@ -273,8 +273,9 @@ class _GlassEdgeShape extends StatelessWidget {
       // Nothing blurs behind a held bar or on a phone that cannot spend it,
       // so a frosted one closes instead of showing the page sharp.
       GlassMode.blur
-          when identical(recipe, GlassRecipe.frostedBar) &&
-              (scope!.down || GlassPower.reducesEffectsAt(context)) =>
+          when GlassPower.computerAt(context) ||
+              identical(recipe, GlassRecipe.frostedBar) &&
+                  (scope!.down || GlassPower.reducesEffectsAt(context)) =>
         ColoredBox(color: fade(recipe.opaque.withValues(alpha: 0.96))),
       GlassMode.blur => BackdropFilter(
         filter: GlassBlurFilter.of(recipe, shown),

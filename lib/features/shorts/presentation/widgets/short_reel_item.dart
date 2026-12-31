@@ -450,17 +450,21 @@ class _ShortReelItemState extends State<ShortReelItem>
         fit: StackFit.expand,
         children: [
           ImageFiltered(
+            // At a computer the picture is soft from its size alone, and this
+            // is redrawn under every frame of the video.
+            enabled: !isDesktopPlatform,
             imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Image.network(
               thumb,
               fit: BoxFit.cover,
               // Blurred behind the video: a third of the screen's pixels is
               // more than the blur leaves visible.
-              cacheWidth:
-                  (MediaQuery.sizeOf(context).width *
-                          MediaQuery.devicePixelRatioOf(context) /
-                          3)
-                      .round(),
+              cacheWidth: isDesktopPlatform
+                  ? 12
+                  : (MediaQuery.sizeOf(context).width *
+                            MediaQuery.devicePixelRatioOf(context) /
+                            3)
+                        .round(),
               errorBuilder: (_, e, s) => const ColoredBox(color: Colors.black),
             ),
           ),

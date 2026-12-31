@@ -5,12 +5,16 @@ import 'package:soplay/core/glass/app_glass.dart';
 import 'package:soplay/core/glass/glass_sense.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/glass/media_glass.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 
 /// The glass primitive (lib/core/glass/glass_surface.dart), its recipes
 /// (app_glass.dart) and the two things the phone says about it: Reduce
 /// Transparency (glass_sense.dart) and whether an Android phone can spend
 /// the refraction (glass_power.dart).
 void main() {
+  setUp(() => debugPhoneLayout = true);
+  tearDown(() => debugPhoneLayout = false);
+
   Color over(Color tint, Color under) => Color.alphaBlend(tint, under);
 
   group('the recipes', () {

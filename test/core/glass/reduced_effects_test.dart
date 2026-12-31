@@ -2,8 +2,9 @@
 // phones that pay for every blurred frame.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soplay/core/glass/glass_power.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/glass/reducible_blur.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 
 const _gb = 1024 * 1024 * 1024;
 
@@ -70,6 +71,28 @@ void main() {
       expect(find.byType(BackdropFilter), findsOneWidget);
       await tester.pumpWidget(host(const GlassPowerReading(powerSave: true)));
       expect(find.byType(BackdropFilter), findsNothing);
+    });
+
+    testWidgets('a computer never blurs, a phone still does', (tester) async {
+      Widget app() => MaterialApp(
+        home: GlassPower(
+          child: Column(
+            children: [
+              const ReducibleBlur(sigma: 20, child: SizedBox(height: 10)),
+              SizedBox(height: 60, child: GlassEdge.frosted()),
+              const GlassSurface(child: SizedBox(width: 44, height: 44)),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(app());
+      expect(find.byType(BackdropFilter), findsNothing);
+
+      debugPhoneLayout = true;
+      addTearDown(() => debugPhoneLayout = false);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app());
+      expect(find.byType(BackdropFilter), findsNWidgets(3));
     });
   });
 }
