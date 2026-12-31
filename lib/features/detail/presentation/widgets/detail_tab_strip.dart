@@ -98,7 +98,7 @@ class DetailTabStrip extends SliverPersistentHeaderDelegate {
             height: AppTabBar.stripHeight,
             child: Padding(
               padding: const EdgeInsetsDirectional.only(start: 8),
-              child: tabBar,
+              child: RepaintBoundary(child: tabBar),
             ),
           ),
         ),

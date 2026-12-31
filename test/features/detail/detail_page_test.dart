@@ -7,6 +7,7 @@ import 'dart:ui' show CheckedState;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,7 @@ import 'package:soplay/features/detail/presentation/pages/detail_page.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_circle_button.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_episode_strip.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/download/domain/entities/offline_title.dart';
 import 'package:soplay/features/download/domain/repositories/download_repository.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
@@ -2008,5 +2010,49 @@ void main() {
     expect(request.category, SupportCategory.playback);
     expect(request.provider, 'src');
     expect(request.content, 'Plain title\n$_src');
+  });
+
+  testWidgets('a scroll moves the page without painting it again', (
+    tester,
+  ) async {
+    source
+      ..description = 'Long enough to need more than three lines. ' * 12
+      ..count = 12
+      ..related = [_similar];
+    await open(tester, plain);
+    expect(
+      find.descendant(
+        of: find.byType(DetailContentHeader),
+        matching: find.byType(BackdropFilter),
+      ),
+      findsNothing,
+    );
+
+    final scroll = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView).first)
+        .controller!;
+    final still = [
+      find.text('Play'),
+      find.text('Episodes'),
+      find.textContaining('Long enough'),
+      find.text('Alike', skipOffstage: false),
+    ].map((f) => tester.renderObject(f.first)).toSet();
+    // The first frame docks nothing and folds nothing, but layers settle.
+    scroll.jumpTo(4);
+    await tester.pump(const Duration(milliseconds: 16));
+
+    const frames = 20;
+    final painted = <RenderObject>{};
+    var rebuilt = 0;
+    debugOnProfilePaint = painted.add;
+    debugOnRebuildDirtyWidget = (_, _) => rebuilt++;
+    for (var i = 0; i < frames; i++) {
+      scroll.jumpTo(scroll.offset + 10);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    debugOnProfilePaint = null;
+    debugOnRebuildDirtyWidget = null;
+    expect(painted.intersection(still), isEmpty);
+    expect(rebuilt / frames, lessThan(25));
   });
 }

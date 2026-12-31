@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
@@ -51,8 +50,17 @@ class DetailAction extends StatelessWidget {
               children: [
                 SizedBox.square(
                   dimension: _circle,
-                  child: GlassSurface(
-                    compact: true,
+                  // Plain, not glass: it scrolls with the page, and glass over
+                  // moving artwork is a blur paid for on every frame.
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        width: 0.5,
+                      ),
+                    ),
                     child: Center(
                       child: iconWidget ?? Icon(icon, size: 22, color: color),
                     ),

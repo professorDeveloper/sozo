@@ -23,7 +23,6 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/format/film_length.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/presentation/widgets/trailer_action.dart';
-import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/widgets/tap_area.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/history/data/chapter_read.dart';
@@ -328,47 +327,42 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
           const SizedBox(height: 10),
           ItemAppear(
             index: 2,
-            // One read of the page between the circles, not one each.
-            child: GlassGroup(
-              compact: true,
-              gathers: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_showsEpisodes(item))
-                    DetailAction(
-                      icon: Icons.format_list_bulleted_rounded,
-                      label: reader
-                          ? 'detail.about_chapters'.tr()
-                          : 'detail.about_episodes'.tr(),
-                      onTap: widget.onBrowseEpisodes!,
-                    ),
-                  if (playable && widget.onDownload != null)
-                    _hasEpisodes(item)
-                        ? SeriesDownloadAction(
-                            contentUrl: widget.detail.contentUrl,
-                            onDownload: widget.onDownload!,
-                          )
-                        : FilmDownloadAction(
-                            contentUrl: widget.detail.contentUrl,
-                            onDownload: widget.onDownload!,
-                            preparing: widget.preparingDownload,
-                            onCancel: widget.onCancelDownload,
-                          ),
-                  if (playable && recap != null)
-                    DetailAction(
-                      icon: Icons.history_edu_rounded,
-                      label: 'recap.action'.tr(),
-                      onTap: () => RecapSheet.show(context, recap),
-                    ),
-                  // For things that keep coming. A film has nothing to be told
-                  // about.
-                  if (follows)
-                    FollowAction(detail: filed, aliases: widget.aliases),
-                  // Last, because it comes late: nothing moves aside for it.
-                  TrailerAction(detail: widget.detail),
-                ],
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_showsEpisodes(item))
+                  DetailAction(
+                    icon: Icons.format_list_bulleted_rounded,
+                    label: reader
+                        ? 'detail.about_chapters'.tr()
+                        : 'detail.about_episodes'.tr(),
+                    onTap: widget.onBrowseEpisodes!,
+                  ),
+                if (playable && widget.onDownload != null)
+                  _hasEpisodes(item)
+                      ? SeriesDownloadAction(
+                          contentUrl: widget.detail.contentUrl,
+                          onDownload: widget.onDownload!,
+                        )
+                      : FilmDownloadAction(
+                          contentUrl: widget.detail.contentUrl,
+                          onDownload: widget.onDownload!,
+                          preparing: widget.preparingDownload,
+                          onCancel: widget.onCancelDownload,
+                        ),
+                if (playable && recap != null)
+                  DetailAction(
+                    icon: Icons.history_edu_rounded,
+                    label: 'recap.action'.tr(),
+                    onTap: () => RecapSheet.show(context, recap),
+                  ),
+                // For things that keep coming. A film has nothing to be told
+                // about.
+                if (follows)
+                  FollowAction(detail: filed, aliases: widget.aliases),
+                // Last, because it comes late: nothing moves aside for it.
+                TrailerAction(detail: widget.detail),
+              ],
             ),
           ),
           if (follows) NextAiringLine(detail: filed, aliases: widget.aliases),

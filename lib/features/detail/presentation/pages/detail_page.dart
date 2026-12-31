@@ -2326,17 +2326,7 @@ class _DetailViewState extends State<_DetailView>
     ].firstWhere((url) => url != null && url.isNotEmpty, orElse: () => null);
     final heroHeight = detailHeroHeight(context, poster: poster != null);
 
-    // What SliverAppBar wants is different from what the eye sees. A primary
-    // app bar computes `maxExtent = topPadding + expandedHeight` itself, so
-    // `expandedHeight` is the header MINUS the status bar. Passing the visible
-    // height here counts the inset twice — which is what it used to do, and
-    // why the header ended up ~50dp taller than the rectangle the poster had
-    // just been animated into.
-    final expandedHeight = heroHeight - topPad;
-
-    // Fully collapsed at `maxExtent - minExtent`, and the two topPads cancel:
-    // (topPad + expandedHeight) - (topPad + toolbarHeight).
-    _collapseRange = expandedHeight - toolbarHeight;
+    _collapseRange = heroHeight - topPad - toolbarHeight;
 
     final detail = widget.detail;
 
@@ -2408,37 +2398,31 @@ class _DetailViewState extends State<_DetailView>
                 parent: ClampingScrollPhysics(),
               ),
               slivers: [
-                SliverAppBar(
-                  expandedHeight: expandedHeight,
-                  collapsedHeight: toolbarHeight,
+                SliverPersistentHeader(
                   pinned: true,
-                  // Clear, so the page shows through the bar's glass.
-                  backgroundColor: Colors.transparent,
-                  automaticallyImplyLeading: false,
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  toolbarHeight: toolbarHeight,
-                  // A quarter of the scroll, by layout alone: the header is
-                  // built once and dissolves into the page under a scrim.
-                  // `FlexibleSpaceBar` rebuilt it and drew it through an
-                  // opacity layer on every frame of the collapse.
-                  flexibleSpace: _HeroSpace(
-                    height: expandedHeight + topPad,
-                    collapse: _collapse,
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: _heroActive,
-                      builder: (_, heroActive, _) => DetailHeroBackground(
-                        thumbnail: poster,
-                        preview: widget.previewPoster,
-                        banner: detail.banner ?? widget.previewBanner,
-                        title: detail.title,
-                        heroTag: heroActive ? widget.heroTag : null,
-                        trailerQuery: kStoreEdition || widget.offline
-                            ? null
-                            : detail.trailerQuery,
-                        // Scrolled away there is nothing to preview, and a
-                        // video nobody can see is battery spent on nothing.
-                        trailerActive: heroActive,
+                  delegate: _HeroHeader(
+                    height: heroHeight,
+                    folded: toolbarHeight + topPad,
+                    // A quarter of the scroll, by layout alone: the header is
+                    // built once and dissolves into the page under a scrim.
+                    child: _HeroSpace(
+                      height: heroHeight,
+                      collapse: _collapse,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _heroActive,
+                        builder: (_, heroActive, _) => DetailHeroBackground(
+                          thumbnail: poster,
+                          preview: widget.previewPoster,
+                          banner: detail.banner ?? widget.previewBanner,
+                          title: detail.title,
+                          heroTag: heroActive ? widget.heroTag : null,
+                          trailerQuery: kStoreEdition || widget.offline
+                              ? null
+                              : detail.trailerQuery,
+                          // Scrolled away there is nothing to preview, and a
+                          // video nobody can see is battery spent on nothing.
+                          trailerActive: heroActive,
+                        ),
                       ),
                     ),
                   ),
@@ -2454,7 +2438,7 @@ class _DetailViewState extends State<_DetailView>
                       }),
                     ),
                   ),
-                SliverToBoxAdapter(
+                _Section(
                   child: DetailGlow(
                     thumbnail: poster,
                     child: DetailContentHeader(
@@ -2488,7 +2472,7 @@ class _DetailViewState extends State<_DetailView>
                       onRetry: widget.onReload,
                     ),
                   ),
-                SliverToBoxAdapter(
+                _Section(
                   child: AnimatedSize(
                     duration: const Duration(milliseconds: 240),
                     curve: Curves.easeOutCubic,
@@ -2508,7 +2492,7 @@ class _DetailViewState extends State<_DetailView>
                         : const SizedBox(width: double.infinity),
                   ),
                 ),
-                SliverToBoxAdapter(
+                _Section(
                   child: AnimatedSize(
                     duration: const Duration(milliseconds: 240),
                     curve: Curves.easeOutCubic,
@@ -2554,7 +2538,7 @@ class _DetailViewState extends State<_DetailView>
                     top: 4,
                     bottom: MediaQuery.paddingOf(context).bottom + 32,
                   ),
-                  sliver: SliverToBoxAdapter(
+                  sliver: _Section(
                     child: RawGestureDetector(
                       behavior: HitTestBehavior.opaque,
                       gestures: {
@@ -2801,13 +2785,15 @@ class _AnimatedTopBar extends StatelessWidget {
 
     return Stack(
       children: [
-        ValueListenableBuilder<double>(
-          valueListenable: collapse,
-          builder: (_, c, _) => DetailBarGlass(
-            height: topPad + kToolbarHeight,
-            visibility: Curves.easeIn.transform(c.clamp(0.0, 1.0)),
-            stripPinned: stripPinned,
-            backdrop: backdrop,
+        RepaintBoundary(
+          child: ValueListenableBuilder<double>(
+            valueListenable: collapse,
+            builder: (_, c, _) => DetailBarGlass(
+              height: topPad + kToolbarHeight,
+              visibility: Curves.easeIn.transform(c.clamp(0.0, 1.0)),
+              stripPinned: stripPinned,
+              backdrop: backdrop,
+            ),
           ),
         ),
         Padding(
@@ -2824,7 +2810,9 @@ class _AnimatedTopBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _BarTitle(title: title, collapse: collapse),
+                  child: RepaintBoundary(
+                    child: _BarTitle(title: title, collapse: collapse),
+                  ),
                 ),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
@@ -2958,6 +2946,46 @@ class _BarTitle extends StatelessWidget {
   );
 }
 
+/// A part of the page with a picture of its own, so a scroll moves it instead
+/// of painting it again.
+class _Section extends StatelessWidget {
+  const _Section({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      SliverToBoxAdapter(child: RepaintBoundary(child: child));
+}
+
+/// The artwork's room, folding to the height of the bar.
+///
+/// Not a [SliverAppBar]: that builds a whole empty bar again on every frame.
+class _HeroHeader extends SliverPersistentHeaderDelegate {
+  const _HeroHeader({
+    required this.height,
+    required this.folded,
+    required this.child,
+  });
+
+  final double height;
+  final double folded;
+  final Widget child;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  double get minExtent => folded;
+
+  @override
+  Widget build(BuildContext context, double shrink, bool overlaps) => child;
+
+  @override
+  bool shouldRebuild(_HeroHeader old) =>
+      height != old.height || folded != old.folded || child != old.child;
+}
+
 /// The room of the collapsing header: [child] keeps its full [height], slides
 /// up under the bar at a quarter of the page's speed and dissolves into the
 /// page, its foot first.
@@ -2975,41 +3003,44 @@ class _HeroSpace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final page = AppColors.background;
-    return ClipRect(
-      child: ValueListenableBuilder<double>(
-        valueListenable: collapse,
-        child: OverflowBox(
-          alignment: const Alignment(0, -0.5),
-          minHeight: height,
-          maxHeight: height,
-          child: RepaintBoundary(child: child),
-        ),
-        // Folded it is not drawn at all: the bar's glass is over the page
-        // passing under it, not over what is left of the artwork.
-        builder: (_, c, child) => Offstage(
-          offstage: c >= 1,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              child!,
-              if (c > 0)
-                IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          page.withValues(alpha: c),
-                          page.withValues(alpha: c),
-                          page.withValues(alpha: (c * 5).clamp(0.0, 1.0)),
-                        ],
-                        stops: const [0, 0.35, 1],
+    // The room is kept when nothing is drawn in it.
+    return SizedBox.expand(
+      child: ClipRect(
+        child: ValueListenableBuilder<double>(
+          valueListenable: collapse,
+          child: OverflowBox(
+            alignment: const Alignment(0, -0.5),
+            minHeight: height,
+            maxHeight: height,
+            child: RepaintBoundary(child: child),
+          ),
+          // Folded it is not drawn at all: the bar's glass is over the page
+          // passing under it, not over what is left of the artwork.
+          builder: (_, c, child) => Offstage(
+            offstage: c >= 1,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child!,
+                if (c > 0)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            page.withValues(alpha: c),
+                            page.withValues(alpha: c),
+                            page.withValues(alpha: (c * 5).clamp(0.0, 1.0)),
+                          ],
+                          stops: const [0, 0.35, 1],
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
