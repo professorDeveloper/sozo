@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/format/duration_text.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/detail/presentation/widgets/not_here_card.dart';
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
@@ -675,31 +677,34 @@ class _GenresRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsetsDirectional.only(start: 16, end: 10),
-      child: Row(
-        children: detail.genres
-            .take(8)
-            .map(
-              (g) => Padding(
-                padding: const EdgeInsetsDirectional.only(end: 6),
-                child: _Chip(
-                  label: genreText(g),
-                  onTap: () {
-                    final page = genrePage(
-                      g,
-                      provider: detail.provider,
-                      catalogueId: detail.record == null
-                          ? null
-                          : via?.catalogueId ?? detail.provider,
-                    );
-                    if (page != null) context.push('/view-all', extra: page);
-                  },
+    return SideScroll.chips(
+      builder: (scroll) => SingleChildScrollView(
+        controller: scroll,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsetsDirectional.only(start: 16, end: 10),
+        child: Row(
+          children: detail.genres
+              .take(8)
+              .map(
+                (g) => Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: _Chip(
+                    label: genreText(g),
+                    onTap: () {
+                      final page = genrePage(
+                        g,
+                        provider: detail.provider,
+                        catalogueId: detail.record == null
+                            ? null
+                            : via?.catalogueId ?? detail.provider,
+                      );
+                      if (page != null) context.push('/view-all', extra: page);
+                    },
+                  ),
                 ),
-              ),
-            )
-            .toList(),
+              )
+              .toList(),
+        ),
       ),
     );
   }
@@ -719,6 +724,7 @@ class _Chip extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.08),
         shape: const StadiumBorder(),
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: Padding(

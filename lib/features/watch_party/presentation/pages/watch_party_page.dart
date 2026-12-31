@@ -9,6 +9,7 @@ import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dart';
@@ -513,6 +514,7 @@ class _CodeBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: InkWell(
+        mouseCursor: clickCursor,
         borderRadius: BorderRadius.circular(14),
         onTap: () => onCopy(code),
         child: Container(

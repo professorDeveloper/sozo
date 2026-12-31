@@ -10,6 +10,8 @@ import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/remote/data/remote_control_service.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -253,7 +255,7 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
   }
 
   Future<RemoteDevice?> _pickDevice(List<RemoteDevice> devices) {
-    return showModalBottomSheet<RemoteDevice>(
+    return showSheet<RemoteDevice>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -724,6 +726,7 @@ class _MenuRow extends StatelessWidget {
     return Opacity(
       opacity: onTap == null ? 0.5 : 1,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),

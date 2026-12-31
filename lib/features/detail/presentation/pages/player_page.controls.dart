@@ -1343,7 +1343,11 @@ extension _PlayerControls on _PlayerPageState {
       ignoring: !_controlsVisible,
       child: Stack(
         children: [
-          Positioned.fill(child: _fadeFlutter(const _ControlsScrim())),
+          // Only over a picture. Over the loading, install and error cards it
+          // takes every press meant for their buttons, and a moving mouse
+          // keeps the controls up.
+          if (!_initializing && _pluginRequired == null && _errorMessage == null)
+            Positioned.fill(child: _fadeFlutter(const _ControlsScrim())),
           if (native)
             _buildNativeTopBar()
           else

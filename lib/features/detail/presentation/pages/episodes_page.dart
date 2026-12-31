@@ -1,5 +1,7 @@
 import 'package:soplay/core/format/duration_text.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/domain/services/episode_row_title.dart';
 import 'package:soplay/features/detail/presentation/widgets/load_error_text.dart';
 import 'package:soplay/core/format/episode_place.dart';
@@ -2315,28 +2317,31 @@ class _BlockStripState extends State<_BlockStrip> {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 50,
-      child: ListView.separated(
+      child: SideScroll.chips(
         controller: _strip,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsetsDirectional.only(
-          start: 16,
-          end: 16,
-          bottom: 6,
+        builder: (scroll) => ListView.separated(
+          controller: scroll,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsetsDirectional.only(
+            start: 16,
+            end: 16,
+            bottom: 6,
+          ),
+          itemCount: widget.blocks.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, i) {
+            final block = widget.blocks[i];
+            final active = block.page == widget.activePage;
+            return _BlockChip(
+              key: active ? _activeKey : null,
+              label: block.label,
+              active: active,
+              // Everything is disabled during a jump, not just the tapped one:
+              // two jumps in flight would race to replace the same list.
+              onTap: widget.busy ? null : () => widget.onPick(block),
+            );
+          },
         ),
-        itemCount: widget.blocks.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final block = widget.blocks[i];
-          final active = block.page == widget.activePage;
-          return _BlockChip(
-            key: active ? _activeKey : null,
-            label: block.label,
-            active: active,
-            // Everything is disabled during a jump, not just the tapped one:
-            // two jumps in flight would race to replace the same list.
-            onTap: widget.busy ? null : () => widget.onPick(block),
-          );
-        },
       ),
     );
   }
@@ -2366,6 +2371,7 @@ class _BlockChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
@@ -2513,6 +2519,7 @@ class _ResumeJumpRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: busy ? null : onTap,
           focusColor: _kTvRowFocusFill,
           child: Padding(
@@ -2585,6 +2592,7 @@ class _JumpToEpisodeRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: busy ? null : onTap,
           focusColor: _kTvRowFocusFill,
           child: Padding(
@@ -2785,6 +2793,7 @@ class _SortToggle extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: busy ? null : onTap,
         borderRadius: BorderRadius.circular(22),
         child: ConstrainedBox(
@@ -3259,6 +3268,7 @@ class _RowTapState extends State<_RowTap> {
   Widget build(BuildContext context) {
     if (!isTvPlatform) {
       return InkWell(
+        mouseCursor: clickCursor,
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         onSecondaryTap: widget.onLongPress,
@@ -3327,6 +3337,7 @@ class _CommentCountChip extends StatelessWidget {
       child: onTap == null
           ? box
           : InkWell(
+              mouseCursor: clickCursor,
               onTap: onTap,
               borderRadius: BorderRadius.circular(22),
               child: box,
@@ -3628,6 +3639,7 @@ class _DownloadControl extends StatelessWidget {
           width: 48,
           height: 48,
           child: InkResponse(
+            mouseCursor: clickCursor,
             onTap: onDownload,
             radius: 24,
             child: Center(child: button),
@@ -3839,14 +3851,21 @@ class _GroupStrip extends StatelessWidget {
     );
     return SizedBox(
       height: 54,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-        children: [
-          chip('episodes.all_groups'.tr(), active == null, () => onPick(null)),
-          for (final (name, count) in groups)
-            chip('$name · $count', active == name, () => onPick(name)),
-        ],
+      child: SideScroll.chips(
+        builder: (scroll) => ListView(
+          controller: scroll,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          children: [
+            chip(
+              'episodes.all_groups'.tr(),
+              active == null,
+              () => onPick(null),
+            ),
+            for (final (name, count) in groups)
+              chip('$name · $count', active == name, () => onPick(name)),
+          ],
+        ),
       ),
     );
   }
@@ -3924,24 +3943,27 @@ class _SeasonStripState extends State<_SeasonStrip> {
     final selected = widget.selected;
     return SizedBox(
       height: 54,
-      child: ListView(
+      child: SideScroll.chips(
         controller: _strip,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-        children: [
-          for (final (season, count) in widget.seasons)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: AppChip(
-                key: season == selected ? _activeKey : null,
-                label:
-                    '${season == 0 ? 'episodes.specials'.tr() : 'episodes.season_n'.tr(args: ['$season'])} · '
-                    '${widget.watched.containsKey(season) ? '${widget.watched[season]} / ' : ''}$count',
-                selected: season == selected,
-                onTap: () => widget.onPick(season),
+        builder: (scroll) => ListView(
+          controller: scroll,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          children: [
+            for (final (season, count) in widget.seasons)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: AppChip(
+                  key: season == selected ? _activeKey : null,
+                  label:
+                      '${season == 0 ? 'episodes.specials'.tr() : 'episodes.season_n'.tr(args: ['$season'])} · '
+                      '${widget.watched.containsKey(season) ? '${widget.watched[season]} / ' : ''}$count',
+                  selected: season == selected,
+                  onTap: () => widget.onPick(season),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

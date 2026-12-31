@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/achievements/data/achievements_service.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_medal.dart';
@@ -141,6 +142,7 @@ class _StreakHero extends StatelessWidget {
         final next = nextAt < 0 ? null : tiers[nextAt];
         final toGo = next == null ? 0 : next - streak.current;
         return InkWell(
+          mouseCursor: clickCursor,
           borderRadius: BorderRadius.circular(22),
           // The card opens the flame badges at the mark being aimed for; each
           // medal on it opens its own tier.
@@ -295,6 +297,7 @@ class _StreakStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      mouseCursor: clickCursor,
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: SizedBox(
@@ -441,6 +444,7 @@ class _ShowcaseTile extends StatelessWidget {
     final tier = view.medalOf(id);
     final single = view.single(id);
     return InkWell(
+      mouseCursor: clickCursor,
       borderRadius: BorderRadius.circular(16),
       onTap: () => openAchievement(context, view: view, id: id),
       child: Container(
@@ -526,6 +530,7 @@ class _FamilyRow extends StatelessWidget {
     final next = family.isMaxed ? null : family.tiers[family.tier];
     final value = family.value ?? 0;
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: () => openAchievement(context, view: view, id: family.id),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -645,6 +650,7 @@ class _SingleTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final def = AchievementDef.of(single.id);
     return InkWell(
+      mouseCursor: clickCursor,
       borderRadius: BorderRadius.circular(16),
       onTap: () => openAchievement(context, view: view, id: single.id),
       child: Container(

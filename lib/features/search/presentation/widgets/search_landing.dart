@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/content/catalogue.dart';
@@ -51,7 +53,11 @@ List<Widget> searchLandingSlivers(
   required VoidCallback onRetryGenres,
 }) {
   final width = MediaQuery.sizeOf(context).width;
-  final columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
+  final columns = columnsAcross(
+    width,
+    least: width >= 900 ? 4 : (width >= 600 ? 3 : 2),
+    tile: 280,
+  );
 
   return [
     if (recent.isNotEmpty)
@@ -454,24 +460,30 @@ class _SourceRail extends StatelessWidget {
               // cropped further into the artwork at every text size above the
               // default. [searchCardHeight] is the card's own arithmetic.
               height: searchCardHeight(_railCardWidth, context),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: items.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, i) {
-                  final movie = items[i];
-                  return ItemAppear(
-                    index: i,
-                    axis: Axis.horizontal,
-                    child: SearchResultCard(
-                      movie: movie,
-                      width: _railCardWidth,
-                      provider: movie.provider.isEmpty ? null : movie.provider,
-                      onTap: () => _open(context, movie),
-                    ),
-                  );
-                },
+              child: SideScroll(
+                captionHeight: 40,
+                builder: (scroll) => ListView.separated(
+                  controller: scroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, i) {
+                    final movie = items[i];
+                    return ItemAppear(
+                      index: i,
+                      axis: Axis.horizontal,
+                      child: SearchResultCard(
+                        movie: movie,
+                        width: _railCardWidth,
+                        provider: movie.provider.isEmpty
+                            ? null
+                            : movie.provider,
+                        onTap: () => _open(context, movie),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
             // No trailing gap: the next heading's own top padding is the
@@ -585,7 +597,7 @@ class _TextAction extends StatelessWidget {
     if (isTvPlatform) {
       return TvFocusable(onPressed: onTap, borderRadius: 8, child: child);
     }
-    return GestureDetector(onTap: onTap, child: child);
+    return TapArea(onTap: onTap, radius: 8, child: child);
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/content/content_mode.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
@@ -601,7 +602,7 @@ class _TypeFilterRow extends StatelessWidget {
     ];
     return SizedBox(
       height: 44,
-      child: ListView.separated(
+      child: SideScroll.chips(builder: (scroll) => ListView.separated(controller: scroll,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: options.length,
@@ -640,7 +641,7 @@ class _TypeFilterRow extends StatelessWidget {
             ),
           );
         },
-      ),
+      ),),
     );
   }
 }
@@ -678,7 +679,7 @@ class _CatalogLanguageRow extends StatelessWidget {
     final byCode = {for (final f in facets) f.lang: f};
     return SizedBox(
       height: 44,
-      child: ListView.separated(
+      child: SideScroll.chips(builder: (scroll) => ListView.separated(controller: scroll,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: ordered.length,
@@ -738,7 +739,7 @@ class _CatalogLanguageRow extends StatelessWidget {
             ),
           );
         },
-      ),
+      ),),
     );
   }
 }

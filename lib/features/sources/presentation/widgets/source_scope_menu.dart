@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/sources/domain/source_ecosystem.dart';
@@ -151,7 +153,7 @@ class SourceScopeMenu extends StatelessWidget {
     SourceScope? initial,
   }) async {
     HapticFeedback.selectionClick();
-    final picked = await showModalBottomSheet<SourceScope>(
+    final picked = await showSheet<SourceScope>(
       context: context,
       backgroundColor: AppColors.background,
       showDragHandle: true,
@@ -366,6 +368,7 @@ class _ScopeSheetState extends State<_ScopeSheet> {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),

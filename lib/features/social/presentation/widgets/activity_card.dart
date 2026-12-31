@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/progress/presentation/widgets/user_badge_line.dart';
 import 'package:soplay/features/social/domain/social_models.dart';
@@ -76,6 +77,7 @@ class ActivityCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: item.canOpen ? () => openActivityTitle(context, item) : null,
         child: Container(
           decoration: BoxDecoration(

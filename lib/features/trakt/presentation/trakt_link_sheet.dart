@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -274,6 +275,7 @@ class _TraktLinkSheetState extends State<TraktLinkSheet> {
           borderRadius: BorderRadius.circular(12),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
+            mouseCursor: clickCursor,
             onTap: () => _pick(m),
             child: Padding(
               padding: const EdgeInsets.all(8),

@@ -301,6 +301,19 @@ class _SearchErrorBanner extends StatelessWidget {
   }
 }
 
+void openSearchResult(BuildContext context, MovieEntity movie, int index) {
+  if (movie.url.isEmpty) return;
+  context.push(
+    '/detail',
+    extra: DetailArgs(
+      contentUrl: movie.url,
+      preview: movie,
+      provider: movie.provider.isEmpty ? null : movie.provider,
+      heroTag: 'search:$index',
+    ),
+  );
+}
+
 /// The one results grid for the feature. Cross-search's merged view uses it too.
 class SearchResultsGrid extends StatelessWidget {
   const SearchResultsGrid({super.key, required this.items});
@@ -326,18 +339,7 @@ class SearchResultsGrid extends StatelessWidget {
               // against the app's "current" provider is how a result that
               // looked fine in the grid failed to load its detail page.
               provider: movie.provider.isEmpty ? null : movie.provider,
-              onTap: () {
-                if (movie.url.isEmpty) return;
-                context.push(
-                  '/detail',
-                  extra: DetailArgs(
-                    contentUrl: movie.url,
-                    preview: movie,
-                    provider: movie.provider.isEmpty ? null : movie.provider,
-                    heroTag: 'search:$i',
-                  ),
-                );
-              },
+              onTap: () => openSearchResult(context, movie, i),
             ),
           );
         }, childCount: items.length),
@@ -755,7 +757,7 @@ class _ActionChip extends StatelessWidget {
         child: content,
       );
     }
-    return GestureDetector(onTap: onTap, child: content);
+    return TapArea(onTap: onTap, child: content);
   }
 }
 

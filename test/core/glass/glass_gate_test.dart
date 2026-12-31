@@ -4,12 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/glass/app_glass.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 
 /// The gate that decides whether an Android phone draws the refraction
 /// (lib/core/glass/glass_power.dart), the step-down that takes it away again
 /// when the phone's own frames say it cannot keep up (glass_step_down.dart),
 /// and what the blur it falls back to is made of (glass_surface.dart).
 void main() {
+  setUp(() => debugPhoneLayout = true);
+  tearDown(() => debugPhoneLayout = false);
+
   /// A phone that passes every test in the gate: what the readings below
   /// change one thing of, so that each test is about that one thing.
   const good = GlassPowerReading(

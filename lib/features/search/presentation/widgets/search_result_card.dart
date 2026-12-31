@@ -69,7 +69,7 @@ int searchGridColumns(double width) {
   if (width < 620) return 4;
   if (width < 900) return 5;
   if (width < 1200) return 6;
-  return 7;
+  return columnsAcross(width, least: 7, tile: 176);
 }
 
 double searchCardHeight(double tileWidth, [BuildContext? context]) =>

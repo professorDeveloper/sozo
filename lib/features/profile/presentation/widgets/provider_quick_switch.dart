@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/home/data/datasources/home_data_source.dart';
 import 'package:soplay/features/jellyfin/presentation/pages/jellyfin_servers_page.dart';
@@ -1136,6 +1137,7 @@ class _ModeSegments extends StatelessWidget {
                         button: true,
                         selected: m == shown,
                         child: InkWell(
+                          mouseCursor: clickCursor,
                           borderRadius: BorderRadius.circular(11),
                           key: keys[m],
                           onTap: () => onTap(m),
@@ -1260,6 +1262,7 @@ class _CatalogueCard extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
+            mouseCursor: clickCursor,
             borderRadius: BorderRadius.circular(14),
             onTap: onTap,
             // Loose, and centred: the text stack is what says how tall the

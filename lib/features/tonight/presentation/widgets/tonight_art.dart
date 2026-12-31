@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
@@ -47,14 +48,18 @@ class TonightArt extends StatelessWidget {
   static Widget _onItsSide(String poster) => Stack(
     fit: StackFit.expand,
     children: [
-      ImageFiltered(
-        imageFilter: ImageFilter.blur(
-          sigmaX: 24,
-          sigmaY: 24,
-          tileMode: TileMode.mirror,
+      // Stretched from ten pixels it is as soft, and free to draw.
+      if (isDesktopPlatform)
+        _image(poster, width: 10)
+      else
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(
+            sigmaX: 24,
+            sigmaY: 24,
+            tileMode: TileMode.mirror,
+          ),
+          child: _image(poster, width: 160),
         ),
-        child: _image(poster, width: 160),
-      ),
       const ColoredBox(color: Color(0x66000000)),
       Align(
         alignment: AlignmentDirectional.centerEnd,

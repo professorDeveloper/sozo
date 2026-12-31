@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/live_tv/data/live_tv_service.dart';
 
@@ -32,7 +33,7 @@ class LiveGuideSheet extends StatefulWidget {
     required String channelId,
     required String channelName,
   }) {
-    return showModalBottomSheet<void>(
+    return showSheet<void>(
       context: context,
       // Black, not the app surface: this opens over video, and a lighter sheet
       // reads as a different app.

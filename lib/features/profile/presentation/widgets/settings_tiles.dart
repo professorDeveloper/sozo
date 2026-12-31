@@ -1,9 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/new_mark.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 
@@ -61,9 +63,9 @@ class SettingsPageScaffold extends StatelessWidget {
       body: ListView(
         scrollCacheExtent: SettingsReveal.cacheExtent,
         padding: EdgeInsets.fromLTRB(
-          16,
+          16 + columnMargin(context),
           8,
-          16,
+          16 + columnMargin(context),
           MediaQuery.paddingOf(context).bottom + 24,
         ),
         children: children,
@@ -536,6 +538,7 @@ class _SettingsRow extends StatelessWidget {
     final row = Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Opacity(
           opacity: enabled ? 1 : 0.45,

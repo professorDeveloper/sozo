@@ -11,6 +11,7 @@ import 'package:showcaseview/showcaseview.dart';
 import 'package:soplay/core/localization/language_picker.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/detail/domain/entities/video_source_entity.dart';
@@ -172,6 +173,8 @@ void main() {
   testWidgets('search input retains its width while typing with every action', (
     tester,
   ) async {
+    debugPhoneLayout = true;
+    addTearDown(() => debugPhoneLayout = false);
     final controller = TextEditingController();
     final focus = FocusNode();
     addTearDown(controller.dispose);

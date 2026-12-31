@@ -5,6 +5,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/streak/data/streak_service.dart';
 
 class StreakBadge extends StatefulWidget {
@@ -78,6 +79,7 @@ class _StreakBadgeState extends State<StreakBadge>
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         borderRadius: BorderRadius.circular(24),
         onTap: () => getIt<NavController>().goToId(TabId.profile),
         child: Padding(

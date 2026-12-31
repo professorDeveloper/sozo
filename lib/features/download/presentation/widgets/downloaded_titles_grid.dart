@@ -4,7 +4,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/extensions/source_name.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/downloaded_title.dart';
 import 'package:soplay/features/download/presentation/download_messages.dart';
@@ -35,7 +37,7 @@ class DownloadedTitlesGrid extends StatelessWidget {
           const maxExtent = 150.0;
           final columns = (constraints.crossAxisExtent / maxExtent)
               .ceil()
-              .clamp(2, 8);
+              .clamp(2, isDesktopPlatform ? 20 : 8);
           final tileWidth =
               (constraints.crossAxisExtent - (columns - 1) * 12) / columns;
           return SliverGrid.builder(
@@ -154,7 +156,11 @@ class _TitleCard extends StatelessWidget {
                   Positioned.fill(
                     child: Material(
                       color: Colors.transparent,
-                      child: InkWell(onTap: onOpen, onLongPress: onActions),
+                      child: InkWell(
+                        mouseCursor: clickCursor,
+                        onTap: onOpen,
+                        onLongPress: onActions,
+                      ),
                     ),
                   ),
                   PositionedDirectional(

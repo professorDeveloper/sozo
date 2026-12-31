@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_widgets.dart';
 import 'package:soplay/core/content/catalogue.dart';
@@ -20,6 +21,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/nav_prefs.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/system/startup_prompts.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -374,10 +376,12 @@ class _HomeContentBody extends StatelessWidget {
           final resuming =
               historyItems.isNotEmpty &&
               continueWatching(historyItems).isNotEmpty;
-          final rails = visibleRails(
-            sanitizeRailOrder(hive.getHomeRailOrder()),
-            hive.getHomeRailHidden(),
-          );
+          final order = sanitizeRailOrder(hive.getHomeRailOrder());
+          final rails = visibleRails(order, hive.getHomeRailHidden());
+          final leadAt = isDesktopPlatform && sectionSlivers.isNotEmpty
+              ? firstRowPlace(order, rails)
+              : null;
+          final lead = leadAt == null ? null : sectionSlivers.removeAt(0);
 
           Iterable<Widget> sliversFor(HomeRail rail) sync* {
             switch (rail) {
@@ -492,7 +496,10 @@ class _HomeContentBody extends StatelessWidget {
               // missing. Everything below it is local and still works.
               if (catalogue case CatalogueFailed(:final message))
                 SliverToBoxAdapter(child: HomeErrorStrip(message: message)),
-              for (final rail in rails) ...sliversFor(rail),
+              for (final (i, rail) in rails.indexed) ...[
+                if (i == leadAt) ?lead,
+                ...sliversFor(rail),
+              ],
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -524,7 +531,9 @@ class _HomeContentBody extends StatelessWidget {
                   // Clear the floating nav capsule: desktop pill (~66+18) and
                   // mobile glass capsule (62 bar + 12 gap + safe area).
                   height: isDesktopPlatform
-                      ? 100
+                      ? NavPrefs.desktopStyle.value == NavPrefs.floating
+                            ? 100
+                            : 20
                       : MediaQuery.paddingOf(context).bottom + 88,
                 ),
               ),
@@ -558,13 +567,16 @@ class _GenreSection extends StatelessWidget {
           ),
           SizedBox(
             height: GenreCard.height,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              // Don't clip the hover scale on desktop, as MovieSection does.
-              clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: genres.length,
-              itemBuilder: (_, i) => GenreCard(genre: genres[i]),
+            child: SideScroll(
+              builder: (scroll) => ListView.builder(
+                controller: scroll,
+                scrollDirection: Axis.horizontal,
+                // Don't clip the hover scale on desktop, as MovieSection does.
+                clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: genres.length,
+                itemBuilder: (_, i) => GenreCard(genre: genres[i]),
+              ),
             ),
           ),
         ],

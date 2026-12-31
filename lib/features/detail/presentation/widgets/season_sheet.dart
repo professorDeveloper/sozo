@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/detail/domain/run_seasons.dart';
 
 String seasonName(int number) => number == 0
@@ -97,6 +98,7 @@ class _SeasonRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onTap,
           autofocus: isTvPlatform && selected,
           focusColor: Colors.white.withValues(alpha: 0.16),

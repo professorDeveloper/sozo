@@ -548,10 +548,11 @@ class GlassShape extends StatelessWidget {
                 ),
             ],
           ),
-          GlassMode.blur when recipe.clear => ClipPath(
-            clipper: ShapeBorderClipper(shape: border),
-            child: _Tint(fade(recipe.blurTint), recipe, shown),
-          ),
+          GlassMode.blur when recipe.clear || GlassPower.computerAt(context) =>
+            ClipPath(
+              clipper: ShapeBorderClipper(shape: border),
+              child: _Tint(fade(recipe.blurTint), recipe, shown),
+            ),
           GlassMode.blur => ClipPath(
             clipper: ShapeBorderClipper(shape: border),
             child: BackdropFilter(

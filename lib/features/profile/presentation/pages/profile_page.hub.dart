@@ -97,6 +97,7 @@ class _StatTile extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
+          mouseCursor: clickCursor,
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Container(
@@ -472,6 +473,7 @@ class _HubBellState extends State<_HubBell> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         borderRadius: BorderRadius.circular(20),
         onTap: () async {
           await context.push('/notifications');

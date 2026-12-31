@@ -5,6 +5,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
@@ -191,6 +192,7 @@ class _UserListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),

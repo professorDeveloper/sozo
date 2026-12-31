@@ -194,7 +194,8 @@ class _UserContent extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          GestureDetector(
+          TapArea(
+            radius: 20,
             onTap: progress == null ? null : () => context.push('/progress'),
             child: FramedAvatar(
               size: 72,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
 
@@ -183,4 +184,19 @@ List<String> placeRailAfter(List<String> order, String id, String after) {
   out.remove(id);
   out.insert(out.indexOf(after) + 1, id);
   return out;
+}
+
+/// Where among [rails] the source's first row of posters stands on a computer:
+/// right after the hero and Continue Watching. Under the cards and chips it
+/// started below the first screen of a laptop.
+///
+/// Null leaves it in [HomeRail.catalogue]: in an [order] somebody arranged, and
+/// where the catalogue is hidden.
+int? firstRowPlace(List<HomeRail> order, List<HomeRail> rails) {
+  if (!listEquals(order, sanitizeRailOrder(const []))) return null;
+  if (!rails.contains(HomeRail.catalogue)) return null;
+  return rails.lastIndexWhere(
+        (r) => r == HomeRail.hero || r == HomeRail.resume,
+      ) +
+      1;
 }

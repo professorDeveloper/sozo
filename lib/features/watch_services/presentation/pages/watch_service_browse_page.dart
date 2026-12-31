@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/home/presentation/bloc/view_all/view_all_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/view_all/view_all_event.dart';
 import 'package:soplay/features/home/presentation/bloc/view_all/view_all_state.dart';
@@ -167,6 +168,7 @@ class _WatchServiceBrowsePageState extends State<WatchServiceBrowsePage> {
   Widget _segment(WatchServiceMedia media, String label) {
     final selected = _media == media;
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: () => _pick(media),
       borderRadius: BorderRadius.circular(999),
       child: AnimatedContainer(

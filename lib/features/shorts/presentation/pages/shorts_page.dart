@@ -196,11 +196,12 @@ class _ShortsViewState extends State<_ShortsView>
             fit: StackFit.expand,
             children: [
               ImageFiltered(
+                enabled: !isDesktopPlatform,
                 imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                 child: Image.network(
                   thumbnail,
                   fit: BoxFit.cover,
-                  cacheWidth: 256,
+                  cacheWidth: isDesktopPlatform ? 12 : 256,
                   filterQuality: FilterQuality.low,
                   errorBuilder: (_, _, _) =>
                       const ColoredBox(color: Colors.black),

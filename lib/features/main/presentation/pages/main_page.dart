@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
+import '../widgets/desktop_side_nav.dart';
 import '../widgets/glass_tab_bar.dart';
 import '../widgets/scroll_compact_navigation.dart';
-import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
@@ -22,6 +22,8 @@ import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/nav_prefs.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/features/app_updater/data/desktop_release.dart';
 import 'package:soplay/features/app_updater/presentation/services/update_checker.dart';
 import 'package:soplay/core/system/startup_prompts.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
@@ -43,6 +45,10 @@ const String _showcaseScope = 'main-nav';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
+
+  /// Stands in for the real pages, which want the whole app behind them.
+  @visibleForTesting
+  static TabPageBuilder Function(TabId id)? debugTabs;
 
   @override
   State<MainPage> createState() => _MainPageState();
@@ -68,10 +74,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   /// selected; once mounted it stays mounted, so switching tabs still keeps
   /// scroll offsets and page state.
   ///
-  /// Phone only. The TV rail arrows focus from one tab body into another and
-  /// the desktop shells swap between a rail and a pill at a width breakpoint —
-  /// both read as "every tab is already built", and neither is what overheats a
-  /// phone on battery.
+  /// Not on a TV: its rail arrows focus from one tab body into another, which
+  /// reads as "every tab is already built".
   final Set<TabId> _shownTabs = <TabId>{};
 
   // ---- Android TV shell state (unused on phone/desktop) ----
@@ -115,6 +119,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     // nav listens to (so it renders correctly on first frame).
     NavPrefs.navStyle.value = _hiveService.navStyle;
     NavPrefs.compactOnScroll.value = _hiveService.compactNavOnScroll;
+    NavPrefs.desktopStyle.value = _hiveService.desktopNavStyle;
     // TV runs a fixed tab set — the customizer is drag-driven and hidden there,
     // and the persisted mobile order is left completely untouched (never read,
     // never written) so a user's phone bar survives round-tripping.
@@ -123,7 +128,9 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
         : sanitizeTabOrder(_hiveService.tabOrder);
     NavPrefs.tabOrder.value = _hiveService.tabOrder;
     NavPrefs.tabOrder.addListener(_onTabSetChange);
-    _navController.tabIndexResolver = (id) => _visibleTabs.indexOf(id);
+    _navController
+      ..tabIndexResolver = ((id) => _visibleTabs.indexOf(id))
+      ..tabCounter = (() => _visibleTabs.length);
     _navController.index.addListener(_onNavChange);
     WidgetsBinding.instance.addObserver(this);
     ShowcaseView.register(
@@ -147,6 +154,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
         if (!isTvPlatform) {
           StartupPrompts.run(() => DeeplinkOptIn.maybePrompt(context));
         }
+      } else {
+        unawaited(DesktopRelease.check());
       }
     });
   }
@@ -264,6 +273,14 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     setState(() => _index = index);
     _navController.goTo(index);
     _maybeShowShortsRefreshTip();
+  }
+
+  /// With a keyboard on the table, Search opens ready to type.
+  void _onDesktopTab(int index) {
+    _onTabTap(index);
+    if (_visibleTabs[index] == TabId.search) {
+      _navController.searchCaret.value = true;
+    }
   }
 
   // The glass capsule has no per-tab double-tap, so re-tapping the already-active
@@ -392,65 +409,67 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
 
   // ----------------------------------------------------------- desktop shell
 
-  /// Desktop's two shells: the side rail from [SozoWidth.expanded] upwards, the
-  /// floating pill it has always had below that.
-  ///
-  /// The tier comes from `SozoWidth` rather than a number kept here, because a
-  /// second set of breakpoints in a page is how two parts of the app end up
-  /// disagreeing about what "wide" means. This is the same `expanded` tier the
-  /// local placeholder was always meant to be replaced by.
-  ///
-  /// Same tabs, same [IndexedStack], same state — only where the navigation
-  /// sits changes, so crossing the breakpoint by dragging the window edge never
-  /// re-mounts a page or loses a scroll offset.
-  ///
-  /// The rail overlays the content and the content is inset by the rail's
-  /// COLLAPSED width, exactly as on television: the rail widens on hover, and
-  /// insetting by the expanded width instead would leave a permanent 232px of
-  /// dead space, while reflowing on hover would shove the page sideways every
-  /// time the pointer crossed it.
+  /// [IndexedStack] keeps the animations of the tabs it hides running.
+  Widget _restTab(Widget page, bool active) =>
+      isDesktopPlatform ? TickerMode(enabled: active, child: page) : page;
+
+  /// The tabs keep one place in the tree whatever the navigation looks like,
+  /// so neither the setting nor the window's edge re-mounts a page.
   Widget _buildDesktopShell(List<Widget> tabs, List<AppTabDef> defs) {
-    final wide = SozoWidth.of(context).isExpanded;
+    final media = MediaQuery.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          if (wide) ...[
-            PositionedDirectional(
-              start: _SozoNavRail.collapsedWidth,
-              end: 0,
-              top: 0,
-              bottom: 0,
-              child: IndexedStack(index: _index, children: tabs),
-            ),
-            PositionedDirectional(
-              start: 0,
-              top: 0,
-              bottom: 0,
-              child: _SozoNavRail(
-                index: _index,
-                items: defs,
-                onSelect: _onTabTap,
-              ),
-            ),
-          ] else ...[
-            Positioned.fill(
-              child: IndexedStack(index: _index, children: tabs),
-            ),
-            // Sozo-Desktop: floating bottom-center rounded pill nav
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: _SozoFloatingNav(
-                  index: _index,
-                  onTap: _onTabTap,
-                  items: defs,
+      body: ValueListenableBuilder<String>(
+        valueListenable: NavPrefs.desktopStyle,
+        child: IndexedStack(index: _index, children: tabs),
+        builder: (context, style, child) {
+          final side = style != NavPrefs.floating;
+          final inset = side ? DesktopSideNav.width : 0.0;
+          return Stack(
+            children: [
+              PositionedDirectional(
+                start: inset,
+                end: 0,
+                top: 0,
+                bottom: 0,
+                // Pages count their columns from the window's width, and this
+                // much of it is not theirs.
+                child: MediaQuery(
+                  data: media.copyWith(
+                    size: Size(
+                      math.max(0, media.size.width - inset),
+                      media.size.height,
+                    ),
+                  ),
+                  child: child!,
                 ),
               ),
-            ),
-          ],
-        ],
+              if (side)
+                PositionedDirectional(
+                  start: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: DesktopSideNav(
+                    index: _index,
+                    items: defs,
+                    onSelect: _onDesktopTab,
+                  ),
+                )
+              else
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: _SozoFloatingNav(
+                      index: _index,
+                      onTap: _onDesktopTab,
+                      items: defs,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -463,7 +482,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     if (_index >= 0 && _index < _visibleTabs.length) {
       _shownTabs.add(_visibleTabs[_index]);
     }
-    final lazyTabs = !isTvPlatform && !isDesktopPlatform;
+    final lazyTabs = !isTvPlatform;
     final tabs = <Widget>[
       for (var i = 0; i < defs.length; i++)
         KeyedSubtree(
@@ -491,14 +510,17 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
           child: lazyTabs && !_shownTabs.contains(defs[i].id)
               ? const SizedBox.shrink()
               // No-op off TV: returns the page widget unchanged.
-              : _tvWrapTab(
-                  defs[i].builder(
-                    TabBuildContext(
-                      isActive: _index == i,
-                      shortsRefreshTick: _shortsRefreshTick,
+              : _restTab(
+                  _tvWrapTab(
+                    (MainPage.debugTabs?.call(defs[i].id) ?? defs[i].builder)(
+                      TabBuildContext(
+                        isActive: _index == i,
+                        shortsRefreshTick: _shortsRefreshTick,
+                      ),
                     ),
+                    defs[i].id,
+                    _index == i,
                   ),
-                  defs[i].id,
                   _index == i,
                 ),
         ),
@@ -1194,43 +1216,24 @@ class _SozoFloatingNav extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: [
-          // `outer` keeps the lift without darkening the content that now
-          // shows through the translucent fill.
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.32),
-            blurRadius: 28,
-            offset: const Offset(0, 10),
-            blurStyle: BlurStyle.outer,
-          ),
-        ],
+        color: AppColors.surface,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.12),
+          width: 0.5,
+        ),
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.72),
-              borderRadius: radius,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.10),
-                width: 0.5,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (int i = 0; i < items.length; i++)
+              _NavCircle(
+                item: items[i],
+                selected: index == i,
+                onTap: () => onTap(i),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (int i = 0; i < items.length; i++)
-                  _NavCircle(
-                    item: items[i],
-                    selected: index == i,
-                    onTap: () => onTap(i),
-                  ),
-              ],
-            ),
-          ),
+          ],
         ),
       ),
     );
@@ -1277,24 +1280,31 @@ class _NavCircleState extends State<_NavCircle> {
         onExit: (_) => setState(() => _hover = false),
         child: GestureDetector(
           onTap: widget.onTap,
-          child: AnimatedScale(
-            scale: _hover ? 1.2 : 1.0,
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            child: Container(
-              width: 50,
-              height: 50,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: active
-                    ? AppColors.primary.withValues(alpha: 0.14)
-                    : Colors.transparent,
-              ),
-              child: Icon(
-                active ? widget.item.activeIcon : widget.item.icon,
-                color: color,
-                size: 22,
+          child: KeyboardFocusable(
+            onPressed: widget.onTap,
+            builder: (context, ring) => AnimatedScale(
+              scale: _hover ? 1.2 : 1.0,
+              duration: const Duration(milliseconds: 120),
+              curve: Curves.easeOut,
+              child: Container(
+                width: 50,
+                height: 50,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: active
+                      ? AppColors.primary.withValues(alpha: 0.14)
+                      : Colors.transparent,
+                  border: Border.all(
+                    color: ring ? AppColors.textPrimary : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  active ? widget.item.activeIcon : widget.item.icon,
+                  color: color,
+                  size: 22,
+                ),
               ),
             ),
           ),
@@ -1304,52 +1314,38 @@ class _NavCircleState extends State<_NavCircle> {
   }
 }
 
-/// The vertical navigation rail: Android TV's only shell, and the desktop shell
-/// once the window is wide enough to carry one.
-///
-/// The bottom pill (mobile glass capsule, desktop floating pill) is a touch
-/// idiom. It reads correctly on a phone and on a small window; across a 1400px
-/// one it is a capsule stranded in the middle of an empty strip, with every tab
-/// as far from the content as it is possible to put it. A rail on the leading
-/// edge is what a window that wide has always wanted, and the 10-foot shell had
-/// already built one.
+/// The vertical navigation rail, Android TV's only shell.
 ///
 /// It lives in a Stack ABOVE the content and animates 92 → 232 wide, so showing
-/// the labels never reflows the page underneath — on a television because
-/// reflowing under a moving D-pad cursor is disorienting, on a desktop because
-/// the rail widens on hover and a page that jumps sideways whenever the pointer
-/// drifts past it would be unusable.
+/// the labels never reflows the page underneath, which is disorienting under a
+/// moving D-pad cursor.
 ///
-/// The two arms differ only in what widens the rail and what reaching a button
-/// means. A television drives it with a D-pad: the rail owns a [FocusScope],
-/// widens while it holds focus, switches the tab as focus moves over it
-/// (focus-follows-selection), and hands focus to the page body on OK, which
-/// BACK then takes back — see [_MainPageState._buildTvShell] and the PopScope
-/// above it. A desktop drives it with a pointer: it widens on hover and
-/// switches the tab on click. Everything D-pad hangs off [scope], which is null
-/// on desktop, so none of it can fire there.
+/// The rail owns a [FocusScope], widens while it holds focus, switches the tab
+/// as focus moves over it (focus-follows-selection), and hands focus to the
+/// page body on OK, which BACK then takes back — see
+/// [_MainPageState._buildTvShell] and the PopScope above it.
 class _SozoNavRail extends StatefulWidget {
   const _SozoNavRail({
     required this.index,
     required this.items,
     required this.onSelect,
-    this.scope,
-    this.onEnterContent,
+    required this.scope,
+    required this.onEnterContent,
   });
 
   final int index;
   final List<AppTabDef> items;
 
-  /// TV: fired as D-pad focus lands on a button. Desktop: fired on click.
+  /// Fired as D-pad focus lands on a button.
   final ValueChanged<int> onSelect;
 
-  /// TV only — the scope the rail's buttons live in, so BACK can put focus back
-  /// on the item the remote last sat on. Null on desktop, which has no focus
-  /// model of its own to keep.
-  final FocusScopeNode? scope;
+  /// The scope the rail's buttons live in, so BACK can put focus back on the
+  /// item the remote last sat on.
+  final FocusScopeNode scope;
 
-  /// TV only: what OK does once a tab is already selected.
-  final VoidCallback? onEnterContent;
+  /// What OK does: the tab is already selected, because focus landing on the
+  /// button selected it.
+  final VoidCallback onEnterContent;
 
   static const double collapsedWidth = 92;
   static const double expandedWidth = 232;
@@ -1368,7 +1364,6 @@ class _SozoNavRailState extends State<_SozoNavRail> {
 
   @override
   Widget build(BuildContext context) {
-    final scope = widget.scope;
     final rail = AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOut,
@@ -1377,9 +1372,8 @@ class _SozoNavRailState extends State<_SozoNavRail> {
           : _SozoNavRail.collapsedWidth,
       decoration: BoxDecoration(
         color: AppColors.navBackground,
-        // Directional, to match the PositionedDirectional the desktop shell
-        // places this rail with: the hairline belongs on the edge the content
-        // is on, which is the right one in English and the left one in Arabic.
+        // The hairline belongs on the edge the content is on, which is the
+        // right one in English and the left one in Arabic.
         border: BorderDirectional(
           end: BorderSide(color: AppColors.border, width: 0.6),
         ),
@@ -1401,28 +1395,19 @@ class _SozoNavRailState extends State<_SozoNavRail> {
               item: widget.items[i],
               selected: widget.index == i,
               expanded: _expanded,
-              // Initial focus for the whole app lands on the active tab — on a
-              // television, where there is nothing else to drive it. A desktop
-              // rail must not claim the first focus of the window away from the
-              // page the user is actually looking at.
-              autofocus: scope != null && widget.index == i,
-              onFocused: scope == null ? null : () => widget.onSelect(i),
-              // OK on a television means "into the content": the tab is already
-              // selected, because focus landing on the button selected it. A
-              // click is the whole gesture on a desktop, so it has to select.
-              onActivate: widget.onEnterContent ?? () => widget.onSelect(i),
+              // Initial focus for the whole app lands on the active tab.
+              autofocus: widget.index == i,
+              onFocused: () => widget.onSelect(i),
+              onActivate: widget.onEnterContent,
             ),
         ],
       ),
     );
-    if (scope == null) {
-      return MouseRegion(
-        onEnter: (_) => _setExpanded(true),
-        onExit: (_) => _setExpanded(false),
-        child: rail,
-      );
-    }
-    return FocusScope(node: scope, onFocusChange: _setExpanded, child: rail);
+    return FocusScope(
+      node: widget.scope,
+      onFocusChange: _setExpanded,
+      child: rail,
+    );
   }
 }
 
@@ -1441,8 +1426,7 @@ class _SozoRailButton extends StatefulWidget {
   final bool expanded;
   final bool autofocus;
 
-  /// Null where focus does not select — i.e. everywhere but the television.
-  final VoidCallback? onFocused;
+  final VoidCallback onFocused;
   final VoidCallback onActivate;
 
   @override
@@ -1452,19 +1436,16 @@ class _SozoRailButton extends StatefulWidget {
 class _SozoRailButtonState extends State<_SozoRailButton> {
   bool _focused = false;
 
-  /// Only ever true on desktop: a television has no pointer to hover with, so
-  /// this needs no platform test to stay out of the 10-foot shell's way.
-  bool _hover = false;
-
   @override
   Widget build(BuildContext context) {
-    final highlighted = _focused || _hover;
+    final highlighted = _focused;
     final active = widget.selected || highlighted;
     final color = active ? AppColors.textPrimary : AppColors.textSecondary;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       child: InkWell(
+        mouseCursor: clickCursor,
         // InkWell is already focusable and already answers ActivateIntent, so
         // the remote's OK button works through it once app.dart binds
         // select/gameButtonA to that intent.
@@ -1472,9 +1453,8 @@ class _SozoRailButtonState extends State<_SozoRailButton> {
         onTap: widget.onActivate,
         onFocusChange: (v) {
           setState(() => _focused = v);
-          if (v) widget.onFocused?.call();
+          if (v) widget.onFocused();
         },
-        onHover: (v) => setState(() => _hover = v),
         borderRadius: BorderRadius.circular(12),
         // The focus ring below is the affordance; suppress the default wash.
         focusColor: Colors.transparent,
@@ -1698,6 +1678,7 @@ class ReadableNavigationBar extends StatelessWidget {
                     selected: i == index,
                     button: true,
                     child: InkWell(
+                      mouseCursor: clickCursor,
                       onTap: () => onTap(i),
                       child: Padding(
                         padding: const EdgeInsets.all(8),

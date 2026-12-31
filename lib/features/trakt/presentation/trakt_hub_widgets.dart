@@ -9,6 +9,7 @@ import 'package:soplay/core/format/duration_text.dart';
 import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
@@ -135,6 +136,7 @@ class TraktPosterTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = entry.media;
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       onLongPress: onLongPress,
       borderRadius: BorderRadius.circular(10),
@@ -269,6 +271,7 @@ class TraktEntryRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(10),
@@ -348,6 +351,7 @@ class TraktPlaybackCard extends StatelessWidget {
     return SizedBox(
       width: 236,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Column(
@@ -828,6 +832,7 @@ class _RatingPicker extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: InkWell(
+                mouseCursor: clickCursor,
                 borderRadius: BorderRadius.circular(8),
                 onTap: enabled ? () => onChanged(value == i ? null : i) : null,
                 child: AnimatedContainer(

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/comments/domain/timed_reactions.dart';
 
 typedef ReactionChoice = ({String kind, String value});
@@ -149,6 +150,7 @@ class _RoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = InkWell(
+      mouseCursor: clickCursor,
       onTap: onTap,
       autofocus: autofocus,
       customBorder: const CircleBorder(),

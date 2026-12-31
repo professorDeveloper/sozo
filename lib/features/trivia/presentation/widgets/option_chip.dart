@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 /// Visual state of a single answer chip during a clip.
 ///
@@ -69,6 +70,7 @@ class OptionChip extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
+          mouseCursor: clickCursor,
           borderRadius: BorderRadius.circular(10),
           onTap: _tappable ? onTap : null,
           child: chip,

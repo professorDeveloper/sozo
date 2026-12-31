@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/manga/domain/reading/novel_highlight.dart';
 
 class HighlightEdit {
@@ -248,6 +249,7 @@ class _NovelHighlightsSheetState extends State<NovelHighlightsSheet> {
   Widget _tile(NovelHighlight h) {
     final color = Color(h.color.argb);
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: () => widget.onOpen(h),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 6, 8),

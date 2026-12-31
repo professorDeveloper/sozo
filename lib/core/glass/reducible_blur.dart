@@ -4,8 +4,8 @@ import 'package:flutter/widgets.dart';
 
 import 'glass_power.dart';
 
-/// A backdrop blur that drops to a plain translucent fill on phones where
-/// [GlassPowerReading.reducesEffects] holds. The caller still clips it.
+/// A backdrop blur that drops to a plain translucent fill on a computer and on
+/// phones where [GlassPowerReading.reducesEffects] holds. The caller still clips it.
 class ReducibleBlur extends StatelessWidget {
   const ReducibleBlur({
     super.key,
@@ -22,7 +22,8 @@ class ReducibleBlur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (GlassPower.reducesEffectsAt(context)) {
+    if (GlassPower.computerAt(context) ||
+        GlassPower.reducesEffectsAt(context)) {
       final fill = reducedFill;
       return fill == null ? child : ColoredBox(color: fill, child: child);
     }

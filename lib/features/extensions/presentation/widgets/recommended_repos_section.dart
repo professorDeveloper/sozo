@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/extensions/data/extension_repo_repository.dart';
 import 'package:soplay/features/extensions/domain/entities/extension_repo_entity.dart';
 
@@ -92,6 +93,7 @@ class _RecommendedReposSectionState extends State<RecommendedReposSection> {
                 ),
                 const Spacer(),
                 InkWell(
+                  mouseCursor: clickCursor,
                   borderRadius: BorderRadius.circular(6),
                   onTap: () => setState(() => _hidden = !_hidden),
                   child: Padding(
@@ -140,6 +142,7 @@ class _RecommendedReposSectionState extends State<RecommendedReposSection> {
         borderRadius: BorderRadius.circular(11),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: (widget.busy || installed) ? null : () => widget.onInstall(repo),
           splashColor: widget.accent.withValues(alpha: 0.12),
           highlightColor: widget.accent.withValues(alpha: 0.06),

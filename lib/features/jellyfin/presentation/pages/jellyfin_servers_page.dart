@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_api.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
@@ -225,6 +226,7 @@ class _ServerRowState extends State<_ServerRow> {
       _ => AppColors.textHint,
     };
     return InkWell(
+      mouseCursor: clickCursor,
       onTap: _libraries,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),

@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/glass_panel.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/support/presentation/widgets/support_suggestion.dart';
 
@@ -83,8 +86,13 @@ class MyListStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // By padding, not by a width limit: the page asks how tall this is, and a
+    // limit is not counted in the answer.
+    final side = isDesktopPlatform
+        ? math.max(24.0, (MediaQuery.sizeOf(context).width - 560) / 2)
+        : 24.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+      padding: EdgeInsets.fromLTRB(side, 24, side, 120),
       child: Center(
         child: GlassPanel(
           child: Column(

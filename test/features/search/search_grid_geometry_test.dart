@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/features/search/presentation/widgets/search_result_card.dart';
 
 /// Resolves [searchGridDelegate] under a given viewport and text size.
@@ -29,6 +30,8 @@ Future<SliverGridDelegateWithFixedCrossAxisCount> resolve(
 void main() {
   group('columns', () {
     test('follow the width, not the platform', () {
+      debugPhoneLayout = true;
+      addTearDown(() => debugPhoneLayout = false);
       // An Android tablet, an iPad and a TV are all "mobile", and all three
       // used to get a phone's three enormous columns.
       expect(searchGridColumns(390), 3);

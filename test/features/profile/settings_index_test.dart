@@ -44,6 +44,8 @@ const _notSettings = {
 const _notSearchable = {
   // Facts and links on the About page.
   'profile.developer', 'profile.server',
+  // There only while a newer version is out.
+  'update.new_version',
   // Makes a new profile; "Manage profiles" is the result for it.
   'profiles.add',
   // One per profile, with its name in the title.

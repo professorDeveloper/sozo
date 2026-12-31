@@ -37,6 +37,8 @@ import 'package:soplay/core/system/responsive.dart';
 /// reads as the row tearing. [columns] makes the row the unit: rows step, and
 /// columns within a row are offset by a quarter step — enough to sweep, not
 /// enough to tear.
+///
+/// A computer gets none of it.
 class ItemAppear extends StatefulWidget {
   const ItemAppear({
     super.key,
@@ -120,6 +122,9 @@ class _ItemAppearState extends State<ItemAppear>
   @override
   void initState() {
     super.initState();
+    // At a computer a page is simply there: a window shows forty posters at
+    // once, and forty of them landing is a page that is not ready yet.
+    if (isDesktopPlatform) return;
     final controller = AnimationController(
       vsync: this,
       duration: ItemAppear.duration,

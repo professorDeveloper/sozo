@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/localization/line_height.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv.dart';
 
@@ -48,6 +49,9 @@ class SearchHeaderMetrics {
   double get expanded => rowTop + title + 12 + field + 12;
   double get collapsed => rowTop + field + 8;
   double get range => expanded - collapsed;
+
+  /// The bar of a computer, which does not fold.
+  double get computer => topPad + 12 + field + 12;
 
   double fieldTop(double t) => lerpDouble(rowTop + title + 12, rowTop, t)!;
   double height(double t) => lerpDouble(expanded, collapsed, t)!;
@@ -127,6 +131,7 @@ class SearchStickyHeader extends StatelessWidget {
           selected: hasActiveFilter,
         ),
     ];
+    if (isDesktopPlatform) return _computerBar(metrics, kept);
     final keptWidth = kept.length * (SearchRoundAction.size + _gap);
     // Straight up while the title is there, then in beside the actions: never
     // over them.
@@ -197,6 +202,41 @@ class SearchStickyHeader extends StatelessWidget {
       ),
     );
   }
+
+  /// One line that stays: the field, no longer than a line is read, and the
+  /// actions right after it.
+  Widget _computerBar(SearchHeaderMetrics metrics, List<Widget> actions) =>
+      SizedBox(
+        height: metrics.computer,
+        child: ColoredBox(
+          color: AppColors.background,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, topPad + 12, 16, 12),
+            child: Row(
+              spacing: _gap,
+              children: [
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: SizedBox(
+                      height: metrics.field,
+                      child: _SearchField(
+                        controller: controller,
+                        focus: focus,
+                        onChanged: onQueryChanged,
+                        onSubmitted: onSubmitted,
+                        onClear: onClear,
+                        voiceButton: voiceButton,
+                      ),
+                    ),
+                  ),
+                ),
+                ...actions,
+              ],
+            ),
+          ),
+        ),
+      );
 
   Widget _title(BuildContext context, double shown) => Transform.scale(
     // Grows with the pull, as the system's large titles do.
@@ -344,8 +384,10 @@ class _SearchField extends StatelessWidget {
         isDense: true,
       ),
       onChanged: onChanged,
+      // The keyboard on a table hides nothing, so the caret stays.
+      onEditingComplete: isDesktopPlatform ? controller.clearComposing : null,
       onSubmitted: (value) {
-        focus.unfocus();
+        if (!isDesktopPlatform) focus.unfocus();
         onSubmitted(value);
       },
       onTapOutside: (_) => focus.unfocus(),

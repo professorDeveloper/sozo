@@ -7,12 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/app_dates.dart';
-import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_accent.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_palette.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/profile/presentation/widgets/library_accents.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
@@ -47,9 +49,14 @@ class AppearancePage extends StatelessWidget {
         ),
         actions: const [_ResetAction()],
       ),
-      body: const SingleChildScrollView(
-        padding: EdgeInsets.only(top: 4, bottom: 40),
-        child: AppearanceSettings(),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          columnMargin(context),
+          4,
+          columnMargin(context),
+          40,
+        ),
+        child: const AppearanceSettings(),
       ),
     );
   }
@@ -362,35 +369,38 @@ class _AccentStrip extends StatelessWidget {
             height:
                 164 +
                 (MediaQuery.textScalerOf(context).scale(13) - 13).clamp(0, 30),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsetsDirectional.only(end: 16),
-              itemCount: AppAccent.presets.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final custom = index == AppAccent.presets.length;
-                final option = custom
-                    ? (selected.isCustom || selected.isSystem
-                          ? selected
-                          : AppAccent.custom(selected.base))
-                    : AppAccent.presets[index];
-                return AccentPreviewCard(
-                  palette: AppPalette.resolve(
-                    accent: option,
-                    darkness: AppPalette.current.darkness,
-                    tintNav: AppPalette.current.tintNav,
-                    winter: AppPalette.current.winter,
-                  ),
-                  label: custom
-                      ? 'appearance.accent_custom'.tr()
-                      : option.labelKey.tr(),
-                  selected: custom
-                      ? selected.isCustom
-                      : selected.id == option.id,
-                  custom: custom,
-                  onTap: custom ? onCustom : () => onPick(option),
-                );
-              },
+            child: SideScroll(
+              builder: (scroll) => ListView.separated(
+                controller: scroll,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsetsDirectional.only(end: 16),
+                itemCount: AppAccent.presets.length + 1,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final custom = index == AppAccent.presets.length;
+                  final option = custom
+                      ? (selected.isCustom || selected.isSystem
+                            ? selected
+                            : AppAccent.custom(selected.base))
+                      : AppAccent.presets[index];
+                  return AccentPreviewCard(
+                    palette: AppPalette.resolve(
+                      accent: option,
+                      darkness: AppPalette.current.darkness,
+                      tintNav: AppPalette.current.tintNav,
+                      winter: AppPalette.current.winter,
+                    ),
+                    label: custom
+                        ? 'appearance.accent_custom'.tr()
+                        : option.labelKey.tr(),
+                    selected: custom
+                        ? selected.isCustom
+                        : selected.id == option.id,
+                    custom: custom,
+                    onTap: custom ? onCustom : () => onPick(option),
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -420,8 +430,9 @@ class _Swatch extends StatelessWidget {
       label: semanticLabel,
       selected: selected,
       button: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
+        radius: size / 2,
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
@@ -556,6 +567,7 @@ class _ActionRow extends StatelessWidget {
     final row = Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
@@ -682,8 +694,9 @@ class _DarknessTile extends StatelessWidget {
       label: labelKey.tr(),
       selected: selected,
       button: true,
-      child: GestureDetector(
+      child: TapArea(
         behavior: HitTestBehavior.opaque,
+        radius: 14,
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -783,6 +796,7 @@ class _ResetRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        mouseCursor: clickCursor,
         onTap: enabled ? onReset : null,
         child: Opacity(
           opacity: enabled ? 1 : 0.45,
@@ -831,7 +845,7 @@ Future<Color?> showCustomAccentSheet(
   BuildContext context, {
   required Color initial,
 }) {
-  return showModalBottomSheet<Color>(
+  return showSheet<Color>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,

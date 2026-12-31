@@ -145,6 +145,7 @@ Future<void> showTitleActions(
 
   final action = await showActionSheet<_TitleAction>(
     context,
+    title: movieTitle(movie),
     header: _TitleHeader(movie: movie),
     actions: [
       if (!kStoreEdition ||

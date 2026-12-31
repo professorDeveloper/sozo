@@ -1,6 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
-import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/comments/data/linked_threads.dart';
 import 'package:soplay/features/comments/presentation/widgets/comments_panel.dart';
@@ -29,7 +29,7 @@ Future<void> showEpisodeComments(
     playheadSec: playheadSec,
   );
   if (!side) {
-    return showModalBottomSheet<void>(
+    return showSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

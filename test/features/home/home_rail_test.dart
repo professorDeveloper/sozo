@@ -279,4 +279,24 @@ void main() {
       expect(withSubtitle - titleOnly, closeTo(11 * 1.5 * 1.3, 0.01));
     });
   });
+
+  group("a computer's first row of posters", () {
+    const all = HomeRail.defaults;
+
+    test('stands under the hero and Continue Watching', () {
+      expect(firstRowPlace(all, all), all.indexOf(HomeRail.resume) + 1);
+      final hidden = visibleRails(all, {'resume'});
+      expect(firstRowPlace(all, hidden), 1);
+      expect(firstRowPlace(all, visibleRails(all, {'hero', 'resume'})), 0);
+    });
+
+    test('stays where it is in an order somebody arranged', () {
+      final own = sanitizeRailOrder(['genres', 'hero', 'catalogue']);
+      expect(firstRowPlace(own, own), isNull);
+    });
+
+    test('stays hidden with the catalogue', () {
+      expect(firstRowPlace(all, visibleRails(all, {'catalogue'})), isNull);
+    });
+  });
 }
