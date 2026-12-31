@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/edition/title_address.dart';
 import 'package:soplay/core/extensions/source_name.dart';
@@ -74,6 +75,7 @@ import 'package:soplay/features/detail/presentation/widgets/detail_comments_tab.
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_panes.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_strip.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_episode_strip.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_header_layout.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_more_menu.dart';
@@ -3192,33 +3194,31 @@ class _ErrorBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final button = Container(
-      width: DetailCircleButton.size,
-      height: DetailCircleButton.size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.surfaceVariant,
-      ),
-      child: const Icon(
-        Icons.arrow_back_ios_new_rounded,
-        color: AppColors.textPrimary,
-        size: 17,
-      ),
-    );
-
     if (isTvPlatform) {
       return TvFocusable(
         onPressed: onBack,
         borderRadius: DetailCircleButton.size / 2,
         autofocus: true,
-        child: button,
+        child: Container(
+          width: DetailCircleButton.size,
+          height: DetailCircleButton.size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.surfaceVariant,
+          ),
+          child: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+            size: 17,
+          ),
+        ),
       );
     }
-
-    return Semantics(
-      button: true,
-      label: 'general.back'.tr(),
-      child: GestureDetector(onTap: onBack, child: button),
+    return DetailCircleButton(
+      icon: Icons.arrow_back_ios_new_rounded,
+      onTap: onBack,
+      semanticLabel: 'general.back'.tr(),
+      onBar: const AlwaysStoppedAnimation(1),
     );
   }
 }
@@ -3269,79 +3269,87 @@ class _ErrorView extends StatelessWidget {
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(32, 12, 32, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (poster.isNotEmpty)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: CachedNetworkImage(
-                          imageUrl: poster,
-                          httpHeaders: posterImageHeaders(poster),
-                          width: 112,
-                          height: 168,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, _, _) => const _ErrorIcon(),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (poster.isNotEmpty)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: CachedNetworkImage(
+                            imageUrl: poster,
+                            httpHeaders: posterImageHeaders(poster),
+                            memCacheWidth: decodeWidthFor(
+                              112,
+                              MediaQuery.devicePixelRatioOf(context),
+                            ),
+                            width: 112,
+                            height: 168,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, _, _) => const _ErrorIcon(),
+                          ),
+                        )
+                      else
+                        const _ErrorIcon(),
+                      const SizedBox(height: 16),
+                      if (title.isNotEmpty) ...[
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      )
-                    else
-                      const _ErrorIcon(),
-                    const SizedBox(height: 16),
-                    if (title.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                      ],
                       Text(
-                        title,
+                        message,
                         textAlign: TextAlign.center,
-                        maxLines: 2,
+                        // Provider errors can be paragraphs long.
+                        maxLines: 6,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          color: AppColors.textSecondary,
+                          fontSize: 14,
                         ),
                       ),
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: onRetry,
+                        style: detailMainButton(),
+                        child: Text('general.retry'.tr()),
+                      ),
+                      if (onSolveCloudflare != null) ...[
+                        const SizedBox(height: 12),
+                        _button(
+                          icon: Icons.shield_outlined,
+                          label: 'cloudflare.solve'.tr(),
+                          onPressed: onSolveCloudflare,
+                        ),
+                      ],
+                      if (onFindOther != null) ...[
+                        const SizedBox(height: 12),
+                        _button(
+                          icon: Icons.travel_explore_rounded,
+                          label: 'detail.find_other_sources'.tr(),
+                          onPressed: onFindOther,
+                        ),
+                      ],
                       const SizedBox(height: 8),
-                    ],
-                    Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      // Provider errors can be paragraphs long.
-                      maxLines: 6,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: onRetry,
-                      child: Text('general.retry'.tr()),
-                    ),
-                    if (onSolveCloudflare != null) ...[
-                      const SizedBox(height: 12),
-                      _button(
-                        icon: Icons.shield_outlined,
-                        label: 'cloudflare.solve'.tr(),
-                        onPressed: onSolveCloudflare,
+                      SupportSuggestion(
+                        screen: 'detail',
+                        category: SupportCategory.content,
+                        provider: provider,
+                        content: content,
+                        error: message,
                       ),
                     ],
-                    if (onFindOther != null) ...[
-                      const SizedBox(height: 12),
-                      _button(
-                        icon: Icons.travel_explore_rounded,
-                        label: 'detail.find_other_sources'.tr(),
-                        onPressed: onFindOther,
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    SupportSuggestion(
-                      screen: 'detail',
-                      category: SupportCategory.content,
-                      provider: provider,
-                      content: content,
-                      error: message,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -3357,11 +3365,8 @@ class _ErrorView extends StatelessWidget {
     required VoidCallback? onPressed,
   }) => OutlinedButton.icon(
     onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.textPrimary,
-      side: BorderSide(color: AppColors.border),
-    ),
-    icon: Icon(icon, size: 18),
+    style: detailQuietButton(),
+    icon: Icon(icon, size: 20),
     label: Text(label),
   );
 }

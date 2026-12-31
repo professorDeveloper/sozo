@@ -2150,4 +2150,15 @@ void main() {
       lessThanOrEqualTo(tester.getRect(find.byType(ElevatedButton)).right),
     );
   });
+
+  testWidgets('a page that did not load has one main action', (tester) async {
+    source.error = 'SocketException: failed';
+    await open(tester, plain);
+    final retry = tester
+        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Retry'))
+        .style!;
+    expect(retry.backgroundColor!.resolve({}), Colors.white);
+    expect(retry.foregroundColor!.resolve({}), Colors.black);
+    expect(find.byTooltip('Back'), findsOneWidget);
+  });
 }

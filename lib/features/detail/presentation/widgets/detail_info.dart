@@ -42,31 +42,6 @@ import 'package:soplay/features/detail/presentation/widgets/detail_synopsis.dart
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
 
-/// A ring clear of the button while a key or a remote is on it: the usual
-/// tint hardly shows on white.
-WidgetStateProperty<BorderSide?> _ringOnFocus([BorderSide? atRest]) =>
-    WidgetStateProperty.resolveWith(
-      (states) => states.contains(WidgetState.focused)
-          ? const BorderSide(
-              color: AppColors.textPrimary,
-              width: 2,
-              strokeAlign: 3,
-            )
-          : atRest,
-    );
-
-ButtonStyle _searchButtonStyle() =>
-    OutlinedButton.styleFrom(
-      foregroundColor: Colors.white,
-      disabledForegroundColor: Colors.white.withValues(alpha: 0.6),
-      backgroundColor: Colors.white.withValues(alpha: 0.1),
-      shape: const StadiumBorder(),
-    ).copyWith(
-      side: _ringOnFocus(
-        BorderSide(color: Colors.white.withValues(alpha: 0.16)),
-      ),
-    );
-
 class DetailContentHeader extends StatefulWidget {
   const DetailContentHeader({
     super.key,
@@ -299,7 +274,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                   onPressed: widget.resolvingSource
                       ? null
                       : widget.onFindSource,
-                  style: _searchButtonStyle(),
+                  style: detailQuietButton(),
                   icon: widget.resolvingSource
                       ? const SizedBox(
                           width: 18,
@@ -441,12 +416,7 @@ class _MainActionCard extends StatelessWidget {
             height: kDetailMainHeight,
             child: ElevatedButton.icon(
               onPressed: onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                elevation: 0,
-                shape: const StadiumBorder(),
-              ).copyWith(side: _ringOnFocus()),
+              style: detailMainButton(),
               icon: Icon(action.icon, size: action.reader ? 22 : 26),
               // Smaller rather than cut: the episode is at the end of it.
               label: FittedBox(
@@ -929,7 +899,7 @@ class _UnplayableRow extends StatelessWidget {
           height: kDetailMainHeight,
           child: OutlinedButton.icon(
             onPressed: onFindSource,
-            style: _searchButtonStyle(),
+            style: detailQuietButton(),
             icon: const Icon(Icons.travel_explore_rounded, size: 22),
             label: Text(
               'detail.find_other_sources'.tr(),
