@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,13 @@ class _Repository implements BannersRepository {
   Future<void> trackView(String id) async => seen.add(id);
   @override
   Future<void> trackClick(String id) async => tapped.add(id);
+}
+
+class _Slow extends _Repository {
+  Completer<Result<List<BannerItem>>> answer = Completer();
+
+  @override
+  Future<Result<List<BannerItem>>> list(String placement) => answer.future;
 }
 
 class _NoBrowser extends UrlLauncherPlatform {
@@ -145,6 +153,31 @@ void main() {
     expect(midway, inExclusiveRange(0, below(tester)));
     expect(tester.getTopRight(find.byType(IconButton)).dx, 390 - 16);
     expect(find.text('home.ad'), findsOneWidget);
+  });
+
+  test('the next page has its adverts before the server answers', () async {
+    final server = _Slow();
+    final first = BannersBloc(repository: server)..add(const BannersLoad('d'));
+    addTearDown(first.close);
+    await pumpEventQueue();
+    expect(first.state.items, isEmpty);
+    server.answer.complete(Success([_ad('a')]));
+    await pumpEventQueue();
+    expect(first.state.items.single.id, 'a');
+
+    server.answer = Completer();
+    final next = BannersBloc(repository: server)..add(const BannersLoad('d'));
+    final elsewhere = BannersBloc(repository: server)
+      ..add(const BannersLoad('home'));
+    addTearDown(next.close);
+    addTearDown(elsewhere.close);
+    await pumpEventQueue();
+    expect(next.state.items.single.id, 'a');
+    expect(elsewhere.state.items, isEmpty);
+
+    server.answer.complete(const Success([]));
+    await pumpEventQueue();
+    expect(next.state.items, isEmpty);
   });
 
   testWidgets('a picture that fails, and no adverts, leave no gap', (
