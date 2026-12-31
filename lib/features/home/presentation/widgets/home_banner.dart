@@ -62,6 +62,16 @@ class _HomeBannerState extends State<HomeBanner> {
     _trackBannerView(0);
   }
 
+  @override
+  void didUpdateWidget(HomeBanner old) {
+    super.didUpdateWidget(old);
+    // Another source: the pager goes with its slides and comes back at the
+    // first one.
+    if (_page >= widget.slides.length) {
+      _page = math.max(0, widget.slides.length - 1);
+    }
+  }
+
   /// Counted afresh from every slide and every touch, so a slide never leaves
   /// as its button is being reached for.
   void _startTimer() {
@@ -165,9 +175,9 @@ class _HomeBannerState extends State<HomeBanner> {
           ),
           if (widget.slides.length > 1)
             Positioned(
-              left: 0,
-              right: 0,
-              bottom: 8,
+              left: 16,
+              right: 16,
+              bottom: 12,
               child: IgnorePointer(
                 child: _HeroDots(count: widget.slides.length, index: _page),
               ),
@@ -180,8 +190,15 @@ class _HomeBannerState extends State<HomeBanner> {
 
 /// Where the hero's words and buttons stand: clear of the dots under them,
 /// which stay put while the slides pass.
-const double _heroFoot = 30;
+const double _heroFoot = 34;
 const double _heroButton = 48;
+
+/// Everything on the hero stands on one line down its middle, over its dots.
+/// On a TV it starts where the rails under it do.
+CrossAxisAlignment get _heroAlign =>
+    isTvPlatform ? CrossAxisAlignment.start : CrossAxisAlignment.center;
+TextAlign get _heroTextAlign =>
+    isTvPlatform ? TextAlign.start : TextAlign.center;
 
 /// Where a slide is in its pager and in the page, for the artwork under it to
 /// move by ([_HeroArt]).
@@ -314,7 +331,9 @@ class _HeroDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
+    mainAxisAlignment: isTvPlatform
+        ? MainAxisAlignment.start
+        : MainAxisAlignment.center,
     children: [
       for (var i = 0; i < count; i++)
         AnimatedContainer(
@@ -480,7 +499,7 @@ class _SlideOverlays extends StatelessWidget {
           right: 0,
           bottom: 0,
           child: SizedBox(
-            height: 300,
+            height: 340,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -488,10 +507,12 @@ class _SlideOverlays extends StatelessWidget {
                   end: Alignment.topCenter,
                   colors: [
                     AppColors.background,
-                    AppColors.background.withValues(alpha: 0.733),
+                    AppColors.background.withValues(alpha: 0.94),
+                    AppColors.background.withValues(alpha: 0.72),
+                    AppColors.background.withValues(alpha: 0.3),
                     AppColors.background.withValues(alpha: 0.0),
                   ],
-                  stops: const [0.0, 0.5, 1.0],
+                  stops: const [0.0, 0.2, 0.5, 0.78, 1.0],
                 ),
               ),
             ),
@@ -516,11 +537,12 @@ class _MovieInfo extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(10) > 14;
     final description = tight ? '' : movieDescription(movie);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: _heroAlign,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           movieTitle(movie),
+          textAlign: _heroTextAlign,
           maxLines: tight ? 1 : 2,
           overflow: TextOverflow.ellipsis,
           style: _heroTitle(context),
@@ -529,6 +551,7 @@ class _MovieInfo extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             meta.take(4).join('  ·  '),
+            textAlign: _heroTextAlign,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -542,6 +565,7 @@ class _MovieInfo extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             description,
+            textAlign: _heroTextAlign,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -553,7 +577,7 @@ class _MovieInfo extends StatelessWidget {
         ],
         // On a TV the slide itself is the button.
         if (!isTvPlatform && movie.url.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           _HeroActions(movie: movie),
         ],
       ],
@@ -572,7 +596,8 @@ TextStyle _heroTitle(BuildContext context) => TextStyle(
   ],
 );
 
-/// Play, and everything else a poster offers on a long press.
+/// Play in the middle, saving before it, and after it everything else a poster
+/// offers on a long press.
 class _HeroActions extends StatelessWidget {
   const _HeroActions({required this.movie});
 
@@ -584,7 +609,10 @@ class _HeroActions extends StatelessWidget {
     final reader =
         (provider ?? getIt<HiveService>().getCurrentProvider()).opensReader;
     return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 12,
       children: [
+        _HeroSave(movie: movie, provider: provider),
         Flexible(
           child: TextButton.icon(
             onPressed: () {
@@ -611,7 +639,7 @@ class _HeroActions extends StatelessWidget {
             style: TextButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: Colors.black,
-              minimumSize: const Size(0, _heroButton),
+              minimumSize: const Size(168, _heroButton),
               padding: const EdgeInsetsDirectional.only(start: 18, end: 24),
               shape: const StadiumBorder(),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -622,28 +650,87 @@ class _HeroActions extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        IconButton(
-          onPressed: () =>
+        _HeroRound(
+          icon: Icons.more_horiz_rounded,
+          label: 'downloads.title_actions'.tr(),
+          onTap: () =>
               showTitleActions(context, movie: movie, provider: provider),
-          tooltip: 'downloads.title_actions'.tr(),
-          constraints: const BoxConstraints.tightFor(
-            width: _heroButton,
-            height: _heroButton,
-          ),
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.white.withValues(alpha: 0.16),
-            shape: const CircleBorder(),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          icon: const Icon(
-            Icons.more_horiz_rounded,
-            color: AppColors.textPrimary,
-          ),
         ),
       ],
     );
   }
+}
+
+class _HeroSave extends StatelessWidget {
+  const _HeroSave({required this.movie, required this.provider});
+
+  final MovieEntity movie;
+  final String? provider;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: TitleListing.changes,
+    builder: (context, _) {
+      final listing = TitleListing.of(movie, provider: provider);
+      // Home does not say what is in the private list.
+      if (listing.isPrivate) {
+        return _HeroRound(
+          icon: Icons.info_outline_rounded,
+          label: 'player.fault.details'.tr(),
+          onTap: () => context.push(
+            '/detail',
+            extra: DetailArgs(
+              contentUrl: movie.url,
+              preview: movie,
+              provider: provider,
+            ),
+          ),
+        );
+      }
+      final saved = listing.isSaved;
+      return _HeroRound(
+        icon: saved ? Icons.check_rounded : Icons.add_rounded,
+        label:
+            (saved
+                    ? 'detail.remove_from_my_list_action'
+                    : 'detail.add_to_my_list_action')
+                .tr(),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          final messenger = ScaffoldMessenger.of(context);
+          saved ? listing.remove(messenger) : listing.add(messenger);
+        },
+      );
+    },
+  );
+}
+
+class _HeroRound extends StatelessWidget {
+  const _HeroRound({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onTap,
+    tooltip: label,
+    constraints: const BoxConstraints.tightFor(
+      width: _heroButton,
+      height: _heroButton,
+    ),
+    style: IconButton.styleFrom(
+      backgroundColor: Colors.white.withValues(alpha: 0.18),
+      shape: const CircleBorder(),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    icon: Icon(icon, color: AppColors.textPrimary),
+  );
 }
 
 class _BannerInfo extends StatelessWidget {
@@ -654,10 +741,11 @@ class _BannerInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: _heroAlign,
       children: [
         Text(
           banner.title,
+          textAlign: _heroTextAlign,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: _heroTitle(context),
@@ -666,14 +754,13 @@ class _BannerInfo extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             banner.subtitle!,
+            textAlign: _heroTextAlign,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 14,
-              fontWeight: FontWeight.w500,
-              height: lineHeightFor(context, 1.08),
-              letterSpacing: -0.3,
+              height: lineHeightFor(context, 1.25),
             ),
           ),
         ],
