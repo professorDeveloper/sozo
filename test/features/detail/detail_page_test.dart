@@ -2115,4 +2115,39 @@ void main() {
       );
     });
   });
+
+  testWidgets('large text keeps the episode on the main button', (
+    tester,
+  ) async {
+    await HistoryService().save(
+      const HistoryItem(
+        contentUrl: _src,
+        provider: 'src',
+        title: 'Plain title',
+        isSerial: true,
+        episodeNumber: 15,
+        episodeIndex: 14,
+        place: 'S2 E3',
+        positionMs: 600000,
+        durationMs: 1440000,
+        watchedAt: 1,
+      ),
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    source.count = 24;
+    await open(tester, plain, language: 'ru');
+    final label = find.descendant(
+      of: find.byType(ElevatedButton),
+      matching: find.textContaining('Продолжить'),
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester.getRect(label).right,
+      lessThanOrEqualTo(tester.getRect(find.byType(ElevatedButton)).right),
+    );
+  });
 }

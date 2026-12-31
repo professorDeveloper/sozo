@@ -448,13 +448,16 @@ class _MainActionCard extends StatelessWidget {
                 shape: const StadiumBorder(),
               ).copyWith(side: _ringOnFocus()),
               icon: Icon(action.icon, size: action.reader ? 22 : 26),
-              label: Text(
-                action.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+              // Smaller rather than cut: the episode is at the end of it.
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  action.label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
