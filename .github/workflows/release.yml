@@ -15,9 +15,16 @@ run-name: >-
 #     the builds were stamped with. This used to be manual, which is how three
 #     of the first four releases ended up with no files attached and the fourth
 #     shipped `app-arm64-v8a-release.apk` and a `Sozo-macOS0-…dmg` typo.
-#   * Android APKs (per-ABI, each < 50 MB) are also sent straight to Telegram.
+#   * The files that fit (each < 50 MB) are also sent straight to Telegram, with
+#     one line of status. The post about the release is release-post.yml's: it
+#     goes out when the release becomes public.
 #   * Everything is uploaded as Actions run artifacts too, as the fallback when
 #     the publish step itself fails.
+#
+# What is new is written in docs/releases/next.md, whatever number the version
+# gets; the bump commit turns it into v<version>.md (with "none" nothing is
+# committed: rename it by hand). Its short list becomes the Telegram post, the
+# top of the release page and the in-app updater's text (tool/release_post.py).
 #
 # Required repo secrets (Settings → Secrets and variables → Actions):
 #   DOTENV              contents of the app's .env (it is a pubspec asset — the
@@ -53,7 +60,7 @@ on:
           - github         # GitHub-hosted; macOS bills at 10x
           - self-hosted    # your own Mac — free minutes, and it must be online
       notes:
-        description: 'Release notes for the Telegram message'
+        description: 'One line for the top of the post, in place of the tagline in docs/releases/next.md'
         type: string
         required: false
       platforms:
@@ -79,7 +86,7 @@ on:
         default: publish
         options: [publish, skip]
       announce:
-        description: 'Post the builds to Telegram (off to quietly replace the files of a release that is already out)'
+        description: 'Tell Telegram (off to quietly replace the files of a release that is already out)'
         type: boolean
         default: true
   push:
@@ -171,6 +178,8 @@ jobs:
       build: ${{ steps.resolve.outputs.build }}
       tag: ${{ steps.resolve.outputs.tag }}
       sha: ${{ steps.sha.outputs.sha }}
+      # What the in-app updater says about this version.
+      updater: ${{ steps.words.outputs.updater }}
       # Where each job runs, as JSON so a self-hosted runner can carry several
       # labels. Windows and Linux are absent on purpose: a Mac cannot build
       # either, so offering to move them would be offering a build that fails.
@@ -286,6 +295,7 @@ jobs:
           NAME: ${{ steps.resolve.outputs.name }}
           BUILD: ${{ steps.resolve.outputs.build }}
           TAG: ${{ steps.resolve.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -315,20 +325,21 @@ jobs:
           PY
           grep -E '^version:' pubspec.yaml
 
-          # The release banner, committed with the bump so the release page can
-          # show it from this exact commit. One already in the repository (drawn
-          # by hand, or by an earlier attempt at this version) is kept.
-          BANNER="docs/images/v${NAME}/banner.svg"
-          PREV="$(git tag --merged HEAD --sort=-v:refname --list 'v*' | head -1)"
-          git log ${PREV:+"${PREV}..HEAD"} --first-parent --format=%s > "${RUNNER_TEMP}/changes.txt"
-          python3 tool/release_banner.py --version "${NAME}" --out "${BANNER}" \
-            --log "${RUNNER_TEMP}/changes.txt" --keep \
+          # docs/releases/next.md becomes this version's notes, and the banner is
+          # drawn; both are committed with the bump so the release page can show
+          # them from this exact commit. Notes or a banner somebody made for this
+          # version are kept.
+          CHANGES="${RUNNER_TEMP}/changes.txt"
+          PREV="$(python3 tool/release_post.py log --tag "${TAG}" --out "${CHANGES}")"
+          python3 tool/release_post.py claim --version "${NAME}" --previous "${PREV}"
+          python3 tool/release_banner.py --version "${NAME}" --log "${CHANGES}" --keep \
+            --out "docs/images/v${NAME}/banner.svg" \
             || echo "::warning title=No banner::the release page will have none"
 
           git config user.name  "${GITHUB_ACTOR}"
           git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
           git add pubspec.yaml
-          [ -f "${BANNER}" ] && git add "${BANNER}"
+          git add -A -- docs/releases docs/images
           git commit -m "chore: ${NAME}+${BUILD}"
           git tag "${TAG}"
 
@@ -360,8 +371,31 @@ jobs:
               echo ""
               echo "These builds ship as **${NAME}+${BUILD}**, but the repository still records the previous version."
               echo "Set \`version: ${NAME}+${BUILD}\` in pubspec.yaml by hand before the next release, or the next bump starts from the old one."
+              echo "Rename docs/releases/next.md to v${NAME}.md too, or the next release says the same again."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # Said once, here, so the CDN page, the updater and the manifest the
+      # backend reads all say the same.
+      - name: Say what is new
+        id: words
+        env:
+          NAME: ${{ steps.resolve.outputs.name }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          NOTES: ${{ inputs.notes }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          CHANGES="${RUNNER_TEMP}/changes.txt"
+          python3 tool/release_post.py log --tag "${TAG}" --out "${CHANGES}"
+          python3 tool/release_post.py updater --version "${NAME}" --log "${CHANGES}" --intro "${NOTES}" \
+            | tee "${RUNNER_TEMP}/updater.txt"
+          END="END_$(openssl rand -hex 8)"
+          {
+            echo "updater<<${END}"
+            cat "${RUNNER_TEMP}/updater.txt"
+            echo "${END}"
+          } >> "$GITHUB_OUTPUT"
 
       # The build jobs must check out a commit the remote actually has.
       #
@@ -997,7 +1031,7 @@ jobs:
       API: ${{ vars.SOZO_API_BASE_URL || 'https://apisozo.azamov.me/api' }}
       NAME: ${{ needs.version.outputs.name }}
       CODE: ${{ needs.version.outputs.build }}
-      NOTES: ${{ inputs.notes }}
+      NOTES: ${{ needs.version.outputs.updater }}
       APK_CONTENT_TYPE: application/vnd.android.package-archive
     steps:
       - uses: actions/download-artifact@v4
@@ -1160,7 +1194,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      actions: write   # starts mirror-release.yml
+      actions: write   # starts mirror-release.yml and release-post.yml
+    outputs:
+      state: ${{ steps.release.outputs.state }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1180,7 +1216,7 @@ jobs:
           V: ${{ needs.version.outputs.name }}
           BUILD: ${{ needs.version.outputs.build }}
           SHA: ${{ needs.version.outputs.sha }}
-          NOTES: ${{ inputs.notes }}
+          NOTES: ${{ needs.version.outputs.updater }}
         run: |
           set -euo pipefail
           mkdir -p rel
@@ -1228,7 +1264,8 @@ jobs:
 
           # What the backend reads when it takes this release from GitHub
           # (sozo-backend src/services/appReleaseSync.service.js): the build
-          # number the in-app updater compares, which no file name carries.
+          # number the in-app updater compares, which no file name carries, and
+          # the text its dialog shows.
           jq -n --arg version "${V}" --argjson build "${BUILD}" --arg sha "${SHA}" --arg notes "${NOTES}" \
             '{version: $version, build: $build, sha: $sha, notes: $notes}' > "rel/Sozo-v${V}-release.json"
 
@@ -1238,19 +1275,20 @@ jobs:
 
           echo; echo "Release payload:"; ls -lh rel
 
-      # docs/releases/v<version>.md when somebody wrote it; otherwise a page
-      # in the same layout (banner, badges, what's new by area, downloads,
-      # community) built from the titles merged since the previous tag.
+      # docs/releases/v<version>.md, or next.md when the bump could not be
+      # pushed; otherwise a page in the same layout (banner, badges, what's new
+      # by area, downloads, community) built from what was merged since the
+      # previous release.
       - name: Compose the release notes
         env:
           V: ${{ needs.version.outputs.name }}
           NOTES: ${{ inputs.notes }}
           SHA: ${{ needs.version.outputs.sha }}
           TAG: ${{ needs.version.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          PREV="$(git tag --merged "${SHA}" --sort=-v:refname --list 'v*' | grep -vx "${TAG}" | head -1 || true)"
-          git log ${PREV:+"${PREV}..${SHA}"} --first-parent --format=%s > changes.txt
+          PREV="$(python3 tool/release_post.py log --sha "${SHA}" --tag "${TAG}" --out changes.txt)"
           python3 tool/compose_release_notes.py --version "${V}" --sha "${SHA}" \
             --repo "${GITHUB_REPOSITORY}" --tag "${TAG}" --assets rel \
             --previous "${PREV}" --log changes.txt --intro "${NOTES}" --auto \
@@ -1258,12 +1296,14 @@ jobs:
           echo "── notes ──"; cat RELEASE_NOTES.md
 
       - name: Create or update the GitHub Release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
           V: ${{ needs.version.outputs.name }}
           SHA: ${{ needs.version.outputs.sha }}
           MODE: ${{ inputs.release || 'publish' }}
+          ANNOUNCE: ${{ github.event_name == 'push' || inputs.announce }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
@@ -1287,6 +1327,7 @@ jobs:
           # Its notes are left alone too: once a release exists, somebody may
           # have written them, and a re-run must not replace them with the
           # generated ones.
+          STATE=updated
           if gh release view "${TAG}" >/dev/null 2>&1; then
             # A run that rebuilt only some platforms (platforms: windows) must
             # not replace the checksums of the files it did not touch.
@@ -1317,7 +1358,10 @@ jobs:
               --notes-file RELEASE_NOTES.md \
               --target "${SHA}" \
               ${DRAFT[@]+"${DRAFT[@]}"}
+            STATE=published
           fi
+          if [ "$(gh release view "${TAG}" --json isDraft --jq .isDraft)" = true ]; then STATE=draft; fi
+          echo "state=${STATE}" >> "$GITHUB_OUTPUT"
           {
             if [ "${MODE}" = "draft" ]; then
               echo "### Draft release — not published"
@@ -1330,9 +1374,15 @@ jobs:
           # The Sozo-app organization's copy. What GITHUB_TOKEN publishes or
           # uploads starts no workflow, so it is started here; a draft is
           # copied when somebody presses Publish.
-          if [ "$(gh release view "${TAG}" --json isDraft --jq .isDraft)" = false ]; then
+          if [ "${STATE}" != draft ]; then
             gh workflow run mirror-release.yml --ref "${DEFAULT_BRANCH}" -f tag="${TAG}" \
               || echo "::warning title=Not mirrored::Run 'Mirror release → Sozo-app' for ${TAG} by hand."
+          fi
+          # The post, for the same reason. New files in a release that was
+          # already out are not news.
+          if [ "${STATE}" = published ] && [ "${ANNOUNCE}" = true ]; then
+            gh workflow run release-post.yml --ref "${DEFAULT_BRANCH}" -f tag="${TAG}" -f preview=false \
+              || echo "::warning title=No post::Run 'Release post → Telegram' for ${TAG} by hand, with preview off."
           fi
 
   # ------------------------------------------------- Deliver (Telegram) --------
@@ -1349,14 +1399,9 @@ jobs:
     # `announce: false` is for rebuilding a release that is already out — new
     # files swapped in under the same version, which is not news. A tag push
     # has no inputs, so it still announces.
-    if: ${{ always() && !cancelled() && needs.version.result != 'skipped' && inputs.announce != false }}
+    if: ${{ always() && !cancelled() && needs.version.result != 'skipped' && (github.event_name == 'push' || inputs.announce) }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.version.outputs.sha }}
-          fetch-depth: 0
-
       # Not fatal: when every build failed there is nothing to download, and the
       # message saying so is exactly what this job now exists to send.
       - name: Download all build artifacts
@@ -1375,59 +1420,20 @@ jobs:
           echo "Collected:"
           ls -lh out || true
 
-      # The banner as a picture (Telegram cannot show SVG) and the caption.
-      # Neither is fatal: without them the announcement goes out as text.
-      - name: Banner and caption for Telegram
-        if: always()
-        continue-on-error: true
-        env:
-          V: ${{ needs.version.outputs.name }}
-          SHA: ${{ needs.version.outputs.sha }}
-          TAG: ${{ needs.version.outputs.tag }}
-          NOTES: ${{ inputs.notes }}
-          MODE: ${{ inputs.release || 'publish' }}
-          TV_REPO: ${{ vars.TV_REPO || 'professorDeveloper/sozo-tv' }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          PREV="$(git tag --merged "${SHA}" --sort=-v:refname --list 'v*' | grep -vx "${TAG}" | head -1 || true)"
-          git log ${PREV:+"${PREV}..${SHA}"} --first-parent --format=%s > changes.txt
-          # A draft's page is not public yet, so only a published release links to it.
-          REL=""
-          if [ "${MODE}" = publish ]; then REL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"; fi
-          TV="$(gh api "repos/${TV_REPO}/releases/latest" --jq .html_url 2>/dev/null || true)"
-          python3 tool/compose_release_notes.py --version "${V}" --log changes.txt \
-            --intro "${NOTES}" --telegram caption.html --release-url "${REL}" --tv-url "${TV}"
-          python3 tool/release_banner.py --version "${V}" --still --log changes.txt --out banner.svg
-          # The banner is set in Inter; without it the runner falls back to Liberation Sans.
-          timeout 120 sudo apt-get install -y -qq fonts-inter >/dev/null 2>&1 || true
-          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
-          if [ -n "${CHROME}" ]; then
-            "${CHROME}" --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
-              --window-size=1280,640 --force-device-scale-factor=2 \
-              --screenshot="${PWD}/banner.png" "file://${PWD}/banner.svg" || true
-          fi
-          if [ ! -s banner.png ]; then
-            timeout 120 sudo apt-get install -y -qq librsvg2-bin >/dev/null 2>&1 \
-              && rsvg-convert -w 2560 -h 1280 banner.svg -o banner.png || true
-          fi
-          ls -l banner.png caption.html || true
-          echo "── caption ──"; cat caption.html || true
-
-      - name: Send to Telegram
+      # The files and one line of status, for the owner's chat. The post itself
+      # is release-post.yml's.
+      - name: Send the files to Telegram
         if: always()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
           VERSION_NAME: ${{ needs.version.outputs.name }}
           VERSION_BUILD: ${{ needs.version.outputs.build }}
-          RELEASE_TAG: ${{ needs.version.outputs.tag }}
-          RELEASE_NOTES: ${{ inputs.notes }}
+          STATE: ${{ needs.publish.outputs.state }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
           CDN_STATUS: ${{ needs.admin.outputs.status }}
-          CDN_URL: ${{ needs.admin.outputs.url }}
           UPDATER: ${{ needs.admin.outputs.updater }}
           ADMIN_RESULT: ${{ needs.admin.result }}
-          RELEASE_MODE: ${{ inputs.release || 'publish' }}
         run: |
           set -uo pipefail
 
@@ -1440,114 +1446,66 @@ jobs:
           MAX=$((49 * 1024 * 1024))   # Bot API sendDocument limit is 50 MB
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
-          # Nothing built at all. Say that, rather than announcing a version
-          # that does not exist and attaching nothing to it — a release that
-          # goes quiet is indistinguishable from one nobody started.
-          if ! ls out/* >/dev/null 2>&1; then
-            MSG="$(printf '⚠️ Sozo %s — release YIQILDI, hech qanday fayl chiqmadi.\n\n🔎 %s' \
-                   "${VERSION_NAME:-?}" "${RUN_URL}")"
-            IFS=',' read -ra CHATS <<< "${TELEGRAM_CHAT_IDS}"
-            for raw in "${CHATS[@]}"; do
-              chat="$(echo "${raw}" | xargs)"
-              [ -z "${chat}" ] && continue
-              curl -sS -X POST "${API}/sendMessage" \
-                --data-urlencode "chat_id=${chat}" \
-                --data-urlencode "text=${MSG}" \
-                --data "disable_web_page_preview=true" -o /dev/null || true
-            done
-            echo "::warning title=Nothing to deliver::The run produced no artifacts; a failure notice was sent instead."
-            exit 0
-          fi
-          # The Release page, not the Actions run: a run URL is only visible to
-          # collaborators. A draft's page is not public either, so a draft gets
-          # no release button.
-          REL_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
-
-          # 1. The announcement: the banner with the caption under it, and
-          #    buttons. The caption says what changed; the status of the CDN and
-          #    the platform notes go with the files below it.
-          BUTTONS="$(jq -cn --arg cdn "${CDN_URL}" --arg rel "${REL_URL}" \
-            --arg cdnok "${CDN_STATUS}" --arg mode "${RELEASE_MODE}" '
-            [ (if $cdnok == "uploaded" and $cdn != "" then [{text: "⬇️ Android (arm64)", url: $cdn}] else empty end),
-              (if $mode == "publish" then [{text: "📦 Barcha platformalar", url: $rel}] else empty end),
-              [{text: "📣 Kanal", url: "https://t.me/sozoapp"}, {text: "💬 Discord", url: "https://discord.gg/n22URhYvMR"}] ]
-            | {inline_keyboard: .}')"
-          PLAIN="$(printf '🐉 Sozo %s (build %s)' "${VERSION_NAME}" "${VERSION_BUILD}")"
-          if [ -n "${RELEASE_NOTES}" ]; then PLAIN="$(printf '%s\n\n📝 %s' "${PLAIN}" "${RELEASE_NOTES}")"; fi
-
-          # 2. Under the files: what a person needs to install them.
-          FOOT="$(printf '🐉 <b>Sozo %s</b> · build %s' "${VERSION_NAME}" "${VERSION_BUILD}")"
-          case "${CDN_STATUS}:${UPDATER}" in
-            deferred:*|uploaded:deferred) FOOT="${FOOT}$(printf '\n🔄 Ilova ichidagi yangilanish va yuklab olish sahifasi: release Publish qilingach server o‘zi yangilaydi (10 daqiqa ichida).')" ;;
-            uploaded:published) FOOT="${FOOT}$(printf '\n🔄 Ilova ichidagi yangilanish va yuklab olish sahifasi yangilandi.')" ;;
-            uploaded:*)         FOOT="${FOOT}$(printf '\n⚠️ Ilova ichidagi yangilanish YANGILANMADI.')" ;;
-            skipped:*)          FOOT="${FOOT}$(printf '\n⚠️ CDN/adminka: o‘tkazib yuborildi (SOZO_MOBILE_RELEASE_TOKEN yo‘q).')" ;;
-            *) [ "${ADMIN_RESULT}" = failure ] && FOOT="${FOOT}$(printf '\n❌ CDN/adminka yangilash YIQILDI: %s' "${RUN_URL}")" ;;
-          esac
-          FOOT="${FOOT}$(printf '\n\n🟢 <b>arm64-v8a</b>: ko‘pchilik telefonlar · 🟡 <b>armeabi-v7a</b>: eski telefonlar\n📺 <b>Android TV</b>: alohida build yo‘q, xuddi shu APK — <code>tv-arm64-v8a</code> (eski boks: <code>tv-armeabi-v7a</code>)\n🍎 <b>macOS</b> “damaged” desa: <code>xattr -dr com.apple.quarantine /Applications/Sozo.app</code>')"
-
-          # Files too big for the bot are only listed (the Release page has them).
-          BIG=""
           SMALL=()
+          BIG=""
           for f in out/*; do
             [ -f "${f}" ] || continue
-            sz="$(stat -c%s "${f}")"
-            if [ "${sz}" -gt "${MAX}" ]; then
-              BIG="${BIG}\n• $(basename "${f}") ($((sz/1024/1024)) MB)"
+            if [ "$(wc -c < "${f}")" -gt "${MAX}" ]; then
+              BIG="${BIG:+${BIG}, }$(basename "${f}")"
             else
               SMALL+=("${f}")
             fi
           done
-          if [ -n "${BIG}" ]; then
-            FOOT="${FOOT}$(printf '\n\n📦 50 MB dan katta, Release sahifasida:%b' "${BIG}")"
+
+          # A release that goes quiet is indistinguishable from one nobody
+          # started, so a run without files says so.
+          LINE="🐉 Sozo ${VERSION_NAME:-?} (build ${VERSION_BUILD:-?})"
+          if [ "${#SMALL[@]}" -eq 0 ] && [ -z "${BIG}" ]; then
+            LINE="⚠️ Sozo ${VERSION_NAME:-?}: release YIQILDI, hech qanday fayl chiqmadi. ${RUN_URL}"
+            echo "::warning title=Nothing to deliver::The run produced no artifacts; a failure notice is sent instead."
+          elif [ "${PUBLISH_RESULT}" = failure ]; then
+            LINE="${LINE}: fayllar tayyor, lekin GitHub Release YIQILDI. ${RUN_URL}"
+          else
+            case "${STATE}" in
+              draft)     LINE="${LINE}: draft tayyor. GitHub’da Publish bosilgach, tayyor post shu yerga keladi." ;;
+              published) LINE="${LINE}: chiqdi. Tayyor post alohida keladi." ;;
+              updated)   LINE="${LINE}: release fayllari yangilandi." ;;
+              *)         LINE="${LINE}: faqat fayllar, GitHub Release qilinmadi." ;;
+            esac
           fi
+          if [ "${CDN_STATUS}" = skipped ]; then
+            LINE="${LINE} ⚠️ CDN yangilanmadi: SOZO_MOBILE_RELEASE_TOKEN yo‘q."
+          elif [ "${ADMIN_RESULT}" = failure ]; then
+            LINE="${LINE} ❌ CDN yoki ilova ichidagi yangilanish YIQILDI: ${RUN_URL}"
+          elif [ "${CDN_STATUS}" = uploaded ] && [ "${UPDATER}" != published ] && [ "${UPDATER}" != deferred ]; then
+            LINE="${LINE} ⚠️ Ilova ichidagi yangilanish YANGILANMADI."
+          fi
+          if [ -n "${BIG}" ]; then LINE="${LINE} 50 MB dan katta, bu yerga sig‘madi: ${BIG}."; fi
 
-          announce() {
-            local chat="$1"
-            if [ -s banner.png ] && [ -s caption.html ]; then
-              curl -sS --fail-with-body -X POST "${API}/sendPhoto" \
-                -F "chat_id=${chat}" -F "photo=@banner.png" -F "caption=<caption.html" \
-                -F "parse_mode=HTML" -F "reply_markup=${BUTTONS}" -o /tmp/tg_msg.json && return 0
-              echo "::warning::sendPhoto ${chat}: $(cat /tmp/tg_msg.json) — sending text instead"
-            fi
-            local text="${PLAIN}"
-            local mode=()
-            if [ -s caption.html ]; then text="$(cat caption.html)"; mode=(--data "parse_mode=HTML"); fi
-            curl -sS --fail-with-body -X POST "${API}/sendMessage" \
-              --data-urlencode "chat_id=${chat}" --data-urlencode "text=${text}" \
-              --data-urlencode "reply_markup=${BUTTONS}" ${mode[@]+"${mode[@]}"} \
-              --data "disable_web_page_preview=true" -o /tmp/tg_msg.json && return 0
-            # Last resort: no HTML, no buttons.
-            curl -sS --fail-with-body -X POST "${API}/sendMessage" \
-              --data-urlencode "chat_id=${chat}" --data-urlencode "text=${PLAIN}"$'\n\n'"${REL_URL}" \
-              -o /tmp/tg_msg.json
-          }
+          why() { jq -r '.description // "no answer"' /tmp/tg.json 2>/dev/null || echo "no answer"; }
 
-          # The files one by one (a single request carrying several 40 MB APKs
-          # is past what the Bot API takes), the install notes under the last.
-          send_files() {
-            local chat="$1" n="${#SMALL[@]}" i=0
-            for f in "${SMALL[@]+"${SMALL[@]}"}"; do
-              i=$((i + 1))
-              local extra=()
-              if [ "${i}" -eq "${n}" ]; then extra=(-F "caption=${FOOT}" -F "parse_mode=HTML"); fi
-              curl -sS --fail-with-body -X POST "${API}/sendDocument" -F "chat_id=${chat}" \
-                -F "document=@${f}" ${extra[@]+"${extra[@]}"} -o /tmp/tg_doc.json || return 1
-              echo "    ✓ $(basename "${f}")"
-            done
-            if [ "${n}" -eq 0 ]; then
-              curl -sS --fail-with-body -X POST "${API}/sendMessage" --data-urlencode "chat_id=${chat}" \
-                --data-urlencode "text=${FOOT}" --data "parse_mode=HTML" -o /tmp/tg_doc.json || return 1
-            fi
-          }
-
+          # Chats are named by their place in the list: this log is public.
           fail=0
+          place=0
           IFS=',' read -ra CHATS <<< "${TELEGRAM_CHAT_IDS}"
           for raw in "${CHATS[@]}"; do
-            chat="$(echo "${raw}" | xargs)"
+            chat="${raw//[[:space:]]/}"
             [ -z "${chat}" ] && continue
-            echo "──▶ ${chat}"
-            announce "${chat}" || { echo "::error::announcement ${chat}: $(cat /tmp/tg_msg.json)"; fail=1; }
-            send_files "${chat}" || { echo "::error::files ${chat}: $(cat /tmp/tg_doc.json)"; fail=1; }
+            place=$((place + 1))
+            echo "──▶ chat ${place}"
+            curl -sS --fail-with-body -X POST "${API}/sendMessage" --form-string "chat_id=${chat}" \
+              --form-string "text=${LINE}" -F "disable_web_page_preview=true" -o /tmp/tg.json \
+              || { echo "::error::status line, chat ${place}: $(why)"; fail=1; }
+            # One by one: a single request with several 40 MB APKs is past what
+            # the Bot API takes.
+            for f in ${SMALL[@]+"${SMALL[@]}"}; do
+              if curl -sS --fail-with-body -X POST "${API}/sendDocument" --form-string "chat_id=${chat}" \
+                -F "document=@${f}" -o /tmp/tg.json; then
+                echo "    ✓ $(basename "${f}")"
+              else
+                echo "::error::$(basename "${f}"), chat ${place}: $(why)"
+                fail=1
+              fi
+            done
           done
           exit "${fail}"

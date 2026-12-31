@@ -23,9 +23,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/format/film_length.dart';
+import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/presentation/widgets/trailer_action.dart';
-import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/widgets/tap_area.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/history/data/chapter_read.dart';
@@ -43,31 +43,6 @@ import 'package:soplay/features/detail/presentation/widgets/detail_row.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_synopsis.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
-
-/// A ring clear of the button while a key or a remote is on it: the usual
-/// tint hardly shows on white.
-WidgetStateProperty<BorderSide?> _ringOnFocus([BorderSide? atRest]) =>
-    WidgetStateProperty.resolveWith(
-      (states) => states.contains(WidgetState.focused)
-          ? const BorderSide(
-              color: AppColors.textPrimary,
-              width: 2,
-              strokeAlign: 3,
-            )
-          : atRest,
-    );
-
-ButtonStyle _searchButtonStyle() =>
-    OutlinedButton.styleFrom(
-      foregroundColor: Colors.white,
-      disabledForegroundColor: Colors.white.withValues(alpha: 0.6),
-      backgroundColor: Colors.white.withValues(alpha: 0.1),
-      shape: const StadiumBorder(),
-    ).copyWith(
-      side: _ringOnFocus(
-        BorderSide(color: Colors.white.withValues(alpha: 0.16)),
-      ),
-    );
 
 class DetailContentHeader extends StatefulWidget {
   const DetailContentHeader({
@@ -198,6 +173,20 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
       item?.episodeNumber != null ||
       item?.episodeIndex != null;
 
+  /// Nobody carrying what has yet to come out is no fault of the sources.
+  String _missText(BuildContext context, CatalogueMiss miss) {
+    final record = widget.detail.record;
+    if (miss != CatalogueMiss.notCarried || !(record?.isUnreleased ?? false)) {
+      return miss.messageKey.tr();
+    }
+    final day = record!.premiere;
+    return day == null
+        ? 'catalogue.miss_unreleased'.tr()
+        : 'catalogue.miss_unreleased_on'.tr(
+            args: [AppDates.short(context, day)],
+          );
+  }
+
   RecapRequest? _recapRequest(HistoryItem? item) {
     final detail = widget.detail;
     if (item == null || !detail.isSerial || detail.provider.opensReader) {
@@ -233,155 +222,168 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
         !_hasEpisodes(item) &&
         (playable || widget.resolvingSource) &&
         widget.unplayable == null;
+    const sides = EdgeInsets.symmetric(horizontal: 16);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      padding: const EdgeInsets.only(top: 14, bottom: 16),
       // Each block lands a beat after the one above it, top to bottom, so
       // the page assembles under the poster rather than appearing whole.
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ItemAppear(
-            index: 0,
-            child: _MetaLine(
-              detail: widget.detail,
-              ahead: film
-                  ? action.left ?? filmLength(widget.detail.duration ?? '')
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 14),
-          if (kStoreEdition && Catalogue.isId(widget.detail.provider))
-            ItemAppear(
-              index: 1,
-              child: widget.resolvingSource
-                  ? _ReasonLine(text: 'edition.looking'.tr())
-                  : NotHereCard(
-                      detail: widget.detail,
-                      onSave: widget.onSave ?? () {},
-                    ),
-            )
-          else if (Catalogue.isId(widget.detail.provider)) ...[
-            if (miss != null) ...[
-              _ReasonLine(
-                text: miss.messageKey.tr(),
-                onRetry: miss == CatalogueMiss.sourcesUnreachable
-                    ? widget.onRetrySearch
-                    : null,
-              ),
-              const SizedBox(height: 12),
-            ],
-            // A catalogue title nothing installed carries. Not a Play that
-            // fails; the honest button is the one that goes and looks.
-            //
-            // While the search is still out it says so instead, and does
-            // nothing when tapped. The page renders the catalogue's record
-            // without waiting for the source, so this button is on screen
-            // before the answer is — and "Find a source" is a claim that the
-            // looking is finished and came back empty.
-            ItemAppear(
-              index: 1,
-              child: SizedBox(
-                width: detailButtonWidth(context),
-                height: kDetailMainHeight,
-                child: OutlinedButton.icon(
-                  onPressed: widget.resolvingSource
-                      ? null
-                      : widget.onFindSource,
-                  style: _searchButtonStyle(),
-                  icon: widget.resolvingSource
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white70,
-                          ),
-                        )
-                      : const Icon(Icons.travel_explore_rounded, size: 22),
-                  label: Text(
-                    widget.resolvingSource
-                        ? 'catalogue.finding_source'.tr()
-                        : 'catalogue.find_source'.tr(),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+          Padding(
+            padding: sides,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ItemAppear(
+                  index: 0,
+                  child: _MetaLine(
+                    detail: widget.detail,
+                    ahead: film
+                        ? action.left ??
+                              filmLength(widget.detail.duration ?? '')
+                        : null,
                   ),
                 ),
-              ),
-            ),
-          ] else if (widget.unplayable != null)
-            ItemAppear(
-              index: 1,
-              child: _UnplayableRow(
-                notice: widget.unplayable!,
-                onFindSource: widget.onFindSource,
-              ),
-            )
-          else
-            ItemAppear(
-              index: 1,
-              child: _MainActionCard(
-                action: action,
-                onTap: widget.onPrimaryAction,
-                playButtonKey: widget.playButtonKey,
-              ),
-            ),
-          const SizedBox(height: 10),
-          ItemAppear(
-            index: 2,
-            // One read of the page between the circles, not one each.
-            child: GlassGroup(
-              compact: true,
-              gathers: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_showsEpisodes(item))
-                    DetailAction(
-                      icon: Icons.format_list_bulleted_rounded,
-                      label: reader
-                          ? 'detail.about_chapters'.tr()
-                          : 'detail.about_episodes'.tr(),
-                      onTap: widget.onBrowseEpisodes!,
-                    ),
-                  if (playable && widget.onDownload != null)
-                    _hasEpisodes(item)
-                        ? SeriesDownloadAction(
-                            contentUrl: widget.detail.contentUrl,
-                            onDownload: widget.onDownload!,
-                          )
-                        : FilmDownloadAction(
-                            contentUrl: widget.detail.contentUrl,
-                            onDownload: widget.onDownload!,
-                            preparing: widget.preparingDownload,
-                            onCancel: widget.onCancelDownload,
+                const SizedBox(height: 14),
+                if (kStoreEdition && Catalogue.isId(widget.detail.provider))
+                  ItemAppear(
+                    index: 1,
+                    child: widget.resolvingSource
+                        ? _ReasonLine(text: 'edition.looking'.tr())
+                        : NotHereCard(
+                            detail: widget.detail,
+                            onSave: widget.onSave ?? () {},
                           ),
-                  if (playable && recap != null)
-                    DetailAction(
-                      icon: Icons.history_edu_rounded,
-                      label: 'recap.action'.tr(),
-                      onTap: () => RecapSheet.show(context, recap),
+                  )
+                else if (Catalogue.isId(widget.detail.provider)) ...[
+                  if (miss != null) ...[
+                    _ReasonLine(
+                      text: _missText(context, miss),
+                      onRetry: miss == CatalogueMiss.sourcesUnreachable
+                          ? widget.onRetrySearch
+                          : null,
                     ),
-                  // For things that keep coming. A film has nothing to be told
-                  // about.
-                  if (follows)
-                    FollowAction(detail: filed, aliases: widget.aliases),
-                  // Last, because it comes late: nothing moves aside for it.
-                  TrailerAction(detail: widget.detail),
-                ],
-              ),
+                    const SizedBox(height: 12),
+                  ],
+                  // A catalogue title nothing installed carries. Not a Play that
+                  // fails; the honest button is the one that goes and looks.
+                  //
+                  // While the search is still out it says so instead, and does
+                  // nothing when tapped. The page renders the catalogue's record
+                  // without waiting for the source, so this button is on screen
+                  // before the answer is — and "Find a source" is a claim that the
+                  // looking is finished and came back empty.
+                  ItemAppear(
+                    index: 1,
+                    child: SizedBox(
+                      width: detailButtonWidth(context),
+                      height: kDetailMainHeight,
+                      child: OutlinedButton.icon(
+                        onPressed: widget.resolvingSource
+                            ? null
+                            : widget.onFindSource,
+                        style: detailQuietButton(),
+                        icon: widget.resolvingSource
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white70,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.travel_explore_rounded,
+                                size: 22,
+                              ),
+                        label: Text(
+                          widget.resolvingSource
+                              ? 'catalogue.finding_source'.tr()
+                              : 'catalogue.find_source'.tr(),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else if (widget.unplayable != null)
+                  ItemAppear(
+                    index: 1,
+                    child: _UnplayableRow(
+                      notice: widget.unplayable!,
+                      onFindSource: widget.onFindSource,
+                    ),
+                  )
+                else
+                  ItemAppear(
+                    index: 1,
+                    child: _MainActionCard(
+                      action: action,
+                      onTap: widget.onPrimaryAction,
+                      playButtonKey: widget.playButtonKey,
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                ItemAppear(
+                  index: 2,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_showsEpisodes(item))
+                        DetailAction(
+                          icon: Icons.format_list_bulleted_rounded,
+                          label: reader
+                              ? 'detail.about_chapters'.tr()
+                              : 'detail.about_episodes'.tr(),
+                          onTap: widget.onBrowseEpisodes!,
+                        ),
+                      if (playable && widget.onDownload != null)
+                        _hasEpisodes(item)
+                            ? SeriesDownloadAction(
+                                contentUrl: widget.detail.contentUrl,
+                                onDownload: widget.onDownload!,
+                              )
+                            : FilmDownloadAction(
+                                contentUrl: widget.detail.contentUrl,
+                                onDownload: widget.onDownload!,
+                                preparing: widget.preparingDownload,
+                                onCancel: widget.onCancelDownload,
+                              ),
+                      if (playable && recap != null)
+                        DetailAction(
+                          icon: Icons.history_edu_rounded,
+                          label: 'recap.action'.tr(),
+                          onTap: () => RecapSheet.show(context, recap),
+                        ),
+                      // For things that keep coming. A film has nothing to be told
+                      // about.
+                      if (follows)
+                        FollowAction(detail: filed, aliases: widget.aliases),
+                      // Last, because it comes late: nothing moves aside for it.
+                      TrailerAction(detail: widget.detail),
+                    ],
+                  ),
+                ),
+                if (follows)
+                  NextAiringLine(detail: filed, aliases: widget.aliases),
+                // Brings its own gap: it can turn out to have nothing to say.
+                ItemAppear(
+                  index: 3,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: kDetailTextWidth,
+                    ),
+                    child: DetailSynopsis(detail: widget.detail),
+                  ),
+                ),
+              ],
             ),
           ),
-          if (follows) NextAiringLine(detail: filed, aliases: widget.aliases),
-          // Brings its own gap: it can turn out to have nothing to say.
-          ItemAppear(
-            index: 3,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: kDetailTextWidth),
-              child: DetailSynopsis(detail: widget.detail),
-            ),
-          ),
+          // From edge to edge: it scrolls, and a chip cut at the margin looked
+          // broken rather than like there was more.
           if (widget.detail.genres.isNotEmpty) ...[
             const SizedBox(height: 12),
             ItemAppear(
@@ -389,18 +391,29 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
               child: _GenresRow(detail: widget.detail, via: widget.via),
             ),
           ],
-          if (widget.via != null) ...[
-            const SizedBox(height: 14),
-            ItemAppear(
-              index: 5,
-              child: _ViaRow(via: widget.via!, onChange: widget.onChangeSource),
+          Padding(
+            padding: sides,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.via != null) ...[
+                  const SizedBox(height: 14),
+                  ItemAppear(
+                    index: 5,
+                    child: _ViaRow(
+                      via: widget.via!,
+                      onChange: widget.onChangeSource,
+                    ),
+                  ),
+                ],
+                // Brings its own gap, so a page with nothing to track has no
+                // blank band under the buttons.
+                ItemAppear(
+                  index: 6,
+                  child: _DeferredTrackingRow(detail: widget.detail),
+                ),
+              ],
             ),
-          ],
-          // Brings its own gap, so a page with nothing to track has no
-          // blank band under the buttons.
-          ItemAppear(
-            index: 6,
-            child: _DeferredTrackingRow(detail: widget.detail),
           ),
         ],
       ),
@@ -434,20 +447,18 @@ class _MainActionCard extends StatelessWidget {
             height: kDetailMainHeight,
             child: ElevatedButton.icon(
               onPressed: onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                elevation: 0,
-                shape: const StadiumBorder(),
-              ).copyWith(side: _ringOnFocus()),
+              style: detailMainButton(),
               icon: Icon(action.icon, size: action.reader ? 22 : 26),
-              label: Text(
-                action.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+              // Smaller rather than cut: the episode is at the end of it.
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  action.label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
@@ -670,6 +681,7 @@ class _GenresRow extends StatelessWidget {
       builder: (scroll) => SingleChildScrollView(
         controller: scroll,
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsetsDirectional.only(start: 16, end: 10),
         child: Row(
           children: detail.genres
               .take(8)
@@ -923,7 +935,7 @@ class _UnplayableRow extends StatelessWidget {
           height: kDetailMainHeight,
           child: OutlinedButton.icon(
             onPressed: onFindSource,
-            style: _searchButtonStyle(),
+            style: detailQuietButton(),
             icon: const Icon(Icons.travel_explore_rounded, size: 22),
             label: Text(
               'detail.find_other_sources'.tr(),

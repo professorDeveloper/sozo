@@ -396,11 +396,14 @@ class _Heading extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Flexible(
-                                child: Text(
-                                  seasonName(season),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _style,
+                                // The number is at the end of it.
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    seasonName(season),
+                                    maxLines: 1,
+                                    style: _style,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 2),

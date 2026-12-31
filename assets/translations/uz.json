@@ -2744,6 +2744,8 @@
     "found_on": "{} da topildi",
     "change_source": "O‘zgartirish",
     "no_source": "Manbalaringizning birortasida bu nom yo‘q. Uni tarqatadigan manba qo‘shing yoki boshqalaridan qidiring.",
+    "miss_unreleased": "Bu nom hali chiqmagan, shuning uchun u hech bir manbada yo‘q.",
+    "miss_unreleased_on": "Chiqish sanasi: {}. Ungacha u hech bir manbada bo‘lmaydi.",
     "no_resolver": "Katalog nomlarini bu yerda ochib bo‘lmaydi.",
     "find_source": "Manba topish",
     "finding_source": "Manba qidirilmoqda…",

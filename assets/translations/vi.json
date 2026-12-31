@@ -2744,6 +2744,8 @@
     "found_on": "Tìm thấy trên {}",
     "change_source": "Đổi",
     "no_source": "Không nguồn nào của bạn có phim này. Hãy thêm nguồn có phim hoặc tìm ở các nguồn khác.",
+    "miss_unreleased": "Phim này chưa phát hành nên chưa nguồn nào có.",
+    "miss_unreleased_on": "Phim này ra mắt ngày {}. Trước đó chưa nguồn nào có.",
     "no_resolver": "Không thể mở phim trong danh mục tại đây.",
     "find_source": "Tìm nguồn",
     "finding_source": "Đang tìm nguồn…",

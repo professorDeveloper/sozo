@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -159,6 +160,16 @@ void main() {
     expect(played, [9]);
     await tester.tap(find.text('general.see_all'));
     expect(all, [2]);
+  });
+
+  testWidgets('large text does not cost the season its number', (tester) async {
+    await pump(tester, seasons, current: 9, textScale: 1.6, width: 320);
+    expect(
+      tester
+          .renderObject<RenderParagraph>(find.text('episodes.season_n').first)
+          .didExceedMaxLines,
+      isFalse,
+    );
   });
 
   testWidgets('another season is picked by its poster', (tester) async {

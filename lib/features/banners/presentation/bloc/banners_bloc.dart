@@ -10,6 +10,10 @@ part 'banners_state.dart';
 class BannersBloc extends Bloc<BannersEvent, BannersState> {
   final BannersRepository repository;
 
+  /// What each placement last had, so that a page opens with its advert and
+  /// does not move when the answer comes.
+  static final _last = Expando<Map<String, List<BannerItem>>>();
+
   BannersBloc({required this.repository}) : super(const BannersState()) {
     on<BannersLoad>(_onLoad);
     on<BannersView>(_onView);
@@ -17,10 +21,18 @@ class BannersBloc extends Bloc<BannersEvent, BannersState> {
   }
 
   Future<void> _onLoad(BannersLoad event, Emitter<BannersState> emit) async {
-    emit(state.copyWith(loading: true, error: null));
+    final last = _last[repository] ??= {};
+    emit(
+      state.copyWith(
+        loading: true,
+        error: null,
+        items: last[event.placement],
+      ),
+    );
     final result = await repository.list(event.placement);
     switch (result) {
       case Success(:final value):
+        last[event.placement] = value;
         emit(state.copyWith(
           loading: false,
           items: value,

@@ -7,6 +7,7 @@ import 'dart:ui' show CheckedState;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,8 @@ import 'package:soplay/features/detail/presentation/pages/detail_page.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_circle_button.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_episode_strip.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_tab_panes.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/download/domain/entities/offline_title.dart';
 import 'package:soplay/features/download/domain/repositories/download_repository.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
@@ -121,6 +124,8 @@ class _Hive implements HiveService {
   List<Map<String, dynamic>> follows = [];
   @override
   String getCurrentProvider() => 'src';
+  @override
+  String get dateFormatPattern => '';
   @override
   bool get isLoggedIn => false;
   @override
@@ -285,6 +290,8 @@ class _Elsewhere implements AlternateSourceService {
 class _Api implements AnilistApi {
   int calls = 0;
   bool up = true;
+  String? status;
+  AnilistAiring? airing;
   @override
   Future<AnilistMediaDetail?> mediaDetail(int id, {String? type}) async {
     calls++;
@@ -297,6 +304,8 @@ class _Api implements AnilistApi {
         episodes: 28,
         averageScore: 90,
         siteUrl: _cat,
+        status: status,
+        nextAiring: airing,
       ),
       genres: const [],
     );
@@ -2008,5 +2017,223 @@ void main() {
     expect(request.category, SupportCategory.playback);
     expect(request.provider, 'src');
     expect(request.content, 'Plain title\n$_src');
+  });
+
+  group('a title that is not out', () {
+    testWidgets('says the day it comes out', (tester) async {
+      api
+        ..status = 'NOT_YET_RELEASED'
+        ..airing = AnilistAiring(
+          episode: 1,
+          airingAt: DateTime(2030, 4, 9, 20).millisecondsSinceEpoch ~/ 1000,
+        );
+      await open(tester, catalogue);
+      expect(
+        find.text(
+          'This title comes out on Apr 9, 2030. Until then no source has it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Find a source'), findsOneWidget);
+    });
+
+    testWidgets('says so when the day is not known', (tester) async {
+      api.status = 'NOT_YET_RELEASED';
+      await open(tester, catalogue);
+      expect(
+        find.text('This title is not out yet, so no source has it.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('and one that is out is still the sources\' to carry', (
+      tester,
+    ) async {
+      api
+        ..status = 'RELEASING'
+        ..airing = AnilistAiring(
+          episode: 1,
+          airingAt: DateTime(2030, 4, 9).millisecondsSinceEpoch ~/ 1000,
+        );
+      await open(tester, catalogue);
+      expect(
+        find.textContaining('None of your sources has this title.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sources that did not answer come first', (tester) async {
+      api.status = 'NOT_YET_RELEASED';
+      resolver.miss = CatalogueMiss.sourcesUnreachable;
+      await open(tester, catalogue);
+      expect(
+        find.textContaining('Your sources did not answer in time.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('a scroll moves the page without painting it again', (
+    tester,
+  ) async {
+    source
+      ..description = 'Long enough to need more than three lines. ' * 12
+      ..count = 12
+      ..related = [_similar];
+    await open(tester, plain);
+    expect(
+      find.descendant(
+        of: find.byType(DetailContentHeader),
+        matching: find.byType(BackdropFilter),
+      ),
+      findsNothing,
+    );
+
+    final scroll = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView).first)
+        .controller!;
+    final still = [
+      find.text('Play'),
+      find.text('Episodes'),
+      find.textContaining('Long enough'),
+      find.text('Alike', skipOffstage: false),
+    ].map((f) => tester.renderObject(f.first)).toSet();
+    // The first frame docks nothing and folds nothing, but layers settle.
+    scroll.jumpTo(4);
+    await tester.pump(const Duration(milliseconds: 16));
+
+    const frames = 20;
+    final painted = <RenderObject>{};
+    var rebuilt = 0;
+    debugOnProfilePaint = painted.add;
+    debugOnRebuildDirtyWidget = (_, _) => rebuilt++;
+    for (var i = 0; i < frames; i++) {
+      scroll.jumpTo(scroll.offset + 10);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    debugOnProfilePaint = null;
+    debugOnRebuildDirtyWidget = null;
+    expect(painted.intersection(still), isEmpty);
+    expect(rebuilt / frames, lessThan(25));
+  });
+
+  testWidgets('a swipe between tabs ticks, a tap leaves it to the strip', (
+    tester,
+  ) async {
+    source.related = [_similar];
+    var ticks = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') ticks++;
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await open(tester, plain);
+    await tester.tap(find.text('Relations'));
+    await settle(tester);
+    expect(ticks, 0);
+
+    await tester.flingFrom(
+      tester.getTopLeft(find.byType(DetailTabPanes)) + const Offset(100, 20),
+      const Offset(200, 0),
+      900,
+    );
+    await settle(tester);
+    expect(ticks, 1);
+  });
+
+  testWidgets('the name is read once, and back comes before it', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, plain);
+    final read = tester.semantics.simulatedAccessibilityTraversal().toList();
+    final names = read.where((n) => n.label == 'Plain title').toList();
+    expect(names, hasLength(1));
+    expect(names.single.getSemanticsData().flagsCollection.isHeader, isTrue);
+    expect(
+      read.indexWhere((n) => n.label == 'Back'),
+      lessThan(read.indexOf(names.single)),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a page that did not load has one main action', (tester) async {
+    source.error = 'SocketException: failed';
+    await open(tester, plain);
+    final retry = tester
+        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Retry'))
+        .style!;
+    expect(retry.backgroundColor!.resolve({}), Colors.white);
+    expect(retry.foregroundColor!.resolve({}), Colors.black);
+    expect(find.byTooltip('Back'), findsOneWidget);
+  });
+
+  testWidgets('large text keeps the episode on the main button', (
+    tester,
+  ) async {
+    await HistoryService().save(
+      const HistoryItem(
+        contentUrl: _src,
+        provider: 'src',
+        title: 'Plain title',
+        isSerial: true,
+        episodeNumber: 15,
+        episodeIndex: 14,
+        place: 'S2 E3',
+        positionMs: 600000,
+        durationMs: 1440000,
+        watchedAt: 1,
+      ),
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    source.count = 24;
+    await open(tester, plain, language: 'ru');
+    final label = find.descendant(
+      of: find.byType(ElevatedButton),
+      matching: find.textContaining('Продолжить'),
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester.getRect(label).right,
+      lessThanOrEqualTo(tester.getRect(find.byType(ElevatedButton)).right),
+    );
+  });
+
+  testWidgets('genres run to the edge of the screen', (tester) async {
+    await open(tester, plain);
+    final row = find.ancestor(
+      of: find.text('Sci-Fi & Fantasy'),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(tester.getRect(row).left, 0);
+    expect(tester.getRect(find.text('Sci-Fi & Fantasy')).left, 16 + 14);
+  });
+
+  testWidgets('the menu has one line under the title', (tester) async {
+    await open(tester, plain);
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await settle(tester);
+    final first = tester.getRect(find.text('Find other sources')).top;
+    final lines = find
+        .byType(Divider)
+        .evaluate()
+        .where(
+          (e) =>
+              tester.getRect(find.byElementPredicate((x) => x == e)).top <
+              first,
+        );
+    expect(lines, hasLength(1));
   });
 }

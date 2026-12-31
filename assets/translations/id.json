@@ -2744,6 +2744,8 @@
     "found_on": "Ditemukan di {}",
     "change_source": "Ganti",
     "no_source": "Tidak ada sumber Anda yang memiliki judul ini. Tambahkan sumber yang memilikinya, atau cari di sumber lain.",
+    "miss_unreleased": "Judul ini belum dirilis, jadi belum ada sumber yang memilikinya.",
+    "miss_unreleased_on": "Judul ini dirilis pada {}. Sebelum itu belum ada sumber yang memilikinya.",
     "no_resolver": "Judul katalog tidak bisa dibuka di sini.",
     "find_source": "Cari sumber",
     "finding_source": "Mencari sumber…",

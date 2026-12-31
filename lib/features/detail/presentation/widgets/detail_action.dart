@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 
@@ -29,13 +28,19 @@ class DetailAction extends StatelessWidget {
   static const double _width = 84;
   static const double _circle = 50;
 
+  /// Past this the names under the circles no longer fit beside each other.
+  static const double _maxTextScale = 1.3;
+
   /// A long pair of words takes two lines instead of shrinking to nothing.
-  static String _lines(String label) =>
-      label.length > 12 ? label.replaceFirst(' ', '\n') : label;
+  static String _lines(String label, double scale) =>
+      label.length * scale > 12 ? label.replaceFirst(' ', '\n') : label;
 
   @override
   Widget build(BuildContext context) {
     final color = active ? AppColors.primary : AppColors.textPrimary;
+    final scaler = MediaQuery.textScalerOf(
+      context,
+    ).clamp(maxScaleFactor: _maxTextScale);
     return Flexible(
       child: SizedBox(
         width: _width,
@@ -51,8 +56,17 @@ class DetailAction extends StatelessWidget {
               children: [
                 SizedBox.square(
                   dimension: _circle,
-                  child: GlassSurface(
-                    compact: true,
+                  // Plain, not glass: it scrolls with the page, and glass over
+                  // moving artwork is a blur paid for on every frame.
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        width: 0.5,
+                      ),
+                    ),
                     child: Center(
                       child: iconWidget ?? Icon(icon, size: 22, color: color),
                     ),
@@ -64,8 +78,9 @@ class DetailAction extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    _lines(label),
+                    _lines(label, scaler.scale(11.5) / 11.5),
                     maxLines: 2,
+                    textScaler: scaler,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: active ? color : AppColors.textSecondary,

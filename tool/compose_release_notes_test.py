@@ -7,8 +7,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 import datetime as dt
 import re
 
-from compose_release_notes import changes, compose, generate, telegram_caption, visible_length
+from compose_release_notes import compose, generate
 from release_banner import banner_text, render, still
+from release_post import block_words, changes, read_log, words
+from release_post_test import *  # noqa: F403 CI runs this one file
 
 SHA = "abc123"
 REPO = "o/r"
@@ -29,7 +31,12 @@ class ComposeTest(unittest.TestCase):
 
     def run_it(self, text):
         (self.root / "docs/releases/v1.md").write_text(text, encoding="utf-8")
-        return compose("1", SHA, REPO, "v1", self.assets, self.root, self.warnings.append)
+        page = self.page()
+        self.assertTrue(block_words(page)[1])
+        return page[:page.index("\n<!-- telegram")]
+
+    def page(self, **more):
+        return compose("1", SHA, REPO, "v1", self.assets, self.root, self.warnings.append, **more)
 
     def test_no_notes_file(self):
         self.assertIsNone(compose("2", SHA, REPO, "v2", self.assets, self.root, self.warnings.append))
@@ -46,15 +53,15 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(len(self.warnings), 1)
 
     def test_missing_bare_image_is_removed(self):
-        self.assertEqual(self.run_it("A ![x](no.png) B"), "A  B")
+        self.assertEqual(self.run_it("A ![x](no.png) B"), "A  B\n")
         self.assertEqual(len(self.warnings), 1)
 
     def test_image_outside_the_repo_is_refused(self):
-        self.assertEqual(self.run_it("![x](../../../../etc/passwd)"), "")
+        self.assertEqual(self.run_it("![x](../../../../etc/passwd)").strip(), "")
 
     def test_absolute_images_are_untouched(self):
         text = '<img src="https://x.test/a.png"/> ![b](https://x.test/b.png)'
-        self.assertEqual(self.run_it(text), text)
+        self.assertEqual(self.run_it(text), text + "\n")
         self.assertEqual(self.warnings, [])
 
     def test_downloads_list_only_attached_files(self):
@@ -83,6 +90,22 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(out.count("banner.svg"), 1)
 
 
+    def test_the_short_list_is_shown_and_can_be_read_back(self):
+        (self.root / "docs/releases/v1.md").write_text(
+            "<!-- telegram\ntagline: T\n- **One.** Line\n-->\nTop\n\n<!-- summary -->\n\n"
+            "<sub>{previous}...{tag}</sub>\n")
+        page = self.page(previous="v0")
+        self.assertEqual(page, "Top\n\n<!-- summary -->\n*T*\n\n- **One.** Line\n<!-- /summary -->\n\n"
+                               "<sub>v0...v1</sub>\n")
+        self.assertEqual(words("1", page, []), ("T", ["**One.** Line"]))
+        self.assertIn("*Typed*", self.page(intro="Typed"))
+
+    def test_next_md_is_the_page_until_a_version_claims_it(self):
+        (self.root / "docs/releases/next.md").write_text("Sozo v{version}\n![a](../images/v1/a.png)")
+        out = compose("7.0", SHA, REPO, "v7.0", self.assets, self.root, self.warnings.append)
+        self.assertTrue(out.startswith(f"Sozo v7.0\n![a]({RAW}a.png)"))
+
+
 LOG = [
     "Sources: show a renamed source under its current name (#76)",
     "chore: 3.2.1+9",
@@ -109,8 +132,21 @@ class GeneratedTest(unittest.TestCase):
         self.assertIn(("Player", "Skip Matroska on iPhone", "75"), got)
         self.assertIn(("Improvements", "Fix a typo in the reader", None), got)
 
+    def test_the_real_log_since_3_2_1(self):
+        # 3.3.0 built from this used to list one line: "Mirror every published release to Sozo-app/sozo".
+        got = changes(read_log(Path(__file__).parent / "testdata/merged_since_v3.2.1.txt"))
+        self.assertEqual(got, [
+            ("New Year", "Resume card, list statuses, calmer title page, account deletion", "86"),
+            ("Player", "One seek contract for both engines, and the jumping thumb goes", "90"),
+            ("Title page", "Does what it says, on every source", "93"),
+            ("Home hero", "Everything on one middle line, and saving beside Play", "101"),
+            ("Improvements", "Folders in My List", "102"),
+            ("Improvements", "What do we watch tonight?", "103"),
+            ("Improvements", "Messages rise above the tab bar, and the hero redraws less", "104"),
+        ])
+
     def test_generated_page_has_the_v320_layout(self):
-        out = generate("3.2.2", "s", "o/r", "v3.2.2", "v3.2.1", self.assets, self.root, LOG, "Hotfix.")
+        out = generate("3.2.2", "s", "o/r", "v3.2.2", "v3.2.1", self.assets, self.root, changes(LOG), "Hotfix.")
         for part in ("is a patch release", "Download_v3.2.2", "Hotfix.", "## ✨ What's new",
                      "### ▶️ Player", "[#75](https://github.com/o/r/pull/75)", "## ⬇ Download",
                      "Sozo-v3.2.2-arm64-v8a.apk", "## 💬 Join the community",
@@ -119,84 +155,15 @@ class GeneratedTest(unittest.TestCase):
         self.assertNotIn("CDN", out)
         self.assertLess(out.index("Highlights"), out.index("Player"))
         self.assertLess(out.index("Sources"), out.index("Improvements"))
+        self.assertIn("**Player.** Skip Matroska on iPhone", block_words(out)[1])
+        self.assertEqual(block_words(out)[0], "Hotfix.")
 
     def test_generated_page_shows_the_committed_banner(self):
         (self.root / "docs/images/v3.2.2").mkdir(parents=True)
         (self.root / "docs/images/v3.2.2/banner.svg").write_text("<svg/>")
-        out = generate("3.2.2", "s", "o/r", "v3.2.2", "", self.assets, self.root, LOG)
+        out = generate("3.2.2", "s", "o/r", "v3.2.2", "", self.assets, self.root, changes(LOG))
         self.assertTrue(out.startswith('<p align="center">\n  <img src="https://raw.githubusercontent.com/o/r/s/docs/images/v3.2.2/banner.svg"'))
         self.assertNotIn("compare/", out)
-
-
-NOTES = """<!-- banner
-line1: Playback that recovers,
-line2: downloads that finish.
--->
-| | |
-|---|---|
-| ⏱️ **No more endless "Video loading"** | A server now has about 25 seconds. |
-| 🔌 **Dropped connections** | The player reconnects. |
-
-## ✨ Added
-- 🌍 **Vietnamese and Hindi**, so Sozo now has 16 languages.
-- 📋 **Sort My List** by recently added.
-- **Windows:** Anime4K no longer goes black.
-
-## 💬 Join the community
-- 📣 **Telegram**: [@sozoapp](https://telegram.me/sozoapp) for news.
-"""
-
-TG_NOTES = NOTES + """<!-- telegram
-tagline: Fixes for what you reported.
-- No more endless <video> loading, see [the channel](https://t.me/sozoapp).
-- **Corner player** on desktop: press **I**.
--->
-"""
-REL = "https://github.com/o/r/releases/tag/v3.2.1"
-TV = "https://github.com/o/tv/releases/tag/v1.0.4"
-
-
-class TelegramTest(unittest.TestCase):
-    def test_hand_written_block_wins(self):
-        out = telegram_caption("3.2.1", TG_NOTES, LOG, release_url=REL, tv_url=TV)
-        self.assertTrue(out.startswith("🐉 <b>Sozo 3.2.1 is out!</b>\n\n<i>Fixes for what you reported.</i>\n"))
-        self.assertIn('- No more endless &lt;video&gt; loading, see <a href="https://t.me/sozoapp">the channel</a>.', out)
-        self.assertIn("- <b>Corner player</b> on desktop: press <b>I</b>.", out)
-        self.assertNotIn("Dropped connections", out)
-        self.assertIn(f'<b>All files</b> (<i>Windows, macOS, Linux, iOS, Android</i>): <a href="{REL}">Link</a>', out)
-        self.assertIn(f'<b>TV Side</b>: <a href="{TV}">Link</a>', out)
-        self.assertTrue(out.endswith("🛟 <b>Need help? Profile → Help &amp; Support</b>"))
-
-    def test_bold_titles_of_the_notes_otherwise(self):
-        out = telegram_caption("3.2.1", NOTES, LOG, release_url=REL)
-        self.assertIn("<i>Playback that recovers, downloads that finish.</i>", out)
-        self.assertIn('- No more endless "Video loading"\n- Vietnamese and Hindi\n- Dropped connections\n- Sort My List\n\n', out)
-        self.assertNotIn("Windows", out.split("All files")[0])
-        self.assertNotIn("Telegram", out)
-        self.assertNotIn("TV Side", out)
-
-    def test_falls_back_to_the_merged_changes(self):
-        out = telegram_caption("3.3.0", "", LOG, "Out today")
-        self.assertIn("<i>Out today</i>", out)
-        self.assertIn("- Skip Matroska on iPhone", out)
-        self.assertNotIn("CDN", out)
-        self.assertNotIn("All files", out)
-
-    def test_never_longer_than_a_caption(self):
-        notes = NOTES + "<!-- telegram\n" + "\n".join(f"- **N{i}** 🎬 " + "word " * 40 for i in range(40)) + "\n-->\n"
-        out = telegram_caption("3.2.1", notes, LOG, release_url=REL, tv_url=TV)
-        self.assertLessEqual(visible_length(out), 1024)
-        self.assertEqual(out.count("<b>"), out.count("</b>"))
-        self.assertIn("TV Side", out)
-
-    def test_one_huge_bullet_is_cut_not_dropped(self):
-        notes = "<!-- telegram\n- " + "long " * 400 + "\n-->"
-        out = telegram_caption("3.2.1", notes, LOG, release_url=REL)
-        self.assertLessEqual(visible_length(out), 1024)
-        self.assertIn("…", out)
-
-    def test_length_counts_what_telegram_counts(self):
-        self.assertEqual(visible_length('<a href="https://x.y/very/long">Link</a> &amp; 🎬'), len("Link & ") + 2)
 
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "docs/images/v3.2.0/banner.svg"
