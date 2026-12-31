@@ -1,9 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/system/desktop_window.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 void main() {
   group('SozoWidth', () {
@@ -190,9 +194,53 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('Space bubbles past a focused card instead of activating it', (
+    testWidgets('Space presses a focused card, and not on key repeat', (
       tester,
     ) async {
+      var taps = 0;
+      await pumpTap(tester, desktop: true, onTap: () => taps++);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      expect(taps, 1);
+    });
+
+    testWidgets('the ring is there for the keyboard and gone with the mouse', (
+      tester,
+    ) async {
+      DesktopInput.debugReset();
+      DesktopInput.watch();
+      await pumpTap(tester, desktop: true);
+      Color ring() =>
+          ((tester
+                          .widget<AnimatedContainer>(
+                            find.descendant(
+                              of: find.byType(HoverTap),
+                              matching: find.byType(AnimatedContainer),
+                            ),
+                          )
+                          .foregroundDecoration!
+                      as BoxDecoration)
+                  .border!
+              as Border)
+              .top
+              .color;
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(ring(), AppColors.textPrimary);
+
+      await tester.tapAt(const Offset(5, 5), kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      expect(ring(), Colors.transparent);
+    });
+
+    testWidgets('in the player and the reader Space goes past a focused card', (
+      tester,
+    ) async {
+      DesktopWindow.immersive.value = true;
+      addTearDown(() => DesktopWindow.immersive.value = false);
       // Space is play/pause in the player and page-forward in the reader, and
       // both handlers sit ABOVE the posters. If the card reports Space as
       // handled, Tab-ing onto one kills the app's most important key.

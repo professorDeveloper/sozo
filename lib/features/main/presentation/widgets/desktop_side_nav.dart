@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
 import 'package:soplay/core/theme/app_colors.dart';
-import 'package:soplay/core/ui/keyboard_ring.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
 /// The computer's navigation: a narrow column beside the page, every
 /// destination with its name under it. It never widens, so it never covers a

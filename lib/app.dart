@@ -14,6 +14,7 @@ import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_dock_host.dart';
 import 'package:soplay/core/tv/tv.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/app_lock/presentation/widgets/app_lock_overlay.dart';
 import 'package:soplay/features/notifications/data/services/notification_service.dart';
 import 'package:soplay/features/notifications/presentation/notification_routing.dart';
@@ -69,6 +70,7 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _theme.addListener(_onThemeChanged);
+    if (isDesktopPlatform) DesktopInput.watch();
     getIt<NotificationService>().onTap = _handlePushTap;
     // After the first frame, because `context.locale` reads an inherited widget
     // and initState is too early to depend on one.

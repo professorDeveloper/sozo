@@ -2,18 +2,26 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Whether the person moves with the keyboard right now. A focus ring is for
-/// them alone: Flutter keeps the focus where the keyboard left it, and a ring
-/// that stays while the mouse is used points at nothing.
-class KeyboardRing {
-  KeyboardRing._();
+/// What the person at a computer used last.
+class DesktopInput {
+  DesktopInput._();
 
-  static final ValueNotifier<bool> _shown = ValueNotifier(false);
+  static final ValueNotifier<bool> _byKeyboard = ValueNotifier(false);
+  static Offset? _rightClick;
   static bool _watching = false;
 
-  static ValueNotifier<bool> get shown {
-    _watch();
-    return _shown;
+  /// Whether they move with the keyboard right now. A focus ring is for them
+  /// alone: Flutter keeps the focus where the keyboard left it, and a ring
+  /// that stays while the mouse is used points at nothing.
+  static ValueNotifier<bool> get byKeyboard {
+    watch();
+    return _byKeyboard;
+  }
+
+  /// Where the right button went down, while that is the last thing done.
+  static Offset? get rightClick {
+    watch();
+    return _rightClick;
   }
 
   static final Set<LogicalKeyboardKey> _moves = {
@@ -24,24 +32,40 @@ class KeyboardRing {
     LogicalKeyboardKey.arrowDown,
   };
 
-  static void _watch() {
+  static bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent) {
+      _rightClick = null;
+      if (_moves.contains(event.logicalKey)) _byKeyboard.value = true;
+    }
+    return false;
+  }
+
+  static void _onPointer(PointerEvent event) {
+    if (event is! PointerDownEvent) return;
+    _byKeyboard.value = false;
+    _rightClick =
+        event.kind == PointerDeviceKind.mouse &&
+            event.buttons & kSecondaryMouseButton != 0
+        ? event.position
+        : null;
+  }
+
+  static void watch() {
     if (_watching) return;
     _watching = true;
-    HardwareKeyboard.instance.addHandler((event) {
-      if (event is KeyDownEvent && _moves.contains(event.logicalKey)) {
-        _shown.value = true;
-      }
-      return false;
-    });
-    GestureBinding.instance.pointerRouter.addGlobalRoute((event) {
-      if (event is PointerDownEvent) _shown.value = false;
-    });
+    HardwareKeyboard.instance.addHandler(_onKey);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
   }
 
   @visibleForTesting
   static void debugReset() {
+    if (_watching) {
+      HardwareKeyboard.instance.removeHandler(_onKey);
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    }
     _watching = false;
-    _shown.value = false;
+    _byKeyboard.value = false;
+    _rightClick = null;
   }
 }
 
@@ -52,6 +76,7 @@ class KeyboardFocusable extends StatefulWidget {
     super.key,
     required this.onPressed,
     required this.builder,
+    this.onMenu,
     this.focusNode,
     this.autofocus = false,
   });
@@ -59,6 +84,9 @@ class KeyboardFocusable extends StatefulWidget {
   /// Null takes the control out of the Tab order.
   final VoidCallback? onPressed;
   final Widget Function(BuildContext context, bool ring) builder;
+
+  /// What the keyboard's own menu key opens: the same as a right click.
+  final VoidCallback? onMenu;
   final FocusNode? focusNode;
   final bool autofocus;
 
@@ -74,20 +102,24 @@ class _KeyboardFocusableState extends State<KeyboardFocusable> {
   void _focusChanged(bool focused) {
     if (focused == _focused || !mounted) return;
     focused
-        ? KeyboardRing.shown.addListener(_ringChanged)
-        : KeyboardRing.shown.removeListener(_ringChanged);
+        ? DesktopInput.byKeyboard.addListener(_ringChanged)
+        : DesktopInput.byKeyboard.removeListener(_ringChanged);
     setState(() => _focused = focused);
   }
 
   @override
   void dispose() {
-    if (_focused) KeyboardRing.shown.removeListener(_ringChanged);
+    if (_focused) DesktopInput.byKeyboard.removeListener(_ringChanged);
     super.dispose();
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     final press = widget.onPressed;
     final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.contextMenu && widget.onMenu != null) {
+      if (event is KeyDownEvent) widget.onMenu!();
+      return KeyEventResult.handled;
+    }
     if (press == null ||
         !(key == LogicalKeyboardKey.enter ||
             key == LogicalKeyboardKey.numpadEnter ||
@@ -106,6 +138,6 @@ class _KeyboardFocusableState extends State<KeyboardFocusable> {
     skipTraversal: widget.onPressed == null,
     onKeyEvent: _onKey,
     onFocusChange: _focusChanged,
-    child: widget.builder(context, _focused && KeyboardRing.shown.value),
+    child: widget.builder(context, _focused && DesktopInput.byKeyboard.value),
   );
 }

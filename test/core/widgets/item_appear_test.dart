@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 
 void main() {
@@ -40,6 +41,17 @@ void main() {
       ),
     );
   }
+
+  // The tests run on a computer, and a computer has no entrances.
+  setUp(() => debugPhoneLayout = true);
+  tearDown(() => debugPhoneLayout = false);
+
+  testWidgets('at a computer the card is simply there', (tester) async {
+    debugPhoneLayout = false;
+    await pumpCard(tester, index: 5);
+    expect(ownFade, findsNothing);
+    expect(ownTransform, findsNothing);
+  });
 
   group('ItemAppear', () {
     testWidgets('the card is there from the first frame, only faded and small',

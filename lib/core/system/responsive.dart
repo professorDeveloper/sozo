@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/tv/tv_focusable.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 
+import 'desktop_window.dart';
 import 'platform_utils.dart';
 
 export 'platform_utils.dart';
@@ -202,23 +204,45 @@ class _HoverTapState extends State<HoverTap> {
   bool _focused = false;
   bool _pressed = false;
 
-  static const Duration _hoverDuration = Duration(milliseconds: 140);
+  static const Duration _hoverDuration = Duration(milliseconds: 120);
 
   /// Shorter than the hover animation: a press has to land under the finger,
   /// not glide after it.
   static const Duration _pressDuration = Duration(milliseconds: 110);
 
-  /// Enter only, deliberately — Space is NOT an activation key here.
+  /// Enter, and Space away from the player and the reader.
   ///
   /// Key events bubble up from the focused node, so anything this widget
   /// reports as handled never reaches the ancestor shortcut handlers. Space is
   /// play/pause in the player (player_page.dart) and page-forward in the manga
   /// reader (reader_page.dart), and both of those live above posters wrapped in
   /// a [HoverTap]: the moment Tab landed on one, the most important key in a
-  /// media app went dead. Enter is the unambiguous "activate the focused thing"
-  /// key and collides with nothing.
-  static bool _isActivationKey(LogicalKeyboardKey key) =>
-      key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter;
+  /// media app went dead.
+  static bool _activates(FocusNode node, LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.numpadEnter ||
+      // A space typed into a field inside the card is not a press.
+      (key == LogicalKeyboardKey.space &&
+          node.hasPrimaryFocus &&
+          !DesktopWindow.immersive.value);
+
+  bool get _ringed => _focused && DesktopInput.byKeyboard.value;
+
+  void _ringChanged() => setState(() {});
+
+  void _setFocused(bool value) {
+    if (!mounted || value == _focused) return;
+    value
+        ? DesktopInput.byKeyboard.addListener(_ringChanged)
+        : DesktopInput.byKeyboard.removeListener(_ringChanged);
+    setState(() => _focused = value);
+  }
+
+  @override
+  void dispose() {
+    if (_focused) DesktopInput.byKeyboard.removeListener(_ringChanged);
+    super.dispose();
+  }
 
   void _setPressed(bool value) {
     if (_pressed != value && mounted) setState(() => _pressed = value);
@@ -230,8 +254,15 @@ class _HoverTapState extends State<HoverTap> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final menu = widget.onSecondaryTap ?? widget.onLongPress;
+    if (menu != null &&
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.contextMenu) {
+      menu();
+      return KeyEventResult.handled;
+    }
     if (widget.onTap == null) return KeyEventResult.ignored;
-    if (!_isActivationKey(event.logicalKey)) return KeyEventResult.ignored;
+    if (!_activates(node, event.logicalKey)) return KeyEventResult.ignored;
     if (event is KeyDownEvent) {
       _handleTap();
       return KeyEventResult.handled;
@@ -332,11 +363,9 @@ class _HoverTapState extends State<HoverTap> {
         canRequestFocus: tappable,
         skipTraversal: !tappable,
         onKeyEvent: _onKey,
-        onFocusChange: (value) {
-          if (mounted) setState(() => _focused = value);
-        },
+        onFocusChange: _setFocused,
         child: AnimatedScale(
-          scale: _hovering || _focused ? widget.scale : 1.0,
+          scale: _hovering || _ringed ? widget.scale : 1.0,
           duration: _hoverDuration,
           curve: Curves.easeOut,
           child: AnimatedContainer(
@@ -348,7 +377,7 @@ class _HoverTapState extends State<HoverTap> {
             foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(widget.borderRadius),
               border: Border.all(
-                color: _focused
+                color: _ringed
                     ? (widget.ringColor ?? AppColors.textPrimary)
                     : Colors.transparent,
                 width: widget.ringWidth,
