@@ -2643,6 +2643,7 @@
     "language_not_stated": "Sprache nicht angegeben · {}",
     "installed": "Installiert",
     "section": "Quellen",
+    "gone": "Entfernte Quelle",
     "filter_title": "Quellen anzeigen aus",
     "repo_any": "Beliebiges Repository",
     "repo_pick": "Repository wählen",

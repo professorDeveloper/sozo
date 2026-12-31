@@ -1,10 +1,12 @@
 // No translations are loaded, so every `.tr()` renders as its own key.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/features/download/domain/entities/downloaded_title.dart';
 import 'package:soplay/features/download/presentation/widgets/downloaded_titles_grid.dart';
 import 'package:soplay/features/download/presentation/widgets/downloads_view_switch.dart';
 import 'package:soplay/features/download/presentation/widgets/offline_copy_banner.dart';
+import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 
 import 'offline_fakes.dart';
 
@@ -13,6 +15,17 @@ void main() {
     final titles = DownloadedTitle.group([episode(1), episode(2), movie()]);
     DownloadedTitle? opened;
     DownloadedTitle? acted;
+    SourceNames.shared = SourceNames()
+      ..take([
+        const ProviderEntity(
+          id: 'old',
+          name: 'Old Source',
+          image: '',
+          url: '',
+          description: '',
+          domains: [],
+        ),
+      ]);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -22,7 +35,6 @@ void main() {
               DownloadedTitlesGrid(
                 titles: titles,
                 thumbnailOf: (_) => null,
-                providerNameOf: (_) => 'Old Source',
                 onOpen: (t) => opened = t,
                 onActions: (t) => acted = t,
               ),

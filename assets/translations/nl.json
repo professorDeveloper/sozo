@@ -2643,6 +2643,7 @@
     "language_not_stated": "Taal niet vermeld · {}",
     "installed": "Geïnstalleerd",
     "section": "Bronnen",
+    "gone": "Verwijderde bron",
     "filter_title": "Bronnen tonen uit",
     "repo_any": "Elke repository",
     "repo_pick": "Repository kiezen",

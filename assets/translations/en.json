@@ -2643,6 +2643,7 @@
     "language_not_stated": "Language not stated · {}",
     "installed": "Installed",
     "section": "Sources",
+    "gone": "Removed source",
     "filter_title": "Show sources from",
     "repo_any": "Any repository",
     "repo_pick": "Choose a repository",

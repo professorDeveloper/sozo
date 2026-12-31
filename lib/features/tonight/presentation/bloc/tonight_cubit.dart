@@ -196,7 +196,7 @@ class TonightCubit extends Cubit<TonightState> {
         offline: state.offline,
         failed: state.failed,
         canStartOver: pool.store.passed.values.any(evening.isBefore),
-        sourceName: pool.sourceName,
+        sourceName: pool.askedName,
       ),
     );
     _learnSoon();

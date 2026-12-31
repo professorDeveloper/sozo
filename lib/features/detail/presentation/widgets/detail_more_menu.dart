@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/glass/app_glass.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:flutter/services.dart';
@@ -469,15 +470,18 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                         ),
                         if (widget.entity.provider.trim().isNotEmpty) ...[
                           const SizedBox(height: 5),
-                          Text(
+                          SourceName(
                             widget.entity.provider,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textHint,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.2,
+                            builder: (_, name) => Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textHint,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
+                              ),
                             ),
                           ),
                         ],

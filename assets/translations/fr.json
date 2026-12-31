@@ -2643,6 +2643,7 @@
     "language_not_stated": "Langue non précisée · {}",
     "installed": "Installées",
     "section": "Sources",
+    "gone": "Source supprimée",
     "filter_title": "Afficher les sources de",
     "repo_any": "N’importe quel dépôt",
     "repo_pick": "Choisir un dépôt",

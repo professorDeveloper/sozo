@@ -2643,6 +2643,7 @@
     "language_not_stated": "Không ghi ngôn ngữ · {}",
     "installed": "Đã cài",
     "section": "Nguồn",
+    "gone": "Nguồn đã gỡ",
     "filter_title": "Hiện nguồn từ",
     "repo_any": "Mọi kho",
     "repo_pick": "Chọn một kho",

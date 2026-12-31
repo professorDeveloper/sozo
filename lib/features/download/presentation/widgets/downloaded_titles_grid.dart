@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/downloaded_title.dart';
@@ -15,14 +16,12 @@ class DownloadedTitlesGrid extends StatelessWidget {
     super.key,
     required this.titles,
     required this.thumbnailOf,
-    required this.providerNameOf,
     required this.onOpen,
     required this.onActions,
   });
 
   final List<DownloadedTitle> titles;
   final String? Function(DownloadItem) thumbnailOf;
-  final String Function(DownloadedTitle) providerNameOf;
   final ValueChanged<DownloadedTitle> onOpen;
   final ValueChanged<DownloadedTitle> onActions;
 
@@ -50,7 +49,6 @@ class DownloadedTitlesGrid extends StatelessWidget {
             itemBuilder: (_, i) => _TitleCard(
               title: titles[i],
               thumbnail: thumbnailOf(titles[i].lead),
-              providerName: providerNameOf(titles[i]),
               onOpen: () => onOpen(titles[i]),
               onActions: () => onActions(titles[i]),
             ),
@@ -65,14 +63,12 @@ class _TitleCard extends StatelessWidget {
   const _TitleCard({
     required this.title,
     required this.thumbnail,
-    required this.providerName,
     required this.onOpen,
     required this.onActions,
   });
 
   final DownloadedTitle title;
   final String? thumbnail;
-  final String providerName;
   final VoidCallback onOpen;
   final VoidCallback onActions;
 
@@ -197,11 +193,15 @@ class _TitleCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            '$_count · $providerName',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.textHint, fontSize: 11),
+          SourceName(
+            title.provider,
+            saved: title.snapshot?.providerName,
+            builder: (_, source) => Text(
+              [_count, if (source.isNotEmpty) source].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.textHint, fontSize: 11),
+            ),
           ),
         ],
       ),

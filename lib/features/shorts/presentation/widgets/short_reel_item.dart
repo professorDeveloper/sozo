@@ -4,10 +4,9 @@ import 'dart:ui';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/features/reports/domain/entities/report_payload.dart';
 import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
-import 'package:soplay/core/di/injection.dart';
-import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/player/media_controller.dart';
 import 'package:soplay/core/player/solo_sound.dart';
 import 'package:soplay/core/system/platform_utils.dart';
@@ -824,13 +823,12 @@ class _ShortReelItemState extends State<ShortReelItem>
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (s.provider.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
+              SourceName(
+                s.provider,
+                builder: (_, name) => name.isEmpty
+                    ? const SizedBox.shrink()
+                    : Container(
+                        margin: const EdgeInsets.only(bottom: 4),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
                           vertical: 2,
@@ -840,10 +838,7 @@ class _ShortReelItemState extends State<ShortReelItem>
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          getIt<ProviderManager>()
-                                  .getProvider(s.provider)
-                                  ?.name ??
-                              s.provider,
+                          name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -856,9 +851,7 @@ class _ShortReelItemState extends State<ShortReelItem>
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
+              ),
               if (s.title.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),

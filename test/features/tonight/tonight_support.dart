@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
@@ -246,6 +247,7 @@ class TonightWorld {
       await Hive.openBox(box, bytes: Uint8List(0));
     }
     final world = TonightWorld();
+    SourceNames.shared = SourceNames()..take(world.providers.providers);
     getIt.registerSingleton<HiveService>(world.hive);
     world
       ..myList = MyListLocalDataSource()

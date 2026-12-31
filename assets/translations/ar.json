@@ -2647,6 +2647,7 @@
     "language_not_stated": "اللغة غير محددة · {}",
     "installed": "المثبتة",
     "section": "المصادر",
+    "gone": "مصدر محذوف",
     "filter_title": "إظهار المصادر من",
     "repo_any": "أي مستودع",
     "repo_pick": "اختر مستودعًا",

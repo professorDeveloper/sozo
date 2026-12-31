@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/system/responsive.dart';
-import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
@@ -41,6 +41,18 @@ class FavoriteCard extends StatelessWidget {
   static const double metaLineHeight = 1.2;
   static const double metaGap = 3;
 
+  static Widget _meta(String text) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(
+      color: AppColors.textSecondary,
+      fontSize: metaFontSize,
+      fontWeight: FontWeight.w500,
+      height: metaLineHeight,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final release = this.release;
@@ -48,9 +60,6 @@ class FavoriteCard extends StatelessWidget {
         ? 'my_list.untitled'.tr()
         : item.title.trim();
     final description = item.description.trim();
-    final meta = description.isNotEmpty
-        ? description
-        : Catalogue.displayName(item.provider.trim());
 
     return HoverTap(
       onTap: onTap,
@@ -187,19 +196,9 @@ class FavoriteCard extends StatelessWidget {
           FixedTextLines(
             fontSize: metaFontSize,
             lineHeight: metaLineHeight,
-            child: meta.isEmpty
-                ? null
-                : Text(
-                    meta,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: metaFontSize,
-                      fontWeight: FontWeight.w500,
-                      height: metaLineHeight,
-                    ),
-                  ),
+            child: description.isNotEmpty
+                ? _meta(description)
+                : SourceName(item.provider, builder: (_, name) => _meta(name)),
           ),
         ],
       ),

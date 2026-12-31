@@ -56,6 +56,7 @@ extension _PlayerHistory on _PlayerPageState {
     final now = DateTime.now();
     final position = c.value.position;
     final duration = c.value.duration;
+    final source = sourceName(widget.args.provider);
 
     discord.update(
       DiscordActivity(
@@ -64,7 +65,7 @@ extension _PlayerHistory on _PlayerPageState {
         // second row on a Discord card reads as a bug.
         subtitle: widget.args.isSerial ? _episodeLabelOnly() : null,
         imageUrl: widget.args.thumbnail,
-        imageText: widget.args.provider,
+        imageText: source.isEmpty ? null : source,
         // Discord renders the elapsed bar from these, so `start` is now minus
         // the position rather than when the episode opened — which is what
         // makes seeking move the bar instead of leaving it wrong.

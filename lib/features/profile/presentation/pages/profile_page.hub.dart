@@ -322,11 +322,7 @@ class _SourcesHubTile extends StatelessWidget {
           valueLeading: current != null && current.image.isNotEmpty
               ? ProviderMark(url: current.image)
               : null,
-          value:
-              current?.name ??
-              (kStoreEdition
-                  ? Catalogue.fromId(loaded?.currentProviderId)?.labelKey.tr()
-                  : loaded?.currentProviderId),
+          value: current?.name ?? sourceName(loaded?.currentProviderId ?? ''),
           onTap: () => context.push('/sources'),
         );
       },

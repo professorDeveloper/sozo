@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/core/content/rating_text.dart';
 
@@ -9,8 +10,8 @@ String movieTitle(MovieEntity movie) {
   if (slugTitle.isNotEmpty) return slugTitle;
   final externalTitle = cleanLabel(movie.externalId);
   if (externalTitle.isNotEmpty) return externalTitle;
-  final provider = movie.provider.trim();
-  return provider.isNotEmpty ? provider : 'home.untitled'.tr();
+  final source = sourceName(movie.provider);
+  return source.isNotEmpty ? source : 'home.untitled'.tr();
 }
 
 /// Without the year and score: [movieMetaLabels] has them, on the same banner.

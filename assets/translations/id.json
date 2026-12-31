@@ -2643,6 +2643,7 @@
     "language_not_stated": "Bahasa tidak disebutkan · {}",
     "installed": "Terpasang",
     "section": "Sumber",
+    "gone": "Sumber yang dihapus",
     "filter_title": "Tampilkan sumber dari",
     "repo_any": "Repositori mana pun",
     "repo_pick": "Pilih repositori",

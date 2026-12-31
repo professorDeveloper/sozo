@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -155,11 +156,12 @@ class _LinkTile extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        AnilistChip(
-                          label: link.provider.isEmpty
-                              ? '\u2014'
-                              : link.provider,
-                          color: AppColors.textSecondary,
+                        SourceName(
+                          link.provider,
+                          builder: (_, name) => AnilistChip(
+                            label: name.isEmpty ? '\u2014' : name,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         if (link.auto)
                           AnilistChip(

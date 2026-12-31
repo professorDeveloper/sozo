@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/edition/title_address.dart';
+import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_about_tab.dart';
@@ -410,10 +411,8 @@ class _DetailScaffoldState extends State<_DetailScaffold> {
 
   String _awaitedName() {
     final link = _awaitedLink;
-    if (link != null) return link.providerName;
-    final id = _awaited;
-    return getIt<ProviderManager>().getProvider(id)?.name ??
-        Catalogue.displayName(id);
+    final name = sourceName(_awaited, saved: link?.providerName);
+    return name.isEmpty ? 'profile.provider'.tr() : name;
   }
 
   Future<void> _findOther(BuildContext context, String provider) =>
