@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">تثبيت مستودع إضافات في Sozo</string>
+    <string name="widget_small_label">متابعة المشاهدة</string>
+    <string name="widget_small_description">ما كنت تشاهده، وأين توقفت، وأيامك المتتالية.</string>
+    <string name="widget_medium_label">المتابعة والحلقة التالية</string>
+    <string name="widget_medium_description">أكمل من حيث توقفت، وتابع العد التنازلي للحلقة التالية.</string>
+    <string name="widget_streak_title">الأيام المتتالية</string>
+    <string name="widget_streak_description">أيامك المتتالية، ونظرة على هذا الأسبوع، وتنبيه في المساء الذي قد تنقطع فيه.</string>
+    <string name="widget_streak_label">يوم متتالٍ</string>
+</resources>

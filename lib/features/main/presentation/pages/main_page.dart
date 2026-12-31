@@ -565,6 +565,15 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                           child: IndexedStack(index: _index, children: tabs),
                         ),
                       ),
+                      if (!keyboardOpen &&
+                          !readableNav &&
+                          _index != _shortsIndex)
+                        const Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: _DockShade(),
+                        ),
                       if (!keyboardOpen && !readableNav)
                         Positioned(
                           left: 0,
@@ -678,6 +687,36 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The page sinking into the dark under the floating bar, so that its words
+/// do not show through the bar's glass between the bar's own.
+class _DockShade extends StatelessWidget {
+  const _DockShade();
+
+  @override
+  Widget build(BuildContext context) {
+    final page = AppColors.background;
+    return IgnorePointer(
+      child: SizedBox(
+        height: MediaQuery.paddingOf(context).bottom + 104,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                page.withValues(alpha: 0),
+                page.withValues(alpha: 0.72),
+                page.withValues(alpha: 0.94),
+              ],
+              stops: const [0, 0.5, 1],
+            ),
+          ),
         ),
       ),
     );

@@ -100,7 +100,17 @@ class TmdbRelations {
                   '${b['release_date'] ?? ''}',
                 ),
               );
-        out.addAll(parts.map((p) => _relation(p, collection, isTv: false)));
+        final next = _nextFilm(parts, '${movie['release_date'] ?? ''}');
+        out.addAll(
+          parts.map(
+            (p) => _relation(
+              p,
+              collection,
+              isTv: false,
+              isNextFilm: identical(p, next),
+            ),
+          ),
+        );
       }
     }
     final recs = _results(
@@ -112,6 +122,21 @@ class TmdbRelations {
       if (seen.add(rel.id)) out.add(rel);
     }
     return out;
+  }
+
+  /// The first of [parts], in the order they came out, that followed a film
+  /// from [date] and is out by now.
+  static Map<String, dynamic>? _nextFilm(
+    List<Map<String, dynamic>> parts,
+    String date,
+  ) {
+    if (date.isEmpty) return null;
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    for (final p in parts) {
+      final out = '${p['release_date'] ?? ''}';
+      if (out.compareTo(date) > 0 && out.compareTo(today) <= 0) return p;
+    }
+    return null;
   }
 
   Future<Map<String, dynamic>> _get(
@@ -156,6 +181,7 @@ class TmdbRelations {
     Map<String, dynamic> r,
     String type, {
     required bool isTv,
+    bool isNextFilm = false,
   }) {
     final poster = r['poster_path'];
     final tv = r['media_type'] == null ? isTv : r['media_type'] == 'tv';
@@ -168,6 +194,7 @@ class TmdbRelations {
       coverImage: poster is String && poster.isNotEmpty
           ? '$_poster$poster'
           : null,
+      isNextFilm: isNextFilm,
     );
   }
 }

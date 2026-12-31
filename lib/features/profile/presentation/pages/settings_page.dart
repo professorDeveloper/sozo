@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/localization/app_language.dart';
 import 'package:soplay/core/localization/language_picker.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -166,17 +167,19 @@ class _SettingsPageState extends State<SettingsPage> {
           SettingsLabel('profile.section_content'.tr()),
           SettingsCard(
             children: [
-              SettingsSwitchTile(
-                icon: Icons.eighteen_up_rating_outlined,
-                title: 'profile.adult_content'.tr(),
-                subtitle: ProfileScope.isKids
-                    ? 'profiles.adult_kids_off'.tr()
-                    : 'profile.adult_content_desc'.tr(),
-                value: _hive.showAdultContent,
-                enabled: !ProfileScope.isKids,
-                onChanged: _setAdult,
-              ),
-              const SettingsDivider(),
+              if (!kStoreEdition) ...[
+                SettingsSwitchTile(
+                  icon: Icons.eighteen_up_rating_outlined,
+                  title: 'profile.adult_content'.tr(),
+                  subtitle: ProfileScope.isKids
+                      ? 'profiles.adult_kids_off'.tr()
+                      : 'profile.adult_content_desc'.tr(),
+                  value: _hive.showAdultContent,
+                  enabled: !ProfileScope.isKids,
+                  onChanged: _setAdult,
+                ),
+                const SettingsDivider(),
+              ],
               // How often follows are checked lives with the rest of what
               // decides when Sozo speaks up.
               SettingsNavTile(

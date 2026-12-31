@@ -37,7 +37,7 @@ class _OnboardingNotificationsPageState
     final kind = _c.kinds.isEmpty ? TasteKind.anime : _c.kinds.first;
     final asset = kind.posters.first;
     try {
-      final followed = getIt<FollowService>().list();
+      final followed = getIt<FollowService>().visible();
       for (final f in followed) {
         if (f.thumbnail.isNotEmpty && f.title.isNotEmpty) {
           return (title: f.title, network: f.thumbnail, asset: asset);

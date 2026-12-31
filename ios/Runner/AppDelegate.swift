@@ -35,6 +35,19 @@ import UIKit
     return AppDelegate.orientationLock
   }
 
+  override func application(
+    _ application: UIApplication,
+    handleEventsForBackgroundURLSession identifier: String,
+    completionHandler: @escaping () -> Void
+  ) {
+    if BackgroundDownloads.shared.handleEvents(of: identifier, completion: completionHandler) {
+      return
+    }
+    super.application(
+      application, handleEventsForBackgroundURLSession: identifier,
+      completionHandler: completionHandler)
+  }
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
 
@@ -64,7 +77,9 @@ import UIKit
 
     // "Open with Sozo" on an extension index file. Same channel name and
     // contract as the Android host, so the Flutter side is platform-agnostic.
+    #if !SOZO_STORE
     RepoFileImport.register(messenger: registrar.messenger())
+    #endif
     SystemControls.register(with: registrar)
     GlassSense.register(with: registrar)
     // The hosted glass surface (lib/core/glass/native_glass.dart) is a
@@ -75,6 +90,7 @@ import UIKit
     NativePip.register(messenger: registrar.messenger())
     NativePlayerSystem.register(messenger: registrar.messenger())
     DownloadKeepAlive.register(messenger: registrar.messenger())
+    BackgroundDownloads.register(messenger: registrar.messenger())
 
     let previewChannel = FlutterMethodChannel(
       name: "soplay/preview",

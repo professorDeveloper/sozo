@@ -56,8 +56,18 @@ extension _PlayerUpNext on _PlayerPageState {
     );
   }
 
-  Future<MediaResolveEntity?> _takePrefetched(EpisodeEntity ep, String? lang) =>
-      _nextResolve.take(_prefetchKey(ep, lang));
+  Future<MediaResolveEntity?> _takePrefetched(
+    EpisodeEntity ep,
+    String? lang,
+  ) async {
+    final next = await _nextResolve.take(_prefetchKey(ep, lang));
+    if (next != null || !getIt.isRegistered<PreparedStream>()) return next;
+    return getIt<PreparedStream>().take(
+      provider: widget.args.provider,
+      ref: ep.mediaRef,
+      lang: lang,
+    );
+  }
 
   void _playNextNow() {
     if (!_hasNextEpisode) return;

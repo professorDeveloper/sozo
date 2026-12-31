@@ -1,9 +1,11 @@
-import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/content/catalogue.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
@@ -15,6 +17,7 @@ import 'package:soplay/features/home/domain/entities/view_all_paging_entity.dart
 import 'package:soplay/features/home/domain/repositories/home_repository.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 import 'package:soplay/features/search/data/model/genre_model.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 import '../../domain/entities/home_data_entity.dart';
@@ -23,15 +26,18 @@ class HomeRepositoryImp implements HomeRepository {
   final HomeDataSource dataSource;
   final JsRuntimeService? jsRuntime;
   final HiveService? hive;
+  final Edition edition;
 
   const HomeRepositoryImp(
     this.dataSource, {
     required this.mangayomi,
     this.jellyfin,
     this.stremio,
+    this.archive,
     this.jsRuntime,
     this.hive,
     this.onOutcome,
+    this.edition = Edition.app,
   });
 
   /// Told how each home load went, for the source health record: opening a
@@ -41,6 +47,7 @@ class HomeRepositoryImp implements HomeRepository {
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
 
   String? get _currentProvider {
     final id = hive?.getCurrentProvider();
@@ -58,7 +65,9 @@ class HomeRepositoryImp implements HomeRepository {
   ) async {
     try {
       final map = await call();
-      if (map.isEmpty) return Failure(Exception('$label: source unavailable'));
+      if (map.isEmpty) {
+        return Failure(Exception('search.source_failed'.tr()));
+      }
       final err = map['error'];
       if (err is String && err.isNotEmpty) {
         return Failure(Exception('$label: $err'));
@@ -104,12 +113,8 @@ class HomeRepositoryImp implements HomeRepository {
     if (catalogue != null) {
       try {
         return Success(await dataSource.loadCatalogueHome(catalogue.kind));
-      } on DioException catch (e) {
-        final raw = e.response?.data;
-        final message = (raw is Map ? raw['message'] : null) ?? e.message;
-        return Failure(Exception(message.toString()));
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (provider != null && provider.startsWith('cs:')) {
@@ -147,6 +152,10 @@ class HomeRepositoryImp implements HomeRepository {
     if (st != null && provider != null && provider.startsWith('st:')) {
       return _fromHost(() => st.getMainPage(provider), 'Stremio');
     }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      return _fromHost(ia.getMainPage, ArchiveBridge.name);
+    }
     if (js != null && provider != null) {
       try {
         final map = await js.tryGetHome(provider);
@@ -159,15 +168,8 @@ class HomeRepositoryImp implements HomeRepository {
     try {
       final data = await dataSource.loadHome();
       return Success(data);
-    } on DioException catch (e) {
-      final raw = e.response?.data;
-      final message =
-          (raw is Map ? raw['message'] : null) ??
-          e.message ??
-          'Xatolik yuz berdi';
-      return Failure(Exception(message.toString()));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -181,6 +183,9 @@ class HomeRepositoryImp implements HomeRepository {
     final js = jsRuntime;
     final asked = provider;
     provider ??= _currentProvider;
+    if (!edition.allowsProvider(provider)) {
+      return Failure(Exception('edition.unavailable'.tr()));
+    }
     // A streaming service is not any source's section — it is TMDB's answer
     // about a country, asked the same way whichever source happens to be
     // current. Ahead of the prefix branches for that reason: the active source
@@ -194,7 +199,7 @@ class HomeRepositoryImp implements HomeRepository {
             'anilist-manga',
             'anilist-novel',
           }.contains(parts.first)) {
-        return Failure(Exception('Invalid catalogue collection'));
+        return Failure(Exception('errors.not_found'.tr()));
       }
       try {
         return Success(
@@ -206,7 +211,7 @@ class HomeRepositoryImp implements HomeRepository {
           ),
         );
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (key == 'catalogue-genre') {
@@ -220,7 +225,7 @@ class HomeRepositoryImp implements HomeRepository {
             'anilist-manga',
             'anilist-novel',
           }.contains(kind)) {
-        return Failure(Exception('Invalid catalogue genre'));
+        return Failure(Exception('errors.not_found'.tr()));
       }
       try {
         return Success(
@@ -232,7 +237,7 @@ class HomeRepositoryImp implements HomeRepository {
           ),
         );
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (key == 'watch-service') {
@@ -240,12 +245,8 @@ class HomeRepositoryImp implements HomeRepository {
         return Success(
           await dataSource.loadWatchService(slug: slug, page: page),
         );
-      } on DioException catch (e) {
-        final raw = e.response?.data;
-        final message = (raw is Map ? raw['message'] : null) ?? e.message;
-        return Failure(Exception(message.toString()));
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     final catalogue = Catalogue.fromId(provider);
@@ -260,7 +261,7 @@ class HomeRepositoryImp implements HomeRepository {
           ),
         );
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (provider != null && provider.startsWith('cs:')) {
@@ -338,6 +339,18 @@ class HomeRepositoryImp implements HomeRepository {
         return Failure(Exception(st.describe(e)));
       }
     }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      try {
+        final map = await ia.getSection(
+          key == 'genre' ? 'genre:$slug' : slug,
+          page: page,
+        );
+        return Success(ViewAllPagingModel.fromJson(map));
+      } catch (e) {
+        return Failure(Exception(ia.describe(e)));
+      }
+    }
     if (js != null && provider != null && key == 'category') {
       try {
         final map = await js.tryGetCategory(provider, slug, page);
@@ -355,15 +368,8 @@ class HomeRepositoryImp implements HomeRepository {
         provider: asked,
       );
       return Success(data);
-    } on DioException catch (e) {
-      final raw = e.response?.data;
-      final message =
-          (raw is Map ? raw['message'] : null) ??
-          e.message ??
-          'Xatolik yuz berdi';
-      return Failure(Exception(message.toString()));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -420,6 +426,10 @@ class HomeRepositoryImp implements HomeRepository {
       final list = await st.genres(provider);
       return Success(list.map(GenreModel.fromJson).toList());
     }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      return Success(ia.genres().map(GenreModel.fromJson).toList());
+    }
     if (provider != null && provider.startsWith('mn:')) {
       try {
         final list = await MangaChannel.getGenres(provider.substring(3));
@@ -436,7 +446,7 @@ class HomeRepositoryImp implements HomeRepository {
       final data = await dataSource.loadGenres();
       return Success(data);
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 }

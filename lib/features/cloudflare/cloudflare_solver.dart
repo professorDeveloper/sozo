@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/core/network/user_agent.dart';
 import 'package:soplay/features/cloudflare/cloudflare_solver_page.dart';
@@ -23,7 +24,7 @@ Future<bool> requestCloudflareSolve(
   if (_solving) return false;
   _solving = true;
   try {
-    return await _solve(context, provider);
+    return !kStoreEdition && await _solve(context, provider);
   } finally {
     _solving = false;
   }

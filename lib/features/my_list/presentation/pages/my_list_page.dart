@@ -7,6 +7,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
@@ -152,7 +153,10 @@ class _MyListViewState extends State<_MyListView>
   List<FavoriteEntity> _withStatus(List<FavoriteEntity> saved) {
     final kind = _status;
     if (kind == null) return saved;
-    final chosen = {for (final k in UserListKind.values) k: _lists.cached(k)};
+    final chosen = {
+      for (final k in UserListKind.values)
+        k: Edition.app.only(_lists.cached(k), (e) => e.provider),
+    };
     final statuses = TitleStatuses(
       chosen: {
         for (final e in chosen.entries)
@@ -401,25 +405,21 @@ class _StatusBar extends StatelessWidget {
   final ValueChanged<UserListKind?> onPick;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-    child: Row(
-      spacing: 8,
-      children: [
+  Widget build(BuildContext context) => AppChipRow(
+    bottom: 16,
+    chips: [
+      AppChip(
+        label: 'my_list.status_all'.tr(),
+        selected: status == null,
+        onTap: () => onPick(null),
+      ),
+      for (final kind in UserListKind.shown)
         AppChip(
-          label: 'my_list.status_all'.tr(),
-          selected: status == null,
-          onTap: () => onPick(null),
+          label: kind.labelKey.tr(),
+          selected: status == kind,
+          onTap: () => onPick(kind),
         ),
-        for (final kind in UserListKind.shown)
-          AppChip(
-            label: kind.labelKey.tr(),
-            selected: status == kind,
-            onTap: () => onPick(kind),
-          ),
-      ],
-    ),
+    ],
   );
 }
 

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 class OnlineSubtitle {
   const OnlineSubtitle({
@@ -42,6 +43,7 @@ class OnlineSubtitlesService {
     required String title,
     required bool series,
   }) async {
+    if (kStoreEdition) return null;
     final cat = series ? 'series' : 'movie';
     final q = Uri.encodeComponent(title);
     try {

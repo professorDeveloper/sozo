@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">داگرتنەکانی Sozo</string>
+    <string name="downloads_channel">داگرتنەکان</string>
+    <string name="download_running">داگرتن</string>
+    <string name="download_done">داگیراو</string>
+    <string name="download_paused">ڕاگیراو</string>
+    <string name="download_paused_at">لە %1$d%% ڕاگیراوە</string>
+    <string name="download_pause">ڕاگرتن</string>
+    <string name="download_cancel">هەڵوەشاندنەوە</string>
+    <string name="now_playing_channel">ئێستا لێدەدرێت</string>
+    <string name="open_in_player">لێدان لە لێدەری دەرەکی</string>
+</resources>

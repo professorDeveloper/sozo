@@ -8,6 +8,7 @@ import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 
 /// Browse a single CloudStream repo and install only the plugins you want.
 ///
@@ -69,7 +70,7 @@ class _CloudStreamPluginsPageState extends State<CloudStreamPluginsPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = SourceFailure.of('$e').headline;
         _loading = false;
       });
     }
@@ -111,7 +112,9 @@ class _CloudStreamPluginsPageState extends State<CloudStreamPluginsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            reason == null || reason.isEmpty ? title : '$title\n$reason',
+            reason == null || reason.isEmpty
+                ? title
+                : '$title\n${SourceFailure.of(reason).headline}',
           ),
           behavior: SnackBarBehavior.floating,
         ),

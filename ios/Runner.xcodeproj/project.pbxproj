@@ -20,6 +20,7 @@
 		A1B2C3D400000000000000A9 /* HlsFrames.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000AA /* HlsFrames.swift */; };
 		A1B2C3D400000000000000A7 /* NativePlayerSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000A8 /* NativePlayerSystem.swift */; };
 		A1B2C3D400000000000000A5 /* DownloadKeepAlive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000A6 /* DownloadKeepAlive.swift */; };
+		A1B2C3D400000000000000B7 /* BackgroundDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000B8 /* BackgroundDownloads.swift */; };
 		A1B2C3D40000000000000007 /* GlassSense.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* GlassSense.swift */; };
 		A1B2C3D40000000000000009 /* NativeGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000A /* NativeGlass.swift */; };
 		A1B2C3D4000000000000000B /* NativePlayerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000C /* NativePlayerBar.swift */; };
@@ -73,6 +74,7 @@
 		A1B2C3D400000000000000AA /* HlsFrames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HlsFrames.swift; sourceTree = "<group>"; };
 		A1B2C3D400000000000000A8 /* NativePlayerSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativePlayerSystem.swift; sourceTree = "<group>"; };
 		A1B2C3D400000000000000A6 /* DownloadKeepAlive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadKeepAlive.swift; sourceTree = "<group>"; };
+		A1B2C3D400000000000000B8 /* BackgroundDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundDownloads.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000008 /* GlassSense.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSense.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000A /* NativeGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeGlass.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000C /* NativePlayerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativePlayerBar.swift; sourceTree = "<group>"; };
@@ -169,6 +171,7 @@
 				A1B2C3D400000000000000AA /* HlsFrames.swift */,
 				A1B2C3D400000000000000A8 /* NativePlayerSystem.swift */,
 				A1B2C3D400000000000000A6 /* DownloadKeepAlive.swift */,
+				A1B2C3D400000000000000B8 /* BackgroundDownloads.swift */,
 				A1B2C3D40000000000000008 /* GlassSense.swift */,
 				A1B2C3D4000000000000000A /* NativeGlass.swift */,
 				A1B2C3D4000000000000000C /* NativePlayerBar.swift */,
@@ -440,6 +443,7 @@
 				A1B2C3D400000000000000A9 /* HlsFrames.swift in Sources */,
 				A1B2C3D400000000000000A7 /* NativePlayerSystem.swift in Sources */,
 				A1B2C3D400000000000000A5 /* DownloadKeepAlive.swift in Sources */,
+				A1B2C3D400000000000000B7 /* BackgroundDownloads.swift in Sources */,
 				A1B2C3D40000000000000007 /* GlassSense.swift in Sources */,
 				A1B2C3D40000000000000009 /* NativeGlass.swift in Sources */,
 				A1B2C3D4000000000000000B /* NativePlayerBar.swift in Sources */,

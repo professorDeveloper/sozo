@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/home/presentation/pages/home_page.dart';
 import 'package:soplay/features/search/presentation/pages/search_page.dart';
 import 'package:soplay/features/shorts/presentation/pages/shorts_page.dart';
@@ -91,13 +92,14 @@ const Map<TabId, AppTabDef> kTabRegistry = {
     mandatory: true,
     builder: _searchBuilder,
   ),
-  TabId.shorts: AppTabDef(
-    id: TabId.shorts,
-    icon: CupertinoIcons.play_rectangle,
-    activeIcon: CupertinoIcons.play_rectangle_fill,
-    labelKey: 'navigation.shorts',
-    builder: _shortsBuilder,
-  ),
+  if (!kStoreEdition)
+    TabId.shorts: AppTabDef(
+      id: TabId.shorts,
+      icon: CupertinoIcons.play_rectangle,
+      activeIcon: CupertinoIcons.play_rectangle_fill,
+      labelKey: 'navigation.shorts',
+      builder: _shortsBuilder,
+    ),
   TabId.myList: AppTabDef(
     id: TabId.myList,
     icon: CupertinoIcons.bookmark,
@@ -135,27 +137,29 @@ const Map<TabId, AppTabDef> kTabRegistry = {
     labelKey: 'navigation.following',
     builder: _followingBuilder,
   ),
-  TabId.buff: AppTabDef(
-    id: TabId.buff,
-    icon: CupertinoIcons.film,
-    activeIcon: CupertinoIcons.film_fill,
-    labelKey: 'navigation.buff',
-    builder: _buffBuilder,
-  ),
-  TabId.liveTv: AppTabDef(
-    id: TabId.liveTv,
-    icon: CupertinoIcons.tv,
-    activeIcon: CupertinoIcons.tv_fill,
-    labelKey: 'navigation.live_tv',
-    builder: _liveTvBuilder,
-  ),
+  if (!kStoreEdition)
+    TabId.buff: AppTabDef(
+      id: TabId.buff,
+      icon: CupertinoIcons.film,
+      activeIcon: CupertinoIcons.film_fill,
+      labelKey: 'navigation.buff',
+      builder: _buffBuilder,
+    ),
+  if (!kStoreEdition)
+    TabId.liveTv: AppTabDef(
+      id: TabId.liveTv,
+      icon: CupertinoIcons.tv,
+      activeIcon: CupertinoIcons.tv_fill,
+      labelKey: 'navigation.live_tv',
+      builder: _liveTvBuilder,
+    ),
 };
 
 /// Default = the current shipped 5-tab order → this IS the back-compat contract.
 const List<TabId> kDefaultTabs = [
   TabId.home,
   TabId.search,
-  TabId.shorts,
+  if (!kStoreEdition) TabId.shorts,
   TabId.myList,
   TabId.profile,
 ];
@@ -203,24 +207,34 @@ Set<TabId> mandatoryTabs() => {
 ///  - force-includes any missing mandatory tab (never lose Home/Profile)
 ///  - tops up to kMinTabs from defaults, clamps down to kMaxTabs
 ///  - empty → defaults
-List<TabId> sanitizeTabOrder(List<String> raw) {
+List<TabId> sanitizeTabOrder(
+  List<String> raw, {
+  Edition edition = Edition.app,
+}) {
+  final defaults = [
+    for (final id in kDefaultTabs)
+      if (edition.allowsTab(id.name)) id,
+  ];
   final out = <TabId>[];
   for (final k in raw) {
     final id = tabIdFromKey(k);
-    if (id != null && kTabRegistry.containsKey(id) && !out.contains(id)) {
+    if (id != null &&
+        kTabRegistry.containsKey(id) &&
+        edition.allowsTab(id.name) &&
+        !out.contains(id)) {
       out.add(id);
     }
   }
-  for (final id in kDefaultTabs) {
+  for (final id in defaults) {
     if (mandatoryTabs().contains(id) && !out.contains(id)) out.add(id);
   }
   if (out.length < kMinTabs) {
-    for (final id in kDefaultTabs) {
+    for (final id in defaults) {
       if (!out.contains(id)) out.add(id);
       if (out.length >= kMinTabs) break;
     }
   }
-  if (out.isEmpty) return List.of(kDefaultTabs);
+  if (out.isEmpty) return defaults;
   return out.length > kMaxTabs ? out.take(kMaxTabs).toList() : out;
 }
 

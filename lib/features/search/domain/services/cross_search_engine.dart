@@ -5,9 +5,11 @@ import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/search/data/datasources/search_data_source.dart';
@@ -15,6 +17,7 @@ import 'package:soplay/features/search/data/source_health_store.dart';
 import 'package:soplay/features/search/data/model/search_model.dart';
 import 'package:soplay/features/search/domain/entities/cross_search_result.dart';
 import 'package:soplay/features/search/domain/services/search_relevance.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 typedef _Leg = ({List<MovieEntity> items, int page, int totalPages});
@@ -73,7 +76,9 @@ class CrossSearchEngine implements SearchFanOut {
     required this.mangayomi,
     this.jellyfin,
     this.stremio,
+    this.archive,
     SourceHealthStore? health,
+    this.edition = Edition.app,
   }) : health = health ?? SourceHealthStore();
 
   final JsRuntimeService jsRuntime;
@@ -81,6 +86,8 @@ class CrossSearchEngine implements SearchFanOut {
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
+  final Edition edition;
 
   /// What each source did last time. Decides who is asked first and for how
   /// long — see [SourceHealthStore].
@@ -276,18 +283,16 @@ class CrossSearchEngine implements SearchFanOut {
   /// A failed leg's one-line reason.
   ///
   /// `DioException.toString()` is a paragraph about `validateStatus` that the
-  /// page used to print under the source's name. The server's own message is
-  /// the useful part when it sent one; the status code is the next best thing.
+  /// page used to print under the source's name. What the source answered is
+  /// the useful part when the server passed it on; the status code is the next
+  /// best thing.
   static String describeFailure(Object e) {
-    if (e is DioException) {
-      final data = e.response?.data;
-      final msg = data is Map ? data['message'] : null;
-      if (msg is String && msg.trim().isNotEmpty) return msg.trim();
-      final code = e.response?.statusCode;
-      if (code != null) return 'errors.source_http'.tr(args: ['$code']);
-      return 'errors.network'.tr();
-    }
-    return e.toString().replaceFirst('Exception: ', '');
+    if (e is! DioException) return SourceFailure.of('$e').headline;
+    final failure = SourceFailure.of(SourceFailure.requestText(e));
+    if (failure.kind != SourceFailureKind.unknown) return failure.headline;
+    final code = e.response?.statusCode;
+    if (code != null) return 'errors.source_http'.tr(args: ['$code']);
+    return failure.headline;
   }
 
   /// Unwraps an extension host's response.
@@ -297,7 +302,7 @@ class CrossSearchEngine implements SearchFanOut {
   /// rather than `empty` — "this source is down" and "no match here" look
   /// identical to the user otherwise, and only one of them is worth retrying.
   _Leg _unwrap(Map<String, dynamic> map, String label) {
-    if (map.isEmpty) throw Exception('$label: source unavailable');
+    if (map.isEmpty) throw Exception('search.source_failed'.tr());
     final model = SearchModel.fromJson(map);
     final error = (map['error'] as String?)?.trim();
     if (model.items.isEmpty && error != null && error.isNotEmpty) {
@@ -308,6 +313,9 @@ class CrossSearchEngine implements SearchFanOut {
 
   Future<_Leg> _dispatch(ProviderRef ref, String query, int page) async {
     final id = ref.id;
+    if (!edition.allowsProvider(id)) {
+      throw Exception('edition.unavailable'.tr());
+    }
     if (id.startsWith('cs:')) {
       return _unwrap(
         await CloudStreamChannel.search(id.substring(3), query, page: page),
@@ -343,12 +351,16 @@ class CrossSearchEngine implements SearchFanOut {
     if (st != null && id.startsWith('st:')) {
       return _unwrap(await st.search(id, query, page: page), ref.name);
     }
+    final ia = archive;
+    if (ia != null && id.startsWith('ia:')) {
+      return _unwrap(await ia.search(query, page: page), ref.name);
+    }
     if (ref.kind == ProviderKind.js) {
       final map = await jsRuntime.trySearch(id, query, page);
       // A null response means the extractor is missing or failed to load. That
       // is a broken source, not "no match here" — reporting it as empty is the
       // one place this engine used to invert its own distinction.
-      if (map == null) throw Exception('${ref.name}: source unavailable');
+      if (map == null) throw Exception('search.source_failed'.tr());
       return _unwrap(map, ref.name);
     }
     final model = await dataSource.searchMovies(

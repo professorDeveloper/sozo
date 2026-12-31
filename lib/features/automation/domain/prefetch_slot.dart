@@ -22,9 +22,11 @@ class PrefetchSlot<T> {
 
   bool _fresh() => _at != null && _now().difference(_at!) < ttl;
 
+  /// Whether [key] is held and fresh.
+  bool holds(String key) => _key == key && _value != null && _fresh();
+
   /// Whether [key] is held, fresh, or on its way.
-  bool covers(String key) =>
-      _loadingKey == key || (_key == key && _value != null && _fresh());
+  bool covers(String key) => _loadingKey == key || holds(key);
 
   /// Loads [key] unless it is already covered. Failures are swallowed: a
   /// prefetch that fails leaves the normal path to do the work.
@@ -60,20 +62,24 @@ class PrefetchSlot<T> {
         _loadingKey = null;
         _loading = null;
       }
+      // [fill] was waiting first, and has kept it.
+      if (_key == key) _forget();
       return value;
     }
     if (_key != key) return null;
     final value = _fresh() ? _value : null;
-    _key = null;
-    _value = null;
-    _at = null;
+    _forget();
     return value;
   }
 
-  void clear() {
+  void _forget() {
     _key = null;
     _value = null;
     _at = null;
+  }
+
+  void clear() {
+    _forget();
     _loadingKey = null;
     _loading = null;
   }

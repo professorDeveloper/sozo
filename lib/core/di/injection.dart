@@ -1,5 +1,11 @@
+import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/network/edition_interceptor.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/player/download_media_probe.dart';
+import 'package:soplay/features/detail/data/tmdb_relations.dart';
+import 'package:soplay/features/detail/data/title_relations.dart';
+import 'package:soplay/features/detail/data/title_synopsis.dart';
+import 'package:soplay/features/detail/domain/services/prepared_stream.dart';
 import 'package:soplay/features/detail/domain/entities/extractor_config_entity.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'dart:async';
@@ -49,6 +55,7 @@ import 'package:soplay/core/network/logging_interceptor.dart';
 import 'package:soplay/core/network/no_internet_interceptor.dart';
 import 'package:soplay/core/network/provider_interceptor.dart';
 import 'package:soplay/core/player/local_hls_proxy.dart';
+import 'package:soplay/core/player/range_relay.dart';
 import 'package:soplay/core/player/webview_stream_extractor.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/discord/discord_presence_service.dart';
@@ -106,6 +113,7 @@ import 'package:soplay/features/profile/data/backup_service.dart';
 import 'package:soplay/features/profile/data/contributors_service.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
 import 'package:soplay/features/profile/domain/services/provider_probe.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/auth/data/services/google_auth_service.dart';
 import 'package:soplay/features/auth/domain/usecases/forgot_password_usecase.dart';
 import 'package:soplay/features/auth/domain/usecases/google_login_usecase.dart';
@@ -380,6 +388,7 @@ Future<void> configureDependencies() async {
   );
 
   final dio = DioClient.instance;
+  if (kStoreEdition) dio.interceptors.add(EditionInterceptor());
   dio.interceptors.add(ProviderInterceptor(hiveService: getIt<HiveService>()));
   dio.interceptors.add(
     ProfileInterceptor(
@@ -407,9 +416,11 @@ Future<void> configureDependencies() async {
     ),
   );
   getIt.registerSingleton<CfBypassService>(CfBypassService());
-  dio.interceptors.add(
-    CfBypassInterceptor(dio: dio, service: getIt<CfBypassService>()),
-  );
+  if (!kStoreEdition) {
+    dio.interceptors.add(
+      CfBypassInterceptor(dio: dio, service: getIt<CfBypassService>()),
+    );
+  }
   getIt.registerSingleton<Dio>(dio);
 
   // Watch history sync. Registered after Dio because it rides the authenticated
@@ -508,7 +519,8 @@ Future<void> configureDependencies() async {
       episodes: getIt<GetEpisodesUseCase>(),
       // A Stremio stream addon borrows Cinemeta's list, so it "has" every
       // title there is until it is asked for a stream.
-      confirm: (s, at) => s.provider.id.startsWith(StremioAddon.prefix)
+      confirm: (s, at) =>
+          !kStoreEdition && s.provider.id.startsWith(StremioAddon.prefix)
           ? getIt<StremioBridge>().hasStreams(
               s.provider.id,
               s.item.url,
@@ -654,6 +666,7 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<LocalHlsProxy>(
     () => LocalHlsProxy(getIt<DartFetch>().dio),
   );
+  getIt.registerLazySingleton<RangeRelay>(RangeRelay.new);
   getIt.registerSingleton<JsRuntimeService>(
     JsRuntimeService(
       remote: getIt<ExtractorRemote>(),
@@ -708,24 +721,27 @@ Future<void> configureDependencies() async {
     ),
   );
 
-  getIt.registerLazySingleton<StremioAddonStore>(StremioAddonStore.new);
-  getIt.registerLazySingleton<StremioClient>(StremioClient.new);
-  getIt.registerLazySingleton<StremioBridge>(
-    () => StremioBridge(
-      client: getIt<StremioClient>(),
-      store: getIt<StremioAddonStore>(),
-      youtube: (id) async =>
-          (await getIt<TrailerService>().resolve(id))?.streamUrl,
-      torrents: () => TorrentEngine().isSupported,
-      playsMatroska: () => PlayableContainer.playsEbml,
-      adultAllowed: () => getIt<HiveService>().showAdultContent,
-      onPrivateLink: PlayerLog.hide,
-    ),
-  );
-  PlayerLog.privateParts = () => [
-    for (final a in getIt<StremioAddonStore>().addons())
-      ...StremioUrls.privateParts(a.manifestUrl),
-  ];
+  if (!kStoreEdition) {
+    getIt.registerLazySingleton<StremioAddonStore>(StremioAddonStore.new);
+    getIt.registerLazySingleton<StremioClient>(StremioClient.new);
+    getIt.registerLazySingleton<StremioBridge>(
+      () => StremioBridge(
+        client: getIt<StremioClient>(),
+        store: getIt<StremioAddonStore>(),
+        youtube: (id) async =>
+            (await getIt<TrailerService>().resolve(id))?.streamUrl,
+        torrents: () => TorrentEngine().isSupported,
+        playsMatroska: () => PlayableContainer.playsEbml,
+        adultAllowed: () => getIt<HiveService>().showAdultContent,
+        onPrivateLink: PlayerLog.hide,
+      ),
+    );
+    PlayerLog.privateParts = () => [
+      for (final a in getIt<StremioAddonStore>().addons())
+        ...StremioUrls.privateParts(a.manifestUrl),
+    ];
+  }
+  getIt.registerLazySingleton<ArchiveBridge>(ArchiveBridge.new);
 
   // Browsing a source without becoming it: both kinds of catalogue answer
   // through one repository, so the hub renders them with one widget.
@@ -734,7 +750,8 @@ Future<void> configureDependencies() async {
       dio: getIt<Dio>(),
       bridge: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
     ),
   );
   getIt.registerSingleton<SourceCheckStore>(SourceCheckStore.shared);
@@ -761,7 +778,8 @@ Future<void> configureDependencies() async {
       getIt<HomeDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
       onOutcome: (id, ok, error) =>
@@ -800,7 +818,8 @@ Future<void> configureDependencies() async {
       dataSource: getIt<SearchDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
     ),
@@ -833,7 +852,8 @@ Future<void> configureDependencies() async {
       dataSource: getIt<SearchDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
       health: getIt<SourceHealthStore>(),
     ),
   );
@@ -843,7 +863,8 @@ Future<void> configureDependencies() async {
       getIt<DetailDataSource>(),
       mangayomi: getIt<MangayomiBridge>(),
       jellyfin: getIt<JellyfinBridge>(),
-      stremio: getIt<StremioBridge>(),
+      stremio: kStoreEdition ? null : getIt<StremioBridge>(),
+      archive: getIt<ArchiveBridge>(),
       jsRuntime: getIt<JsRuntimeService>(),
       hive: getIt<HiveService>(),
     ),
@@ -1117,6 +1138,21 @@ Future<void> configureDependencies() async {
     ),
   );
   getIt.registerSingleton<AutomationSettings>(AutomationSettings());
+  getIt.registerSingleton<TitleSynopsis>(TitleSynopsis(getIt<Dio>()));
+  getIt.registerSingleton<TitleRelations>(
+    TitleRelations(
+      anilist: () => getIt<AnilistService>().api,
+      links: () => getIt<AnilistLinkStore>(),
+      tmdb: () => TmdbRelations(getIt<Dio>()),
+    ),
+  );
+  getIt.registerSingleton<PreparedStream>(
+    PreparedStream(
+      resolve: getIt<ResolveMediaUseCase>(),
+      enabled: () => getIt<AutomationSettings>().prefetchNextEpisode,
+      unmetered: AutoDownloadService.onUnmeteredNetwork,
+    ),
+  );
   getIt.registerSingleton<AutoDownloadService>(
     AutoDownloadService(
       settings: getIt<AutomationSettings>(),

@@ -4,15 +4,20 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:soplay/core/constants/app_constants.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/features/tracker/domain/release_entry.dart';
 
 /// The profile's New releases feed.
 class ReleaseFeedStore {
-  ReleaseFeedStore({Box? box, DateTime Function()? now})
-    : _override = box,
+  ReleaseFeedStore({
+    Box? box,
+    DateTime Function()? now,
+    this.edition = Edition.app,
+  }) : _override = box,
       _now = now ?? DateTime.now;
 
+  final Edition edition;
   final Box? _override;
   final DateTime Function() _now;
 
@@ -31,17 +36,19 @@ class ReleaseFeedStore {
 
   /// [scope] reads another profile's feed by namespace ('' is the default
   /// profile); null is the active one.
-  List<ReleaseEntry> entries({String? scope}) {
+  List<ReleaseEntry> entries({String? scope}) =>
+      edition.only(_stored(scope), (e) => e.provider);
+
+  List<ReleaseEntry> _stored(String? scope) {
     final raw = _box.get(_key(scope));
     if (raw is! String || raw.isEmpty) return const [];
     try {
       final list = jsonDecode(raw);
       if (list is! List) return const [];
-      final out = <ReleaseEntry>[
+      return <ReleaseEntry>[
         for (final e in list)
           if (e is Map) ?ReleaseEntry.fromJson(e.cast<String, dynamic>()),
       ]..sort((a, b) => b.at.compareTo(a.at));
-      return out;
     } catch (_) {
       return const [];
     }
@@ -65,7 +72,7 @@ class ReleaseFeedStore {
   /// Records [entry], folding it into the title's existing row. Returns
   /// whether anything changed.
   Future<bool> add(ReleaseEntry entry, {String? scope}) async {
-    final all = entries(scope: scope).toList();
+    final all = _stored(scope).toList();
     final i = all.indexWhere((e) => e.key == entry.key);
     if (i < 0) {
       all.add(entry);
@@ -90,19 +97,19 @@ class ReleaseFeedStore {
       _update((e) => e.seen ? e : e.copyWith(seen: true));
 
   Future<void> dismiss(String key) async {
-    final all = entries().where((e) => e.key != key).toList();
+    final all = _stored(null).where((e) => e.key != key).toList();
     await _write(all);
   }
 
   /// Puts back a row the user just dismissed, for Undo.
   Future<void> restore(ReleaseEntry entry) async {
-    final all = entries().where((e) => e.key != entry.key).toList()
+    final all = _stored(null).where((e) => e.key != entry.key).toList()
       ..add(entry);
     await _write(all);
   }
 
   Future<void> _update(ReleaseEntry Function(ReleaseEntry) f) async {
-    final all = entries();
+    final all = _stored(null);
     var changed = false;
     final next = [
       for (final e in all)

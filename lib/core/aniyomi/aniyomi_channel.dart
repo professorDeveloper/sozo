@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/extension_bridge.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -13,7 +14,7 @@ class AniyomiChannel {
   static const MethodChannel _ch = MethodChannel('soplay/aniyomi');
 
   static bool get isSupported =>
-      Platform.isAndroid || ExtensionBridge.isEnabled;
+      !kStoreEdition && (Platform.isAndroid || ExtensionBridge.isEnabled);
 
   static final StreamController<({int current, int total})> _progressCtrl =
       StreamController<({int current, int total})>.broadcast();

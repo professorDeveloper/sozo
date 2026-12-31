@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -63,37 +64,9 @@ class _DownloadsSectionState extends State<DownloadsSection> {
         children: [
           // Padding inside the InkWell — outside it the tap target was only as
           // tall as the title text.
-          HomeSectionTapTarget(
+          HomeSectionHeader(
+            title: 'home.downloaded'.tr(),
             onTap: () => context.push('/downloads'),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(17, 18, 20, 14),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.download_done_rounded,
-                    color: AppColors.textSecondary,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'home.downloaded'.tr(),
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textHint,
-                    size: 22,
-                  ),
-                ],
-              ),
-            ),
           ),
           SizedBox(
             // The thumbnail's height plus the single caption line under it, at
@@ -110,7 +83,8 @@ class _DownloadsSectionState extends State<DownloadsSection> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               itemCount: _items.length > 20 ? 20 : _items.length,
-              itemBuilder: (_, i) => _DownloadCard(item: _items[i], siblings: _items),
+              itemBuilder: (_, i) =>
+                  _DownloadCard(item: _items[i], siblings: _items),
             ),
           ),
         ],
@@ -272,7 +246,7 @@ class _DownloadCard extends StatelessWidget {
               // computation would overflow the Column it is the inflexible part
               // of.
               FixedTextLines(
-                fontSize: 11.5,
+                fontSize: homeCaptionSize,
                 lineHeight: 1.25,
                 child: Text(
                   item.title,
@@ -280,7 +254,7 @@ class _DownloadCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 11.5,
+                    fontSize: homeCaptionSize,
                     fontWeight: FontWeight.w600,
                     height: 1.25,
                   ),

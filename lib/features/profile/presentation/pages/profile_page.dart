@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/content/catalogue.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
@@ -194,7 +196,8 @@ class _ProfileViewState extends State<_ProfileView> {
                           // Flutter would skip rebuilding it and the Watch
                           // Party row would not appear until something else
                           // disturbed the tree.
-                          _HubWatch(signedIn: signedIn),
+                          if (!kStoreEdition || signedIn)
+                            _HubWatch(signedIn: signedIn),
                           const _HubApp(),
                           if (signedIn) const _SignOutSection(),
                         ];
@@ -317,13 +320,13 @@ class _ProfileViewState extends State<_ProfileView> {
 
   // ── Desktop: Sozo-Desktop style sidebar + panel ───────────────────────────
   static const _desktopNav = <(IconData, String)>[
-    (Icons.person_outline_rounded, 'Account'),
-    (Icons.dns_outlined, 'Providers'),
-    (Icons.history_rounded, 'Activity'),
-    (Icons.lock_outline_rounded, 'Security'),
-    (Icons.palette_outlined, 'Appearance'),
-    (Icons.tune_rounded, 'Settings'),
-    (Icons.info_outline_rounded, 'About'),
+    (Icons.person_outline_rounded, 'profile.my_account'),
+    (Icons.dns_outlined, 'profile.providers'),
+    (Icons.history_rounded, 'profile.activity'),
+    (Icons.lock_outline_rounded, 'profile.nav_security'),
+    (Icons.palette_outlined, 'appearance.title'),
+    (Icons.tune_rounded, 'general.settings'),
+    (Icons.info_outline_rounded, 'profile.about'),
   ];
 
   Widget _buildDesktop(BuildContext context) {
@@ -483,7 +486,7 @@ class _SettingsSidebar extends StatelessWidget {
           for (int i = 0; i < items.length; i++)
             _SettingsNavItem(
               icon: items[i].$1,
-              label: items[i].$2,
+              label: items[i].$2.tr(),
               active: index == i,
               onTap: () => onTap(i),
             ),

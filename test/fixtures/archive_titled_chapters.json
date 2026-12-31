@@ -1,0 +1,384 @@
+{
+ "metadata": {
+  "identifier": "RTTLD01",
+  "mediatype": "movies",
+  "title": "Rin Tin Tin THE LONE DEFENDER",
+  "year": "1930",
+  "date": "1930",
+  "publicdate": "2014-11-11 02:56:09",
+  "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+  "collection": [
+   "TheVideoCellarCollection",
+   "feature_films",
+   "moviesandfilms"
+  ],
+  "subject": [
+   "Rin Tin Tin",
+   "dog",
+   "german shepard",
+   "war hero",
+   "action",
+   "serial",
+   "mascot"
+  ],
+  "creator": "Richard Thorpe",
+  "description": "1930 Serial featuring Rin Tin Tin. Variable video quality from a video master. Directed by Richard Thorpe.<br /><br />Episode Titles:<br /><ul><li>1. The Mystery of the Desert</li><li>2. The Fugitive</li><li>3. Jaws of Peril</li><li>4. Trapped</li><li>5. Circle of Death</li><li>6. Surrounded by Law<"
+ },
+ "files": [
+  {
+   "name": "RTTLD01.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "1878"
+  },
+  {
+   "name": "RTTLD01.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "RTTLD01.mp4",
+   "size": "204738"
+  },
+  {
+   "name": "RTTLD01.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "1. The Mystery of the Desert",
+   "size": "198077663",
+   "length": "1398.7",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD01.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "RTTLD01.mp4",
+   "size": "104185717",
+   "length": "1398.7",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "RTTLD01.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD01.mp3",
+   "size": "12493"
+  },
+  {
+   "name": "RTTLD01.thumbs/RTTLD01_000001.jpg",
+   "source": "derivative",
+   "format": "Thumbnail",
+   "original": "RTTLD01.mp4",
+   "size": "1434"
+  },
+  {
+   "name": "RTTLD02.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "2638"
+  },
+  {
+   "name": "RTTLD02.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "RTTLD02.mp4",
+   "size": "182505"
+  },
+  {
+   "name": "RTTLD02.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "2. The Fugitive",
+   "size": "158974753",
+   "length": "1122.25",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD02.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "RTTLD02.mp4",
+   "size": "83484287",
+   "length": "1122.29",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "RTTLD02.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD02.mp3",
+   "size": "12580"
+  },
+  {
+   "name": "RTTLD03.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "1706"
+  },
+  {
+   "name": "RTTLD03.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "RTTLD03.mp4",
+   "size": "156394"
+  },
+  {
+   "name": "RTTLD03.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "3. Jaws of Peril",
+   "size": "135629720",
+   "length": "958.73",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD03.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "RTTLD03.mp4",
+   "size": "71571381",
+   "length": "958.76",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "RTTLD03.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD03.mp3",
+   "size": "11526"
+  },
+  {
+   "name": "RTTLD04.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "1301"
+  },
+  {
+   "name": "RTTLD04.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "RTTLD04.mp4",
+   "size": "153415"
+  },
+  {
+   "name": "RTTLD04.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "4. Trapped",
+   "size": "140918157",
+   "length": "994.39",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD04.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "RTTLD04.mp4",
+   "size": "74214978",
+   "length": "994.43",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "RTTLD04.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD04.mp3",
+   "size": "12511"
+  },
+  {
+   "name": "RTTLD05.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "5. Circle of Death",
+   "size": "151975822",
+   "length": "1074.1",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD05.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD05.mp3",
+   "size": "13200"
+  },
+  {
+   "name": "RTTLD06.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "6. Surrounded by Law",
+   "size": "154701364",
+   "length": "1091.72",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD06.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD06.mp3",
+   "size": "12834"
+  },
+  {
+   "name": "RTTLD07.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "7. The Ghost Speaks",
+   "size": "149467142",
+   "length": "1056.02",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD07.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD07.mp3",
+   "size": "12877"
+  },
+  {
+   "name": "RTTLD08.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "8. The Brink of Destruction",
+   "size": "137972386",
+   "length": "973.27",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD08.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD08.mp3",
+   "size": "12730"
+  },
+  {
+   "name": "RTTLD09.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "9. The Avalanche",
+   "size": "145315946",
+   "length": "1028.79",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD09.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD09.mp3",
+   "size": "12661"
+  },
+  {
+   "name": "RTTLD10.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "10.Fury of the Desert",
+   "size": "146988800",
+   "length": "1038.3",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD10.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD10.mp3",
+   "size": "12873"
+  },
+  {
+   "name": "RTTLD11.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "955"
+  },
+  {
+   "name": "RTTLD11.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "RTTLD11.mp4",
+   "size": "213204"
+  },
+  {
+   "name": "RTTLD11.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "11.Cornered",
+   "size": "180906865",
+   "length": "1277.01",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD11.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "RTTLD11.mp4",
+   "size": "95097961",
+   "length": "1277.04",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "RTTLD11.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD11.mp3",
+   "size": "12532"
+  },
+  {
+   "name": "RTTLD12.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "294"
+  },
+  {
+   "name": "RTTLD12.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "RTTLD12.mp4",
+   "size": "180960"
+  },
+  {
+   "name": "RTTLD12.mp4",
+   "source": "original",
+   "format": "MPEG4",
+   "title": "12.Vindicated!",
+   "size": "150150415",
+   "length": "1062.16",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "RTTLD12.ogv",
+   "source": "derivative",
+   "format": "Ogg Video",
+   "original": "RTTLD12.mp4",
+   "size": "79134845",
+   "length": "1062.16",
+   "width": "400",
+   "height": "300"
+  },
+  {
+   "name": "RTTLD12.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "RTTLD12.mp3",
+   "size": "12590"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "source": "original",
+   "format": "Item Tile",
+   "size": "3925"
+  }
+ ]
+}

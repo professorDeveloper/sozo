@@ -55,7 +55,34 @@ class GlassEdge extends StatelessWidget {
     this.visibility = 1,
     this.native = false,
     this.child,
-  });
+  }) : _frosted = false,
+       rim = true,
+       backdrop = null;
+
+  /// A bar whose words must read over any page: [GlassRecipe.frostedBar],
+  /// always drawn as one blur. Under a frost this deep the shader's bend
+  /// cannot be seen, only paid for.
+  GlassEdge.frosted({
+    super.key,
+    this.side = GlassEdgeSide.top,
+    this.visibility = 1,
+    this.rim = true,
+    this.backdrop,
+    this.child,
+  }) : kind = GlassKind.regular,
+       recipe = GlassRecipe.frostedBar,
+       native = false,
+       _frosted = true;
+
+  final bool _frosted;
+
+  /// False for a pane that another one carries on from: the line belongs at
+  /// the foot of the last.
+  final bool rim;
+
+  /// Shared by panes that meet, so both blur one picture of the page and no
+  /// seam shows between them. It is taken where the first of them is painted.
+  final BackdropKey? backdrop;
 
   /// Which screen edge the bar is flush with.
   final GlassEdgeSide side;
@@ -101,6 +128,10 @@ class GlassEdge extends StatelessWidget {
     final shown = visibility.clamp(0.0, 1.0);
     if (shown < _gone) return child ?? const SizedBox.shrink();
 
+    Widget shape = _GlassEdgeShape(side, rim: rim);
+    if (backdrop case final key?) {
+      shape = BackdropGroup(backdropKey: key, child: shape);
+    }
     Widget shader() => GlassGroup(
       kind: kind,
       recipe: recipe,
@@ -108,12 +139,15 @@ class GlassEdge extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          Positioned.fill(child: _GlassEdgeShape(side)),
+          Positioned.fill(child: shape),
           ?child,
         ],
       ),
     );
 
+    if (_frosted) {
+      return GlassPickScope(pick: GlassPick.blur, child: shader());
+    }
     // A fading bar is never hosted: see [native].
     if (!native || shown < 1) return shader();
     final style = kind == GlassKind.clear
@@ -191,9 +225,10 @@ class _NativeEdge extends StatelessWidget {
 
 /// The bar's glass itself, drawn the way its group decided.
 class _GlassEdgeShape extends StatelessWidget {
-  const _GlassEdgeShape(this.side);
+  const _GlassEdgeShape(this.side, {this.rim = true});
 
   final GlassEdgeSide side;
+  final bool rim;
 
   /// How far the refraction's shape is pushed off each screen side: past
   /// its own dome ([GlassRecipe.thickness], measured in from the edge) with
@@ -235,6 +270,12 @@ class _GlassEdgeShape extends StatelessWidget {
         recipe,
         shown,
       ),
+      // Nothing blurs behind a held bar or on a phone that cannot spend it,
+      // so a frosted one closes instead of showing the page sharp.
+      GlassMode.blur
+          when identical(recipe, GlassRecipe.frostedBar) &&
+              (scope!.down || GlassPower.reducesEffectsAt(context)) =>
+        ColoredBox(color: fade(recipe.opaque.withValues(alpha: 0.96))),
       GlassMode.blur => BackdropFilter(
         filter: GlassBlurFilter.of(recipe, shown),
         // Put down by switching the blur off, never by taking it out of
@@ -248,15 +289,18 @@ class _GlassEdgeShape extends StatelessWidget {
 
     return ClipRect(
       child: CustomPaint(
-        foregroundPainter: _EdgeRim(
-          side,
-          recipe,
-          // The opaque bar Reduce Transparency asks for is flat, and shows
-          // the separator alone — as the system's own opaque bar does.
-          lit: mode != GlassMode.opaque,
-          contrast: contrast,
-          shown: shown,
-        ),
+        foregroundPainter: !rim
+            ? null
+            : _EdgeRim(
+                side,
+                recipe,
+                // The opaque bar Reduce Transparency asks for is flat, and
+                // shows the separator alone — as the system's own opaque bar
+                // does.
+                lit: mode != GlassMode.opaque,
+                contrast: contrast,
+                shown: shown,
+              ),
         child: glass,
       ),
     );

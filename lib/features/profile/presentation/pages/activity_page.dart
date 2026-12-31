@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
@@ -44,7 +45,7 @@ class _ActivityPageState extends State<ActivityPage> {
 
   @override
   Widget build(BuildContext context) {
-    final following = getIt<FollowService>().list().length;
+    final following = getIt<FollowService>().visible().length;
     return SettingsPageScaffold(
       title: 'profile.activity'.tr(),
       children: [
@@ -57,7 +58,9 @@ class _ActivityPageState extends State<ActivityPage> {
             SettingsNavTile(
               icon: Icons.history_rounded,
               title: 'profile.watch_history'.tr(),
-              value: countLabel(_history.count),
+              value: countLabel(
+                kStoreEdition ? _history.visible().length : _history.count,
+              ),
               onTap: () => context.push('/history'),
             ),
             const SettingsDivider(),

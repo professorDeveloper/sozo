@@ -38,7 +38,7 @@ class StreakMilestoneDialog extends StatefulWidget {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Streak milestone',
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black.withValues(alpha: 0.78),
       transitionDuration: const Duration(milliseconds: 320),
       pageBuilder: (_, _, _) =>
@@ -345,7 +345,7 @@ class StreakFreezeSavedDialog extends StatelessWidget {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Streak freeze saved',
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black.withValues(alpha: 0.78),
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (_, _, _) => const StreakFreezeSavedDialog(),

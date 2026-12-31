@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -37,7 +38,7 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final model = await _remoteDataSource.login(identifier, password);
       if (model.accessToken.isEmpty) {
-        return Failure(Exception('Access token topilmadi'));
+        return Failure(Exception('errors.server'.tr()));
       }
       await _hiveService.saveAuth(
         accessToken: model.accessToken,
@@ -45,10 +46,18 @@ class AuthRepositoryImpl implements AuthRepository {
         user: model.user as UserModel,
       );
       return Success(model);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(
+            e,
+            byStatus: const {
+              400: 'errors.check_input',
+              401: 'auth.error_credentials',
+            },
+          ),
+        ),
+      );
     }
   }
 
@@ -57,7 +66,7 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final model = await _remoteDataSource.loginWithGoogle(idToken);
       if (model.accessToken.isEmpty) {
-        return Failure(Exception('Access token topilmadi'));
+        return Failure(Exception('errors.server'.tr()));
       }
       await _hiveService.saveAuth(
         accessToken: model.accessToken,
@@ -65,10 +74,18 @@ class AuthRepositoryImpl implements AuthRepository {
         user: model.user as UserModel,
       );
       return Success(model);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(
+            e,
+            byStatus: const {
+              400: 'auth.google_failed',
+              401: 'auth.google_failed',
+            },
+          ),
+        ),
+      );
     }
   }
 
@@ -85,10 +102,15 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
       return const Success(null);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(
+            e,
+            byStatus: {400: 'errors.check_input', 409: _takenKey(e)},
+          ),
+        ),
+      );
     }
   }
 
@@ -97,10 +119,12 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _remoteDataSource.resendRegisterOtp(email);
       return const Success(null);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(e, byStatus: const {404: 'auth.error_signup_gone'}),
+        ),
+      );
     }
   }
 
@@ -115,7 +139,7 @@ class AuthRepositoryImpl implements AuthRepository {
         code: code,
       );
       if (model.accessToken.isEmpty) {
-        return Failure(Exception('Access token topilmadi'));
+        return Failure(Exception('errors.server'.tr()));
       }
       await _hiveService.saveAuth(
         accessToken: model.accessToken,
@@ -123,10 +147,12 @@ class AuthRepositoryImpl implements AuthRepository {
         user: model.user as UserModel,
       );
       return Success(model);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(e, byStatus: {..._codeErrors, 409: _takenKey(e)}),
+        ),
+      );
     }
   }
 
@@ -135,10 +161,12 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _remoteDataSource.requestPasswordReset(email);
       return const Success(null);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(e, byStatus: const {400: 'auth.invalid_email'}),
+        ),
+      );
     }
   }
 
@@ -155,7 +183,7 @@ class AuthRepositoryImpl implements AuthRepository {
         newPassword: newPassword,
       );
       if (model.accessToken.isEmpty) {
-        return Failure(Exception('Access token topilmadi'));
+        return Failure(Exception('errors.server'.tr()));
       }
       // Stored exactly like a verified registration: the reset issues a real
       // session, and not saving it would leave the user staring at a login
@@ -166,10 +194,8 @@ class AuthRepositoryImpl implements AuthRepository {
         user: model.user as UserModel,
       );
       return Success(model);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e, byStatus: _codeErrors)));
     }
   }
 
@@ -179,10 +205,8 @@ class AuthRepositoryImpl implements AuthRepository {
       final user = await _remoteDataSource.getProfile();
       await _hiveService.saveUser(user);
       return Success(user);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -203,10 +227,18 @@ class AuthRepositoryImpl implements AuthRepository {
       // sign-in.
       await _hiveService.saveUser(user);
       return Success(user);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(
+            e,
+            byStatus: const {
+              400: 'errors.check_input',
+              409: 'auth.error_username_taken',
+            },
+          ),
+        ),
+      );
     }
   }
 
@@ -233,10 +265,12 @@ class AuthRepositoryImpl implements AuthRepository {
         ),
       );
       return Success(slot.publicUrl);
-    } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(
+        Exception(
+          requestErrorText(e, byStatus: const {400: 'auth.avatar_bad_format'}),
+        ),
+      );
     }
   }
 
@@ -260,10 +294,10 @@ class AuthRepositoryImpl implements AuthRepository {
       return switch (data is Map ? data['code'] : null) {
         'PASSWORD_REQUIRED' => const Failure(PasswordNeeded(wrong: false)),
         'WRONG_PASSWORD' => const Failure(PasswordNeeded(wrong: true)),
-        _ => Failure(Exception(_messageFrom(e))),
+        _ => Failure(Exception(requestErrorText(e))),
       };
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -356,13 +390,17 @@ class AuthRepositoryImpl implements AuthRepository {
     await WatchStatsStore().clear();
   }
 
-  String _messageFrom(DioException e) {
-    final data = e.response?.data;
-    if (data is Map) {
-      final msg = data['message'];
-      if (msg is String && msg.isNotEmpty) return msg;
-      if (msg is List && msg.isNotEmpty) return msg.first.toString();
-    }
-    return e.message ?? 'Xatolik yuz berdi';
+  static const _codeErrors = {
+    400: 'auth.error_code',
+    429: 'auth.error_code_tries',
+  };
+
+  /// Which of the two is taken: the server says so only in its sentence.
+  static String _takenKey(Object error) {
+    final data = error is DioException ? error.response?.data : null;
+    final said = data is Map ? '${data['message']}'.toLowerCase() : '';
+    return said.contains('username')
+        ? 'auth.error_username_taken'
+        : 'auth.error_email_taken';
   }
 }

@@ -8,9 +8,11 @@ import 'package:flutter/services.dart';
 
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/extensions/data/mangayomi_repo_store.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 
 /// Handles "Open with Sozo" on an extension repository index file.
 ///
@@ -30,7 +32,13 @@ class RepoFileImport {
   /// Android and iOS both implement the `soplay/repo_file` channel — on iOS via
   /// `RepoFileImport.swift` and the scene delegate's URL contexts. Desktop has
   /// no document-open plumbing, so it opts out.
-  static bool get isSupported => Platform.isAndroid || Platform.isIOS;
+  static bool get isSupported =>
+      !kStoreEdition &&
+      opensFiles(Edition.app, mobile: Platform.isAndroid || Platform.isIOS);
+
+  @visibleForTesting
+  static bool opensFiles(Edition edition, {required bool mobile}) =>
+      edition.full && mobile;
 
   static bool _listening = false;
   static BuildContext? Function()? _contextProvider;
@@ -197,7 +205,7 @@ class _RepoFileSheetState extends State<_RepoFileSheet> {
       if (!mounted) return;
       setState(() {
         _error = true;
-        _result = 'ext.error'.tr(args: ['$e']);
+        _result = 'ext.error'.tr(args: [SourceFailure.of('$e').headline]);
       });
     } finally {
       if (mounted) setState(() => _busy = false);

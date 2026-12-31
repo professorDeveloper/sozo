@@ -1,9 +1,11 @@
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/network/fetch_metadata.dart';
 import 'package:soplay/core/network/http_headers.dart';
 import 'package:soplay/core/network/user_agent.dart';
 
 /// The Referer a provider's CDN wants when the source itself names none.
 String? defaultMediaReferer(String? provider) {
+  if (kStoreEdition) return null;
   switch (provider?.toLowerCase()) {
     case 'asilmedia':
       return 'https://asilmedia.org/';

@@ -15,7 +15,8 @@ enum SourceEcosystem {
   manga('mn:', 'sources.eco_manga'),
   mangayomi('my:', 'sources.eco_mangayomi'),
   jellyfin('jf:', 'sources.eco_jellyfin'),
-  stremio('st:', 'sources.eco_stremio');
+  stremio('st:', 'sources.eco_stremio'),
+  archive('ia:', 'sources.eco_archive');
 
   const SourceEcosystem(this.prefix, this.labelKey);
 

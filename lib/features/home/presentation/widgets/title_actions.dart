@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/rating_text.dart';
-import 'package:soplay/core/deeplink/deeplink_links.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/edition/title_address.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -83,12 +84,16 @@ Future<void> showTitleActions(
     context,
     header: _TitleHeader(movie: movie),
     actions: [
-      SheetAction(
-        value: _TitleAction.play,
-        icon: play.icon,
-        iconColor: AppColors.primary,
-        label: play.label,
-      ),
+      if (!kStoreEdition ||
+          !Catalogue.isId(source) ||
+          link != null ||
+          started != null)
+        SheetAction(
+          value: _TitleAction.play,
+          icon: play.icon,
+          iconColor: AppColors.primary,
+          label: play.label,
+        ),
       if (!private)
         saved.isEmpty
             ? SheetAction(
@@ -159,8 +164,8 @@ Future<void> showTitleActions(
         );
       }
     case _TitleAction.share:
-      final url = buildShareLink(contentUrl: movie.url, provider: source);
-      await share.text('${movieTitle(movie)}\n$url');
+      final url = titleShareLink(contentUrl: movie.url, provider: source);
+      await share.text([movieTitle(movie), ?url].join('\n'));
     case null:
       break;
   }

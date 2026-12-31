@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 import '../entities/media_resolve_entity.dart';
 import '../repositories/detail_repository.dart';
@@ -32,7 +33,11 @@ class ResolveMediaUseCase {
           .resolveMedia(ref: ref, provider: provider, lang: lang)
           .timeout(deadline);
     } on TimeoutException {
-      return Failure(Exception('player.resolve_timeout'.tr()));
+      return Failure(
+        Exception(
+          (kStoreEdition ? 'errors.timeout' : 'player.resolve_timeout').tr(),
+        ),
+      );
     }
   }
 }

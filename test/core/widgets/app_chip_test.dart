@@ -91,5 +91,44 @@ void main() {
       await tester.tap(find.byType(AppChip));
       expect(taps, 1);
     });
+
+    testWidgets('the cross takes it away without choosing it', (tester) async {
+      var taps = 0, removed = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: AppChip(
+                label: 'Dune',
+                onTap: () => taps++,
+                onRemove: () => removed++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      expect((taps, removed), (0, 1));
+    });
+
+    testWidgets('with nothing behind it, it is not a button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(child: AppChip(label: 'Dune', onTap: null)),
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(AppChip)),
+        isSemantics(
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      handle.dispose();
+    });
   });
 }

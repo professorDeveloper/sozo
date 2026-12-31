@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/navigation/app_tab.dart';
@@ -104,8 +105,10 @@ class _HomePageState extends State<HomePage> {
                 ),
                 // Collapses to nothing while the backend is healthy, so the bar
                 // keeps its exact previous geometry in the normal case.
-                const BackendOutageBanner(),
-                const StarPromptBanner(tab: TabId.home),
+                if (!kStoreEdition) ...const [
+                  BackendOutageBanner(),
+                  StarPromptBanner(tab: TabId.home),
+                ],
               ],
             ),
           ),

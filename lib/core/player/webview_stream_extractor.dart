@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/player/extracted_media_headers.dart';
 
 import 'package:flutter/foundation.dart';
@@ -235,6 +236,7 @@ class WebViewStreamExtractor {
     required ExtractorConfigEntity config,
     Map<String, String> pageHeaders = const {},
   }) async {
+    if (kStoreEdition) return null;
     final completer = Completer<ExtractedStream?>();
     Timer? watchdog;
     HeadlessInAppWebView? headless;

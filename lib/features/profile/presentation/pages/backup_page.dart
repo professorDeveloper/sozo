@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/system/share_sheet.dart';
 
@@ -283,7 +284,9 @@ class _BackupPageState extends State<BackupPage> {
         // What a backup holds, then whether this device has one. Two notes
         // rather than a row apiece: neither is something to tap.
         if (_stage != null) SettingsFootnote(_stage!),
-        SettingsFootnote('backup.subtitle'.tr()),
+        SettingsFootnote(
+          (kStoreEdition ? 'edition.backup_note' : 'backup.subtitle').tr(),
+        ),
         SettingsFootnote(_lastLine()),
       ],
     );

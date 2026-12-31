@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
@@ -342,19 +343,19 @@ class _TorrentSearchPageState extends State<TorrentSearchPage> {
             for (final category in categories)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8, bottom: 8),
-                child: ChoiceChip(
-                  label: Text(_categoryLabel(category)),
+                child: AppChip(
+                  label: _categoryLabel(category),
                   selected: _controller.query.category == category,
-                  onSelected: (_) => _controller.setCategory(category),
+                  onTap: () => _controller.setCategory(category),
                 ),
               ),
             const SizedBox(width: 4),
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: ActionChip(
-                avatar: const Icon(Icons.swap_vert_rounded, size: 16),
-                label: Text(_sortLabel(_controller.query.sort)),
-                onPressed: _pickSort,
+              child: AppChip(
+                icon: Icons.swap_vert_rounded,
+                label: _sortLabel(_controller.query.sort),
+                onTap: _pickSort,
               ),
             ),
           ],

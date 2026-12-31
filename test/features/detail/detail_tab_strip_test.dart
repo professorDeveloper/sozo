@@ -9,6 +9,8 @@ void main() {
   late ValueNotifier<bool> pinned;
   var opened = 0;
 
+  final backdrop = BackdropKey();
+
   Future<void> pump(WidgetTester tester) async {
     scroll = ScrollController();
     pinned = ValueNotifier(false);
@@ -37,7 +39,7 @@ void main() {
                     delegate: DetailTabStrip(
                       stripKey: GlobalKey(),
                       pinned: pinned,
-                      above: kToolbarHeight,
+                      backdrop: backdrop,
                       tabBar: AppTabBar(
                         labels: const ['About', 'Similar'],
                         controller: tabs,
@@ -61,6 +63,7 @@ void main() {
                 height: kToolbarHeight,
                 visibility: 1,
                 stripPinned: pinned,
+                backdrop: backdrop,
               ),
             ],
           ),
@@ -69,40 +72,40 @@ void main() {
     );
   }
 
-  double glassIn(WidgetTester tester, Type owner) => tester
-      .widget<GlassEdge>(
+  GlassEdge glassIn(WidgetTester tester, Type owner) =>
+      tester.widget<GlassEdge>(
         find.descendant(
           of: find.byType(owner),
           matching: find.byType(GlassEdge),
         ),
-      )
-      .visibility;
+      );
 
-  double stripGlass(WidgetTester tester) => tester
-      .widget<GlassEdge>(
-        find.descendant(
-          of: find.byType(CustomScrollView),
-          matching: find.byType(GlassEdge),
-        ),
-      )
-      .visibility;
-
-  testWidgets('one pane of glass: the bar\'s, then the pinned strip\'s', (
+  testWidgets('the strip\'s glass carries on from the bar\'s while pinned', (
     tester,
   ) async {
     await pump(tester);
-    expect(glassIn(tester, DetailBarGlass), 1);
-    expect(stripGlass(tester), 0);
+    expect(glassIn(tester, DetailBarGlass).visibility, 1);
+    expect(glassIn(tester, DetailBarGlass).rim, isTrue);
+    expect(glassIn(tester, CustomScrollView).visibility, 0);
 
     scroll.jumpTo(500);
     await tester.pumpAndSettle();
-    expect(glassIn(tester, DetailBarGlass), 0);
-    expect(stripGlass(tester), 1);
+    final bar = glassIn(tester, DetailBarGlass);
+    final strip = glassIn(tester, CustomScrollView);
+    expect(bar.visibility, 1);
+    expect(strip.visibility, 1);
+    expect(bar.rim, isFalse, reason: 'the line is at the strip\'s foot');
+    expect(strip.rim, isTrue);
+    expect(strip.backdrop, same(bar.backdrop), reason: 'no seam between them');
+    expect(
+      tester.getRect(find.byWidget(strip)).top,
+      tester.getRect(find.byWidget(bar)).bottom,
+    );
 
     scroll.jumpTo(100);
     await tester.pumpAndSettle();
-    expect(glassIn(tester, DetailBarGlass), 1);
-    expect(stripGlass(tester), 0);
+    expect(glassIn(tester, DetailBarGlass).rim, isTrue);
+    expect(glassIn(tester, CustomScrollView).visibility, 0);
   });
 
   testWidgets('a tab reached with a key shows it', (tester) async {

@@ -1,0 +1,399 @@
+{
+ "metadata": {
+  "identifier": "Sita_Sings_the_Blues",
+  "mediatype": "movies",
+  "title": "Sita Sings the Blues",
+  "year": "2008",
+  "date": "2008",
+  "publicdate": "2009-03-02 21:45:29",
+  "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "collection": [
+   "feature_films_unsorted",
+   "feature_films",
+   "moviesandfilms",
+   "open-film-trust"
+  ],
+  "creator": "Nina Paley",
+  "runtime": "01:21:31",
+  "description": "Sita is a goddess separated from her beloved Lord and husband Rama. Nina is an animator whose husband moves to India, then dumps her by email. Three hilarious shadow puppets narrate both ancient tragedy and modern comedy in this beautifully animated interpretation of the Indian epic Ramayana. Set to"
+ },
+ "files": [
+  {
+   "name": "SITA_SINGS_MOVIE_ONLY.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "33362"
+  },
+  {
+   "name": "SITA_SINGS_MOVIE_ONLY.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "SITA_SINGS_MOVIE_ONLY.iso",
+   "size": "376449"
+  },
+  {
+   "name": "SITA_SINGS_MOVIE_ONLY.iso",
+   "source": "original",
+   "format": "ISO Image",
+   "title": "DVD ISO (Movie only)",
+   "size": "4480991232"
+  },
+  {
+   "name": "SITA_SINGS_MOVIE_ONLY.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "SITA_SINGS_MOVIE_ONLY.iso",
+   "title": "DVD ISO (Movie only)",
+   "size": "507866186",
+   "length": "4891.26",
+   "width": "640",
+   "height": "360"
+  },
+  {
+   "name": "SITA_SINGS_MOVIE_ONLY.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "SITA_SINGS_MOVIE_ONLY.mp3",
+   "size": "7756"
+  },
+  {
+   "name": "SSTB_1080_FINAL_2009_02.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "33647"
+  },
+  {
+   "name": "SSTB_1080_FINAL_2009_02.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "SSTB_1080_FINAL_2009_02.mov",
+   "size": "352364"
+  },
+  {
+   "name": "SSTB_1080_FINAL_2009_02.mov",
+   "source": "original",
+   "format": "QuickTime",
+   "title": "1080p HD compressed",
+   "size": "16289618317",
+   "length": "4909.99",
+   "width": "1920",
+   "height": "1080"
+  },
+  {
+   "name": "SSTB_1080_FINAL_2009_02.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "SSTB_1080_FINAL_2009_02.mov",
+   "title": "1080p HD compressed",
+   "size": "508033536",
+   "length": "4909.93",
+   "width": "640",
+   "height": "360"
+  },
+  {
+   "name": "SSTB_1080_FINAL_2009_02.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "SSTB_1080_FINAL_2009_02.mp3",
+   "size": "7682"
+  },
+  {
+   "name": "SSTB_2009_02_1920x1080.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "33647"
+  },
+  {
+   "name": "SSTB_2009_02_1920x1080.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "SSTB_2009_02_1920x1080.mov",
+   "size": "397857"
+  },
+  {
+   "name": "SSTB_2009_02_1920x1080.mov",
+   "source": "original",
+   "format": "QuickTime",
+   "title": "1080p HD uncompressed",
+   "size": "210344905307",
+   "length": "4909.99",
+   "width": "1920",
+   "height": "1080"
+  },
+  {
+   "name": "SSTB_2009_02_1920x1080.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "SSTB_2009_02_1920x1080.mov",
+   "title": "1080p HD uncompressed",
+   "size": "507434483",
+   "length": "4909.93",
+   "width": "640",
+   "height": "360"
+  },
+  {
+   "name": "SSTB_2009_02_1920x1080.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "SSTB_2009_02_1920x1080.mp3",
+   "size": "7682"
+  },
+  {
+   "name": "SSTB_MASTER_LoRo_01.L.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "SSTB_MASTER_LoRo_01.L.wav",
+   "size": "7435"
+  },
+  {
+   "name": "SSTB_MASTER_LoRo_01.L_spectrogram.png",
+   "source": "derivative",
+   "format": "Spectrogram",
+   "original": "SSTB_MASTER_LoRo_01.L.wav",
+   "size": "298742"
+  },
+  {
+   "name": "SSTB_MASTER_LoRo_01.R.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "SSTB_MASTER_LoRo_01.R.wav",
+   "size": "7640"
+  },
+  {
+   "name": "SSTB_MASTER_LoRo_01.R_spectrogram.png",
+   "source": "derivative",
+   "format": "Spectrogram",
+   "original": "SSTB_MASTER_LoRo_01.R.wav",
+   "size": "303670"
+  },
+  {
+   "name": "Sita_Sings_the_Blues.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Sita_Sings_the_Blues.ogv",
+   "size": "507536373",
+   "length": "4891.24",
+   "width": "638",
+   "height": "360"
+  },
+  {
+   "name": "Sita_Sings_the_Blues.ogv",
+   "source": "original",
+   "format": "Ogg Video",
+   "size": "352906907",
+   "length": "4891.21",
+   "width": "544",
+   "height": "304"
+  },
+  {
+   "name": "Sita_Sings_the_Blues.thumbs/SITA_SINGS_MOVIE_ONLY_000001.jpg",
+   "source": "derivative",
+   "format": "Thumbnail",
+   "original": "SITA_SINGS_MOVIE_ONLY.iso",
+   "size": "8044"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_1080p.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_1080p.mp4",
+   "size": "360910"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_1080p.mp4",
+   "source": "original",
+   "format": "h.264 MPEG4",
+   "title": "1080p HD",
+   "size": "4428753160",
+   "length": "4891.24",
+   "width": "1920",
+   "height": "1080"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_480p_2150kbps.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_480p_2150kbps.mp4",
+   "size": "358934"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_480p_2150kbps.mp4",
+   "source": "original",
+   "format": "h.264 MPEG4",
+   "title": "480p SD",
+   "size": "1463013630",
+   "length": "4891.24",
+   "width": "848",
+   "height": "480"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_720p.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_720p.mp4",
+   "size": "360152"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_720p.mp4",
+   "source": "original",
+   "format": "h.264 MPEG4",
+   "title": "720p HD",
+   "size": "2594195433",
+   "length": "4891.24",
+   "width": "1280",
+   "height": "720"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC.asr.srt",
+   "source": "original",
+   "format": "SubRip",
+   "size": "65728"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.img",
+   "size": "377507"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.img",
+   "size": "508203081",
+   "length": "4894.77",
+   "width": "640",
+   "height": "360"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.mp3",
+   "size": "9842"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC1.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.img",
+   "size": "464574"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC1.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.img",
+   "size": "154741391",
+   "length": "1487.19",
+   "width": "640",
+   "height": "360"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC3.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.img",
+   "size": "388027"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC3.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.img",
+   "size": "28970576",
+   "length": "279.19",
+   "width": "640",
+   "height": "480"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC4.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.img",
+   "size": "346336"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_DVD_NTSC4.mp4",
+   "source": "derivative",
+   "format": "h.264",
+   "original": "Sita_Sings_the_Blues_DVD_NTSC.img",
+   "size": "10937777",
+   "length": "105.26",
+   "width": "640",
+   "height": "360"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_audio_only.png",
+   "source": "derivative",
+   "format": "PNG",
+   "original": "Sita_Sings_the_Blues_audio_only.flac",
+   "size": "8141"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_audio_only_spectrogram.png",
+   "source": "derivative",
+   "format": "Spectrogram",
+   "original": "Sita_Sings_the_Blues_audio_only.flac",
+   "size": "284858"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_large.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_large.mp4",
+   "size": "366526"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_large.mp4",
+   "source": "original",
+   "format": "h.264 MPEG4",
+   "title": "Large",
+   "size": "872012352",
+   "length": "4891.23",
+   "width": "640",
+   "height": "368"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_medium.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_medium.mp4",
+   "size": "353528"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_medium.mp4",
+   "source": "original",
+   "format": "h.264 MPEG4",
+   "title": "Medium",
+   "size": "499842215",
+   "length": "4891.23",
+   "width": "480",
+   "height": "272"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_small.gif",
+   "source": "derivative",
+   "format": "Animated GIF",
+   "original": "Sita_Sings_the_Blues_small.mp4",
+   "size": "352779"
+  },
+  {
+   "name": "Sita_Sings_the_Blues_small.mp4",
+   "source": "original",
+   "format": "h.264 MPEG4",
+   "title": "Small",
+   "size": "223616052",
+   "length": "4891.23",
+   "width": "320",
+   "height": "176"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "source": "original",
+   "format": "Item Tile",
+   "size": "9883"
+  }
+ ]
+}

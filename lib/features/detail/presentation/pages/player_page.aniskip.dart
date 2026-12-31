@@ -235,6 +235,7 @@ extension _PlayerAlternateSources on _PlayerPageState {
     bool keepPosition = false,
     bool auto = false,
   }) async {
+    if (kStoreEdition) return;
     final controller = _controller;
     final resumeAt = auto
         ? _reachedPosition
@@ -247,6 +248,7 @@ extension _PlayerAlternateSources on _PlayerPageState {
     final args = await AlternateSourceSheet.show(
       context,
       title: widget.args.title,
+      year: widget.args.year,
       provider: widget.args.provider,
       category: _hive.providerCategory(widget.args.provider),
       episodeNumber: _currentEpisodeNumber,
@@ -288,6 +290,7 @@ extension _PlayerAlternateSources on _PlayerPageState {
   /// phone can still try another way each have their own button.
   bool _worthMoving() {
     final url = _videoUrl ?? '';
+    if (kStoreEdition) return false;
     if (_isLive || _inParty || widget.args.title.trim().isEmpty) return false;
     if (url.startsWith('/') || url.startsWith('file:')) return false;
     if (_canTryMpv || _cfWall != null) return false;

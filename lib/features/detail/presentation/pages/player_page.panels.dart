@@ -393,7 +393,7 @@ extension _PlayerPanels on _PlayerPageState {
                   //
                   // Not for live: a channel is one stream, and there is no other
                   // provider carrying the same minute of it.
-                  if (!_isLive)
+                  if (!_isLive && !kStoreEdition)
                     _SettingsTile(
                       icon: Icons.swap_horiz_rounded,
                       label: 'player.change_source'.tr(),
@@ -781,7 +781,7 @@ extension _PlayerPanels on _PlayerPageState {
   /// Referer/Origin, so those sources 403 in the external app and present as a
   /// black screen. Better to say so than to launch into one.
   Future<void> _handOffToExternalPlayer() async {
-    final url = _videoUrl;
+    final url = _publicUrl;
     if (url == null || url.isEmpty) return;
     final headers = _headers;
     if (!ExternalPlayer.canHandOff(url, headers)) {

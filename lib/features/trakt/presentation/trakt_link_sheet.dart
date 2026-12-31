@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -12,6 +13,7 @@ import 'package:soplay/features/trakt/data/trakt_link_store.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
 import 'package:soplay/features/trakt/data/trakt_tracker.dart';
 import 'package:soplay/features/trakt/presentation/trakt_brand.dart';
+import 'package:soplay/features/trakt/presentation/trakt_hub_controller.dart';
 
 /// Ties a title on a source to the right film or show on Trakt, by hand.
 ///
@@ -109,7 +111,7 @@ class _TraktLinkSheetState extends State<TraktLinkSheet> {
       setState(() => _results = found);
     } catch (e) {
       if (!mounted || gen != _generation) return;
-      setState(() => _error = e is TraktException ? e.message : '$e');
+      setState(() => _error = TraktHubController.describe(e));
     } finally {
       if (mounted && gen == _generation) setState(() => _loading = false);
     }
@@ -207,18 +209,12 @@ class _TraktLinkSheetState extends State<TraktLinkSheet> {
                 child: Row(
                   children: [
                     for (final k in ['show', 'movie']) ...[
-                      ChoiceChip(
-                        label: Text(
-                          k == 'show' ? 'trakt.show'.tr() : 'trakt.movie'.tr(),
-                        ),
+                      AppChip(
+                        label: k == 'show'
+                            ? 'trakt.show'.tr()
+                            : 'trakt.movie'.tr(),
                         selected: _kind == k,
-                        showCheckmark: false,
-                        selectedColor: kTraktRed.withValues(alpha: 0.22),
-                        side: BorderSide(
-                          color: _kind == k ? kTraktRed : AppColors.border,
-                          width: 0.8,
-                        ),
-                        onSelected: (_) {
+                        onTap: () {
                           setState(() => _kind = k);
                           _search();
                         },

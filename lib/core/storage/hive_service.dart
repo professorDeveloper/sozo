@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../constants/app_constants.dart';
+import '../edition/edition.dart';
 import '../native/player_controls_style.dart';
 import '../player/quality_preference.dart';
 import 'profile_scope.dart';
@@ -13,6 +14,10 @@ import '../../features/onboarding/domain/taste_profile.dart';
 import '../../features/detail/domain/entities/subtitle_style.dart';
 
 class HiveService {
+  HiveService({this.edition = Edition.app});
+
+  final Edition edition;
+
   final Box _authBox = Hive.box(AppConstants.authBox);
   final Box _settingsBox = Hive.box(AppConstants.settingsBox);
 
@@ -105,7 +110,17 @@ class HiveService {
         _settingsBox.get(AppConstants.currentProviderKey, defaultValue: '')
             as String;
 
-    return saved.isEmpty ? AppConstants.defaultProviderId : saved;
+    return edition.providerOr(
+      saved,
+      fullDefault: AppConstants.defaultProviderId,
+    );
+  }
+
+  /// The source this person chose, or empty when none was chosen or this
+  /// build does not have it.
+  String get pickedProvider {
+    final saved = _settingsBox.get(AppConstants.currentProviderKey);
+    return saved is String && edition.allowsProvider(saved) ? saved : '';
   }
 
   /// Fires whenever the current source changes, whoever changed it.
@@ -132,7 +147,9 @@ class HiveService {
     final raw = _settingsBox.get(AppConstants.modeProvidersKey);
     if (raw is! Map) return null;
     final id = raw[modeId];
-    return id is String && id.isNotEmpty ? id : null;
+    return id is String && id.isNotEmpty && edition.allowsProvider(id)
+        ? id
+        : null;
   }
 
   Future<void> rememberProviderForMode(String modeId, String providerId) async {
@@ -472,6 +489,8 @@ class HiveService {
   /// client that starts six files back to back — a gap turns a ban into a
   /// slower queue.
   int get downloadCooldownSeconds {
+    // Its row is not in the store build, so a saved pause could not be undone.
+    if (edition.store) return 0;
     final raw = _settingsBox.get(
       AppConstants.downloadCooldownKey,
       defaultValue: 0,
@@ -908,6 +927,7 @@ class HiveService {
   }
 
   bool get heroTrailerAutoplay {
+    if (edition.store) return false;
     return _settingsBox.get(
           AppConstants.heroTrailerAutoplayKey,
           defaultValue: true,
@@ -1265,7 +1285,10 @@ class HiveService {
   List<String> get tabOrder {
     final v = _settingsBox.get('tab_order');
     if (v is List) return v.map((e) => e.toString()).toList();
-    return const ['home', 'search', 'shorts', 'myList', 'profile'];
+    return [
+      for (final id in const ['home', 'search', 'shorts', 'myList', 'profile'])
+        if (edition.allowsTab(id)) id,
+    ];
   }
 
   Future<void> setTabOrder(List<String> ids) =>
@@ -1289,7 +1312,7 @@ class HiveService {
   /// explicitly keeps that choice; one that never touched it starts off —
   /// the old switch defaulted on, and a default is not a choice.
   bool get showAdultContent {
-    if (ProfileScope.isKids) return false;
+    if (edition.store || ProfileScope.isKids) return false;
     final chosen = _settingsBox.get(
       ProfileScope.key(AppConstants.adultContentKey),
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/anilist/data/anilist_api.dart';
@@ -85,12 +86,12 @@ class AnilistService extends ChangeNotifier {
     final denied = uri.queryParameters['error']?.trim();
 
     if (denied != null && denied.isNotEmpty) {
-      _lastError = 'AniList connection was cancelled';
+      _lastError = 'errors.link_cancelled'.tr(args: const ['AniList']);
       notifyListeners();
       return;
     }
     if (code == null || code.isEmpty) {
-      _lastError = 'AniList returned no authorization code';
+      _lastError = 'errors.link_failed'.tr(args: const ['AniList']);
       notifyListeners();
       return;
     }
@@ -99,10 +100,8 @@ class AnilistService extends ChangeNotifier {
     notifyListeners();
     try {
       await completeLink(code);
-    } catch (e) {
-      _lastError = e is AnilistException
-          ? e.message
-          : 'Could not connect to AniList';
+    } catch (_) {
+      _lastError = 'errors.link_failed'.tr(args: const ['AniList']);
     } finally {
       _linking = false;
       notifyListeners();

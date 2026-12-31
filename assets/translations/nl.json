@@ -92,7 +92,16 @@
     "code_resent": "Code opnieuw verstuurd. Kijk in je mail.",
     "verify": "Bevestigen",
     "avatar_bad_format": "Beeldformaat wordt niet ondersteund (jpg, png, webp)",
-    "verification_code": "Verificatiecode"
+    "verification_code": "Verificatiecode",
+    "error_credentials": "E-mail, gebruikersnaam of wachtwoord klopt niet.",
+    "error_email_taken": "Er bestaat al een account met dit e-mailadres.",
+    "error_username_taken": "Deze gebruikersnaam is al bezet. Kies een andere.",
+    "error_code": "Deze code klopt niet of is verlopen.",
+    "error_code_tries": "Te veel pogingen. Wacht even en vraag dan een nieuwe code aan.",
+    "error_signup_gone": "Deze aanmelding is verlopen. Registreer je opnieuw.",
+    "code_sent_to": "We hebben een 6-cijferige code gestuurd naar",
+    "code_not_received": "Geen code ontvangen?",
+    "sending": "Versturen…"
   },
   "onboarding": {
     "skip": "Overslaan",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Je account, lijsten, kijkgeschiedenis en reacties worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
     "delete_account_done": "Je account is verwijderd",
     "delete_account_wrong": "Het wachtwoord klopt niet",
-    "delete_account_failed": "Het account kon niet worden verwijderd. Controleer je verbinding en probeer het opnieuw."
+    "delete_account_failed": "Het account kon niet worden verwijderd. Controleer je verbinding en probeer het opnieuw.",
+    "nav_security": "Beveiliging",
+    "mode_cloud": "Cloud",
+    "mode_hybrid": "Hybride",
+    "mode_local": "Lokaal"
   },
   "appearance": {
     "title": "Weergave",
@@ -1041,7 +1054,12 @@
     "timeout": "Time-out. Probeer het opnieuw.",
     "empty": "Geen inhoud beschikbaar.",
     "source_http": "De server van de bron gaf een fout terug ({}).",
-    "no_browser": "Geen app op dit apparaat kan die link openen."
+    "no_browser": "Geen app op dit apparaat kan die link openen.",
+    "check_input": "Controleer wat je hebt ingevuld en probeer het opnieuw.",
+    "link_expired": "De koppeling met {} is verlopen. Koppel opnieuw.",
+    "link_cancelled": "De koppeling met {} is geannuleerd.",
+    "link_failed": "{} koppelen is niet gelukt. Probeer het opnieuw.",
+    "account_blocked": "Dit account is geblokkeerd."
   },
   "navigation": {
     "home": "Start",
@@ -1554,6 +1572,12 @@
     "download_queued_n": "{} aan de downloads toegevoegd",
     "download_batch_title": "Meerdere afleveringen downloaden?",
     "download_batch_body": "Afleveringen {range} komen in de wachtrij — {count} in totaal. Via mobiele data kan dit meerdere gigabytes zijn.",
+    "next_in_series": "Volgende in de reeks",
+    "download_next": "Volgende afleveringen",
+    "download_unwatched": "Alles wat nog niet bekeken is",
+    "download_choose": "Afleveringen kiezen",
+    "download_preparing": "Afleveringen worden voorbereid. Je vindt ze bij Downloads.",
+    "show_translation": "Vertaling tonen",
     "relations": "Verwante titels",
     "no_relations": "Er zijn geen verwante titels bij deze gevonden.",
     "relations_failed": "Verwante titels konden niet worden geladen.",
@@ -1790,7 +1814,8 @@
     "sign_in_prompt": "Log in om een reactie te plaatsen",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · tik om te tonen",
-    "unwatched_hidden": "Nog niet gezien · tik om te tonen"
+    "unwatched_hidden": "Nog niet gezien · tik om te tonen",
+    "not_allowed": "Je kunt deze reactie niet wijzigen."
   },
   "downloads": {
     "view_titles": "Titels",
@@ -1914,7 +1939,10 @@
     "reason_copyright": "Auteursrecht",
     "reason_other": "Anders",
     "note_hint": "Extra opmerking (optioneel)",
-    "submit": "Versturen"
+    "submit": "Versturen",
+    "error_new_account": "Nieuwe accounts kunnen nog niets melden. Probeer het later opnieuw.",
+    "error_already": "Je hebt dit al gemeld.",
+    "error_limit": "Te veel meldingen voor nu. Probeer het later opnieuw."
   },
   "ios": {
     "sources_title": "Extensiebronnen",
@@ -2131,7 +2159,8 @@
     "pending_updates_note": "Worden vanzelf verstuurd zodra er weer verbinding is. Tik om nu te versturen.",
     "pending_sending": "Versturen…",
     "pending_all_sent": "{} verstuurd. Er wacht niets meer.",
-    "pending_some_left": "{} wachten nog — ze worden vanzelf verstuurd."
+    "pending_some_left": "{} wachten nog — ze worden vanzelf verstuurd.",
+    "service_down": "AniList ligt er nu uit. Probeer het later opnieuw."
   },
   "mal": {
     "connect": "MyAnimeList koppelen",
@@ -2373,6 +2402,17 @@
     "manga_hint": "Mangabronnen zitten er niet in, je installeert ze. Voeg een repository toe en alle bronnen erin verschijnen hier."
   },
   "home_rails": {
+    "popular_movies": "Populaire films",
+    "popular_series": "Populaire series",
+    "trending_movies": "Trending films",
+    "trending_series": "Trending series",
+    "top_movies": "Best beoordeelde films",
+    "top_series": "Best beoordeelde series",
+    "latest_movies": "Nieuwe films",
+    "latest_series": "Nieuwe series",
+    "now_playing": "Nu in de bioscoop",
+    "airing_today": "Vandaag op tv",
+    "on_the_air": "Nu op tv",
     "title": "Indeling startscherm",
     "entry_title": "Startscherm aanpassen",
     "entry_subtitle": "Kies welke rijen verschijnen en in welke volgorde",
@@ -2584,6 +2624,7 @@
     "eco_mangayomi": "Mangayomi",
     "eco_jellyfin": "Jellyfin",
     "eco_stremio": "Stremio",
+    "eco_archive": "Internet Archive",
     "eco_all": "Alle",
     "language_not_stated": "Taal niet vermeld · {}",
     "installed": "Geïnstalleerd",
@@ -2688,6 +2729,28 @@
     "miss_nothing_to_search": "Er is hier niets om een bron mee op te zoeken.",
     "approximate_source": "Beste gok",
     "approximate_source_hint": "Er is geen light-novelbron geïnstalleerd, dus is deze mangabron gebruikt. Dit kan de bewerking zijn in plaats van de roman."
+  },
+  "edition": {
+    "unavailable": "Dit hoort niet bij deze app",
+    "unavailable_body": "De link of titel die je opende hoort bij iets wat deze app niet heeft. Je kunt de titel in de catalogus opzoeken.",
+    "search_catalogue": "Zoeken in de catalogus",
+    "open_title": "Titelpagina openen",
+    "not_here": "Hier niet af te spelen",
+    "not_here_body": "Sozo heeft deze titel niet. Je kunt nog steeds zien waar je hem kunt kijken, de trailer afspelen, hem bijhouden en in je lijsten bewaren.",
+    "not_here_read": "Hier niet te lezen",
+    "not_here_read_body": "Sozo heeft deze titel niet. Je kunt hem nog steeds bijhouden en in je lijsten bewaren.",
+    "where_to_watch": "Waar te kijken",
+    "looking": "Je bibliotheken worden bekeken…",
+    "no_libraries": "Nog geen bibliotheek gekoppeld.",
+    "sources_note": "Wat Start en Zoeken laten zien: een catalogus om door te bladeren, of een bibliotheek die afspeelt, zoals je eigen Jellyfin-server.",
+    "weak_results": "Niets hier lijkt op „{query}”.",
+    "party_not_here": "Deze party kijkt iets wat Sozo hier niet kan afspelen.",
+    "backup_note": "Kijkgeschiedenis, lijsten en instellingen. Aanmeldingen horen er niet bij.",
+    "slide_1_title": "Films en series op één plek",
+    "slide_1_body": "Zoek een titel op, zie wie erin speelt, bekijk de trailer en ontdek waar hij te zien is.",
+    "slide_2_title": "Je lijsten en je bibliotheek",
+    "slide_2_body": "Houd bij wat je kijkt, koppel AniList, MyAnimeList of Trakt en speel af vanaf je eigen Jellyfin-server.",
+    "credits": "Gegevens en afbeeldingen van films en series: TMDB. Waar te kijken: JustWatch, via TMDB. Anime en manga: AniList."
   },
   "watch": {
     "services_title": "Streamingdiensten",
@@ -2905,6 +2968,27 @@
     "error_url": "Vul het adres van de server in.",
     "error_username": "Vul je gebruikersnaam in."
   },
+  "archive": {
+    "description": "Oude en vrije films die je wettelijk gratis mag kijken",
+    "most_watched": "Meest bekeken",
+    "silent": "Stomme films",
+    "scifi_horror": "Sciencefiction en horror",
+    "noir": "Film noir",
+    "cartoons": "Klassieke tekenfilms",
+    "everyday": "Het leven in oude films",
+    "newsreels": "Bioscoopjournaals",
+    "first_films": "De eerste films",
+    "open_films": "Moderne vrije films",
+    "part": "Deel",
+    "auto_subtitles": "Automatische ondertiteling",
+    "error_unreachable": "Kan het Internet Archive niet bereiken. Controleer je verbinding en probeer het opnieuw.",
+    "error_slow": "Het Internet Archive is nu traag. Probeer het zo nog eens.",
+    "error_busy": "Het Internet Archive is druk. Probeer het over een minuut opnieuw.",
+    "error_server": "Het Internet Archive heeft nu een probleem. Probeer het later opnieuw.",
+    "error_not_found": "Het Internet Archive heeft deze film niet meer.",
+    "error_not_offered": "Sozo toont deze titel niet, omdat niet duidelijk is of je hem vrij mag kijken.",
+    "error_no_file": "Dit item bevat geen video die afgespeeld kan worden."
+  },
   "stremio": {
     "add_menu": "Stremio-add-on toevoegen",
     "row_title": "Stremio-add-ons",
@@ -2995,8 +3079,8 @@
     "delete_watched": "Bekeken downloads verwijderen",
     "delete_watched_desc": "Alleen automatische downloads. Wat je zelf hebt opgeslagen blijft.",
     "section_playback": "Hierna",
-    "prefetch_episode": "Volgende aflevering voorbereiden",
-    "prefetch_episode_desc": "Zoek tegen het einde van een aflevering de volgende alvast op, zodat die sneller start",
+    "prefetch_episode": "Afspelen alvast voorbereiden",
+    "prefetch_episode_desc": "Zoekt de video al voordat je op Verder tikt, en tegen het einde van een aflevering de volgende, zodat beide sneller starten",
     "up_next_prompt": "Melding «Hierna»",
     "up_next_prompt_desc": "Een aftelling vóór de volgende aflevering, met Annuleren",
     "seconds": "{} s",

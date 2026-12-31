@@ -31,7 +31,7 @@ void main() {
     });
 
     test('extension hosts and Jellyfin are not', () {
-      for (final p in ['cs:a', 'an:b', 'mn:c', 'my:d', 'jf:e']) {
+      for (final p in ['cs:a', 'an:b', 'mn:c', 'my:d', 'jf:e', 'st:f', 'ia:g']) {
         expect(FollowCoverage.serverCovers(_t(p)), isFalse, reason: p);
       }
     });

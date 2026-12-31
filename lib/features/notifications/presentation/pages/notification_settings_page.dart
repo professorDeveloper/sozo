@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/data/airing_reminders.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
@@ -188,7 +189,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage>
       await _readPermission();
       if (!ok) return;
     }
-    final latest = getIt<FollowService>().list().firstOrNull;
+    final latest = getIt<FollowService>().visible().firstOrNull;
     await _service.showTest(
       sample: latest == null
           ? null
@@ -336,7 +337,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage>
             ),
           ],
         ),
-        SettingsFootnote('release_notify.check_background_note'.tr()),
+        if (!kStoreEdition)
+          SettingsFootnote('release_notify.check_background_note'.tr()),
         const SizedBox(height: 20),
         SettingsCard(
           children: [

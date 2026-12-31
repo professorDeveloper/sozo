@@ -44,6 +44,8 @@ void main() {
     gate.complete('media');
     expect(await taken, 'media');
     expect(loads, 1);
+    expect(slot.covers('ep2'), isFalse, reason: 'it was handed over');
+    expect(await slot.take('ep2'), isNull);
   });
 
   test('a failing load leaves nothing behind', () async {

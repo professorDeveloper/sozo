@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:palette_generator/palette_generator.dart';
+import 'package:soplay/core/glass/glass_surface.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -795,20 +796,10 @@ class _ActorTopBar extends StatelessWidget {
     return Stack(
       children: [
         IgnorePointer(
-          child: Opacity(
-            opacity: solid,
-            child: Container(
-              height: topPad + kToolbarHeight,
-              decoration: BoxDecoration(
-                color: AppColors.background.withValues(alpha: 0.96),
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppColors.divider.withValues(alpha: solid),
-                    width: 0.5,
-                  ),
-                ),
-              ),
-            ),
+          child: SizedBox(
+            height: topPad + kToolbarHeight,
+            width: double.infinity,
+            child: GlassEdge.frosted(visibility: solid),
           ),
         ),
         Padding(
@@ -827,6 +818,7 @@ class _ActorTopBar extends StatelessWidget {
                     icon: Icons.arrow_back_ios_new_rounded,
                     semanticLabel: 'general.back'.tr(),
                     onTap: onBack,
+                    onBar: AlwaysStoppedAnimation(solid),
                   ),
                 ),
                 const SizedBox(width: 10),

@@ -77,7 +77,7 @@ class _HomeRailCustomizerSheetState extends State<_HomeRailCustomizerSheet> {
   }
 
   void _reset() => setState(() {
-    _order = List.of(HomeRail.defaults);
+    _order = sanitizeRailOrder(const []);
     _hidden = {...HomeRail.optIn};
   });
 

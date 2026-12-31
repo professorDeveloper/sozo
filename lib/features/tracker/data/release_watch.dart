@@ -266,7 +266,7 @@ class ReleaseWatch with WidgetsBindingObserver {
       final signed = signedIn;
       final live = sync.serverLive;
       final titles = [
-        for (final t in follows.list())
+        for (final t in follows.visible())
           if (FollowCoverage.deviceChecks(t, signedIn: signed, serverLive: live))
             WatchedTitle.of(t, notify: deviceAnnounces(t)),
       ];

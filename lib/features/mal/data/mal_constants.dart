@@ -26,9 +26,12 @@ class MalConstants {
 }
 
 class MalException implements Exception {
-  const MalException(this.message);
+  const MalException(this.message, {this.expired = false});
 
   final String message;
+
+  /// The account has to be connected again.
+  final bool expired;
 
   @override
   String toString() => message;

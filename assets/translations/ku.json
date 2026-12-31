@@ -92,7 +92,16 @@
     "code_resent": "Kod dîsa hat şandin. E-nameya xwe kontrol bike.",
     "verify": "Piştrast bike",
     "avatar_bad_format": "Formata wêneyê nayê piştgirtin (jpg, png, webp)",
-    "verification_code": "Koda piştrastkirinê"
+    "verification_code": "Koda piştrastkirinê",
+    "error_credentials": "E-name, navê bikarhêner an şîfre şaş e.",
+    "error_email_taken": "Bi vê e-nameyê jixwe hesabek heye.",
+    "error_username_taken": "Ev navê bikarhêner hatiye girtin. Yekî din hilbijêre.",
+    "error_code": "Ev kod şaş e an dema wê derbas bûye.",
+    "error_code_tries": "Pir hewldan. Hinekî bisekine, paşê kodeke nû bixwaze.",
+    "error_signup_gone": "Dema vê qeydkirinê derbas bû. Ji nû ve qeyd bibe.",
+    "code_sent_to": "Me kodeke 6 reqemî şand bo",
+    "code_not_received": "Kod negihîşt te?",
+    "sending": "Tê şandin…"
   },
   "onboarding": {
     "skip": "Derbas bike",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Hesabê te, lîsteyên te, dîroka temaşekirinê û şîroveyên te dê ji bo her tim werin jêbirin. Ev nayê vegerandin.",
     "delete_account_done": "Hesabê te hat jêbirin",
     "delete_account_wrong": "Şîfre ne rast e",
-    "delete_account_failed": "Hesab nehat jêbirin. Girêdana xwe kontrol bike û dîsa biceribîne."
+    "delete_account_failed": "Hesab nehat jêbirin. Girêdana xwe kontrol bike û dîsa biceribîne.",
+    "nav_security": "Ewlehî",
+    "mode_cloud": "Ewr",
+    "mode_hybrid": "Têkel",
+    "mode_local": "Herêmî"
   },
   "appearance": {
     "title": "Xuyang",
@@ -1041,7 +1054,12 @@
     "timeout": "Dema daxwazê derbas bû. Ji kerema xwe dîsa biceribîne.",
     "empty": "Tu naverok tune.",
     "source_http": "Serverê çavkaniyê bi çewtiyekê bersiv da ({}).",
-    "no_browser": "Li ser vê cîhazê tu sepan nikare wê girêdanê veke."
+    "no_browser": "Li ser vê cîhazê tu sepan nikare wê girêdanê veke.",
+    "check_input": "Tiştên ku te nivîsandine kontrol bike û dîsa biceribîne.",
+    "link_expired": "Girêdana bi {} re qediya. Dîsa girê bide.",
+    "link_cancelled": "Girêdana bi {} re hat betalkirin.",
+    "link_failed": "{} nehat girêdan. Dîsa biceribîne.",
+    "account_blocked": "Ev hesab hatiye astengkirin."
   },
   "navigation": {
     "home": "Serûpel",
@@ -1554,6 +1572,12 @@
     "download_queued_n": "{} li daxistinan hatin zêdekirin",
     "download_batch_title": "Çend beşan daxînî?",
     "download_batch_body": "Beşên {range} dê bikevin rêzê — bi tevahî {count}. Bi daneyên mobîl ev dikare çend gîgabayt be.",
+    "next_in_series": "Di rêzê de ya din",
+    "download_next": "Beşên din",
+    "download_unwatched": "Hemû yên ku hîn nehatine temaşekirin",
+    "download_choose": "Beşan hilbijêre",
+    "download_preparing": "Beş têne amadekirin. Ew ê di Daxistinan de xuya bibin.",
+    "show_translation": "Wergerê nîşan bide",
     "relations": "Têkilî",
     "no_relations": "Ji bo vê tu sernavên têkildar nehatin dîtin.",
     "relations_failed": "Sernavên têkildar nehatin barkirin.",
@@ -1790,7 +1814,8 @@
     "sign_in_prompt": "Ji bo şîroveyekê têkeve",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · ji bo dîtinê bitikîne",
-    "unwatched_hidden": "Hîn nehatiye temaşekirin · ji bo dîtinê bitikîne"
+    "unwatched_hidden": "Hîn nehatiye temaşekirin · ji bo dîtinê bitikîne",
+    "not_allowed": "Tu nikarî vê şîroveyê biguherînî."
   },
   "downloads": {
     "view_titles": "Sernav",
@@ -1914,7 +1939,10 @@
     "reason_copyright": "Mafê kopiyê",
     "reason_other": "Yên din",
     "note_hint": "Nota zêde (bijarte)",
-    "submit": "Bişîne"
+    "submit": "Bişîne",
+    "error_new_account": "Hesabên nû hê nikarin raporan bişînin. Paşê biceribîne.",
+    "error_already": "Te ev jixwe rapor kiriye.",
+    "error_limit": "Ji bo niha pir rapor. Paşê biceribîne."
   },
   "ios": {
     "sources_title": "Çavkaniyên pêvekan",
@@ -2131,7 +2159,8 @@
     "pending_updates_note": "Dema girêdan vegere bixweber tên şandin. Ji bo niha şandinê bitikîne.",
     "pending_sending": "Tê şandin…",
     "pending_all_sent": "{} hatin şandin. Tiştek li bendê nîne.",
-    "pending_some_left": "{} hîn li bendê ne — ew ê bixweber werin şandin."
+    "pending_some_left": "{} hîn li bendê ne — ew ê bixweber werin şandin.",
+    "service_down": "AniList niha naxebite. Paşê biceribîne."
   },
   "mal": {
     "connect": "MyAnimeList girê bide",
@@ -2180,7 +2209,7 @@
     "title": "Kontrola TV",
     "no_devices": "Hîn TV-yên girêdayî tune. Pêşî yekê ji sepana TV girê bide.",
     "load_failed": "TV-yên te nehatin barkirin.",
-    "tv_offline": "TV offline e",
+    "tv_offline": "TV derhêl e",
     "idle": "Tiştek nayê lêdan",
     "command_failed": "Ev negihîşt TV",
     "search_on_tv": "LI SER TV BIGERE",
@@ -2196,8 +2225,8 @@
     "navigation": "NAVÎGASYON",
     "playback": "LÊDAN",
     "pick_device": "Kîjan TV?",
-    "device_online": "Online",
-    "device_offline": "Offline — Sozo li ser wê veke"
+    "device_online": "Serhêl",
+    "device_offline": "Derhêl — Sozo li ser wê veke"
   },
   "live_tv": {
     "channels": "Kanal",
@@ -2373,6 +2402,17 @@
     "manga_hint": "Çavkaniyên mangayê tên sazkirin, ne di nav sepanê de ne. Depoyekê zêde bike û hemû çavkaniyên tê de li vir xuya dibin."
   },
   "home_rails": {
+    "popular_movies": "Fîlmên populer",
+    "popular_series": "Rêzefîlmên populer",
+    "trending_movies": "Fîlmên li trendê",
+    "trending_series": "Rêzefîlmên li trendê",
+    "top_movies": "Fîlmên herî baş nirxandî",
+    "top_series": "Rêzefîlmên herî baş nirxandî",
+    "latest_movies": "Fîlmên nû",
+    "latest_series": "Rêzefîlmên nû",
+    "now_playing": "Niha li sînemayan",
+    "airing_today": "Îro tê weşandin",
+    "on_the_air": "Niha tê weşandin",
     "title": "Rêxistina Serûpelê",
     "entry_title": "Serûpelê xwerû bike",
     "entry_subtitle": "Hilbijêre ka kîjan rêz xuya dibin û bi çi rêzê",
@@ -2584,6 +2624,7 @@
     "eco_mangayomi": "Mangayomi",
     "eco_jellyfin": "Jellyfin",
     "eco_stremio": "Stremio",
+    "eco_archive": "Internet Archive",
     "eco_all": "Hemû",
     "language_not_stated": "Ziman nehatiye diyarkirin · {}",
     "installed": "Sazkirî",
@@ -2631,8 +2672,8 @@
     "v_blocked": "Astengkirî",
     "v_dead": "Naxebite",
     "v_empty": "Vala",
-    "v_empty_body": "This source answered, but its catalogue came back empty. That is often what a site looks like once it has shut the app out.",
-    "v_failing_body": "The last check of this source failed. One failure can be a bad minute — check again to find out.",
+    "v_empty_body": "Vê çavkaniyê bersiv da, lê kataloga wê vala hat. Malperek ku rê li ber sepanê girtiye pir caran wiha xuya dike.",
+    "v_failing_body": "Kontrola dawî ya vê çavkaniyê bi ser neket. Yek têkçûn dikare tenê bêşansî be — ji bo zanînê dîsa kontrol bike.",
     "v_failing": "Bersiv nade",
     "v_outdated": "Nûkirin pêwîst e",
     "v_unknown": "Hîn nehatiye kontrolkirin",
@@ -2688,6 +2729,28 @@
     "miss_nothing_to_search": "Li vir tiştek tune ku pê li çavkaniyekê were gerîn.",
     "approximate_source": "Texmîna herî baş",
     "approximate_source_hint": "Tu çavkaniyeke light novel sazkirî nîne, ji ber vê ev çavkaniya mangayê hat bikaranîn. Dibe ku ew adaptasyon be, ne roman."
+  },
+  "edition": {
+    "unavailable": "Ev ne beşek ji vê sepanê ye",
+    "unavailable_body": "Girêdan an sernavê ku te vekir aîdî tiştekî ye ku di vê sepanê de tune. Tu dikarî sernavê di katalogê de bigerî.",
+    "search_catalogue": "Di katalogê de bigere",
+    "open_title": "Rûpela sernavê veke",
+    "not_here": "Li vir nayê lîstin",
+    "not_here_body": "Sozo vî sernavî nîne. Dîsa jî tu dikarî bibînî li ku tê temaşekirin, trailerê lê bidî, bişopînî û di lîsteyên xwe de bihêlî.",
+    "not_here_read": "Li vir nayê xwendin",
+    "not_here_read_body": "Sozo vî sernavî nîne. Dîsa jî tu dikarî bişopînî û di lîsteyên xwe de bihêlî.",
+    "where_to_watch": "Li ku tê temaşekirin",
+    "looking": "Pirtûkxaneyên te tên kontrolkirin…",
+    "no_libraries": "Hêj tu pirtûkxane nehatiye girêdan.",
+    "sources_note": "Tiştê ku Serûpel û Lêgerîn nîşan didin: katalogek ji bo gerê, an pirtûkxaneyek ku tê lîstin, wek serverê te yê Jellyfin.",
+    "weak_results": "Tiştek li vir wek “{query}” naxuye.",
+    "party_not_here": "Ev partî li tiştekî temaşe dike ku Sozo li vir nikare lê bide.",
+    "backup_note": "Dîroka temaşekirinê, lîste û mîheng. Têketin tê de nînin.",
+    "slide_1_title": "Fîlm û rêzefîlm li yek cihî",
+    "slide_1_body": "Li sernavekî bigere, lîstikvanan bibîne, trailerê temaşe bike û fêr bibe li ku tê weşandin.",
+    "slide_2_title": "Lîsteyên te û pirtûkxaneya te",
+    "slide_2_body": "Tiştên ku tu temaşe dikî bişopîne, AniList, MyAnimeList an Trakt girê bide, û ji serverê xwe yê Jellyfin lê bide.",
+    "credits": "Agahî û wêneyên fîlm û rêzefîlman: TMDB. Li ku tê temaşekirin: JustWatch, bi rêya TMDB. Anîme û manga: AniList."
   },
   "watch": {
     "services_title": "Xizmetên streamingê",
@@ -2905,6 +2968,27 @@
     "error_url": "Navnîşana serverê binivîse.",
     "error_username": "Navê bikarhênerê xwe binivîse."
   },
+  "archive": {
+    "description": "Fîlmên kevn û vekirî yên ku li gorî qanûnê belaş in",
+    "most_watched": "Herî zêde temaşekirî",
+    "silent": "Fîlmên bêdeng",
+    "scifi_horror": "Zanistî-xeyalî û tirs",
+    "noir": "Fîlma noir",
+    "cartoons": "Kartonên klasîk",
+    "everyday": "Jiyan di fîlmên kevn de",
+    "newsreels": "Nûçeyên sînemayê",
+    "first_films": "Fîlmên yekem",
+    "open_films": "Fîlmên vekirî yên nûjen",
+    "part": "Beş",
+    "auto_subtitles": "Jêrnivîsên otomatîk",
+    "error_unreachable": "Negihîşt Internet Archive. Girêdana xwe kontrol bike û dîsa biceribîne.",
+    "error_slow": "Internet Archive niha hêdî ye. Piştî demeke kin dîsa biceribîne.",
+    "error_busy": "Internet Archive mijûl e. Piştî deqeyekê dîsa biceribîne.",
+    "error_server": "Pirsgirêkeke Internet Archive heye. Paşê dîsa biceribîne.",
+    "error_not_found": "Ev fîlm êdî li Internet Archive tune ye.",
+    "error_not_offered": "Sozo vê nîşan nade, ji ber ku ne diyar e ku li gorî qanûnê belaş e.",
+    "error_no_file": "Di vê hêmanê de vîdyoyeke ku were lêdan tune ye."
+  },
   "stremio": {
     "add_menu": "Pêveka Stremio zêde bike",
     "row_title": "Pêvekên Stremio",
@@ -2995,8 +3079,8 @@
     "delete_watched": "Daxistinên temaşekirî jê bibe",
     "delete_watched_desc": "Tenê daxistinên otomatîk. Her tiştê ku te bi xwe tomar kiriye dimîne.",
     "section_playback": "Ya paşê",
-    "prefetch_episode": "Beşa din amade bike",
-    "prefetch_episode_desc": "Nêzîkî dawiya beşekê, li ya din bigere da ku zûtir dest pê bike",
+    "prefetch_episode": "Lêdanê ji berê ve amade bike",
+    "prefetch_episode_desc": "Berî ku tu Bidomîne bitikînî vîdyoyê dibîne, û nêzîkî dawiya beşê beşa din jî, da ku herdu zûtir dest pê bikin",
     "up_next_prompt": "Pêşniyara Ya paşê",
     "up_next_prompt_desc": "Hejmartineke berevajî berî beşa din, bi Betal bike",
     "seconds": "{} s",

@@ -89,6 +89,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a film filed as one episode is a film', (tester) async {
+    HistoryItem film(int n) => HistoryItem(
+      contentUrl: 'f$n',
+      provider: 'p',
+      title: 'Film $n',
+      isSerial: true,
+      episodeNumber: 1,
+      episodeLabel: 'Play',
+      positionMs: 600000,
+      durationMs: 2400000,
+      watchedAt: 100 - n,
+    );
+    await _show(tester, [film(1), film(2)]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Play'), findsNothing);
+    expect(find.textContaining('episode'), findsNothing);
+    expect(find.text('home.minutes_left'), findsNWidgets(2));
+  });
+
   for (final direction in TextDirection.values) {
     testWidgets('fits a narrow phone at large text, ${direction.name}', (
       tester,
@@ -101,9 +120,7 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
-      final badge = tester.getRect(
-        find.text('recap.code_season_episode').last,
-      );
+      final badge = tester.getRect(find.text('recap.code_season_episode').last);
       final title = tester.getRect(find.text('Title 2'));
       expect(
         direction == TextDirection.ltr

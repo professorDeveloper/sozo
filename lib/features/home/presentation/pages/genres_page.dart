@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/features/home/domain/entities/view_all.dart';
@@ -68,7 +69,11 @@ class _GenresPageState extends State<GenresPage> {
     HapticFeedback.selectionClick();
     context.push(
       '/view-all',
-      extra: ViewAllEntity(type: 'genre', slug: genre.slug, name: genre.label),
+      extra: ViewAllEntity(
+        type: 'genre',
+        slug: genre.slug,
+        name: genreText(genre.label),
+      ),
     );
   }
 
@@ -125,10 +130,7 @@ class _GenresPageState extends State<GenresPage> {
                       crossAxisCount: columns,
                       mainAxisSpacing: 12,
                       crossAxisSpacing: 12,
-                      // Wide rather than square: the covers are poster art, and
-                      // a band across the middle of one is the recognisable
-                      // part; the name sits at the bottom of it.
-                      childAspectRatio: 1.62,
+                      childAspectRatio: 2,
                     ),
                     delegate: SliverChildBuilderDelegate((context, i) {
                       final g = shown[i];
@@ -138,9 +140,9 @@ class _GenresPageState extends State<GenresPage> {
                         staggerLimit: 24,
                         child: GenreTile(
                           key: ValueKey(g.slug),
-                          label: g.label,
+                          label: genreText(g.label),
+                          genre: g.label,
                           image: g.image,
-                          index: i,
                           onTap: () => _open(g),
                           labelSize: 15.5,
                         ),

@@ -1,6 +1,7 @@
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/js/js_value.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
+import 'package:soplay/features/detail/domain/entities/season_info.dart';
 import 'cast_model.dart';
 import 'related_model.dart';
 import 'screenshot_model.dart';
@@ -29,6 +30,7 @@ class DetailModel extends DetailEntity {
     super.score,
     super.tmdbId,
     super.banner,
+    super.seasons,
   });
 
   factory DetailModel.fromJson(Map<String, dynamic> json) {
@@ -83,6 +85,7 @@ class DetailModel extends DetailEntity {
       trailerYoutubeId: _trailerId(json['extra']),
       score: scoreIn(json['extra']),
       tmdbId: _tmdbId(json['extra'], isSerial: isSerial),
+      seasons: SeasonInfo.listFrom(json['extra']),
     );
   }
 

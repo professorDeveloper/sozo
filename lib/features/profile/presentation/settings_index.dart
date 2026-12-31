@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/bridge/bridge_control.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
 import 'package:soplay/core/localization/language_picker.dart';
 import 'package:soplay/core/player/player_engine.dart';
@@ -44,11 +45,15 @@ class SettingsScope {
     this.winter = false,
     this.lock = false,
     this.quietHours = false,
-    this.hostsExtensions = false,
-    this.mangayomi = false,
-    this.jsSources = false,
-    this.sourceDns = false,
-  });
+    bool hostsExtensions = false,
+    bool mangayomi = false,
+    bool jsSources = false,
+    bool sourceDns = false,
+    this.store = kStoreEdition,
+  }) : hostsExtensions = hostsExtensions && !store,
+       mangayomi = mangayomi && !store,
+       jsSources = jsSources && !store,
+       sourceDns = sourceDns && !store;
 
   factory SettingsScope.current() {
     final theme = getIt<ThemeController>();
@@ -91,6 +96,7 @@ class SettingsScope {
   final bool mangayomi;
   final bool jsSources;
   final bool sourceDns;
+  final bool store;
 
   bool get phone => (android && !tv) || ios;
 }
@@ -98,6 +104,7 @@ class SettingsScope {
 typedef SettingShown = bool Function(SettingsScope scope);
 
 bool _always(SettingsScope _) => true;
+bool _notInStore(SettingsScope s) => !s.store;
 
 /// One row of a settings page.
 class SettingsEntry {
@@ -105,6 +112,7 @@ class SettingsEntry {
     this.title, {
     this.about,
     this.words = '',
+    this.fullWords = '',
     this.topics = const [],
     this.shown = _always,
   });
@@ -116,6 +124,9 @@ class SettingsEntry {
   /// What else people call it, in English, which is what the technical names
   /// are in every language.
   final String words;
+
+  /// The same, for what only the full app has on that page.
+  final String fullWords;
 
   /// The same in the viewer's language: `settings_search.words_<topic>`.
   final List<String> topics;
@@ -135,6 +146,7 @@ class SettingsPlace extends SettingsEntry {
     this.entries = const [],
     super.about,
     super.words,
+    super.fullWords,
     super.topics,
     super.shown,
   });
@@ -171,7 +183,7 @@ final SettingsPlace settingsHome = SettingsPlace(
       about: 'profile.adult_content_desc',
       words: 'adult nsfw 18 mature hentai',
       topics: const ['adult'],
-      shown: (s) => !s.kids,
+      shown: (s) => !s.kids && !s.store,
     ),
   ],
 );
@@ -395,17 +407,20 @@ final List<SettingsPlace> settingsPlaces = [
         'profile.hero_trailer',
         about: 'profile.hero_trailer_desc',
         words: 'preview teaser autoplay',
+        shown: _notInStore,
       ),
       const SettingsEntry(
         'player.auto_translate',
         about: 'player.auto_translate_desc',
         words: 'subtitles captions ai',
         topics: ['subtitles', 'language'],
+        shown: _notInStore,
       ),
       const SettingsEntry(
         'player.translate_to',
         words: 'subtitles captions language',
         topics: ['subtitles', 'language'],
+        shown: _notInStore,
       ),
       const SettingsEntry(
         'player.subtitle_style',
@@ -638,15 +653,20 @@ final List<SettingsPlace> settingsPlaces = [
       ),
     ],
   ),
-  SettingsPlace(
-    'profile.connections',
-    about: 'profile.connections_subtitle',
-    icon: Icons.link_rounded,
-    open: _route('/profile/connections'),
-    file: '$_pages/profile_connections_page.dart',
-    under: 'profile.title',
-    words: 'accounts link sync',
-  ),
+  for (final (about, shown) in <(String, SettingShown)>[
+    ('profile.connections_subtitle', _notInStore),
+    ('anilist.connect_tagline', (s) => s.store),
+  ])
+    SettingsPlace(
+      'profile.connections',
+      about: about,
+      icon: Icons.link_rounded,
+      open: _route('/profile/connections'),
+      file: '$_pages/profile_connections_page.dart',
+      under: 'profile.title',
+      words: 'accounts link sync',
+      shown: shown,
+    ),
   SettingsPlace(
     'profile.trackers',
     about: 'anilist.connect_tagline',
@@ -662,6 +682,7 @@ final List<SettingsPlace> settingsPlaces = [
     file: '$_pages/discord_settings_page.dart',
     under: 'profile.connections',
     words: 'rich presence status',
+    shown: _notInStore,
     entries: const [
       SettingsEntry('discord.enable', words: 'rich presence status activity'),
     ],
@@ -673,12 +694,15 @@ final List<SettingsPlace> settingsPlaces = [
     open: _route('/link-tv'),
     under: 'profile.connections',
     words: 'television pair code',
-    shown: (s) => s.signedIn,
+    shown: (s) => s.signedIn && !s.store,
   ),
   for (final (title, shown) in <(String, SettingShown)>[
     ('profile.share_sources_desktop', (s) => s.hostsExtensions),
-    ('ios.sources_title', (s) => s.ios),
-    ('profile.desktop_sources', (s) => !s.hostsExtensions && !s.ios),
+    ('ios.sources_title', (s) => s.ios && !s.store),
+    (
+      'profile.desktop_sources',
+      (s) => !s.hostsExtensions && !s.ios && !s.store,
+    ),
   ])
     SettingsPlace(
       title,
@@ -695,7 +719,8 @@ final List<SettingsPlace> settingsPlaces = [
     icon: Icons.extension_outlined,
     open: _route('/sources'),
     under: 'profile.title',
-    words: 'provider extension server website',
+    words: 'provider server website',
+    fullWords: 'extension',
     topics: const ['sources'],
   ),
   SettingsPlace(
@@ -717,6 +742,7 @@ final List<SettingsPlace> settingsPlaces = [
         'ext.add_source',
         words: 'extension repo install',
         topics: ['sources'],
+        shown: _notInStore,
       ),
       SettingsEntry(
         'profile.cloudstream_sources',
@@ -766,15 +792,17 @@ final List<SettingsPlace> settingsPlaces = [
     words: 'home media server nas plex emby',
     topics: ['sources'],
   ),
-  const SettingsPlace(
-    'stremio.row_title',
-    about: 'stremio.row_subtitle',
-    icon: Icons.extension_outlined,
-    open: StremioAddonsPage.open,
-    under: 'profile.sources_title',
-    words: 'stremio addon torrentio',
-    topics: ['sources'],
-  ),
+  if (!kStoreEdition)
+    const SettingsPlace(
+      'stremio.row_title',
+      about: 'stremio.row_subtitle',
+      icon: Icons.extension_outlined,
+      open: StremioAddonsPage.open,
+      under: 'profile.sources_title',
+      words: 'stremio addon torrentio',
+      topics: ['sources'],
+      shown: _notInStore,
+    ),
   SettingsPlace(
     'profile.downloads',
     icon: Icons.download_rounded,
@@ -794,6 +822,7 @@ final List<SettingsPlace> settingsPlaces = [
         'downloads.cooldown',
         about: 'downloads.cooldown_desc',
         words: 'delay wait limit',
+        shown: _notInStore,
       ),
     ],
   ),
@@ -828,7 +857,8 @@ final List<SettingsPlace> settingsPlaces = [
     open: _route('/about'),
     file: '$_pages/about_page.dart',
     under: 'profile.title',
-    words: 'version update developer licence license telegram',
+    words: 'version developer licence license',
+    fullWords: 'update telegram',
     entries: const [
       SettingsEntry('profile.privacy_policy', words: 'data legal gdpr'),
       SettingsEntry('profile.terms', words: 'legal rules agreement'),
@@ -882,7 +912,9 @@ List<SettingsHit> searchSettings(String query, SettingsScope scope) {
         title,
         what.about?.tr() ?? '',
         what.words,
-        for (final t in what.topics) 'settings_search.words_$t'.tr(),
+        if (!scope.store) what.fullWords,
+        for (final t in what.topics)
+          if (t != 'sources' || !scope.store) 'settings_search.words_$t'.tr(),
       ].join(' '),
     );
     if (title.startsWith(q)) {

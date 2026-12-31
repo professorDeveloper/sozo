@@ -533,7 +533,7 @@ extension _PlayerControls on _PlayerPageState {
       if (_isCodecError && _videoUrl != null)
         _PlayerGlassButton(
           onPressed: () => launchUrl(
-            Uri.parse(_videoUrl!),
+            Uri.parse(_publicUrl!),
             mode: LaunchMode.externalApplication,
           ),
           icon: Icons.open_in_browser_rounded,
@@ -548,14 +548,15 @@ extension _PlayerControls on _PlayerPageState {
           icon: Icons.dns_rounded,
           label: 'player.change_server'.tr(),
         ),
-      if (!_isLive && !guest)
+      if (!_isLive && !guest && !kStoreEdition)
         _PlayerGlassButton(
           onPressed: _openAlternateSources,
           icon: Icons.swap_horiz_rounded,
           label: 'player.alt_sources'.tr(),
         ),
       // Tested against the RAW failure, not the translated one.
-      if (_cfWall != null || isCloudflareError(_errorRaw ?? _errorMessage))
+      if (!kStoreEdition &&
+          (_cfWall != null || isCloudflareError(_errorRaw ?? _errorMessage)))
         _PlayerGlassButton(
           onPressed: () async {
             final ok = _cfWall != null
@@ -1344,125 +1345,123 @@ extension _PlayerControls on _PlayerPageState {
                   child: MediaGlassLayer(
                     child: Row(
                       children: [
-                        _IconButton(
-                          icon: Icons.arrow_back_ios_new_rounded,
-                          onTap: _exit,
-                        ),
-                        if (_canMinimise) _minimiseButton(),
-                        const SizedBox(width: 3),
-                        if (!_isPortrait)
-                          Expanded(
-                            flex: 2,
+                        Expanded(
+                          child: PlayerTopBarRow(
+                            portrait: _isPortrait,
+                            leading: [
+                              _IconButton(
+                                icon: Icons.arrow_back_ios_new_rounded,
+                                onTap: _exit,
+                              ),
+                              if (_canMinimise) _minimiseButton(),
+                              const SizedBox(width: 3),
+                            ],
                             // Text takes the hit but has no gesture, so a tap on
                             // the title did nothing while the same tap anywhere
                             // else on the dimmed video hides the controls.
-                            child: IgnorePointer(child: _topTitle()),
-                          ),
-                        // The action set outgrows a portrait phone. It used to
-                        // take half the bar and scroll the surplus off the left,
-                        // where nobody found it — orientation and Watch Party were
-                        // simply invisible. Now the actions get the larger share
-                        // and scale a few percent if they still do not fit, so
-                        // every one of them is on screen.
-                        Expanded(
-                          flex: 5,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // TV and desktop only. A phone draws its bar
-                                // from the viewer's arrangement below, which
-                                // has the language pill in it — adding this one
-                                // as well put two SUB pills side by side.
-                                if (hasLangSwitcher &&
-                                    (isTvPlatform || isDesktopPlatform)) ...[
-                                  _LangPill(
-                                    label: (_currentLang ?? _kSubLang)
-                                        .toUpperCase(),
-                                    onTap: _openLangSheet,
-                                  ),
-                                  const SizedBox(width: 5),
-                                ],
-                                // CloudStream (cs:) sources are excluded from Watch2Gether
-                                // for now (they need an on-device plugin per peer).
-                                //
-                                if ((isTvPlatform || isDesktopPlatform) &&
-                                    (_inParty ||
-                                        !widget.args.provider.startsWith(
-                                          'cs:',
-                                        ))) ...[
-                                  _IconButton(
-                                    icon: _inParty
-                                        ? Icons.groups_rounded
-                                        : Icons.groups_2_rounded,
-                                    color: _inParty ? AppColors.primary : null,
-                                    onTap: _openWatchParty,
-                                  ),
-                                  const SizedBox(width: 2),
-                                ],
-                                // TV drops three phone-only affordances outright rather
-                                // than adapting them: orientation lock is meaningless on
-                                // a fixed landscape panel, PiP semantics differ on
-                                // leanback, and the touch lock swaps in an overlay whose
-                                // only escape is a non-focusable tap target — on a remote
-                                // that is an unrecoverable state.
-                                if (isTvPlatform) ...[
-                                  _IconButton(
-                                    icon: Icons.closed_caption_rounded,
-                                    onTap: _openSubtitleSheet,
-                                  ),
-                                  const SizedBox(width: 2),
-                                  if (canDownload) ...[
-                                    _IconButton(
-                                      icon: Icons.download_rounded,
-                                      onTap: _startDownload,
+                            title: IgnorePointer(child: _topTitle()),
+                            // The action set outgrows a portrait phone: it scales a
+                            // few percent there, so every one of them is on screen.
+                            actions: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // TV and desktop only. A phone draws its bar
+                                  // from the viewer's arrangement below, which
+                                  // has the language pill in it — adding this one
+                                  // as well put two SUB pills side by side.
+                                  if (hasLangSwitcher &&
+                                      (isTvPlatform || isDesktopPlatform)) ...[
+                                    _LangPill(
+                                      label: (_currentLang ?? _kSubLang)
+                                          .toUpperCase(),
+                                      onTap: _openLangSheet,
                                     ),
-                                    const SizedBox(width: 2),
+                                    const SizedBox(width: 5),
                                   ],
-                                  _IconButton(
-                                    icon: Icons.settings_rounded,
-                                    onTap: _openSettingsSheet,
-                                  ),
-                                  if (hasServers) ...[
-                                    const SizedBox(width: 2),
-                                    _IconButton(
-                                      icon: Icons.dns_rounded,
-                                      onTap: _openServerSheet,
-                                    ),
-                                  ],
-                                  if (hasQualities) ...[
-                                    const SizedBox(width: 2),
-                                    _IconButton(
-                                      icon: Icons.high_quality_rounded,
-                                      onTap: () =>
-                                          _openPanel(_SidePanel.quality),
-                                    ),
-                                  ],
-                                  if (hasEpisodes) ...[
-                                    const SizedBox(width: 2),
-                                    _IconButton(
-                                      icon: Icons.video_library_rounded,
-                                      onTap: () =>
-                                          _openPanel(_SidePanel.episodes),
-                                    ),
-                                  ],
-                                ] else if (!isDesktopPlatform) ...[
-                                  // Phone: the viewer's arrangement, in their
-                                  // order. What they keep off the bars is a
-                                  // named row in the settings sheet.
+                                  // CloudStream (cs:) sources are excluded from Watch2Gether
+                                  // for now (they need an on-device plugin per peer).
                                   //
-                                  // The capacity that PlayerControlsLayout
-                                  // enforces is this bar's: the group is wrapped
-                                  // in a FittedBox, so an extra button does not
-                                  // wrap or scroll, it shrinks all of them.
-                                  ..._controlsFor(
-                                    PlayerControlSlot.topBar,
-                                    topBar: true,
-                                  ),
+                                  if ((isTvPlatform || isDesktopPlatform) &&
+                                      (_inParty ||
+                                          !widget.args.provider.startsWith(
+                                            'cs:',
+                                          ))) ...[
+                                    _IconButton(
+                                      icon: _inParty
+                                          ? Icons.groups_rounded
+                                          : Icons.groups_2_rounded,
+                                      color: _inParty
+                                          ? AppColors.primary
+                                          : null,
+                                      onTap: _openWatchParty,
+                                    ),
+                                    const SizedBox(width: 2),
+                                  ],
+                                  // TV drops three phone-only affordances outright rather
+                                  // than adapting them: orientation lock is meaningless on
+                                  // a fixed landscape panel, PiP semantics differ on
+                                  // leanback, and the touch lock swaps in an overlay whose
+                                  // only escape is a non-focusable tap target — on a remote
+                                  // that is an unrecoverable state.
+                                  if (isTvPlatform) ...[
+                                    _IconButton(
+                                      icon: Icons.closed_caption_rounded,
+                                      onTap: _openSubtitleSheet,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    if (canDownload) ...[
+                                      _IconButton(
+                                        icon: Icons.download_rounded,
+                                        onTap: _startDownload,
+                                      ),
+                                      const SizedBox(width: 2),
+                                    ],
+                                    _IconButton(
+                                      icon: Icons.settings_rounded,
+                                      onTap: _openSettingsSheet,
+                                    ),
+                                    if (hasServers) ...[
+                                      const SizedBox(width: 2),
+                                      _IconButton(
+                                        icon: Icons.dns_rounded,
+                                        onTap: _openServerSheet,
+                                      ),
+                                    ],
+                                    if (hasQualities) ...[
+                                      const SizedBox(width: 2),
+                                      _IconButton(
+                                        icon: Icons.high_quality_rounded,
+                                        onTap: () =>
+                                            _openPanel(_SidePanel.quality),
+                                      ),
+                                    ],
+                                    if (hasEpisodes) ...[
+                                      const SizedBox(width: 2),
+                                      _IconButton(
+                                        icon: Icons.video_library_rounded,
+                                        onTap: () =>
+                                            _openPanel(_SidePanel.episodes),
+                                      ),
+                                    ],
+                                  ] else if (!isDesktopPlatform) ...[
+                                    // Phone: the viewer's arrangement, in their
+                                    // order. What they keep off the bars is a
+                                    // named row in the settings sheet.
+                                    //
+                                    // The capacity that PlayerControlsLayout
+                                    // enforces is this bar's: the group is wrapped
+                                    // in a FittedBox, so an extra button does not
+                                    // wrap or scroll, it shrinks all of them.
+                                    ..._controlsFor(
+                                      PlayerControlSlot.topBar,
+                                      topBar: true,
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1741,34 +1740,6 @@ extension _PlayerControls on _PlayerPageState {
 
   void _nativeMenuClosed() => _scheduleHide();
 
-  /// The top bar on its side: [title] gets whatever [actions] leave, and
-  /// those at most five sevenths. Two flexible halves cut the title off after
-  /// twenty letters beside an empty third of the bar. Upright the title has a
-  /// line of its own.
-  Widget _topBarRow({
-    required List<Widget> leading,
-    required Widget title,
-    required Widget actions,
-  }) => LayoutBuilder(
-    builder: (context, box) => Row(
-      children: [
-        ...leading,
-        if (_isPortrait)
-          Expanded(
-            child: Align(alignment: Alignment.centerRight, child: actions),
-          )
-        else ...[
-          Expanded(child: title),
-          const SizedBox(width: 12),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: box.maxWidth * 5 / 7),
-            child: actions,
-          ),
-        ],
-      ],
-    ),
-  );
-
   /// The phone's top bar on the native path: back and the actions as two
   /// glass bars, the title between them in Flutter. No FittedBox: a scale
   /// over a hosted view does not reach UIKit, so a bar that does not fit
@@ -1782,7 +1753,8 @@ extension _PlayerControls on _PlayerPageState {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: _topBarRow(
+          child: PlayerTopBarRow(
+            portrait: _isPortrait,
             leading: [
               NativeGlassBar(
                 look: NativeBarLook.cluster,
@@ -2906,7 +2878,7 @@ extension _PlayerControls on _PlayerPageState {
             serverLabel: _currentServer,
             mediaType: _mediaType,
             source: source,
-            streamUrl: _videoUrl,
+            streamUrl: _publicUrl,
             fields: _infoFields,
           ),
           onClose: () => setState(() => _showPlayerInfo = false),

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 
 /// Google sign-in, exchanged for a Firebase ID token the backend can verify.
@@ -57,6 +58,7 @@ class GoogleAuthService {
   /// as the account being broken rather than as the method not being offered.
   /// Configure GOOGLE_IOS_CLIENT_ID (or add the plist) and it appears.
   static bool get isSupported {
+    if (kStoreEdition) return false;
     if (Platform.isAndroid) return true;
     if (Platform.isIOS || Platform.isMacOS) return _appleClientId != null;
     return false;

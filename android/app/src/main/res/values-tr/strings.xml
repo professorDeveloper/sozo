@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Uzantı deposunu Sozo’ya yükle</string>
+    <string name="widget_small_label">İzlemeye devam et</string>
+    <string name="widget_small_description">Ne izliyordun, nerede kaldın ve serin.</string>
+    <string name="widget_medium_label">Devam et ve sıradaki bölüm</string>
+    <string name="widget_medium_description">Kaldığın yerden devam et, sıradaki bölüme ne kadar kaldığını gör.</string>
+    <string name="widget_streak_title">Seri</string>
+    <string name="widget_streak_description">Serin, bir bakışta bu hafta ve serinin biteceği akşam bir uyarı.</string>
+    <string name="widget_streak_label">günlük seri</string>
+</resources>

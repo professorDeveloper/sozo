@@ -110,22 +110,6 @@ class SettingsLabel extends StatelessWidget {
       padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
       child: Row(
         children: [
-          Container(
-            width: 2.5,
-            height: 11,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.primary,
-                  AppColors.primary.withValues(alpha: 0.5),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 7),
           Expanded(
             child: Text(
               label,

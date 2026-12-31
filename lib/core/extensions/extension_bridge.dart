@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 class ExtensionBridge {
   ExtensionBridge._();
@@ -22,7 +23,8 @@ class ExtensionBridge {
     return (dotenv.maybeGet('EXTENSION_BRIDGE_URL') ?? '').trim();
   }
 
-  static bool get isEnabled => !Platform.isAndroid && baseUrl.isNotEmpty;
+  static bool get isEnabled =>
+      !kStoreEdition && !Platform.isAndroid && baseUrl.isNotEmpty;
 
   /// Splits the pasted phone link into the address requests go to and the
   /// access token they carry.

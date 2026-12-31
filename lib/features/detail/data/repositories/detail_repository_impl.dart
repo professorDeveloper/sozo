@@ -3,8 +3,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
@@ -22,25 +24,30 @@ import 'package:soplay/features/detail/domain/entities/playback_entity.dart';
 import 'package:soplay/features/detail/domain/entities/source_notice.dart';
 import 'package:soplay/features/detail/domain/episode_seasons.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 class DetailRepositoryImpl implements DetailRepository {
   final DetailDataSource dataSource;
   final JsRuntimeService? jsRuntime;
   final HiveService? hive;
+  final Edition edition;
 
   DetailRepositoryImpl(
     this.dataSource, {
     required this.mangayomi,
     this.jellyfin,
     this.stremio,
+    this.archive,
     this.jsRuntime,
     this.hive,
+    this.edition = Edition.app,
   });
 
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
 
   static const Duration _keepLoads = Duration(minutes: 5);
   static const int _maxLoads = 20;
@@ -116,6 +123,9 @@ class DetailRepositoryImpl implements DetailRepository {
     return null;
   }
 
+  static Failure<T> _notHere<T>() =>
+      Failure(Exception('edition.unavailable'.tr()));
+
   @override
   Future<Result<DetailEntity>> getDetail(
     String contentUrl, {
@@ -124,6 +134,7 @@ class DetailRepositoryImpl implements DetailRepository {
   }) async {
     final js = jsRuntime;
     final effective = _resolveProvider(provider);
+    if (!edition.allowsProvider(effective)) return _notHere();
     if (effective != null && effective.startsWith('cs:')) {
       try {
         final map = await _load(
@@ -152,7 +163,12 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     if (effective != null && effective.startsWith('mn:')) {
       try {
-        final map = await MangaChannel.load(effective.substring(3), contentUrl);
+        final map = await _load(
+          effective,
+          contentUrl,
+          () => MangaChannel.load(effective.substring(3), contentUrl),
+          fresh: fresh,
+        );
         return _detailOf(map, 'Manga');
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
@@ -192,6 +208,10 @@ class DetailRepositoryImpl implements DetailRepository {
       );
       return _detailOf(map, 'Stremio');
     }
+    final ia = archive;
+    if (ia != null && effective != null && effective.startsWith('ia:')) {
+      return _detailOf(await ia.load(contentUrl), ArchiveBridge.name);
+    }
     if (js != null && effective != null) {
       try {
         final map = await js.tryGetDetail(effective, contentUrl);
@@ -205,7 +225,7 @@ class DetailRepositoryImpl implements DetailRepository {
         await dataSource.getDetail(contentUrl, provider: effective),
       );
     } on DioException catch (e) {
-      return Failure(Exception(_messageFrom(e)));
+      return Failure(Exception(SourceFailure.requestText(e)));
     } catch (e) {
       return Failure(Exception(e.toString()));
     }
@@ -251,6 +271,7 @@ class DetailRepositoryImpl implements DetailRepository {
   }) async {
     final js = jsRuntime;
     final effective = _resolveProvider(provider);
+    if (!edition.allowsProvider(effective)) return _notHere();
     if (effective != null && effective.startsWith('cs:')) {
       try {
         final map = await _load(
@@ -279,7 +300,12 @@ class DetailRepositoryImpl implements DetailRepository {
     }
     if (effective != null && effective.startsWith('mn:')) {
       try {
-        final map = await MangaChannel.load(effective.substring(3), contentUrl);
+        final map = await _load(
+          effective,
+          contentUrl,
+          () => MangaChannel.load(effective.substring(3), contentUrl),
+          fresh: fresh,
+        );
         return _playbackFrom(map, 'Manga', sort);
       } catch (e) {
         return Failure(Exception(_normalizeJsError(e)));
@@ -317,6 +343,10 @@ class DetailRepositoryImpl implements DetailRepository {
       );
       return _playbackFrom(map, 'Stremio', sort);
     }
+    final ia = archive;
+    if (ia != null && effective != null && effective.startsWith('ia:')) {
+      return _playbackFrom(await ia.load(contentUrl), ArchiveBridge.name, sort);
+    }
     if (js != null && effective != null) {
       try {
         final map = await js.tryGetEpisodes(effective, contentUrl);
@@ -352,7 +382,7 @@ class DetailRepositoryImpl implements DetailRepository {
       if (e.response?.statusCode == 501) {
         return Failure(Exception('detail.no_episodes'.tr()));
       }
-      return Failure(Exception(_messageFrom(e)));
+      return Failure(Exception(SourceFailure.requestText(e)));
     } catch (e) {
       return Failure(Exception(e.toString()));
     }
@@ -364,6 +394,7 @@ class DetailRepositoryImpl implements DetailRepository {
     required String provider,
     String? lang,
   }) async {
+    if (!edition.allowsProvider(provider)) return _notHere();
     if (provider.startsWith('cs:')) {
       try {
         final map = await CloudStreamChannel.loadLinks(
@@ -452,6 +483,17 @@ class DetailRepositoryImpl implements DetailRepository {
         return Failure(Exception(_normalizeJsError(e)));
       }
     }
+    final ia = archive;
+    if (ia != null && provider.startsWith('ia:')) {
+      final map = await ia.loadLinks(ref);
+      final sources = map['videoSources'];
+      if (sources is List && sources.isNotEmpty) {
+        return await _postProcess(MediaResolveModel.fromJson(map));
+      }
+      return Failure(
+        Exception(_hostError(map) ?? '${ArchiveBridge.name}: stream not found'),
+      );
+    }
     final js = jsRuntime;
     if (js != null) {
       try {
@@ -499,7 +541,7 @@ class DetailRepositoryImpl implements DetailRepository {
       if (code == 501) {
         return Failure(Exception('detail.no_playable_source'.tr()));
       }
-      return Failure(Exception(_messageFrom(e)));
+      return Failure(Exception(SourceFailure.requestText(e)));
     } catch (e) {
       return Failure(Exception(e.toString()));
     }
@@ -510,6 +552,7 @@ class DetailRepositoryImpl implements DetailRepository {
     required String ref,
     required String provider,
   }) async {
+    if (!edition.allowsProvider(provider)) return _notHere();
     if (provider.startsWith('mn:')) {
       try {
         final map = await MangaChannel.pageList(provider.substring(3), ref);
@@ -673,16 +716,11 @@ class DetailRepositoryImpl implements DetailRepository {
     return raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
   }
 
-  String _messageFrom(DioException e) {
-    // e.response?.data is dynamic and is a raw String for non-JSON error bodies
-    // (502/503 HTML, Cloudflare challenge, plain text). A forced `as Map` would
-    // throw a TypeError from inside the catch clause — which the sibling
-    // `catch (e)` cannot catch — hanging the screen on its loading state.
+  /// The body is a plain string for a 502 page or a Cloudflare challenge.
+  String? _messageFrom(DioException e) {
     final data = e.response?.data;
-    final msg = data is Map ? data['message'] : null;
-    return (msg is String && msg.isNotEmpty)
-        ? msg
-        : (e.message ?? 'errors.unknown'.tr());
+    final said = data is Map ? data['message'] : null;
+    return said is String ? said : null;
   }
 }
 

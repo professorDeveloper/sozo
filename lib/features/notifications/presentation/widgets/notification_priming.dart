@@ -110,7 +110,7 @@ class _PrimingSheetState extends State<_PrimingSheet>
   /// follow, else none (the mock draws a placeholder).
   late final String? _poster = () {
     try {
-      final follows = getIt<FollowService>().list();
+      final follows = getIt<FollowService>().visible();
       final hint = widget.titleHint;
       final match = hint == null
           ? null

@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
 import 'package:soplay/core/analytics/analytics.dart';
 import 'package:hive_flutter/adapters.dart';
@@ -152,7 +153,7 @@ void main(List<String> args) async {
   // function. Resolving it now also means a file that does not exist costs
   // nothing later.
   final launchFile = isDesktopPlatform ? _playableLaunchArg(args) : null;
-  if (!Platform.isAndroid) {
+  if (!kStoreEdition && !Platform.isAndroid) {
     ExtensionBridge.setUrl(getIt<HiveService>().getBridgeUrl());
   }
   // After the graph exists, and off the critical path: nothing on screen waits
@@ -174,15 +175,19 @@ void main(List<String> args) async {
     ),
     'download',
   );
-  _fireAndForget(getIt<ProviderRegistry>().preload(), 'providers');
+  if (!kStoreEdition) {
+    _fireAndForget(getIt<ProviderRegistry>().preload(), 'providers');
+  }
   // setup(), not just ensureInitialized(): registering the device is what makes
   // it reachable, and it belongs to opening the app rather than to signing in.
   _fireAndForget(getIt<NotificationService>().setup(), 'fcm');
   _fireAndForget(getIt<DeeplinkService>().start(), 'deeplink');
   _fireAndForget(_restoreAnilistAndReminders(), 'anilist');
-  RepoFileImport.start(
-    () => AppRouter.router.routerDelegate.navigatorKey.currentContext,
-  );
+  if (!kStoreEdition) {
+    RepoFileImport.start(
+      () => AppRouter.router.routerDelegate.navigatorKey.currentContext,
+    );
+  }
   unawaited(
     // Phones only: a tablet or an unfolded foldable is left free to rotate.
     AppOrientation.set(AppOrientation.appDefault).catchError((Object _) {}),
@@ -292,7 +297,9 @@ void main(List<String> args) async {
     // guards. It was awaited before the first frame, where it was the one
     // thing dragging the WebView onto the cold-start path.
     _fireAndForget(initSozoUserAgent(), 'user-agent');
-    _fireAndForget(getIt<JsRuntimeService>().ensureReady(), 'js');
+    if (!kStoreEdition) {
+      _fireAndForget(getIt<JsRuntimeService>().ensureReady(), 'js');
+    }
     _fireAndForget(warmUpPlayerEngine(), 'player-engine');
     // `push`, not `go`: the shell stays underneath, so closing the file the app
     // was opened with leaves the user in the app rather than on a blank stack.

@@ -92,7 +92,16 @@
     "code_resent": "Code resent. Check your email.",
     "verify": "Verify",
     "avatar_bad_format": "Image format not supported (jpg, png, webp)",
-    "verification_code": "Verification code"
+    "verification_code": "Verification code",
+    "error_credentials": "Wrong email, username or password.",
+    "error_email_taken": "An account with this email already exists.",
+    "error_username_taken": "This username is taken. Choose another one.",
+    "error_code": "This code is wrong or has expired.",
+    "error_code_tries": "Too many tries. Wait a little, then ask for a new code.",
+    "error_signup_gone": "This sign-up has expired. Register again.",
+    "code_sent_to": "We sent a 6-digit code to",
+    "code_not_received": "Didn't receive the code?",
+    "sending": "Sending…"
   },
   "onboarding": {
     "skip": "Skip",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Your account, lists, watch history and comments will be deleted for good. This cannot be undone.",
     "delete_account_done": "Your account has been deleted",
     "delete_account_wrong": "That password isn't right",
-    "delete_account_failed": "Couldn't delete the account. Check your connection and try again."
+    "delete_account_failed": "Couldn't delete the account. Check your connection and try again.",
+    "nav_security": "Security",
+    "mode_cloud": "Cloud",
+    "mode_hybrid": "Hybrid",
+    "mode_local": "Local"
   },
   "appearance": {
     "title": "Appearance",
@@ -1041,7 +1054,12 @@
     "timeout": "Request timed out. Please try again.",
     "empty": "No content available.",
     "source_http": "The source's server answered with an error ({}).",
-    "no_browser": "No app on this device can open that link."
+    "no_browser": "No app on this device can open that link.",
+    "check_input": "Check what you entered and try again.",
+    "link_expired": "The connection to {} has ended. Connect it again.",
+    "link_cancelled": "The connection to {} was cancelled.",
+    "link_failed": "Couldn't connect {}. Try again.",
+    "account_blocked": "This account is blocked."
   },
   "navigation": {
     "home": "Home",
@@ -1554,6 +1572,12 @@
     "download_queued_n": "{} added to downloads",
     "download_batch_title": "Download several episodes?",
     "download_batch_body": "Episodes {range} will be queued — {count} in all. On mobile data this can be several gigabytes.",
+    "next_in_series": "Next in the series",
+    "download_next": "Next episodes",
+    "download_unwatched": "Everything not watched yet",
+    "download_choose": "Choose episodes",
+    "download_preparing": "Getting the episodes ready. They will appear in Downloads.",
+    "show_translation": "Show translation",
     "relations": "Relations",
     "no_relations": "No related titles found for this one.",
     "relations_failed": "Couldn't load related titles.",
@@ -1790,7 +1814,8 @@
     "sign_in_prompt": "Sign in to leave a comment",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · tap to reveal",
-    "unwatched_hidden": "Not watched yet · tap to reveal"
+    "unwatched_hidden": "Not watched yet · tap to reveal",
+    "not_allowed": "You can't change this comment."
   },
   "downloads": {
     "view_titles": "Titles",
@@ -1914,7 +1939,10 @@
     "reason_copyright": "Copyright",
     "reason_other": "Other",
     "note_hint": "Additional note (optional)",
-    "submit": "Submit"
+    "submit": "Submit",
+    "error_new_account": "New accounts can't send reports yet. Try again later.",
+    "error_already": "You have already reported this.",
+    "error_limit": "Too many reports for now. Try again later."
   },
   "ios": {
     "sources_title": "Extension sources",
@@ -2131,7 +2159,8 @@
     "pending_updates_note": "Sent automatically when the connection is back. Tap to send now.",
     "pending_sending": "Sending…",
     "pending_all_sent": "Sent {}. Nothing is waiting.",
-    "pending_some_left": "{} still waiting — they will be sent automatically."
+    "pending_some_left": "{} still waiting — they will be sent automatically.",
+    "service_down": "AniList is down right now. Try again later."
   },
   "mal": {
     "connect": "Connect MyAnimeList",
@@ -2373,6 +2402,17 @@
     "manga_hint": "Manga sources are installed, not built in. Add a repository and every source in it appears here."
   },
   "home_rails": {
+    "popular_movies": "Popular movies",
+    "popular_series": "Popular series",
+    "trending_movies": "Trending movies",
+    "trending_series": "Trending series",
+    "top_movies": "Top rated movies",
+    "top_series": "Top rated series",
+    "latest_movies": "New movies",
+    "latest_series": "New series",
+    "now_playing": "In cinemas now",
+    "airing_today": "Airing today",
+    "on_the_air": "On the air",
     "title": "Home layout",
     "entry_title": "Customize Home",
     "entry_subtitle": "Choose which rows appear and their order",
@@ -2584,6 +2624,7 @@
     "eco_mangayomi": "Mangayomi",
     "eco_jellyfin": "Jellyfin",
     "eco_stremio": "Stremio",
+    "eco_archive": "Internet Archive",
     "eco_all": "All",
     "language_not_stated": "Language not stated · {}",
     "installed": "Installed",
@@ -2688,6 +2729,28 @@
     "miss_nothing_to_search": "There is nothing here to look a source up by.",
     "approximate_source": "Best guess",
     "approximate_source_hint": "No light-novel source is installed, so this manga source was used. It may be the adaptation rather than the novel."
+  },
+  "edition": {
+    "unavailable": "This isn't part of this app",
+    "unavailable_body": "The link or title you opened belongs to something this app doesn't have. You can look the title up in the catalogue.",
+    "search_catalogue": "Search the catalogue",
+    "open_title": "Open the title page",
+    "not_here": "Not available to play here",
+    "not_here_body": "Sozo doesn't have this title. You can still see where to watch it, play the trailer, track it and keep it in your lists.",
+    "not_here_read": "Not available to read here",
+    "not_here_read_body": "Sozo doesn't have this title. You can still track it and keep it in your lists.",
+    "where_to_watch": "Where to watch",
+    "looking": "Checking your libraries…",
+    "no_libraries": "No libraries connected yet.",
+    "sources_note": "What Home and Search show: a catalogue to browse, or a library that plays, such as your own Jellyfin server.",
+    "weak_results": "Nothing here looks like “{query}”.",
+    "party_not_here": "This party is watching something Sozo can't play here.",
+    "backup_note": "Watch history, lists and settings. Sign-ins are not included.",
+    "slide_1_title": "Films and series in one place",
+    "slide_1_body": "Look up a title, see who plays in it, watch the trailer and find out where it streams.",
+    "slide_2_title": "Your lists and your library",
+    "slide_2_body": "Keep track of what you watch, link AniList, MyAnimeList or Trakt, and play from your own Jellyfin server.",
+    "credits": "Film and series details and pictures: TMDB. Where to watch: JustWatch, through TMDB. Anime and manga: AniList."
   },
   "watch": {
     "services_title": "Streaming services",
@@ -2905,6 +2968,27 @@
     "error_url": "Enter the server's address.",
     "error_username": "Enter your username."
   },
+  "archive": {
+    "description": "Old and open films that are free to watch by law",
+    "most_watched": "Most watched",
+    "silent": "Silent films",
+    "scifi_horror": "Sci-fi and horror",
+    "noir": "Film noir",
+    "cartoons": "Classic cartoons",
+    "everyday": "Life in old films",
+    "newsreels": "Newsreels",
+    "first_films": "The first films",
+    "open_films": "Modern open films",
+    "part": "Part",
+    "auto_subtitles": "Automatic subtitles",
+    "error_unreachable": "Could not reach the Internet Archive. Check your connection and try again.",
+    "error_slow": "The Internet Archive is slow right now. Try again in a moment.",
+    "error_busy": "The Internet Archive is busy. Try again in a minute.",
+    "error_server": "The Internet Archive has a problem right now. Try again later.",
+    "error_not_found": "The Internet Archive does not have this film any more.",
+    "error_not_offered": "Sozo does not show this one, because it is not clear that it is free to watch.",
+    "error_no_file": "This item has no video that can be played."
+  },
   "stremio": {
     "add_menu": "Add a Stremio addon",
     "row_title": "Stremio addons",
@@ -2995,8 +3079,8 @@
     "delete_watched": "Delete watched downloads",
     "delete_watched_desc": "Only automatic downloads. Anything you saved yourself stays.",
     "section_playback": "What's next",
-    "prefetch_episode": "Prepare the next episode",
-    "prefetch_episode_desc": "Near the end of an episode, look up the next one so it starts faster",
+    "prefetch_episode": "Prepare playback ahead",
+    "prefetch_episode_desc": "Finds the stream before you press Continue, and the next episode near the end of this one, so both start faster",
     "up_next_prompt": "Up next prompt",
     "up_next_prompt_desc": "A countdown before the next episode, with Cancel",
     "seconds": "{} s",

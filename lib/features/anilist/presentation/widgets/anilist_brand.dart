@@ -261,12 +261,16 @@ class AnilistConnectPrompt extends StatelessWidget {
     required this.onConnect,
     this.busy = false,
     this.accent = kAnilistBlue,
+    this.logo = const AnilistLogoBadge(size: 68, radius: 18),
   });
 
   final String message;
   final String actionLabel;
   final VoidCallback onConnect;
   final bool busy;
+
+  /// The mark of the service being connected.
+  final Widget logo;
 
   /// See [AnilistStateMessage.accent].
   final Color accent;
@@ -279,7 +283,7 @@ class AnilistConnectPrompt extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AnilistLogoBadge(size: 68, radius: 18),
+            logo,
             const SizedBox(height: 18),
             Text(
               message,

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
+import 'package:soplay/features/detail/presentation/widgets/not_here_card.dart';
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
 import 'package:soplay/features/detail/presentation/widgets/tracking_row.dart';
 import 'package:soplay/core/content/catalogue.dart';
@@ -20,7 +22,6 @@ import 'package:soplay/core/format/film_length.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/presentation/widgets/trailer_action.dart';
 import 'package:soplay/core/glass/glass_surface.dart';
-import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/core/widgets/tap_area.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/history/data/chapter_read.dart';
@@ -31,9 +32,11 @@ import 'package:soplay/features/detail/domain/genre_page.dart';
 import 'package:soplay/features/detail/domain/main_action.dart';
 import 'package:soplay/features/detail/presentation/widgets/film_download_action.dart';
 import 'package:soplay/features/detail/presentation/widgets/main_action_text.dart';
+import 'package:soplay/features/detail/presentation/widgets/series_download_action.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_action.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_header_layout.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_row.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_synopsis.dart';
 import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
 
@@ -76,6 +79,7 @@ class DetailContentHeader extends StatefulWidget {
     this.resolvingSource = false,
     this.onChangeSource,
     this.onFindSource,
+    this.onSave,
     this.miss,
     this.onRetrySearch,
     this.filedAs,
@@ -102,6 +106,9 @@ class DetailContentHeader extends StatefulWidget {
 
   /// For a catalogue title with no source yet: opens the search.
   final VoidCallback? onFindSource;
+
+  /// Opens the lists the title can be saved to.
+  final VoidCallback? onSave;
 
   /// Why the finished search found no source.
   final CatalogueMiss? miss;
@@ -239,7 +246,17 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
             ),
           ),
           const SizedBox(height: 14),
-          if (Catalogue.isId(widget.detail.provider)) ...[
+          if (kStoreEdition && Catalogue.isId(widget.detail.provider))
+            ItemAppear(
+              index: 1,
+              child: widget.resolvingSource
+                  ? _ReasonLine(text: 'edition.looking'.tr())
+                  : NotHereCard(
+                      detail: widget.detail,
+                      onSave: widget.onSave ?? () {},
+                    ),
+            )
+          else if (Catalogue.isId(widget.detail.provider)) ...[
             if (miss != null) ...[
               _ReasonLine(
                 text: miss.messageKey.tr(),
@@ -326,10 +343,9 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                     ),
                   if (playable && widget.onDownload != null)
                     _hasEpisodes(item)
-                        ? DetailAction(
-                            icon: Icons.download_rounded,
-                            label: 'detail.download_action'.tr(),
-                            onTap: widget.onDownload!,
+                        ? SeriesDownloadAction(
+                            contentUrl: widget.detail.contentUrl,
+                            onDownload: widget.onDownload!,
                           )
                         : FilmDownloadAction(
                             contentUrl: widget.detail.contentUrl,
@@ -345,7 +361,8 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
                     ),
                   // For things that keep coming. A film has nothing to be told
                   // about.
-                  if (follows) FollowAction(detail: filed, aliases: widget.aliases),
+                  if (follows)
+                    FollowAction(detail: filed, aliases: widget.aliases),
                   // Last, because it comes late: nothing moves aside for it.
                   TrailerAction(detail: widget.detail),
                 ],
@@ -353,18 +370,14 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
             ),
           ),
           if (follows) NextAiringLine(detail: filed, aliases: widget.aliases),
-          if (widget.detail.description.trim().isNotEmpty) ...[
-            const SizedBox(height: 12),
-            ItemAppear(
-              index: 3,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: kDetailTextWidth),
-                child: _ExpandableDescription(
-                  text: widget.detail.description.trim(),
-                ),
-              ),
+          // Brings its own gap: it can turn out to have nothing to say.
+          ItemAppear(
+            index: 3,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: kDetailTextWidth),
+              child: DetailSynopsis(detail: widget.detail),
             ),
-          ],
+          ),
           if (widget.detail.genres.isNotEmpty) ...[
             const SizedBox(height: 12),
             ItemAppear(
@@ -510,7 +523,10 @@ class _MetaLine extends StatelessWidget {
             for (final part in parts)
               Row(
                 mainAxisSize: MainAxisSize.min,
-                children: [const _Dot(), Flexible(child: part)],
+                children: [
+                  const _Dot(),
+                  Flexible(child: part),
+                ],
               ),
           ],
         ),
@@ -655,7 +671,7 @@ class _GenresRow extends StatelessWidget {
               (g) => Padding(
                 padding: const EdgeInsetsDirectional.only(end: 6),
                 child: _Chip(
-                  label: g,
+                  label: genreText(g),
                   onTap: () {
                     final page = genrePage(
                       g,
@@ -702,107 +718,6 @@ class _Chip extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ExpandableDescription extends StatefulWidget {
-  const _ExpandableDescription({required this.text});
-  final String text;
-
-  @override
-  State<_ExpandableDescription> createState() => _ExpandableDescriptionState();
-}
-
-class _ExpandableDescriptionState extends State<_ExpandableDescription> {
-  static const int _collapsedLines = 3;
-  static const TextStyle _style = TextStyle(
-    color: AppColors.textSecondary,
-    fontSize: 13,
-    height: 1.5,
-  );
-
-  bool _expanded = false;
-
-  bool _overflows(BuildContext context, double maxWidth) {
-    final painter = TextPainter(
-      text: TextSpan(text: widget.text, style: _style),
-      maxLines: _collapsedLines,
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: maxWidth);
-    final exceeded = painter.didExceedMaxLines;
-    painter.dispose();
-    return exceeded;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) => _build(context, constraints.maxWidth),
-    );
-  }
-
-  Widget _build(BuildContext context, double maxWidth) {
-    // Without this the synopsis was clamped to three lines with an ellipsis and
-    // nothing said it could be opened, so most of the plot was unreachable.
-    final clamped = maxWidth.isFinite && _overflows(context, maxWidth);
-    final body = AnimatedSize(
-      duration: const Duration(milliseconds: 180),
-      alignment: Alignment.topCenter,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            widget.text,
-            maxLines: _expanded ? null : _collapsedLines,
-            overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-            style: _style,
-          ),
-          if (clamped || _expanded) ...[
-            const SizedBox(height: 4),
-            Text(
-              _expanded ? 'detail.show_less'.tr() : 'detail.show_more'.tr(),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-
-    // Android TV: the synopsis is clamped to three lines and tapping is the
-    // only way to expand it, so without a focus stop the plot is unreadable on
-    // a television. No scale — growing a paragraph under the ring looks wrong;
-    // the ring alone marks it.
-    if (isTvPlatform) {
-      return TvFocusable(
-        onPressed: () => setState(() => _expanded = !_expanded),
-        borderRadius: 8,
-        scale: 1.0,
-        child: body,
-      );
-    }
-
-    if (!clamped && !_expanded) return body;
-    return Semantics(
-      button: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: () => setState(() => _expanded = !_expanded),
-          borderRadius: BorderRadius.circular(8),
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
-          focusColor: Colors.white.withValues(alpha: 0.14),
-          child: body,
         ),
       ),
     );

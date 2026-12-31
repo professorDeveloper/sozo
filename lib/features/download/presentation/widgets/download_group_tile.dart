@@ -297,9 +297,8 @@ class _DownloadRow extends StatelessWidget {
     final number = item.episodeNumber;
     final label = item.episodeLabel;
     if (number == null) return item.title;
-    return label == null || label.isEmpty
-        ? 'EP $number'
-        : 'EP $number · $label';
+    final episode = 'home.ep_number'.tr(args: ['$number']);
+    return label == null || label.isEmpty ? episode : '$episode · $label';
   }
 
   Widget _statusLine() => Column(

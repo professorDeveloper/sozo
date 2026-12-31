@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:soplay/core/constants/legal_links.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/profile/presentation/widgets/contributors_section.dart';
@@ -176,7 +177,7 @@ class AboutSection extends StatelessWidget {
               icon: Icons.person_outline_rounded,
               title: 'profile.developer'.tr(),
               value: 'Azamov X',
-              onTap: () => _showDeveloper(context),
+              onTap: kStoreEdition ? null : () => _showDeveloper(context),
             ),
             const SettingsDivider(),
             SettingsNavTile(
@@ -190,36 +191,64 @@ class AboutSection extends StatelessWidget {
               title: 'profile.terms'.tr(),
               onTap: () => _open(LegalLinks.terms),
             ),
-            const SettingsDivider(),
-            const _ServerCountdownTile(),
+            if (!kStoreEdition) ...[
+              const SettingsDivider(),
+              const _ServerCountdownTile(),
+            ],
           ],
         ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _SocialIcon(
-              icon: Icons.telegram,
-              label: 'Telegram',
-              onTap: () => _open('https://t.me/sozoApp'),
-            ),
-            const SizedBox(width: 16),
-            _SocialIcon(
-              icon: Icons.language_rounded,
-              label: 'profile.website'.tr(),
-              onTap: () => _open('https://sozo.azamov.me'),
-            ),
-            const SizedBox(width: 16),
-            _SocialIcon(
-              icon: Icons.code_rounded,
-              label: 'GitHub',
-              onTap: () => _open('https://github.com/professorDeveloper'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        const ContributorsSection(),
+        if (kStoreEdition) const _DataCredits(),
+        if (!kStoreEdition) ...[
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _SocialIcon(
+                icon: Icons.telegram,
+                label: 'Telegram',
+                onTap: () => _open('https://t.me/sozoApp'),
+              ),
+              const SizedBox(width: 16),
+              _SocialIcon(
+                icon: Icons.language_rounded,
+                label: 'profile.website'.tr(),
+                onTap: () => _open('https://sozo.azamov.me'),
+              ),
+              const SizedBox(width: 16),
+              _SocialIcon(
+                icon: Icons.code_rounded,
+                label: 'GitHub',
+                onTap: () => _open('https://github.com/professorDeveloper'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          const ContributorsSection(),
+        ],
       ],
+    );
+  }
+}
+
+class _DataCredits extends StatelessWidget {
+  const _DataCredits();
+
+  /// The wording TMDB asks for, which is not ours to translate.
+  static const _tmdbNotice =
+      'This product uses the TMDB API but is not endorsed or certified by TMDB.';
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+      child: Text(
+        '${'edition.credits'.tr()}\n$_tmdbNotice',
+        style: const TextStyle(
+          color: AppColors.textHint,
+          fontSize: 12,
+          height: 1.45,
+        ),
+      ),
     );
   }
 }

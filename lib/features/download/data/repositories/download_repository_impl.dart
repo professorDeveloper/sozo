@@ -15,6 +15,7 @@ import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/detail/domain/playback/wakelock_holds.dart';
 import 'package:soplay/features/detail/domain/usecases/get_pages_usecase.dart';
+import 'package:soplay/features/download/data/datasources/download_background_session.dart';
 import 'package:soplay/features/download/data/datasources/download_keep_alive.dart';
 import 'package:soplay/features/download/data/datasources/download_local_data_source.dart';
 import 'package:soplay/features/download/data/datasources/download_native_data_source.dart';
@@ -63,15 +64,18 @@ class DownloadRepositoryImpl implements DownloadRepository {
     required HiveService hive,
     SubtitleSidecar? subtitles,
     DownloadKeepAlive? keepAlive,
+    DownloadBackgroundSession? background,
   }) : _local = local,
        _storage = storage,
        _native = native,
        _transfer = transfer,
        _hive = hive,
        _subtitles = subtitles,
-       _keepAlive = keepAlive ?? DownloadKeepAlive();
+       _keepAlive = keepAlive ?? DownloadKeepAlive(),
+       _background = background ?? DownloadBackgroundSession();
 
   final DownloadKeepAlive _keepAlive;
+  final DownloadBackgroundSession _background;
 
   /// The subtitle files kept with a video download, removed with it.
   final SubtitleSidecar? _subtitles;
@@ -103,13 +107,13 @@ class DownloadRepositoryImpl implements DownloadRepository {
   /// nothing is draining.
   final Map<String, Timer> _retries = <String, Timer>{};
 
-  /// Transfers stopped because the network changed under them, waiting to go
-  /// back in the queue.
+  /// Transfers stopped because the network changed under them or the app was
+  /// left, waiting to go back in the queue.
   ///
   /// They cannot be requeued where they are stopped: the id is still in
   /// [_running] until the transfer lets go of it, and [_requeue] refuses a
-  /// running download. [_pumpNow] empties this set when the slot frees.
-  final Set<String> _heldByNetwork = <String>{};
+  /// running download. [_launch] empties this set when the slot frees.
+  final Set<String> _held = <String>{};
 
   /// What the Android service writes in `error` on a transfer it stopped
   /// itself — the phone left Wi-Fi, or Android 15's time cap expired.
@@ -171,6 +175,14 @@ class DownloadRepositoryImpl implements DownloadRepository {
       (_) => _onNetworkChanged(),
     );
 
+    _background.listen(
+      onLeaving: _leaving,
+      onGone: _gone,
+      onReturned: _returned,
+      onFinished: _finishedAway,
+    );
+    _keepAlive.listen(onExpiring: _lastCall);
+
     if (_useNative) {
       _nativePoll = Timer.periodic(
         const Duration(seconds: 2),
@@ -190,6 +202,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       timer.cancel();
     }
     _retries.clear();
+    _background.dispose();
     _transfer.dispose();
   }
 
@@ -309,6 +322,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       _pendingIntent[id] = DownloadStatus.paused;
       await _native.pause(id);
     }
+    await _dropCarried(id);
 
     final item = _local.get(id);
     if (item == null || item.status == DownloadStatus.completed) return;
@@ -332,8 +346,13 @@ class DownloadRepositoryImpl implements DownloadRepository {
   Future<void> _requeue(
     DownloadItem item, {
     required bool resetAttempts,
+    bool first = false,
   }) async {
-    if (_running.contains(item.id) || _queue.contains(item.id)) return;
+    if (_running.contains(item.id) ||
+        _queue.contains(item.id) ||
+        _carried.containsKey(item.id)) {
+      return;
+    }
     // Whatever the viewer asked for a moment ago, they are asking for this now.
     _pendingIntent.remove(item.id);
     await _local.put(
@@ -346,7 +365,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
         ),
       ),
     );
-    _queue.add(item.id);
+    first ? _queue.insert(0, item.id) : _queue.add(item.id);
     _pump();
   }
 
@@ -358,6 +377,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       _pendingIntent[id] = DownloadStatus.failed;
       await _native.cancel(id);
     }
+    await _dropCarried(id);
     final item = _local.get(id);
     if (item == null) return;
     await _storage.deleteItem(id);
@@ -382,6 +402,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       await _native.cancel(id);
       await _native.forget(id);
     }
+    await _dropCarried(id);
     await _storage.deleteItem(id);
     await _local.delete(id);
     await _subtitles?.delete(id);
@@ -398,6 +419,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
         await _native.cancel(id);
         await _native.forget(id);
       }
+      await _dropCarried(id);
       await _storage.deleteItem(id);
       await _subtitles?.delete(id);
     }
@@ -413,6 +435,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
     }
     _tokens.clear();
     if (_useNative) await _native.cancelAll();
+    _dropped.addAll(_carried.keys);
+    _carried.clear();
+    await _background.cancelAll();
     await _storage.deleteEverything();
     await _local.clear();
     _forgetDiskRanOut();
@@ -421,6 +446,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
   @override
   Future<void> resumeInterrupted() async {
     await initialize();
+    await _resumeCarried();
     for (final item in _local.all()) {
       // `pending` is included because the app can be killed with items still
       // queued, and those never started at all. `paused` is excluded on
@@ -508,6 +534,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   void _pumpNow() {
+    // On its way out, or only covered by a call or a notification: what is
+    // queued starts once that is settled.
+    if (_presence == _Presence.leaving) return;
     // A gap between one file and the next, when one has been asked for.
     //
     // Some hosts count requests rather than bytes and hand a temporary block
@@ -527,37 +556,44 @@ class DownloadRepositoryImpl implements DownloadRepository {
       }
       _cooldownUntil = null;
     }
-    while (_running.length < maxConcurrent && _queue.isNotEmpty) {
+    while (_running.length < maxConcurrent &&
+        _queue.isNotEmpty &&
+        !_carriesEnough) {
       final id = _queue.removeAt(0);
       final item = _local.get(id);
       if (item == null) continue;
-      _running.add(id);
-      unawaited(
-        _start(item).whenComplete(() {
-          _running.remove(id);
-          // A transfer stopped because the network changed under it goes back
-          // in the queue. This is the first moment it can: until the transfer
-          // let go of its slot the id was still running, and the queue refuses
-          // to enqueue a download it believes is already moving.
-          if (_heldByNetwork.remove(id)) {
-            final held = _local.get(id);
-            if (held != null && held.status != DownloadStatus.completed) {
-              unawaited(_requeue(held, resetAttempts: false));
-            }
-          }
-          // Measured from the finish, not the start: the point is the gap
-          // between requests, and a long file has already provided one.
-          final wait = _hive.downloadCooldownSeconds;
-          if (wait > 0 && _queue.isNotEmpty) {
-            _cooldownUntil = DateTime.now().add(Duration(seconds: wait));
-          }
-          // Draining from here rather than from a timer means the next item
-          // starts the instant a slot frees.
-          _pump();
-          _keepAlive.settle(more: _moreToCome);
-        }),
-      );
+      unawaited(_launch(item));
     }
+  }
+
+  Future<void> _launch(DownloadItem item, {bool offline = false}) {
+    final id = item.id;
+    _running.add(id);
+    if (offline) _offline.add(id);
+    return _start(item, offline: offline).whenComplete(() {
+      _running.remove(id);
+      _offline.remove(id);
+      // A transfer stopped because the network changed under it goes back
+      // in the queue. This is the first moment it can: until the transfer
+      // let go of its slot the id was still running, and the queue refuses
+      // to enqueue a download it believes is already moving.
+      if (_held.remove(id)) {
+        final held = _local.get(id);
+        if (held != null && held.status.isActive) {
+          unawaited(_requeue(held, resetAttempts: false, first: true));
+        }
+      }
+      // Measured from the finish, not the start: the point is the gap
+      // between requests, and a long file has already provided one.
+      final wait = _hive.downloadCooldownSeconds;
+      if (wait > 0 && _queue.isNotEmpty) {
+        _cooldownUntil = DateTime.now().add(Duration(seconds: wait));
+      }
+      // Draining from here rather than from a timer means the next item
+      // starts the instant a slot frees.
+      _pump();
+      _keepAlive.settle(more: _moreToCome);
+    });
   }
 
   /// Automatic retries on their way back into the queue.
@@ -580,7 +616,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       _running.isNotEmpty ||
       _retrying > 0 ||
       _retries.isNotEmpty ||
-      (_queue.isNotEmpty && !_waitingForWifi);
+      (_queue.isNotEmpty && !_waitingForWifi && !_carriesEnough);
 
   /// When the queue may start another file. Null when nothing is waiting.
   DateTime? _cooldownUntil;
@@ -605,7 +641,8 @@ class DownloadRepositoryImpl implements DownloadRepository {
     for (final id in _tokens.keys.toList()) {
       final item = _local.get(id);
       if (item == null || item.status == DownloadStatus.completed) continue;
-      _heldByNetwork.add(id);
+      if (_offline.contains(id)) continue;
+      _held.add(id);
       _tokens.remove(id)?.cancel('wifi-only');
       // Written now rather than when the slot frees, so the row stops showing
       // a progress bar that is no longer moving.
@@ -620,6 +657,196 @@ class DownloadRepositoryImpl implements DownloadRepository {
         notify: true,
       );
     }
+  }
+
+  // --- away from the screen (iPhone) ---------------------------------------
+
+  _Presence _presence = _Presence.here;
+
+  /// Downloads the system is fetching, with how many files each has. They keep
+  /// their `downloading` row and hold no slot here.
+  final Map<String, int> _carried = <String, int>{};
+
+  /// Downloads the system could not finish or would not take. They run here
+  /// for as long as the app is awake, which also names what is wrong.
+  final Set<String> _notCarried = <String>{};
+
+  /// Downloads the viewer stopped or removed since the system was last asked
+  /// for its own: its answer may still name them.
+  final Set<String> _dropped = <String>{};
+
+  /// Downloads being put together from what is on disk. They use no network,
+  /// so waiting for Wi-Fi does not stop them.
+  final Set<String> _offline = <String>{};
+
+  /// Queued behind this many files, another download waits in its turn. The
+  /// system slows down over thousands of transfers, and links wait badly.
+  static const int _carriedFiles = 500;
+
+  bool get _carriesEnough =>
+      _presence != _Presence.here &&
+      _carried.values.fold(0, (sum, files) => sum + files) >= _carriedFiles;
+
+  /// Leaving and returning, one after the other: a glance at Control Centre is
+  /// both within a second.
+  Future<void> _turn = Future<void>.value();
+
+  Future<void> _inTurn(Future<void> Function() step) =>
+      _turn = _turn.then((_) => step()).catchError((Object e) {
+        debugPrint('[downloads] handing over failed: $e');
+      });
+
+  void _leaving() => _inTurn(() => _leave(_Presence.leaving));
+
+  void _gone() => _inTurn(() async {
+    await _leave(_Presence.gone);
+    if (_presence != _Presence.leaving) return;
+    _presence = _Presence.gone;
+    _pump();
+  });
+
+  Future<void> _leave(_Presence presence) async {
+    if (_presence != _Presence.here || await _keepAlive.isHeld()) return;
+    _presence = presence;
+    _tokens.keys.forEach(_transfer.leave);
+  }
+
+  void _returned() => _inTurn(() async {
+    if (_presence == _Presence.here) return;
+    _presence = _Presence.here;
+    _transfer.stay();
+    _notCarried.clear();
+    final done = await _takeBack();
+    unawaited(_putTogether(done));
+  });
+
+  /// The app is about to be suspended, whatever is still running in it.
+  Future<void> _lastCall() async {
+    final ids = _tokens.keys.toList();
+    await _inTurn(() async {
+      _presence = _Presence.gone;
+      for (final id in ids) {
+        _transfer.leave(id, lastCall: true);
+      }
+    });
+    await _until(() => !ids.any(_running.contains), seconds: 4);
+  }
+
+  /// The system has got everything it was asked for, or as much as it will.
+  Future<void> _finishedAway() async {
+    var done = const <String>[];
+    await _inTurn(() async {
+      if (_presence == _Presence.here) return;
+      _presence = _Presence.gone;
+      done = await _takeBack(finishedOnly: true);
+    });
+    await _putTogether(done);
+    await _until(() => _running.isEmpty, seconds: 20);
+  }
+
+  Future<void> _until(bool Function() met, {required int seconds}) async {
+    final waited = Stopwatch()..start();
+    while (!met() && waited.elapsed.inSeconds < seconds) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// At launch: what was handed over by the last run of the app.
+  Future<void> _resumeCarried() async {
+    if (!DownloadBackgroundSession.isSupported) return;
+    var done = const <String>[];
+    await _inTurn(() async {
+      if (await _background.isAway()) _presence = _Presence.gone;
+      done = await _takeBack(finishedOnly: _presence != _Presence.here);
+    });
+    await _putTogether(done);
+  }
+
+  /// Takes downloads back from the system, the unfinished ones to the head of
+  /// the queue. Answers with those that have every file.
+  Future<List<String>> _takeBack({bool finishedOnly = false}) async {
+    _dropped.clear();
+    final taken = await _background.take(finishedOnly: finishedOnly);
+    if (!finishedOnly) _carried.clear();
+    for (final id in [...taken.done, ...taken.left]) {
+      _carried.remove(id);
+    }
+    _carried.addAll(taken.kept);
+    _dropped.forEach(_carried.remove);
+
+    final back = <DownloadItem>[];
+    for (final id in taken.left) {
+      if (_dropped.contains(id)) continue;
+      if (_presence != _Presence.here) _notCarried.add(id);
+      final item = _local.get(id);
+      if (item == null || !item.status.isActive || _queue.contains(id)) {
+        continue;
+      }
+      if (_running.contains(id)) {
+        _held.add(id);
+      } else {
+        back.add(_stamp(item.copyWith(status: DownloadStatus.pending)));
+      }
+    }
+    await _local.putAll(back);
+    _queue.insertAll(0, [for (final item in back) item.id]);
+    _pump();
+    return taken.done;
+  }
+
+  /// Finishes downloads that have every file. No connection is needed, so they
+  /// do not wait for Wi-Fi.
+  Future<void> _putTogether(List<String> ids) async {
+    for (final id in ids) {
+      final item = _local.get(id);
+      if (item == null || !item.status.isActive || _dropped.contains(id)) {
+        continue;
+      }
+      if (_running.contains(id)) {
+        _held.add(id);
+        continue;
+      }
+      _queue.remove(id);
+      await _launch(item, offline: true);
+    }
+  }
+
+  /// Gives the system what is [left] of [item], a single file of [size] bytes
+  /// if that is known. False when it did not take it.
+  Future<bool> _carry(
+    DownloadItem item,
+    List<BackgroundFile> left, {
+    required int size,
+  }) async {
+    if (left.isEmpty || _presence == _Presence.here) return false;
+    _carried[item.id] = left.length;
+    final exact = left.fold(0, (sum, file) => sum + (file.length ?? 0));
+    final each = item.kind.isMultiPart && item.completedUnits > 0
+        ? item.sizeBytes ~/ item.completedUnits
+        : 0;
+    final started = await _background.start(
+      id: item.id,
+      files: left,
+      wifiOnly: _hive.downloadWifiOnly,
+      oneByOne: item.kind == DownloadKind.video,
+      expectedBytes: exact > 0
+          ? exact
+          : size > 0
+          ? size
+          : each * left.length,
+    );
+    if (!started) {
+      _carried.remove(item.id);
+      if (_presence != _Presence.here) _notCarried.add(item.id);
+    }
+    return started;
+  }
+
+  Future<void> _dropCarried(String id) async {
+    if (!DownloadBackgroundSession.isSupported) return;
+    _dropped.add(id);
+    _carried.remove(id);
+    await _background.cancel(id);
   }
 
   Future<bool> _networkAllows() async {
@@ -641,10 +868,12 @@ class DownloadRepositoryImpl implements DownloadRepository {
 
   // --- running one download ------------------------------------------------
 
-  Future<void> _start(DownloadItem item) async {
+  Future<void> _start(DownloadItem item, {bool offline = false}) async {
     var current = _stamp(item.copyWith(status: DownloadStatus.downloading));
-    current = await _resolveMangaPages(current);
-    current = await _cacheThumbnail(current);
+    if (!offline) {
+      current = await _resolveMangaPages(current);
+      current = await _cacheThumbnail(current);
+    }
     await _local.put(current, notify: true);
 
     // A novel chapter stays in-process even on Android.
@@ -659,7 +888,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       await _startNative(current);
       return;
     }
-    await _startInProcess(current);
+    await _startInProcess(current, offline: offline);
   }
 
   /// The headers a video transfer goes out with: the ones the player sends
@@ -711,7 +940,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
     await _syncNative();
   }
 
-  Future<void> _startInProcess(DownloadItem item) async {
+  Future<void> _startInProcess(
+    DownloadItem item, {
+    required bool offline,
+  }) async {
     final cancel = CancelToken();
     _tokens[item.id] = cancel;
     await _acquireWakelock();
@@ -736,7 +968,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
         chapterHtml: item.chapterHtml,
         imageHeaders: item.imageHeaders,
         cancel: cancel,
+        leaving: _presence != _Presence.here && !_notCarried.contains(item.id),
+        offline: offline,
         onProgress: (p) {
+          if (cancel.isCancelled) return;
           latest = latest.copyWith(
             completedUnits: p.completedUnits,
             totalUnits: p.totalUnits,
@@ -753,6 +988,16 @@ class DownloadRepositoryImpl implements DownloadRepository {
 
       if (cancel.isCancelled) return;
 
+      final left = result.left;
+      if (left != null) {
+        // The system said it had everything and it does not. Asked again it
+        // would bring the same.
+        if (offline && _presence != _Presence.here) _notCarried.add(item.id);
+        if (!await _carry(latest, left, size: result.sizeBytes)) {
+          _held.add(item.id);
+        }
+        return;
+      }
       if (!result.ok) {
         await _fail(latest, result.failure!, result.detail);
         return;
@@ -1643,3 +1888,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     }
   }
 }
+
+/// Whether the app can go on with its downloads. Only an iPhone is ever
+/// anything but [here].
+enum _Presence { here, leaving, gone }

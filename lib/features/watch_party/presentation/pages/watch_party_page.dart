@@ -378,13 +378,10 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
       // on a bare spinner — surface it with a retry so the room isn't a dead
       // black screen.
       if (s.connection == PartyConnection.error || _slow) {
-        final detail = s.errorMessage;
         return PartyStateView(
           icon: Icons.wifi_off_rounded,
           title: 'watch_party.connect_failed_title'.tr(),
-          message: (detail != null && detail.trim().isNotEmpty)
-              ? '${'watch_party.connect_failed_msg'.tr()}\n\n$detail'
-              : 'watch_party.connect_failed_msg'.tr(),
+          message: 'watch_party.connect_failed_msg'.tr(),
           actionLabel: 'general.try_again'.tr(),
           onAction: _retryConnect,
           secondaryLabel: 'watch_party.leave_party'.tr(),

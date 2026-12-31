@@ -13,6 +13,7 @@ import 'package:workmanager/workmanager.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/constants/app_constants.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/dart_fetch.dart';
 import 'package:soplay/core/js/extractor_cache.dart';
 import 'package:soplay/core/js/extractor_remote.dart';
@@ -38,6 +39,7 @@ const String releaseWatchTask = 'sozo.release-check';
 @pragma('vm:entry-point')
 void releaseWatchDispatcher() {
   Workmanager().executeTask((task, input) async {
+    if (kStoreEdition) return true;
     try {
       await ReleaseWorker().run();
     } catch (e) {
@@ -236,6 +238,7 @@ class HeadlessEpisodeProbe implements EpisodeProbe {
     if (provider.startsWith('my:') ||
         provider.startsWith('jf:') ||
         provider.startsWith('st:') ||
+        provider.startsWith('ia:') ||
         provider.startsWith('cat:')) {
       return null;
     }

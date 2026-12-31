@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/js_log.dart';
 import 'package:soplay/core/system/webview_env.dart';
 
@@ -17,6 +18,7 @@ class CfBypassService {
     required String userAgent,
     Duration timeout = _defaultTimeout,
   }) {
+    if (kStoreEdition) return Future.value();
     final existing = _inflight[host];
     if (existing != null) return existing;
     final future = _runSolve(

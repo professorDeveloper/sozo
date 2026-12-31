@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -152,30 +153,11 @@ class _SupportNewPageState extends State<SupportNewPage> {
           runSpacing: 8,
           children: [
             for (final c in SupportCategory.values)
-              ChoiceChip(
-                avatar: Icon(
-                  c.icon,
-                  size: 18,
-                  color: _category == c
-                      ? AppColors.onPrimary
-                      : AppColors.textSecondary,
-                ),
-                label: Text(c.label),
+              AppChip(
+                icon: c.icon,
+                label: c.label,
                 selected: _category == c,
-                showCheckmark: false,
-                onSelected: _sending
-                    ? null
-                    : (_) => setState(() => _category = c),
-                labelStyle: TextStyle(
-                  color: _category == c
-                      ? AppColors.onPrimary
-                      : AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-                selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surface,
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+                onTap: _sending ? null : () => setState(() => _category = c),
               ),
           ],
         ),

@@ -115,7 +115,7 @@ class _SwipeIndicator {
 const double _kMinZoom = 1.0;
 const double _kMaxZoom = 3.0;
 
-const _kSubLang = 'sub';
+const _kSubLang = subtitledLang;
 const _kDubLang = 'dub';
 
 const List<int> _subtitleColorPresets = <int>[

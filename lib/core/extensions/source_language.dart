@@ -13,6 +13,7 @@
 /// is a display courtesy, not a gate: an unknown code renders as itself.
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 
 /// A source tagged with this belongs to every language selection rather than
@@ -99,7 +100,6 @@ List<String> orderedLanguages(
 /// for French finds "French" faster next to "Spanish" than "Français" next to
 /// "Español" in a UI that is otherwise in Uzbek.
 const Map<String, String> _names = {
-  kAllLanguages: 'All languages',
   'ar': 'Arabic',
   'bn': 'Bengali',
   'ca': 'Catalan',
@@ -151,6 +151,7 @@ const Map<String, String> _names = {
 String labelFor(String lang) {
   final key = normalizeLang(lang);
   if (key.isEmpty) return '';
+  if (key == kAllLanguages) return 'profile.all_languages'.tr();
   return _names[key] ?? key.toUpperCase();
 }
 

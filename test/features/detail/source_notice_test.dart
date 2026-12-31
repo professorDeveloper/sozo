@@ -21,6 +21,7 @@ import 'package:soplay/features/detail/data/repositories/detail_repository_impl.
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/domain/entities/source_notice.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
+import 'package:soplay/features/download/data/download_batch_queue.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
@@ -73,6 +74,15 @@ class _Anilist implements AnilistService {
   bool get isConnected => false;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Batches implements DownloadBatchQueue {
+  @override
+  final ValueNotifier<int> revision = ValueNotifier(0);
+  @override
+  BatchProgress? progressOf(String contentUrl) => null;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 class _Mal implements MalService {
@@ -253,6 +263,7 @@ void main() {
     getIt.registerSingleton<HistoryService>(_History());
     getIt.registerSingleton<AnilistService>(_Anilist());
     getIt.registerSingleton<MalService>(_Mal());
+    getIt.registerSingleton<DownloadBatchQueue>(_Batches());
     getIt.registerSingleton<TrailerService>(_Trailer());
     addTearDown(getIt.reset);
 
@@ -322,6 +333,7 @@ void main() {
     );
     getIt.registerSingleton<AnilistService>(_Anilist());
     getIt.registerSingleton<MalService>(_Mal());
+    getIt.registerSingleton<DownloadBatchQueue>(_Batches());
     getIt.registerSingleton<TrailerService>(_Trailer());
     addTearDown(getIt.reset);
 
@@ -384,6 +396,7 @@ void main() {
     );
     getIt.registerSingleton<AnilistService>(_Anilist());
     getIt.registerSingleton<MalService>(_Mal());
+    getIt.registerSingleton<DownloadBatchQueue>(_Batches());
     getIt.registerSingleton<TrailerService>(_Trailer());
     addTearDown(getIt.reset);
 

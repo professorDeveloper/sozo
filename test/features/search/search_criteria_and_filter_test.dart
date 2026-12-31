@@ -85,15 +85,17 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  group('the filter sheet keeps its commit row on screen', () {
+  group('the filter sheet keeps Clear on screen', () {
     /// Opens the sheet the way `search_page` opens it: a scroll-controlled
     /// modal, which is the shape that let the buttons fall off the bottom.
-    Future<SearchFilterSelection?> open(
+    SearchFilterSelection? applied;
+    setUp(() => applied = null);
+
+    Future<void> open(
       WidgetTester tester, {
       required int count,
       String selected = '',
     }) async {
-      SearchFilterSelection? applied;
       await phone(tester);
       await tester.pumpWidget(
         _app(
@@ -121,28 +123,38 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      return applied;
     }
 
-    /// The sheet's own bottom, not the window's: a scroll-controlled sheet is
-    /// allowed to be shorter than the screen, and what matters is that the row
-    /// is inside whatever height it took.
-    void expectCommitRowVisible(WidgetTester tester) {
-      final apply = tester.getRect(find.text('search.apply'.tr()));
+    void expectClearVisible(WidgetTester tester) {
       final clear = tester.getRect(find.text('search.clear_filter'.tr()));
-      expect(apply.bottom, lessThanOrEqualTo(640));
-      expect(apply.top, greaterThanOrEqualTo(0));
+      expect(clear.top, greaterThanOrEqualTo(0));
       expect(clear.bottom, lessThanOrEqualTo(640));
     }
 
+    testWidgets('and a tap on a chip is the whole choice', (tester) async {
+      await open(tester, count: 3);
+      expect(find.text('search.clear_filter'.tr()), findsNothing);
+      await tester.tap(find.text('Genre 2'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchFilterSheet), findsNothing);
+      expect(applied?.genre, 'genre-2');
+    });
+
+    testWidgets('and Clear takes it back', (tester) async {
+      await open(tester, count: 3, selected: 'genre-2');
+      await tester.tap(find.text('search.clear_filter'.tr()));
+      await tester.pumpAndSettle();
+      expect(applied?.genre, '');
+    });
+
     testWidgets('at forty-one genres', (tester) async {
-      await open(tester, count: 41);
-      expectCommitRowVisible(tester);
+      await open(tester, count: 41, selected: 'genre-3');
+      expectClearVisible(tester);
     });
 
     testWidgets('and at three', (tester) async {
-      await open(tester, count: 3);
-      expectCommitRowVisible(tester);
+      await open(tester, count: 3, selected: 'genre-3');
+      expectClearVisible(tester);
       // Under the threshold there is nothing to narrow, so no field for it.
       expect(find.byType(TextField), findsNothing);
     });
@@ -159,7 +171,6 @@ void main() {
       expect(find.text('Genre 17'), findsOneWidget);
       expect(find.text('Genre 18'), findsNothing);
       expect(find.text('Genre 1'), findsNothing);
-      expectCommitRowVisible(tester);
     });
 
     testWidgets('and never narrows away the chip that is on', (tester) async {
@@ -176,7 +187,11 @@ void main() {
 
       final pinned = tester.getRect(find.text('Genre 3'));
       final other = tester.getRect(find.text('Genre 17'));
-      expect(pinned.left, lessThan(other.left));
+      expect(
+        pinned.top < other.top || pinned.left < other.left,
+        isTrue,
+        reason: 'read first',
+      );
     });
   });
 

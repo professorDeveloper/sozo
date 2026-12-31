@@ -17,6 +17,7 @@ import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_tab_bar.dart';
+import 'package:soplay/core/widgets/bundled_logo.dart';
 import 'package:soplay/features/home/domain/entities/home_data_entity.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/view_all_widgets.dart';
@@ -1398,6 +1399,8 @@ class _SourceMark extends StatelessWidget {
       borderRadius: BorderRadius.circular(size / 4),
       child: url.isEmpty
           ? Container(color: AppColors.surfaceVariant, child: box)
+          : BundledLogo.owns(url)
+          ? BundledLogo(asset: url, size: size)
           : CachedNetworkImage(
               imageUrl: url,
               width: size,

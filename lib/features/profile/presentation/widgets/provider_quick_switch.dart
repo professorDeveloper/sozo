@@ -4,7 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/features/home/data/datasources/home_data_source.dart';
+import 'package:soplay/features/jellyfin/presentation/pages/jellyfin_servers_page.dart';
 import 'package:soplay/features/sources/domain/source_ecosystem.dart';
 import 'package:soplay/features/sources/domain/source_scope.dart';
 import 'package:soplay/features/sources/domain/source_verdict_policy.dart';
@@ -30,6 +33,7 @@ import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/core/widgets/mode_switch_overlay.dart';
 import 'package:flutter/rendering.dart';
+import 'package:soplay/core/widgets/bundled_logo.dart';
 import 'package:soplay/core/widgets/edge_fade.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
@@ -122,16 +126,17 @@ List<ProviderEntity> _resolveFavorites(ProviderLoaded state) {
       ((rememberedCatalogue != null && rememberedCatalogue.mode == mode) ||
           candidates.any((p) => p.id == remembered));
   if (available) return (id: remembered, remember: true);
+  final offered = [
+    for (final p in candidates)
+      if (!p.isOnlyPickedByHand || favorites.contains(p.id)) p,
+  ];
   final String id;
-  if ((Catalogue.isId(currentId) || candidates.isEmpty) &&
-      catalogues.isNotEmpty) {
+  if ((Catalogue.isId(currentId) || offered.isEmpty) && catalogues.isNotEmpty) {
     id = catalogues.first.id;
   } else {
-    id = candidates
-        .firstWhere(
-          (p) => favorites.contains(p.id),
-          orElse: () => candidates.first,
-        )
+    final pool = offered.isEmpty ? candidates : offered;
+    id = pool
+        .firstWhere((p) => favorites.contains(p.id), orElse: () => pool.first)
         .id;
   }
   return (id: id, remember: remembered.isEmpty);
@@ -253,6 +258,10 @@ Future<void> _openSwitcher(
   // Add source, one row per ecosystem, Jellyfin, DNS — rather than two
   // different places. Add source is its first row, so adding is still one tap
   // from there, and nobody lands on a screen they have never seen before.
+  if (kStoreEdition && result == _kAddSourceAction) {
+    await JellyfinServersPage.open(context);
+    return;
+  }
   if (result == _kAddSourceAction || result == _kAllProvidersAction) {
     await Navigator.of(
       context,
@@ -790,9 +799,9 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
                             SliverToBoxAdapter(
                               child: Padding(
                                 padding: const EdgeInsets.fromLTRB(
-                                  12,
+                                  16,
                                   0,
-                                  12,
+                                  16,
                                   8,
                                 ),
                                 child: Align(
@@ -909,26 +918,31 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
                   ),
                   icon: const Icon(Icons.add_rounded),
                   label: Text(
-                    'ext.add_source'.tr(),
+                    (kStoreEdition
+                            ? 'jellyfin.connect_server'
+                            : 'ext.add_source')
+                        .tr(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: TextButton(
-                  onPressed: () =>
-                      Navigator.of(context).pop(_kAllProvidersAction),
-                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-                  child: Text(
-                    'source_manager.manage'.tr(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              if (!kStoreEdition) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pop(_kAllProvidersAction),
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                    child: Text(
+                      'source_manager.manage'.tr(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -1018,7 +1032,9 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
         children: [
           Text(
             (_query.isEmpty
-                    ? 'profile.no_providers_in_category'
+                    ? kStoreEdition
+                          ? 'edition.no_libraries'
+                          : 'profile.no_providers_in_category'
                     : 'ux.no_source_match')
                 .tr(),
             textAlign: TextAlign.center,
@@ -1601,6 +1617,8 @@ class ProviderLogo extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: image.isEmpty
           ? fallback
+          : BundledLogo.owns(image)
+          ? BundledLogo(asset: image, size: size)
           : Image.network(
               image,
               width: size,
@@ -1767,31 +1785,21 @@ class _LanguageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     Widget chip(String? code, String label) {
       final on = selected == code;
-      return ChoiceChip(
-        label: Text(label),
+      return AppChip(
+        label: label,
         selected: on,
-        showCheckmark: false,
-        selectedColor: colors.primaryContainer,
-        labelStyle: TextStyle(
-          color: on ? colors.onPrimaryContainer : colors.onSurface,
-          fontSize: 13,
-        ),
-        onSelected: (_) {
-          HapticFeedback.selectionClick();
-          onPick(on ? null : code);
-        },
+        onTap: () => onPick(on ? null : code),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(
             children: [
               const Icon(Icons.translate_rounded, size: 18),
               const SizedBox(width: 8),
@@ -1801,22 +1809,16 @@ class _LanguageRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                chip(null, 'sources.eco_all'.tr()),
-                for (final e in languages) ...[
-                  const SizedBox(width: 8),
-                  chip(e.key, '${labelFor(e.key)} · ${e.value}'),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+        AppChipRow(
+          bottom: 8,
+          chips: [
+            chip(null, 'sources.eco_all'.tr()),
+            for (final e in languages)
+              chip(e.key, '${labelFor(e.key)} · ${e.value}'),
+          ],
+        ),
+      ],
     );
   }
 }

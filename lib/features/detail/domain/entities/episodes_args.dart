@@ -2,6 +2,7 @@ import 'episode_entity.dart';
 
 class EpisodesArgs {
   final String title;
+  final int? year;
   final String contentUrl;
   final String provider;
   final String? thumbnail;
@@ -37,8 +38,12 @@ class EpisodesArgs {
   /// [DetailArgs.startFromHistory].
   final bool playFromHistory;
 
+  /// The season to open on. Null is the one being watched.
+  final int? season;
+
   const EpisodesArgs({
     required this.title,
+    this.year,
     required this.episodes,
     this.contentUrl = '',
     this.provider = '',
@@ -54,5 +59,6 @@ class EpisodesArgs {
     this.playEpisode,
     this.startPositionMs,
     this.playFromHistory = false,
+    this.season,
   });
 }

@@ -7,6 +7,7 @@ import 'package:soplay/core/bridge/bridge_control.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/discord/discord_brand.dart';
 import 'package:soplay/core/discord/discord_presence_service.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
@@ -90,36 +91,40 @@ class _ProfileConnectionsPageState extends State<ProfileConnectionsPage> {
         SettingsCard(
           children: [
             _trackersTile(),
-            const SettingsDivider(),
-            const _DiscordTile(),
-          ],
-        ),
-        const SizedBox(height: 20),
-        SettingsLabel('profile.section_devices'.tr()),
-        SettingsCard(
-          children: [
-            // Every call the pairing makes is account-scoped, so this is the
-            // one row here that a guest cannot use.
-            if (getIt<HiveService>().isLoggedIn) ...[
-              SettingsNavTile(
-                icon: Icons.cast_connected_rounded,
-                title: 'link_tv.title'.tr(),
-                subtitle: 'link_tv.tile_subtitle'.tr(),
-                onTap: () => context.push('/link-tv'),
-              ),
+            if (!kStoreEdition) ...[
               const SettingsDivider(),
+              const _DiscordTile(),
             ],
-            SettingsNavTile(
-              icon: Icons.devices_rounded,
-              title: BridgeControl.canHost
-                  ? 'profile.share_sources_desktop'.tr()
-                  : Platform.isIOS
-                  ? 'ios.sources_title'.tr()
-                  : 'profile.desktop_sources'.tr(),
-              onTap: () => context.push('/desktop-share'),
-            ),
           ],
         ),
+        if (!kStoreEdition) ...[
+          const SizedBox(height: 20),
+          SettingsLabel('profile.section_devices'.tr()),
+          SettingsCard(
+            children: [
+              // Every call the pairing makes is account-scoped, so this is the
+              // one row here that a guest cannot use.
+              if (getIt<HiveService>().isLoggedIn) ...[
+                SettingsNavTile(
+                  icon: Icons.cast_connected_rounded,
+                  title: 'link_tv.title'.tr(),
+                  subtitle: 'link_tv.tile_subtitle'.tr(),
+                  onTap: () => context.push('/link-tv'),
+                ),
+                const SettingsDivider(),
+              ],
+              SettingsNavTile(
+                icon: Icons.devices_rounded,
+                title: BridgeControl.canHost
+                    ? 'profile.share_sources_desktop'.tr()
+                    : Platform.isIOS
+                    ? 'ios.sources_title'.tr()
+                    : 'profile.desktop_sources'.tr(),
+                onTap: () => context.push('/desktop-share'),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

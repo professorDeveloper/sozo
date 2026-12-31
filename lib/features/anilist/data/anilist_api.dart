@@ -131,7 +131,10 @@ class AnilistApi {
     // day plus tomorrow's prefetch), every one of them a guaranteed failure.
     final outage = _outageUntil;
     if (outage != null && DateTime.now().isBefore(outage)) {
-      throw AnilistException(_outageMessage ?? 'AniList is unavailable');
+      throw AnilistException(
+        _outageMessage ?? 'AniList is unavailable',
+        outage: true,
+      );
     }
 
     final Response<dynamic> response;
@@ -166,11 +169,12 @@ class AnilistApi {
         // minutes would hide it rather than fix it, so that one is reported and
         // the next call still goes out.
         final code = e.response?.statusCode ?? 0;
-        if (code == 403 || code >= 500) {
+        final outage = code == 403 || code >= 500;
+        if (outage) {
           _outageUntil = DateTime.now().add(_outageBackoff);
           _outageMessage = message;
         }
-        throw AnilistException(message);
+        throw AnilistException(message, outage: outage);
       }
       rethrow;
     }
@@ -602,6 +606,7 @@ class AnilistApi {
                 id
                 type
                 format
+                status
                 seasonYear
                 title { romaji english }
                 coverImage { large }
@@ -950,6 +955,7 @@ class AnilistException implements Exception {
   const AnilistException(
     this.message, {
     this.rateLimited = false,
+    this.outage = false,
     this.retryAfter,
   });
   final String message;
@@ -957,6 +963,9 @@ class AnilistException implements Exception {
   /// AniList refused on its request budget, not because anything is wrong.
   /// Callers can say "try again in a moment" rather than "it failed".
   final bool rateLimited;
+
+  /// AniList is refusing everyone, so trying again now cannot work.
+  final bool outage;
 
   /// How long until the window reopens, when AniList said.
   ///

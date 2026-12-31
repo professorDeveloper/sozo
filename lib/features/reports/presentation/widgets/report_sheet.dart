@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -14,6 +15,7 @@ Future<bool> showReportSheet(
   String? targetId,
   String? provider,
   String? contentUrl,
+  String? quote,
 }) async {
   final result = await showAdaptiveModal<bool>(
     context: context,
@@ -27,6 +29,7 @@ Future<bool> showReportSheet(
       targetId: targetId,
       provider: provider,
       contentUrl: contentUrl,
+      quote: quote,
     ),
   );
   return result ?? false;
@@ -38,11 +41,15 @@ class _ReportSheet extends StatefulWidget {
     this.targetId,
     this.provider,
     this.contentUrl,
+    this.quote,
   });
   final String targetType;
   final String? targetId;
   final String? provider;
   final String? contentUrl;
+
+  /// What was written, for something the server keeps no copy of.
+  final String? quote;
 
   @override
   State<_ReportSheet> createState() => _ReportSheetState();
@@ -60,6 +67,14 @@ class _ReportSheetState extends State<_ReportSheet> {
     super.dispose();
   }
 
+  /// The server keeps this much of a report's text.
+  static const int _maxText = 500;
+
+  late final String _quoted = switch (widget.quote?.trim()) {
+    null || '' => '',
+    final q => '"${q.characters.take(300)}"',
+  };
+
   Future<void> _submit() async {
     setState(() {
       _sending = true;
@@ -73,7 +88,10 @@ class _ReportSheetState extends State<_ReportSheet> {
         provider: widget.provider,
         contentUrl: widget.contentUrl,
         reason: _reason,
-        message: _message.text.trim(),
+        message: [
+          if (_quoted.isNotEmpty) _quoted,
+          _message.text.trim(),
+        ].join('\n').trim(),
       ),
     );
     if (!mounted) return;
@@ -94,7 +112,7 @@ class _ReportSheetState extends State<_ReportSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: viewInsets),
       child: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -119,29 +137,29 @@ class _ReportSheetState extends State<_ReportSheet> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              if (_quoted.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _quoted,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: ReportReason.all.map((r) {
                   final selected = r == _reason;
-                  return ChoiceChip(
-                    label: Text(ReportReason.label(r)),
+                  return AppChip(
+                    label: ReportReason.label(r),
                     selected: selected,
-                    onSelected: _sending
-                        ? null
-                        : (_) => setState(() => _reason = r),
-                    backgroundColor: AppColors.surfaceVariant,
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      color: selected ? Colors.white : AppColors.textSecondary,
-                      fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                    side: BorderSide(
-                      color: selected ? AppColors.primary : AppColors.border,
-                      width: 0.8,
-                    ),
+                    onTap: _sending ? null : () => setState(() => _reason = r),
                   );
                 }).toList(),
               ),
@@ -150,7 +168,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                 controller: _message,
                 enabled: !_sending,
                 maxLines: 4,
-                maxLength: 500,
+                maxLength: _maxText - _quoted.length - 1,
                 style: const TextStyle(color: AppColors.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'reports.note_hint'.tr(),

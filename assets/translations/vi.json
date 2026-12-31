@@ -92,7 +92,16 @@
     "code_resent": "Đã gửi lại mã. Hãy kiểm tra email.",
     "verify": "Xác minh",
     "avatar_bad_format": "Định dạng ảnh không được hỗ trợ (jpg, png, webp)",
-    "verification_code": "Mã xác minh"
+    "verification_code": "Mã xác minh",
+    "error_credentials": "Email, tên người dùng hoặc mật khẩu không đúng.",
+    "error_email_taken": "Đã có tài khoản dùng email này.",
+    "error_username_taken": "Tên người dùng này đã có người dùng. Hãy chọn tên khác.",
+    "error_code": "Mã này không đúng hoặc đã hết hạn.",
+    "error_code_tries": "Thử quá nhiều lần. Hãy đợi một lát rồi yêu cầu mã mới.",
+    "error_signup_gone": "Lượt đăng ký này đã hết hạn. Hãy đăng ký lại.",
+    "code_sent_to": "Chúng tôi đã gửi mã 6 chữ số đến",
+    "code_not_received": "Không nhận được mã?",
+    "sending": "Đang gửi…"
   },
   "onboarding": {
     "skip": "Bỏ qua",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Tài khoản, danh sách, lịch sử xem và bình luận của bạn sẽ bị xóa vĩnh viễn. Không thể hoàn tác.",
     "delete_account_done": "Tài khoản của bạn đã bị xóa",
     "delete_account_wrong": "Mật khẩu không đúng",
-    "delete_account_failed": "Không thể xóa tài khoản. Hãy kiểm tra kết nối và thử lại."
+    "delete_account_failed": "Không thể xóa tài khoản. Hãy kiểm tra kết nối và thử lại.",
+    "nav_security": "Bảo mật",
+    "mode_cloud": "Đám mây",
+    "mode_hybrid": "Kết hợp",
+    "mode_local": "Trên máy"
   },
   "appearance": {
     "title": "Giao diện",
@@ -1041,7 +1054,12 @@
     "timeout": "Hết thời gian chờ. Vui lòng thử lại.",
     "empty": "Không có nội dung.",
     "source_http": "Máy chủ của nguồn trả về lỗi ({}).",
-    "no_browser": "Không có ứng dụng nào trên thiết bị này mở được liên kết đó."
+    "no_browser": "Không có ứng dụng nào trên thiết bị này mở được liên kết đó.",
+    "check_input": "Kiểm tra lại thông tin đã nhập rồi thử lại.",
+    "link_expired": "Kết nối với {} đã hết hạn. Hãy kết nối lại.",
+    "link_cancelled": "Đã hủy kết nối với {}.",
+    "link_failed": "Không kết nối được {}. Hãy thử lại.",
+    "account_blocked": "Tài khoản này đã bị khóa."
   },
   "navigation": {
     "home": "Trang chủ",
@@ -1554,6 +1572,12 @@
     "download_queued_n": "Đã thêm {} vào tải xuống",
     "download_batch_title": "Tải xuống nhiều tập?",
     "download_batch_body": "Các tập {range} sẽ được xếp hàng — tổng cộng {count} tập. Trên dữ liệu di động có thể tốn vài gigabyte.",
+    "next_in_series": "Phần tiếp theo",
+    "download_next": "Các tập tiếp theo",
+    "download_unwatched": "Tất cả tập chưa xem",
+    "download_choose": "Chọn tập",
+    "download_preparing": "Đang chuẩn bị các tập. Chúng sẽ xuất hiện trong mục Tải xuống.",
+    "show_translation": "Hiện bản dịch",
     "relations": "Liên quan",
     "no_relations": "Không tìm thấy phim liên quan.",
     "relations_failed": "Không tải được phim liên quan.",
@@ -1790,7 +1814,8 @@
     "sign_in_prompt": "Đăng nhập để bình luận",
     "spoiler": "Tiết lộ",
     "spoiler_hidden": "Tiết lộ nội dung · chạm để xem",
-    "unwatched_hidden": "Chưa xem · chạm để xem"
+    "unwatched_hidden": "Chưa xem · chạm để xem",
+    "not_allowed": "Bạn không thể thay đổi bình luận này."
   },
   "downloads": {
     "view_titles": "Theo phim",
@@ -1914,7 +1939,10 @@
     "reason_copyright": "Bản quyền",
     "reason_other": "Khác",
     "note_hint": "Ghi chú thêm (tùy chọn)",
-    "submit": "Gửi"
+    "submit": "Gửi",
+    "error_new_account": "Tài khoản mới chưa thể gửi báo cáo. Hãy thử lại sau.",
+    "error_already": "Bạn đã báo cáo nội dung này rồi.",
+    "error_limit": "Hiện đã gửi quá nhiều báo cáo. Hãy thử lại sau."
   },
   "ios": {
     "sources_title": "Nguồn tiện ích mở rộng",
@@ -2131,7 +2159,8 @@
     "pending_updates_note": "Tự động gửi khi có kết nối lại. Nhấn để gửi ngay.",
     "pending_sending": "Đang gửi…",
     "pending_all_sent": "Đã gửi {}. Không còn gì đang chờ.",
-    "pending_some_left": "{} vẫn đang chờ — sẽ được gửi tự động."
+    "pending_some_left": "{} vẫn đang chờ — sẽ được gửi tự động.",
+    "service_down": "AniList đang gặp sự cố. Hãy thử lại sau."
   },
   "mal": {
     "connect": "Kết nối MyAnimeList",
@@ -2373,6 +2402,17 @@
     "manga_hint": "Nguồn manga cần được cài, không có sẵn. Thêm một kho là mọi nguồn trong đó sẽ hiện ở đây."
   },
   "home_rails": {
+    "popular_movies": "Phim lẻ phổ biến",
+    "popular_series": "Phim bộ phổ biến",
+    "trending_movies": "Phim lẻ thịnh hành",
+    "trending_series": "Phim bộ thịnh hành",
+    "top_movies": "Phim lẻ được đánh giá cao",
+    "top_series": "Phim bộ được đánh giá cao",
+    "latest_movies": "Phim lẻ mới",
+    "latest_series": "Phim bộ mới",
+    "now_playing": "Đang chiếu rạp",
+    "airing_today": "Phát sóng hôm nay",
+    "on_the_air": "Đang phát sóng",
     "title": "Bố cục Trang chủ",
     "entry_title": "Tùy chỉnh Trang chủ",
     "entry_subtitle": "Chọn hàng hiển thị và thứ tự của chúng",
@@ -2584,6 +2624,7 @@
     "eco_mangayomi": "Mangayomi",
     "eco_jellyfin": "Jellyfin",
     "eco_stremio": "Stremio",
+    "eco_archive": "Internet Archive",
     "eco_all": "Tất cả",
     "language_not_stated": "Không ghi ngôn ngữ · {}",
     "installed": "Đã cài",
@@ -2688,6 +2729,28 @@
     "miss_nothing_to_search": "Không có thông tin nào ở đây để tìm nguồn.",
     "approximate_source": "Đoán gần đúng",
     "approximate_source_hint": "Chưa cài nguồn light novel nên đã dùng nguồn manga này. Đây có thể là bản chuyển thể chứ không phải tiểu thuyết."
+  },
+  "edition": {
+    "unavailable": "Mục này không có trong ứng dụng",
+    "unavailable_body": "Liên kết hoặc tựa phim bạn mở thuộc về thứ ứng dụng này không có. Bạn có thể tìm tựa phim đó trong danh mục.",
+    "search_catalogue": "Tìm trong danh mục",
+    "open_title": "Mở trang tựa phim",
+    "not_here": "Không phát được ở đây",
+    "not_here_body": "Sozo không có tựa này. Bạn vẫn có thể xem nơi chiếu, mở trailer, theo dõi và lưu vào danh sách của mình.",
+    "not_here_read": "Không đọc được ở đây",
+    "not_here_read_body": "Sozo không có tựa này. Bạn vẫn có thể theo dõi và lưu vào danh sách của mình.",
+    "where_to_watch": "Xem ở đâu",
+    "looking": "Đang kiểm tra thư viện của bạn…",
+    "no_libraries": "Chưa kết nối thư viện nào.",
+    "sources_note": "Những gì Trang chủ và Tìm kiếm hiển thị: một danh mục để duyệt, hoặc một thư viện phát được, như máy chủ Jellyfin của riêng bạn.",
+    "weak_results": "Không có gì giống “{query}” ở đây.",
+    "party_not_here": "Phòng này đang xem nội dung mà Sozo không phát được ở đây.",
+    "backup_note": "Lịch sử xem, danh sách và cài đặt. Không bao gồm thông tin đăng nhập.",
+    "slide_1_title": "Phim lẻ và phim bộ ở một nơi",
+    "slide_1_body": "Tra cứu một tựa phim, xem ai đóng, xem trailer và biết phim chiếu ở đâu.",
+    "slide_2_title": "Danh sách và thư viện của bạn",
+    "slide_2_body": "Theo dõi những gì bạn xem, kết nối AniList, MyAnimeList hoặc Trakt, và phát từ máy chủ Jellyfin của riêng bạn.",
+    "credits": "Thông tin và hình ảnh phim lẻ, phim bộ: TMDB. Xem ở đâu: JustWatch, qua TMDB. Anime và manga: AniList."
   },
   "watch": {
     "services_title": "Dịch vụ phát trực tuyến",
@@ -2905,6 +2968,27 @@
     "error_url": "Hãy nhập địa chỉ máy chủ.",
     "error_username": "Hãy nhập tên người dùng."
   },
+  "archive": {
+    "description": "Phim xưa và phim mở, được xem miễn phí hợp pháp",
+    "most_watched": "Xem nhiều nhất",
+    "silent": "Phim câm",
+    "scifi_horror": "Viễn tưởng và kinh dị",
+    "noir": "Phim noir",
+    "cartoons": "Hoạt hình kinh điển",
+    "everyday": "Đời sống trong phim xưa",
+    "newsreels": "Phim thời sự",
+    "first_films": "Những bộ phim đầu tiên",
+    "open_films": "Phim mở hiện đại",
+    "part": "Phần",
+    "auto_subtitles": "Phụ đề tự động",
+    "error_unreachable": "Không kết nối được Internet Archive. Hãy kiểm tra kết nối rồi thử lại.",
+    "error_slow": "Internet Archive đang chậm. Hãy thử lại sau giây lát.",
+    "error_busy": "Internet Archive đang bận. Hãy thử lại sau một phút.",
+    "error_server": "Internet Archive đang gặp sự cố. Hãy thử lại sau.",
+    "error_not_found": "Internet Archive không còn phim này nữa.",
+    "error_not_offered": "Sozo không hiển thị mục này vì chưa rõ có được xem tự do hay không.",
+    "error_no_file": "Mục này không có video nào phát được."
+  },
   "stremio": {
     "add_menu": "Thêm addon Stremio",
     "row_title": "Addon Stremio",
@@ -2995,8 +3079,8 @@
     "delete_watched": "Xóa bản tải đã xem",
     "delete_watched_desc": "Chỉ áp dụng cho bản tự động tải. Những gì bạn tự lưu vẫn được giữ.",
     "section_playback": "Phát tiếp",
-    "prefetch_episode": "Chuẩn bị tập tiếp theo",
-    "prefetch_episode_desc": "Gần hết tập, tìm trước tập tiếp theo để bắt đầu nhanh hơn",
+    "prefetch_episode": "Chuẩn bị phát trước",
+    "prefetch_episode_desc": "Tìm video trước khi bạn bấm Xem tiếp, và tập tiếp theo khi gần hết tập này, để cả hai bắt đầu nhanh hơn",
     "up_next_prompt": "Nhắc tập tiếp theo",
     "up_next_prompt_desc": "Đếm ngược trước tập tiếp theo, có nút Hủy",
     "seconds": "{} giây",

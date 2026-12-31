@@ -92,7 +92,16 @@
     "code_resent": "Código reenviado. Confira seu e-mail.",
     "verify": "Verificar",
     "avatar_bad_format": "Formato de imagem não suportado (jpg, png, webp)",
-    "verification_code": "Código de verificação"
+    "verification_code": "Código de verificação",
+    "error_credentials": "E-mail, nome de usuário ou senha incorretos.",
+    "error_email_taken": "Já existe uma conta com este e-mail.",
+    "error_username_taken": "Este nome de usuário já está em uso. Escolha outro.",
+    "error_code": "Este código está errado ou expirou.",
+    "error_code_tries": "Muitas tentativas. Aguarde um pouco e peça um novo código.",
+    "error_signup_gone": "Este cadastro expirou. Cadastre-se novamente.",
+    "code_sent_to": "Enviamos um código de 6 dígitos para",
+    "code_not_received": "Não recebeu o código?",
+    "sending": "Enviando…"
   },
   "onboarding": {
     "skip": "Pular",
@@ -822,7 +831,11 @@
     "delete_account_confirm": "Sua conta, suas listas, seu histórico e seus comentários serão excluídos para sempre. Isso não pode ser desfeito.",
     "delete_account_done": "Sua conta foi excluída",
     "delete_account_wrong": "Senha incorreta",
-    "delete_account_failed": "Não foi possível excluir a conta. Verifique sua conexão e tente de novo."
+    "delete_account_failed": "Não foi possível excluir a conta. Verifique sua conexão e tente de novo.",
+    "nav_security": "Segurança",
+    "mode_cloud": "Nuvem",
+    "mode_hybrid": "Híbrido",
+    "mode_local": "Local"
   },
   "appearance": {
     "title": "Aparência",
@@ -1041,7 +1054,12 @@
     "timeout": "Tempo esgotado. Tente novamente.",
     "empty": "Nenhum conteúdo disponível.",
     "source_http": "O servidor da fonte respondeu com um erro ({}).",
-    "no_browser": "Nenhuma app neste dispositivo consegue abrir esse link."
+    "no_browser": "Nenhuma app neste dispositivo consegue abrir esse link.",
+    "check_input": "Confira o que você digitou e tente novamente.",
+    "link_expired": "A conexão com o {} expirou. Conecte de novo.",
+    "link_cancelled": "A conexão com o {} foi cancelada.",
+    "link_failed": "Não foi possível conectar o {}. Tente novamente.",
+    "account_blocked": "Esta conta está bloqueada."
   },
   "navigation": {
     "home": "Início",
@@ -1554,6 +1572,12 @@
     "download_queued_n": "{} adicionados aos downloads",
     "download_batch_title": "Baixar vários episódios?",
     "download_batch_body": "Os episódios {range} entrarão na fila — {count} no total. No dado móvel isso pode dar vários gigabytes.",
+    "next_in_series": "A seguir na série",
+    "download_next": "Próximos episódios",
+    "download_unwatched": "Tudo o que ainda não foi assistido",
+    "download_choose": "Escolher episódios",
+    "download_preparing": "Preparando os episódios. Eles vão aparecer em Downloads.",
+    "show_translation": "Mostrar tradução",
     "relations": "Relacionados",
     "no_relations": "Nenhum título relacionado a este foi encontrado.",
     "relations_failed": "Não foi possível carregar os títulos relacionados.",
@@ -1790,7 +1814,8 @@
     "sign_in_prompt": "Entre para deixar um comentário",
     "spoiler": "Spoiler",
     "spoiler_hidden": "Spoiler · toque para ver",
-    "unwatched_hidden": "Ainda não assistido · toque para ver"
+    "unwatched_hidden": "Ainda não assistido · toque para ver",
+    "not_allowed": "Você não pode alterar este comentário."
   },
   "downloads": {
     "view_titles": "Títulos",
@@ -1914,7 +1939,10 @@
     "reason_copyright": "Direitos autorais",
     "reason_other": "Outro",
     "note_hint": "Observação adicional (opcional)",
-    "submit": "Enviar"
+    "submit": "Enviar",
+    "error_new_account": "Contas novas ainda não podem enviar denúncias. Tente mais tarde.",
+    "error_already": "Você já denunciou isto.",
+    "error_limit": "Denúncias demais por enquanto. Tente mais tarde."
   },
   "ios": {
     "sources_title": "Fontes de extensão",
@@ -2131,7 +2159,8 @@
     "pending_updates_note": "Enviadas automaticamente quando a conexão voltar. Toque para enviar agora.",
     "pending_sending": "Enviando…",
     "pending_all_sent": "{} enviadas. Nada mais aguardando.",
-    "pending_some_left": "{} ainda aguardando — serão enviadas sozinhas."
+    "pending_some_left": "{} ainda aguardando — serão enviadas sozinhas.",
+    "service_down": "O AniList está fora do ar agora. Tente mais tarde."
   },
   "mal": {
     "connect": "Conectar o MyAnimeList",
@@ -2373,6 +2402,17 @@
     "manga_hint": "As fontes de mangá não são embutidas, são instaladas. Adicione um repositório e todas as suas fontes aparecem aqui."
   },
   "home_rails": {
+    "popular_movies": "Filmes populares",
+    "popular_series": "Séries populares",
+    "trending_movies": "Filmes em alta",
+    "trending_series": "Séries em alta",
+    "top_movies": "Filmes mais bem avaliados",
+    "top_series": "Séries mais bem avaliadas",
+    "latest_movies": "Filmes novos",
+    "latest_series": "Séries novas",
+    "now_playing": "Agora nos cinemas",
+    "airing_today": "No ar hoje",
+    "on_the_air": "No ar",
     "title": "Layout do início",
     "entry_title": "Personalizar início",
     "entry_subtitle": "Escolha quais linhas aparecem e em que ordem",
@@ -2584,6 +2624,7 @@
     "eco_mangayomi": "Mangayomi",
     "eco_jellyfin": "Jellyfin",
     "eco_stremio": "Stremio",
+    "eco_archive": "Internet Archive",
     "eco_all": "Todas",
     "language_not_stated": "Idioma não informado · {}",
     "installed": "Instaladas",
@@ -2688,6 +2729,28 @@
     "miss_nothing_to_search": "Não há aqui nada por onde procurar uma fonte.",
     "approximate_source": "Melhor palpite",
     "approximate_source_hint": "Não há nenhuma fonte de light novels instalada, por isso foi usada esta fonte de manga. Pode ser a adaptação e não o romance."
+  },
+  "edition": {
+    "unavailable": "Isto não faz parte deste app",
+    "unavailable_body": "O link ou título que você abriu pertence a algo que este app não tem. Você pode procurar o título no catálogo.",
+    "search_catalogue": "Buscar no catálogo",
+    "open_title": "Abrir a página do título",
+    "not_here": "Não disponível para assistir aqui",
+    "not_here_body": "O Sozo não tem este título. Você ainda pode ver onde assistir, abrir o trailer, acompanhar e guardar nas suas listas.",
+    "not_here_read": "Não disponível para ler aqui",
+    "not_here_read_body": "O Sozo não tem este título. Você ainda pode acompanhar e guardar nas suas listas.",
+    "where_to_watch": "Onde assistir",
+    "looking": "Procurando nas suas bibliotecas…",
+    "no_libraries": "Nenhuma biblioteca conectada ainda.",
+    "sources_note": "O que Início e Buscar mostram: um catálogo para explorar ou uma biblioteca para reproduzir, como o seu próprio servidor Jellyfin.",
+    "weak_results": "Nada aqui parece “{query}”.",
+    "party_not_here": "Esta festa está assistindo a algo que o Sozo não consegue reproduzir aqui.",
+    "backup_note": "Histórico, listas e configurações. Os logins não entram.",
+    "slide_1_title": "Filmes e séries em um só lugar",
+    "slide_1_body": "Procure um título, veja o elenco, assista ao trailer e descubra onde ele está disponível.",
+    "slide_2_title": "Suas listas e sua biblioteca",
+    "slide_2_body": "Acompanhe o que você assiste, conecte AniList, MyAnimeList ou Trakt e reproduza do seu próprio servidor Jellyfin.",
+    "credits": "Dados e imagens de filmes e séries: TMDB. Onde assistir: JustWatch, pelo TMDB. Anime e mangá: AniList."
   },
   "watch": {
     "services_title": "Serviços de streaming",
@@ -2905,6 +2968,27 @@
     "error_url": "Informe o endereço do servidor.",
     "error_username": "Informe seu usuário."
   },
+  "archive": {
+    "description": "Filmes antigos e abertos, gratuitos por lei",
+    "most_watched": "Mais assistidos",
+    "silent": "Filmes mudos",
+    "scifi_horror": "Ficção científica e terror",
+    "noir": "Filme noir",
+    "cartoons": "Desenhos clássicos",
+    "everyday": "A vida em filmes antigos",
+    "newsreels": "Cinejornais",
+    "first_films": "Os primeiros filmes",
+    "open_films": "Filmes abertos modernos",
+    "part": "Parte",
+    "auto_subtitles": "Legendas automáticas",
+    "error_unreachable": "Não foi possível acessar o Internet Archive. Verifique sua conexão e tente de novo.",
+    "error_slow": "O Internet Archive está lento agora. Tente de novo em instantes.",
+    "error_busy": "O Internet Archive está ocupado. Tente de novo em um minuto.",
+    "error_server": "O Internet Archive está com um problema agora. Tente mais tarde.",
+    "error_not_found": "O Internet Archive não tem mais este filme.",
+    "error_not_offered": "O Sozo não mostra este título porque não está claro que ele seja livre para assistir.",
+    "error_no_file": "Este item não tem nenhum vídeo que possa ser reproduzido."
+  },
   "stremio": {
     "add_menu": "Adicionar um complemento do Stremio",
     "row_title": "Complementos do Stremio",
@@ -2995,8 +3079,8 @@
     "delete_watched": "Apagar downloads assistidos",
     "delete_watched_desc": "Somente downloads automáticos. O que você salvou continua.",
     "section_playback": "A seguir",
-    "prefetch_episode": "Preparar o próximo episódio",
-    "prefetch_episode_desc": "Perto do fim de um episódio, busca o próximo para que comece mais rápido",
+    "prefetch_episode": "Preparar a reprodução",
+    "prefetch_episode_desc": "Procura o vídeo antes de você tocar em Continuar, e o próximo episódio perto do fim deste, para que os dois comecem mais rápido",
     "up_next_prompt": "Aviso de «A seguir»",
     "up_next_prompt_desc": "Uma contagem regressiva antes do próximo episódio, com Cancelar",
     "seconds": "{} s",

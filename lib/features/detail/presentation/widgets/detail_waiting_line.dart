@@ -13,7 +13,7 @@ class DetailWaitingLine extends StatelessWidget {
   });
 
   final String source;
-  final VoidCallback onFindOther;
+  final VoidCallback? onFindOther;
 
   @override
   Widget build(BuildContext context) {
@@ -37,30 +37,32 @@ class DetailWaitingLine extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 4),
-            Flexible(
-              child: TextButton(
-                onPressed: onFindOther,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
-                  minimumSize: const Size(44, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.standard,
-                ),
-                child: Text(
-                  'detail.find_other_sources'.tr(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.3,
-                    fontWeight: FontWeight.w700,
+            if (onFindOther != null) ...[
+              const SizedBox(width: 4),
+              Flexible(
+                child: TextButton(
+                  onPressed: onFindOther,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.standard,
+                  ),
+                  child: Text(
+                    'detail.find_other_sources'.tr(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.3,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),

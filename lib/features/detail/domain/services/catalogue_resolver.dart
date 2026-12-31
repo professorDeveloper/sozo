@@ -5,9 +5,11 @@ import 'package:flutter/foundation.dart';
 
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/content_mode.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/matching/title_match.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/archive/domain/archive_rights.dart';
 import 'package:soplay/features/detail/domain/services/alternate_source_service.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
@@ -158,10 +160,13 @@ class CatalogueResolution {
   bool get found => link != null;
 }
 
+/// The year picks between the rows of one source. What it is worth between
+/// sources is decided where their answers are compared.
 typedef AlternateFinder =
     Stream<AlternateSource> Function({
       required String title,
       required List<ProviderEntity> candidates,
+      int? year,
       void Function(AlternateSearchOutcome outcome)? onOutcome,
     });
 
@@ -191,6 +196,7 @@ class CatalogueResolver {
     required Future<List<ProviderEntity>> Function() providers,
     List<ProviderEntity> Function()? installed,
     ContentMode Function(String providerId)? providerKind,
+    this.edition = Edition.app,
   }) : _find = finder,
        _hive = hive,
        _providers = providers,
@@ -211,9 +217,10 @@ class CatalogueResolver {
     // difference silently excluded every source there was. Which sources to
     // ask is decided in [locate], by [ContentMode], where the vocabulary is one
     // enum — see [kindsFor].
-    finder: ({required title, required candidates, onOutcome}) =>
+    finder: ({required title, required candidates, year, onOutcome}) =>
         alternates.find(
           title: title,
+          year: year,
           excludeProvider: '',
           candidates: candidates,
           onOutcome: onOutcome,
@@ -244,6 +251,7 @@ class CatalogueResolver {
     },
   );
 
+  final Edition edition;
   final AlternateFinder _find;
   final HiveService _hive;
   final Future<List<ProviderEntity>> Function() _providers;
@@ -296,10 +304,14 @@ class CatalogueResolver {
   static String _key(String catalogueId, String contentUrl) =>
       '$catalogueId|$contentUrl';
 
-  CatalogueLink? remembered(String catalogueId, String contentUrl) =>
-      CatalogueLink.decode(
-        _hive.getCatalogueLink(_key(catalogueId, contentUrl)),
-      )?.withCatalogue(catalogueId);
+  CatalogueLink? remembered(String catalogueId, String contentUrl) {
+    final link = CatalogueLink.decode(
+      _hive.getCatalogueLink(_key(catalogueId, contentUrl)),
+    );
+    return link != null && edition.allowsProvider(link.providerId)
+        ? link.withCatalogue(catalogueId)
+        : null;
+  }
 
   Future<void> forget(String catalogueId, String contentUrl) =>
       _hive.setCatalogueLink(_key(catalogueId, contentUrl), null);
@@ -339,6 +351,7 @@ class CatalogueResolver {
   /// deliberate score for anything real.
   double _fit(Catalogue? catalogue, ProviderEntity? p) {
     if (catalogue == null || p == null) return 0;
+    if (p.isOnlyPickedByHand) return _wrongKind;
     final anime = p.category == 'anime' || p.id.startsWith('an:');
     final film = p.category == 'movies' || p.category == 'tmdb';
     return switch (catalogue) {
@@ -395,6 +408,7 @@ class CatalogueResolver {
     sub =
         _find(
           title: query,
+          year: hint.year,
           candidates: candidates,
           onOutcome: (o) => outcome = o,
         ).listen(
@@ -559,7 +573,11 @@ class CatalogueResolver {
     }
     final candidates = [
       for (final p in all)
-        if (!p.browseOnly && kinds.contains(_kindOf(p.id))) p,
+        if (!p.browseOnly &&
+            kinds.contains(_kindOf(p.id)) &&
+            !(p.isOnlyPickedByHand &&
+                (hint.year ?? 0) > ArchiveRights.lastRenewalYear))
+          p,
     ];
     if (candidates.isEmpty) {
       // Not "nobody has it" — nobody was asked, and this is the common way to
@@ -671,7 +689,13 @@ class CatalogueResolver {
     // a manga source scores 1.00 against the novel and is still not the novel.
     // Pinning it would turn one caveated offer into the permanent answer, with
     // no search left to find the novel source the viewer installs tomorrow.
-    final settled = match.isTrustworthy && !approximate;
+    //
+    // Nor is one from the Archive, which answers when nobody else has yet:
+    // remembering it would move the title there for good.
+    final settled =
+        match.isTrustworthy &&
+        !approximate &&
+        !(byId[pick.provider.id]?.isOnlyPickedByHand ?? false);
     if (settled) {
       await _hive.setCatalogueLink(
         _key(catalogueId, contentUrl),

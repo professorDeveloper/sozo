@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/app_dates.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
@@ -41,6 +42,10 @@ class _WatchStatsPageState extends State<WatchStatsPage> {
   Widget build(BuildContext context) {
     final total = _store.totalSeconds;
     final since = _store.since;
+    final byProvider = {
+      for (final e in _store.byProvider.entries)
+        if (Edition.app.allowsProvider(e.key)) e.key: e.value,
+    };
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -101,10 +106,10 @@ class _WatchStatsPageState extends State<WatchStatsPage> {
                 const SizedBox(height: 10),
                 _DayChart(byDay: _store.byDay, days: _chartDays),
                 const SizedBox(height: 24),
-                if (_store.byProvider.isNotEmpty) ...[
+                if (byProvider.isNotEmpty) ...[
                   _SectionTitle('stats.by_source'.tr()),
                   const SizedBox(height: 10),
-                  _ProviderBreakdown(byProvider: _store.byProvider),
+                  _ProviderBreakdown(byProvider: byProvider),
                 ],
               ],
             ),

@@ -466,7 +466,8 @@ class DetailGlow extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [page, page.withValues(alpha: 0.58), page],
+                  // Dark enough that grey words read over a white poster's glow.
+                  colors: [page, page.withValues(alpha: 0.8), page],
                   stops: const [0, 0.38, 1],
                 ),
               ),

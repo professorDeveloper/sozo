@@ -1123,7 +1123,7 @@ class MainActivity : FlutterAppCompatActivity() {
                     putExtra("subtitles_location", subs.first().first.toString())
                 }
             }
-            val chooser = Intent.createChooser(intent, title.ifBlank { "Play with" })
+            val chooser = Intent.createChooser(intent, title.ifBlank { getString(R.string.open_in_player) })
             if (intent.resolveActivity(packageManager) == null) return false
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(chooser)

@@ -111,6 +111,10 @@ jobs:
       - name: Tests
         run: flutter test --reporter expanded
 
+      # The same policy with the switch really compiled in.
+      - name: App Store edition
+        run: flutter test --dart-define=SOZO_STORE=true test/core/edition
+
   # A real compile, because `flutter analyze` does not catch a broken Gradle
   # file, a missing native symbol or a plugin that fails to build — and those
   # are exactly what a dependency bump breaks.

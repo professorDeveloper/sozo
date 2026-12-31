@@ -1,5 +1,6 @@
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 /// Result of asking whether THIS device can turn a party's content identity
 /// into a playable stream.
@@ -35,9 +36,15 @@ class PartyResolveCapability {
 class PartyResolveGate {
   const PartyResolveGate._();
 
-  static Future<PartyResolveCapability> canResolve(String? provider) async {
+  static Future<PartyResolveCapability> canResolve(
+    String? provider, {
+    Edition edition = Edition.app,
+  }) async {
     final id = provider?.trim() ?? '';
     if (id.isEmpty) return PartyResolveCapability.allowed;
+    if (!edition.allowsProvider(id)) {
+      return const PartyResolveCapability(ok: false, reason: 'not_here');
+    }
 
     if (id.startsWith('cs:')) {
       return _checkInstalled(

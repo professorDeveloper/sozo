@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
@@ -344,7 +345,7 @@ void main() {
         .height;
     expect(tapHeight(find.text('search.sort_oldest')), 44);
     expect(tapHeight(find.text('7')), 44);
-    expect(tester.getSize(find.byType(ChoiceChip).first).height, 44);
+    expect(tester.getSize(find.byType(AppChip).first).height, 44);
     expect(
       find.bySemanticsLabel(RegExp('player.episode_comments')),
       findsWidgets,

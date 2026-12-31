@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/trivia/data/datasources/trivia_remote_data_source.dart';
 import 'package:soplay/features/trivia/domain/entities/actor_fan_stat_entity.dart';
@@ -30,7 +31,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -45,7 +46,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -68,7 +69,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -79,7 +80,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -90,7 +91,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -104,7 +105,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -117,7 +118,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -131,7 +132,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -148,7 +149,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -162,7 +163,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -185,7 +186,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -196,7 +197,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -207,7 +208,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
     } on DioException catch (e) {
       return Failure(_failureFrom(e));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 
@@ -216,16 +217,6 @@ class TriviaRepositoryImpl implements TriviaRepository {
   /// render its own localized copy instead of echoing the server's English.
   TriviaFailure _failureFrom(DioException e) => TriviaFailure(
         status: e.response?.statusCode,
-        message: _messageFrom(e),
+        message: requestErrorText(e),
       );
-
-  String _messageFrom(DioException e) {
-    final data = e.response?.data;
-    if (data is Map) {
-      final msg = data['message'];
-      if (msg is String && msg.trim().isNotEmpty) return msg;
-      if (msg is List && msg.isNotEmpty) return msg.first.toString();
-    }
-    return e.message ?? 'Something went wrong';
-  }
 }

@@ -1,0 +1,19 @@
+/* Why the App Store edition reads the photo library, per language. The full
+   text also promises player shots, which the player on iOS does not offer. */
+"Base" = "Profil rasmini yoki yordam xabari uchun skrinshotni tanlash uchun galereyaga ruxsat kerak.";
+"ar" = "يلزم الوصول إلى صورك لاختيار صورة للملف الشخصي أو لقطة شاشة لرسالة الدعم.";
+"ckb" = "دەستگەیشتن بە وێنەکانت پێویستە بۆ هەڵبژاردنی وێنەی پرۆفایل یان وێنەی شاشە بۆ نامەی پشتگیری.";
+"de" = "Der Zugriff auf deine Fotos wird benötigt, um ein Profilbild oder einen Screenshot für eine Support-Nachricht auszuwählen.";
+"en" = "Access to your photos is needed to choose a profile picture or a screenshot for a support message.";
+"es" = "Se necesita acceso a tus fotos para elegir una foto de perfil o una captura para un mensaje de soporte.";
+"fr" = "L’accès à vos photos sert à choisir une photo de profil ou une capture d’écran pour un message au support.";
+"hi" = "प्रोफ़ाइल फ़ोटो या सहायता संदेश के लिए स्क्रीनशॉट चुनने के लिए आपकी फ़ोटो की अनुमति चाहिए।";
+"id" = "Akses ke foto diperlukan untuk memilih foto profil atau tangkapan layar untuk pesan bantuan.";
+"ku" = "Gihîştina wêneyên te pêwîst e ji bo hilbijartina wêneyê profîlê an dîmenekî ekranê ji bo peyama piştgiriyê.";
+"nl" = "Toegang tot je foto’s is nodig om een profielfoto of een schermafbeelding voor een supportbericht te kiezen.";
+"pt" = "O acesso às suas fotos é necessário para escolher uma foto de perfil ou uma captura de tela para uma mensagem de suporte.";
+"ru" = "Доступ к фото нужен, чтобы выбрать фото профиля или снимок экрана для сообщения в поддержку.";
+"tr" = "Profil fotoğrafı veya destek mesajı için ekran görüntüsü seçmek üzere fotoğraflarına erişim gerekir.";
+"uz" = "Profil rasmini yoki yordam xabari uchun skrinshotni tanlash uchun galereyaga ruxsat kerak.";
+"vi" = "Cần quyền truy cập ảnh để chọn ảnh hồ sơ hoặc ảnh chụp màn hình cho tin nhắn hỗ trợ.";
+"zh-HK" = "需要存取你的相片，用嚟揀個人頭像，或者揀支援訊息用嘅截圖。";

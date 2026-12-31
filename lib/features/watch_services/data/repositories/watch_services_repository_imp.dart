@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/features/watch_services/data/datasources/watch_services_data_source.dart';
 import 'package:soplay/features/watch_services/domain/entities/watch_service_entity.dart';
@@ -14,22 +14,13 @@ class WatchServicesRepositoryImp implements WatchServicesRepository {
     required String region,
   }) => _guard(() => dataSource.loadServices(region));
 
-  /// The server's own sentence when it sent one.
-  ///
-  /// `DioException.toString()` is a paragraph about `validateStatus`; the
-  /// message the backend wrote — "region must be a two-letter country code" —
-  /// is the part worth showing.
   static Future<Result<List<T>>> _guard<T>(
     Future<List<T>> Function() fetch,
   ) async {
     try {
       return Success(await fetch());
-    } on DioException catch (e) {
-      final raw = e.response?.data;
-      final message = (raw is Map ? raw['message'] : null) ?? e.message;
-      return Failure(Exception(message.toString()));
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(requestErrorText(e)));
     }
   }
 }

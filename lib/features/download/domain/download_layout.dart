@@ -67,6 +67,16 @@ abstract final class DownloadLayout {
   /// on success makes the final name mean "this finished".
   static String partOf(String path) => '$path.part';
 
+  /// Where the system leaves a file it fetched while the app was away, until
+  /// it has been checked. Ends in `.part` so nothing takes it for a finished
+  /// one.
+  static String awayOf(String path) => '$path$awaySuffix';
+  static const String awaySuffix = '.away.part';
+
+  /// What was handed to the system, so it can be put together without asking
+  /// the source again: its link may have expired by then.
+  static const String awayRecordName = 'away.json';
+
   /// The record a multi-part download leaves so it can be verified later.
   ///
   /// An HLS download is a playlist and N segments; a manga chapter is N

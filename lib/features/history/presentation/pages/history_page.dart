@@ -52,7 +52,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   void _reload() {
-    final items = _historyService.getAll();
+    final items = _historyService.visible();
     if (!mounted) return;
     setState(() => _items = items);
   }
@@ -369,7 +369,7 @@ class _HistoryRow extends StatelessWidget {
                     children: [
                       if (item.isSerial && item.episodeNumber != null) ...[
                         Text(
-                          'EP ${item.episodeNumber}',
+                          'home.ep_number'.tr(args: ['${item.episodeNumber}']),
                           style: TextStyle(
                             color: AppColors.primary,
                             fontSize: 11,

@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
+import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
@@ -14,6 +16,7 @@ import 'package:soplay/features/search/data/model/genre_model.dart';
 import 'package:soplay/features/search/data/model/search_model.dart';
 import 'package:soplay/features/search/domain/repositories/search_repository.dart';
 import 'package:soplay/features/search/domain/services/cross_search_engine.dart';
+import 'package:soplay/features/sources/domain/source_failure.dart';
 import 'package:soplay/features/stremio/data/stremio_bridge.dart';
 
 import '../datasources/search_data_source.dart';
@@ -29,6 +32,7 @@ class SearchRepositoryImp extends SearchRepository
     required this.mangayomi,
     this.jellyfin,
     this.stremio,
+    this.archive,
     this.jsRuntime,
     this.hive,
   });
@@ -36,6 +40,7 @@ class SearchRepositoryImp extends SearchRepository
   final MangayomiBridge mangayomi;
   final JellyfinBridge? jellyfin;
   final StremioBridge? stremio;
+  final ArchiveBridge? archive;
 
   String? get _currentProvider {
     final id = hive?.getCurrentProvider();
@@ -49,7 +54,7 @@ class SearchRepositoryImp extends SearchRepository
         await dataSource.getCatalogueGenres(catalogueKind!, type: type),
       );
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -62,13 +67,13 @@ class SearchRepositoryImp extends SearchRepository
     int page = 1,
   }) async {
     final kind = catalogueKind;
-    if (kind == null) return Failure(Exception("Select a catalogue"));
+    if (kind == null) return Failure(Exception('errors.empty'.tr()));
     try {
       return Success(
         await dataSource.discoverCatalogue(kind, filters, page: page),
       );
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -113,6 +118,10 @@ class SearchRepositoryImp extends SearchRepository
       final list = await st.genres(provider);
       return Success(list.map(GenreModel.fromJson).toList());
     }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      return Success(ia.genres().map(GenreModel.fromJson).toList());
+    }
     final hostGenres = switch (provider) {
       final p? when p.startsWith('cs:') => CloudStreamChannel.getGenres,
       final p? when p.startsWith('an:') => AniyomiChannel.getGenres,
@@ -140,7 +149,7 @@ class SearchRepositoryImp extends SearchRepository
       final result = await dataSource.getGenres();
       return Success(result);
     } catch (e) {
-      return Failure(Exception(e.toString()));
+      return Failure(Exception(SourceFailure.requestText(e)));
     }
   }
 
@@ -188,6 +197,15 @@ class SearchRepositoryImp extends SearchRepository
           return Failure(Exception(st.describe(e)));
         }
       }
+      final ia = archive;
+      if (ia != null && provider != null && provider.startsWith('ia:')) {
+        try {
+          final map = await ia.getSection('genre:$genre', page: page);
+          return Success(SearchModel.fromJson(map));
+        } catch (e) {
+          return Failure(Exception(ia.describe(e)));
+        }
+      }
       if (section != null && provider != null) {
         final map = await section(
           provider.substring(3),
@@ -197,6 +215,8 @@ class SearchRepositoryImp extends SearchRepository
         return Success(SearchModel.fromJson(map));
       }
       return Success(await dataSource.getMoviesByGenre(genre, page: page));
+    } on DioException catch (e) {
+      return Failure(Exception(SourceFailure.requestText(e)));
     } catch (e) {
       return Failure(Exception(e.toString()));
     }
@@ -215,7 +235,9 @@ class SearchRepositoryImp extends SearchRepository
   /// dex link failure, HTTP error), which lets a genuinely-unusable source stay
   /// distinguishable from one that simply has no match.
   Result<SearchModel> _fromChannel(Map<String, dynamic> map, String label) {
-    if (map.isEmpty) return Failure(Exception('$label: source unavailable'));
+    if (map.isEmpty) {
+      return Failure(Exception('search.source_failed'.tr()));
+    }
     final error = (map['error'] as String?)?.trim();
     final model = SearchModel.fromJson(map);
     if (model.items.isEmpty && error != null && error.isNotEmpty) {
@@ -276,12 +298,8 @@ class SearchRepositoryImp extends SearchRepository
         return Success(
           await dataSource.searchCatalogue(catalogue.kind, query, page: page),
         );
-      } on DioException catch (e) {
-        final raw = e.response?.data;
-        final message = (raw is Map ? raw['message'] : null) ?? e.message;
-        return Failure(Exception(message.toString()));
       } catch (e) {
-        return Failure(Exception(e.toString()));
+        return Failure(Exception(SourceFailure.requestText(e)));
       }
     }
     if (provider != null && provider.startsWith('cs:')) {
@@ -320,6 +338,10 @@ class SearchRepositoryImp extends SearchRepository
     if (st != null && provider != null && provider.startsWith('st:')) {
       return _viaHost('Stremio', () => st.search(provider, query, page: page));
     }
+    final ia = archive;
+    if (ia != null && provider != null && provider.startsWith('ia:')) {
+      return _viaHost(ArchiveBridge.name, () => ia.search(query, page: page));
+    }
     // Why the JS extractor said no, when it said no at all. Kept so that if
     // the backend cannot answer either, the reader is told the real reason —
     // a Cloudflare challenge, say — instead of whatever Dio then reports.
@@ -354,7 +376,9 @@ class SearchRepositoryImp extends SearchRepository
     } catch (e) {
       // Both legs failed. The extractor's reason is the more specific one and
       // the one the reader can act on, so it wins.
-      return Failure(Exception((jsFailure ?? e).toString()));
+      return Failure(
+        Exception(jsFailure?.toString() ?? SourceFailure.requestText(e)),
+      );
     }
   }
 }

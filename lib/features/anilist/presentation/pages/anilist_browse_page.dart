@@ -1,3 +1,5 @@
+import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
 import 'package:soplay/features/search/presentation/pages/cross_search_page.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
@@ -10,8 +12,8 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
-import 'package:soplay/features/anilist/data/anilist_api.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
+import 'package:soplay/features/anilist/domain/anilist_error_text.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_logo.dart';
@@ -93,9 +95,7 @@ class _AnilistBrowsePageState extends State<AnilistBrowsePage> {
     } catch (e) {
       if (!mounted) return;
       if (shelf != _shelf) return;
-      final message = e is AnilistException
-          ? e.message
-          : 'anilist.browse_failed'.tr();
+      final message = anilistErrorText(e, 'anilist.browse_failed');
       setState(() {
         _loading = false;
         _error = message;
@@ -444,30 +444,49 @@ class _MediaSheet extends StatelessWidget {
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.of(context).pop();
+                      if (kStoreEdition) {
+                        openAnilistTitle(
+                          context,
+                          id: media.id,
+                          title: title,
+                          type: media.type,
+                          format: media.format,
+                          cover: media.coverImage,
+                          year: media.seasonYear,
+                        );
+                        return;
+                      }
                       context.push('/cross-search', extra: title);
                     },
                     icon: const Icon(Icons.travel_explore_rounded, size: 19),
-                    label: Text('anilist.find_in_sources'.tr()),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Searching every installed source buries the answer when you
-              // already know which one carries this. The caret narrows it to one.
-              SizedBox(
-                height: 46,
-                width: 46,
-                child: OutlinedButton(
-                  onPressed: () => _pickSource(context, title),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(kButtonRadius),
+                    label: Text(
+                      (kStoreEdition
+                              ? 'edition.open_title'
+                              : 'anilist.find_in_sources')
+                          .tr(),
                     ),
                   ),
-                  child: const Icon(Icons.expand_more_rounded, size: 20),
                 ),
               ),
+              // Searching every installed source buries the answer when you
+              // already know which one carries this. The caret narrows it to one.
+              if (!kStoreEdition) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 46,
+                  width: 46,
+                  child: OutlinedButton(
+                    onPressed: () => _pickSource(context, title),
+                    style: OutlinedButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(kButtonRadius),
+                      ),
+                    ),
+                    child: const Icon(Icons.expand_more_rounded, size: 20),
+                  ),
+                ),
+              ],
             ],
           ),
 

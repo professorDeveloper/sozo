@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/aniyomi/presentation/pages/aniyomi_sources_page.dart';
 import 'package:soplay/features/cloudstream/presentation/pages/cloudstream_sources_page.dart';
 import 'package:soplay/features/watch_party/presentation/widgets/party_error_views.dart';
@@ -41,6 +42,15 @@ class PartyPluginRequiredView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (kStoreEdition) {
+      return PartyStateView(
+        icon: Icons.play_disabled_rounded,
+        title: 'edition.not_here'.tr(),
+        message: 'edition.party_not_here'.tr(),
+        actionLabel: onBack == null ? null : 'general.back'.tr(),
+        onAction: onBack,
+      );
+    }
     return PartyStateView(
       icon: Icons.extension_rounded,
       title: 'watch_party.plugin_required_title'.tr(),

@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
@@ -110,7 +111,12 @@ class _PhoneBody extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               for (final (icon, key) in const [
-                (Icons.sync_rounded, 'onboarding.account_perk_sync'),
+                (
+                  Icons.sync_rounded,
+                  kStoreEdition
+                      ? 'profile.guest_benefit_sync'
+                      : 'onboarding.account_perk_sync',
+                ),
                 (Icons.download_rounded, 'onboarding.account_perk_import'),
                 (Icons.group_rounded, 'onboarding.account_perk_profiles'),
               ])

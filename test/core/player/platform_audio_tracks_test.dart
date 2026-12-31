@@ -43,6 +43,18 @@ class _Player extends vp.VideoPlayerController {
 }
 
 void main() {
+  test('a nameless track keeps one label in every language', () {
+    // Stored as the title's subtitle choice and compared on the next open.
+    const sub = PlayerSubtitleTrack(
+      id: '3',
+      title: null,
+      language: null,
+      ordinal: 2,
+    );
+    const audio = PlayerAudioTrack(id: '1', title: null, language: null);
+    expect((sub.label, audio.label), ('Subtitle 2', 'Audio 1'));
+  });
+
   test('the platform player lists its audio languages and switches', () async {
     final inner = _Player();
     final player = PlayerController.platform(inner);

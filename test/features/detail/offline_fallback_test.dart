@@ -181,6 +181,25 @@ void main() {
       await bloc.close();
     });
 
+    test(
+      'so does one whose list was fetched before the network went',
+      () async {
+        var offline = false;
+        final bloc = EpisodesBloc(
+          useCase: GetEpisodesUseCase(_Source()),
+          offline: _saved(),
+          isOffline: () async => offline,
+        )..add(const EpisodesPrepare(_url, provider: 'old'));
+        await pumpEventQueue();
+
+        offline = true;
+        bloc.add(const EpisodesLoad(_url, provider: 'old'));
+        final state = await _settle<EpisodesLoaded>(bloc.stream);
+        expect(state.offline, isTrue);
+        await bloc.close();
+      },
+    );
+
     test('online, the fresh list is kept for next time', () async {
       final titles = _saved();
       final bloc = EpisodesBloc(
