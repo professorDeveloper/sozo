@@ -18,6 +18,7 @@ import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
 import 'package:soplay/features/home/presentation/widgets/view_all_widgets.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
@@ -119,6 +120,7 @@ void main() {
       AppConstants.historyBox,
       AppConstants.favoritesBox,
       AppConstants.privateFavoritesBox,
+      AppConstants.listFoldersBox,
     ]) {
       await Hive.openBox(box, bytes: Uint8List(0));
     }
@@ -135,6 +137,7 @@ void main() {
       ..registerSingleton<UserListsRepository>(lists)
       ..registerSingleton<MyListLocalDataSource>(list)
       ..registerSingleton<PrivateListService>(PrivateListService())
+      ..registerSingleton<ListFolderStore>(ListFolderStore())
       ..registerSingleton<AddFavoriteUseCase>(AddFavoriteUseCase(repository))
       ..registerSingleton<RemoveFavoriteUseCase>(
         RemoveFavoriteUseCase(repository),
@@ -282,6 +285,24 @@ void main() {
     expect(opened, isEmpty);
   });
 
+  testWidgets('a folder takes the title into My List, and is named here', (
+    tester,
+  ) async {
+    final folders = getIt<ListFolderStore>();
+    await folders.create('Anime');
+    await show(tester, ViewAllMovieCard(movie: _movie()));
+    await hold(tester);
+    await pick(tester, 'my_list.folder_add');
+    await pick(tester, 'Anime');
+    expect(folders.folders().single.holds({'https://a/show'}), isTrue);
+    expect(list.isFavorite('src', 'https://a/show'), isTrue);
+
+    await tester.tapAt(const Offset(400, 10));
+    await tester.pumpAndSettle();
+    await hold(tester);
+    expect(find.text('Anime'), findsOneWidget);
+  });
+
   testWidgets('a private title is not offered to My List', (tester) async {
     await getIt<PrivateListService>().add(
       const FavoriteEntity(
@@ -295,6 +316,7 @@ void main() {
     await hold(tester);
     expect(find.text('detail.add_to_my_list_action'), findsNothing);
     expect(find.text('detail.remove_from_my_list_action'), findsNothing);
+    expect(find.text('my_list.folder_add'), findsNothing);
   });
 
   testWidgets(

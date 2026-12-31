@@ -56,6 +56,7 @@ import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_callout.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
+import 'package:soplay/features/my_list/presentation/widgets/add_to_folder_sheet.dart';
 import 'package:soplay/features/private_list/data/private_mover.dart';
 import 'package:soplay/features/private_list/presentation/private_unlock.dart';
 import 'package:soplay/core/system/share_sheet.dart';
@@ -74,6 +75,7 @@ import 'package:soplay/features/detail/presentation/widgets/detail_episode_strip
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_more_menu.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_save_sheet.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_related.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_screenshots.dart';
@@ -1892,6 +1894,18 @@ class _DetailViewState extends State<_DetailView>
     );
   }
 
+  Future<void> _onAddToFolder() async {
+    await showAddToFolder(
+      context,
+      title: _entity,
+      urls: _addresses,
+      names: widget.detail.genres.map(genreText).toList(),
+    );
+    if (!mounted) return;
+    final saved = context.read<FavoriteBloc>().state;
+    _readFavorite(isFavorited: saved is FavoriteReady && saved.isInList);
+  }
+
   void _showMoreMenu() {
     final detail = widget.detail;
     final favState = context.read<FavoriteBloc>().state;
@@ -1904,6 +1918,9 @@ class _DetailViewState extends State<_DetailView>
       onToggleFollow: _toggleFollow,
       onFindSources: kStoreEdition ? null : _onFindOtherSources,
       onWatchTogether: _canWatchTogether ? _onWatchTogether : null,
+      onAddToFolder: _addresses.any(getIt<PrivateListService>().contains)
+          ? null
+          : _onAddToFolder,
       onShare: _onShare,
       shareUrl: _shareLink,
       // Moving a title to the private list was a long-press on the + button and

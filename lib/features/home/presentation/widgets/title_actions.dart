@@ -22,15 +22,25 @@ import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/domain/usecases/add_favorite_usecase.dart';
 import 'package:soplay/features/my_list/domain/usecases/remove_favorite_usecase.dart';
+import 'package:soplay/features/my_list/presentation/widgets/add_to_folder_sheet.dart';
 import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
 import 'package:soplay/features/user_lists/domain/repositories/user_lists_repository.dart';
 
-enum _TitleAction { play, addToList, removeFromList, status, details, share }
+enum _TitleAction {
+  play,
+  addToList,
+  removeFromList,
+  folder,
+  status,
+  details,
+  share,
+}
 
 /// A card's title as the lists on this device know it.
 class TitleListing {
@@ -127,6 +137,12 @@ Future<void> showTitleActions(
       .where((kind) => urls.any((url) => lists.contains(kind, url)))
       .firstOrNull;
 
+  final folders = [
+    if (!private)
+      for (final folder in getIt<ListFolderStore>().folders())
+        if (folder.holds(urls)) folder.name,
+  ];
+
   final action = await showActionSheet<_TitleAction>(
     context,
     header: _TitleHeader(movie: movie),
@@ -153,6 +169,16 @@ Future<void> showTitleActions(
                 icon: Icons.check_rounded,
                 label: 'detail.remove_from_my_list_action'.tr(),
               ),
+      if (!private)
+        SheetAction(
+          value: _TitleAction.folder,
+          icon: folders.isEmpty
+              ? Icons.create_new_folder_outlined
+              : Icons.folder_rounded,
+          iconColor: folders.isEmpty ? null : AppColors.primary,
+          label: 'my_list.folder_add'.tr(),
+          hint: folders.isEmpty ? null : folders.join(', '),
+        ),
       if (!private)
         SheetAction(
           value: _TitleAction.status,
@@ -189,6 +215,10 @@ Future<void> showTitleActions(
       await listing.add(messenger);
     case _TitleAction.removeFromList:
       await listing.remove(messenger);
+    case _TitleAction.folder:
+      if (context.mounted) {
+        await showAddToFolder(context, title: entity, urls: urls);
+      }
     case _TitleAction.status:
       if (context.mounted) await _pickStatus(context, entity, urls, status);
     case _TitleAction.details:
