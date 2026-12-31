@@ -37,7 +37,7 @@ class DesktopLoadingStill extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 radius: 1.1,
-                colors: [Color(0xB3000000), Color(0xE6000000)],
+                colors: [Color(0xB3000000), Color(0x8C000000)],
               ),
             ),
           ),
