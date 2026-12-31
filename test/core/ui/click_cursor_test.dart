@@ -12,6 +12,8 @@ import 'package:soplay/features/home/presentation/pages/genres_page.dart';
 import 'package:soplay/features/search/presentation/widgets/genre_tile.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:soplay/features/search/domain/entities/genre_entity.dart';
+import 'package:soplay/features/trivia/presentation/widgets/cast_card.dart';
+import 'package:soplay/features/trivia/presentation/widgets/popular_cast_grid.dart';
 
 import '../../support/desktop_app.dart';
 
@@ -151,6 +153,32 @@ void main() {
       expect(field.left, 16);
     });
   }
+
+  testWidgets('people to pick from fill a wide window side by side', (
+    tester,
+  ) async {
+    setWindow(tester, const Size(1920, 1080));
+    await tester.pumpWidget(
+      desktopApp(home: const Scaffold(body: CastGridSkeleton())),
+    );
+    await tester.pump();
+    expect(
+      tester.getSize(find.byType(CastCardSkeleton).first).width,
+      inInclusiveRange(100, 132),
+    );
+    debugPhoneLayout = true;
+    addTearDown(() => debugPhoneLayout = false);
+    await tester.pumpWidget(const SizedBox());
+    setWindow(tester, const Size(390, 844));
+    await tester.pumpWidget(
+      desktopApp(home: const Scaffold(body: CastGridSkeleton())),
+    );
+    await tester.pump();
+    expect(
+      tester.getSize(find.byType(CastCardSkeleton).first).width,
+      closeTo((390 - 24 - 16) / 3, 0.1),
+    );
+  });
 
   for (final width in const [800.0, 1366.0, 1920.0, 2560.0]) {
     testWidgets('settings at $width are a column to read', (tester) async {
