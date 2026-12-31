@@ -9,14 +9,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/localization/borrowed_localizations.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
+import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
+import 'package:soplay/core/widgets/capsule_button.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
-import 'package:soplay/core/widgets/capsule_button.dart';
 import 'package:soplay/features/tonight/domain/tonight_mood.dart';
 import 'package:soplay/features/tonight/presentation/pages/tonight_page.dart';
 import 'package:soplay/features/tonight/presentation/widgets/tonight_art.dart';
@@ -153,6 +156,15 @@ void main() {
     );
     expect(world.home.asked, isEmpty);
     expect(world.detail.asked, isEmpty);
+  });
+
+  testWidgets('opening it is what makes it no longer new', (tester) async {
+    await Hive.box(
+      AppConstants.settingsBox,
+    ).put(AppConstants.whatsNewVersionKey, '3.2.1');
+    expect(WhatsNew.isNew('tonight'), isTrue);
+    await open(tester);
+    expect(WhatsNew.isNew('tonight'), isFalse);
   });
 
   testWidgets('Another one says no, and going back takes it back', (

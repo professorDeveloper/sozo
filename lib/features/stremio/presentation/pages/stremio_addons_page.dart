@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/auth/presentation/widgets/auth_widgets.dart';
@@ -42,6 +45,12 @@ class _StremioAddonsPageState extends State<StremioAddonsPage> {
   String? _error;
 
   static const String _typed = '';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(WhatsNew.markSeen('stremio'));
+  }
 
   @override
   void dispose() {

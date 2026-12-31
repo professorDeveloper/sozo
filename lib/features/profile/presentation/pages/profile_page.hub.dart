@@ -190,7 +190,10 @@ class _HubOverview extends StatelessWidget {
           // bigger break inside a section than between them inverts the
           // hierarchy the labels are drawing.
           const SizedBox(height: 16),
-          SettingsLabel('profile.section_content'.tr()),
+          SettingsLabel(
+            'profile.section_content'.tr(),
+            featureIds: const [if (!kStoreEdition) 'stremio'],
+          ),
           const SettingsCard(
             children: [
               // Shown signed out too. Only the paired-TV row inside needs an
@@ -323,6 +326,7 @@ class _SourcesHubTile extends StatelessWidget {
               ? ProviderMark(url: current.image)
               : null,
           value: current?.name ?? sourceName(loaded?.currentProviderId ?? ''),
+          leadsTo: const [if (!kStoreEdition) 'stremio'],
           onTap: () => context.push('/sources'),
         );
       },
@@ -386,6 +390,12 @@ class _HubApp extends StatelessWidget {
   const _HubApp();
 
   static final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
+  static const _inSettings = [
+    'home_rails',
+    'change_source',
+    'backup',
+    'winter_mode',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -394,16 +404,14 @@ class _HubApp extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SettingsLabel(
-            'profile.section_app'.tr(),
-            featureIds: const ['home_rails', 'change_source', 'backup'],
-          ),
+          SettingsLabel('profile.section_app'.tr(), featureIds: _inSettings),
           SettingsCard(
             children: [
               SettingsNavTile(
                 icon: Icons.settings_outlined,
                 title: 'profile.settings_title'.tr(),
                 subtitle: 'profile.settings_subtitle'.tr(),
+                leadsTo: _inSettings,
                 onTap: () => context.push('/settings'),
               ),
               const SettingsDivider(),

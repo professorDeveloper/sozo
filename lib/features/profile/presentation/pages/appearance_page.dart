@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +8,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_accent.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_palette.dart';
@@ -73,6 +76,12 @@ class _AppearanceSettingsState extends State<AppearanceSettings> {
   /// colour tap, and a future created in build() would re-decode five posters
   /// each time.
   final Future<List<AppAccent>> _libraryAccents = LibraryAccents.load();
+
+  @override
+  void dispose() {
+    unawaited(WhatsNew.markSeen('winter_mode'));
+    super.dispose();
+  }
 
   // No addListener / setState pair here on purpose: a theme change already
   // marks the whole element tree dirty from MyApp, so this page rebuilds with
@@ -206,6 +215,7 @@ class _AppearanceSettingsState extends State<AppearanceSettings> {
                 icon: Icons.ac_unit_rounded,
                 title: 'appearance.winter_mode'.tr(),
                 subtitle: 'appearance.winter_mode_desc'.tr(),
+                featureId: 'winter_mode',
                 value: _theme.isWinter,
                 onChanged: (on) async {
                   _tap();

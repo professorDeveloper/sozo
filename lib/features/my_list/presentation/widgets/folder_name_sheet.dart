@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/my_list/domain/entities/list_folder.dart';
@@ -46,6 +49,12 @@ class _FolderNameSheetState extends State<_FolderNameSheet> {
           baseOffset: 0,
           extentOffset: widget.initial.length,
         );
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(WhatsNew.markSeen('list_folders'));
+  }
 
   @override
   void dispose() {

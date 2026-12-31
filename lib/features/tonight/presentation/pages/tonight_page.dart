@@ -9,10 +9,11 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/glass/glass_circle_button.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
-import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/core/widgets/capsule_button.dart';
+import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
 import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
@@ -60,6 +61,12 @@ class _TonightViewState extends State<_TonightView> {
   final PageController _pages = PageController();
 
   TonightCubit get _cubit => context.read<TonightCubit>();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(WhatsNew.markSeen('tonight'));
+  }
 
   @override
   void dispose() {

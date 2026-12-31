@@ -8,6 +8,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/new_mark.dart';
 import 'package:soplay/features/home/domain/entities/home_data_entity.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_state.dart';
@@ -145,14 +146,21 @@ class _TonightEntryState extends State<TonightEntry> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        'tonight.title'.tr(),
-        style: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          height: lineHeightFor(context, 1.25),
-        ),
+      Row(
+        children: [
+          Flexible(
+            child: Text(
+              'tonight.title'.tr(),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                height: lineHeightFor(context, 1.25),
+              ),
+            ),
+          ),
+          const NewBadge(['tonight']),
+        ],
       ),
       const SizedBox(height: 4),
       Text(

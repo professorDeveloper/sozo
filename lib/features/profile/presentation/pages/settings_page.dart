@@ -118,7 +118,7 @@ class _SettingsPageState extends State<SettingsPage> {
         else ...[
           SettingsLabel(
             'profile.section_general'.tr(),
-            featureIds: const ['home_rails', 'change_source'],
+            featureIds: const ['home_rails', 'change_source', 'winter_mode'],
           ),
           SettingsCard(
             children: [
@@ -145,6 +145,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 title: 'appearance.title'.tr(),
                 subtitle: 'appearance.entry_subtitle'.tr(),
                 featureId: 'home_rails',
+                leadsTo: const ['winter_mode'],
                 trailing: const SettingsAccentChevron(),
                 onTap: () => context.push('/appearance'),
               ),

@@ -127,6 +127,7 @@ class SourcesPage extends StatelessWidget {
       ),
       title: 'stremio.row_title'.tr(),
       subtitle: 'stremio.row_subtitle'.tr(),
+      featureId: 'stremio',
       onTap: () => StremioAddonsPage.open(context),
     ),
     _jellyfinRow(context),

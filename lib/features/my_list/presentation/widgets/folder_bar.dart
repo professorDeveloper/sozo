@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
+import 'package:soplay/core/widgets/new_mark.dart';
 import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/domain/entities/list_folder.dart';
 import 'package:soplay/features/my_list/presentation/widgets/folder_name_sheet.dart';
@@ -148,10 +149,19 @@ class FolderBar extends StatelessWidget {
             onMore: () => _manage(context, folder),
           ),
         ),
-      AppChip(
-        icon: Icons.add_rounded,
-        label: 'my_list.folder_new'.tr(),
-        onTap: () => _new(context),
+      Stack(
+        children: [
+          AppChip(
+            icon: Icons.add_rounded,
+            label: 'my_list.folder_new'.tr(),
+            onTap: () => _new(context),
+          ),
+          const PositionedDirectional(
+            top: 4,
+            end: 8,
+            child: NewDot(['list_folders']),
+          ),
+        ],
       ),
     ],
   );
