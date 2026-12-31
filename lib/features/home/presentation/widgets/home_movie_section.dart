@@ -209,11 +209,11 @@ class _MovieCardState extends State<_MovieCard> {
       ? KeyboardFocusable(
           onPressed: _openDetail,
           onMenu: _showActions,
-          builder: (context, ring) => _card(context, lifted: _hover || ring),
+          builder: (context, ring) => _card(context, ringed: ring),
         )
-      : _card(context, lifted: false);
+      : _card(context, ringed: false);
 
-  Widget _card(BuildContext context, {required bool lifted}) {
+  Widget _card(BuildContext context, {required bool ringed}) {
     final movie = widget.movie;
     final quality = primaryQuality(movie);
     final desktop = isDesktopPlatform;
@@ -238,12 +238,12 @@ class _MovieCardState extends State<_MovieCard> {
       child: AnimatedContainer(
         duration: _lift,
         curve: Curves.easeOut,
-        // foregroundDecoration paints the hover ring OVER the poster, so the
-        // image stays full-bleed (no permanent inset gap) when not hovered.
+        // foregroundDecoration paints the keyboard's ring OVER the poster, so
+        // the image stays full-bleed (no permanent inset gap) without it.
         foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
-            color: lifted ? AppColors.textPrimary : Colors.transparent,
+            color: ringed ? AppColors.textPrimary : Colors.transparent,
             width: 2.5,
           ),
         ),
@@ -409,7 +409,7 @@ class _MovieCardState extends State<_MovieCard> {
         onLongPress: _showActions,
         onSecondaryTap: _showActions,
         child: AnimatedScale(
-          scale: lifted ? 1.05 : 1.0,
+          scale: _hover || ringed ? 1.05 : 1.0,
           duration: _lift,
           curve: Curves.easeOut,
           child: content,

@@ -8,6 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/poster_hero.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/domain/usecases/get_detail_usecase.dart';
@@ -141,6 +144,52 @@ void main() {
   ) async {
     await pump(tester);
     expect(tester.getRect(find.byType(MovieSection)).bottom, lessThan(700));
+  });
+
+  testWidgets('a poster is ringed for the keyboard, not for the mouse', (
+    tester,
+  ) async {
+    DesktopInput.debugReset();
+    DesktopInput.watch();
+    await pump(tester);
+    final card = find.ancestor(
+      of: find
+          .descendant(
+            of: find.byType(MovieSection),
+            matching: find.byType(PosterHero),
+          )
+          .first,
+      matching: find.byType(AnimatedScale),
+    );
+    bool ringed() => tester
+        .widgetList<AnimatedContainer>(
+          find.descendant(
+            of: card.first,
+            matching: find.byType(AnimatedContainer),
+          ),
+        )
+        .any(
+          (box) => switch (box.foregroundDecoration) {
+            BoxDecoration(:final Border border) =>
+              border.top.color == AppColors.textPrimary,
+            _ => false,
+          },
+        );
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(card.first));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(card.first).scale, greaterThan(1));
+    expect(ringed(), isFalse);
+
+    await mouse.moveTo(Offset.zero);
+    for (var i = 0; i < 12 && !ringed(); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(ringed(), isTrue);
+    await mouse.removePointer();
   });
 
   for (final size in const [

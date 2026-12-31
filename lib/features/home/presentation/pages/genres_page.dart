@@ -105,12 +105,23 @@ class _GenresPageState extends State<GenresPage> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                    child: TextField(
-                      onChanged: (v) => setState(() => _query = v),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'search.filter_genres_hint'.tr(),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: isDesktopPlatform ? 720 : double.infinity,
+                        ),
+                        child: TextField(
+                          onChanged: (v) => setState(() => _query = v),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: 'search.filter_genres_hint'.tr(),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

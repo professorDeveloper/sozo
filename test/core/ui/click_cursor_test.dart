@@ -146,6 +146,9 @@ void main() {
         tester.getSize(find.byType(GenreTile).first).width,
         inInclusiveRange(200, 345),
       );
+      final field = tester.getRect(find.byType(TextField));
+      expect(field.width, lessThanOrEqualTo(720));
+      expect(field.left, 16);
     });
   }
 
