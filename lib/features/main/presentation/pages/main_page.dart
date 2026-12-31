@@ -127,7 +127,9 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
         : sanitizeTabOrder(_hiveService.tabOrder);
     NavPrefs.tabOrder.value = _hiveService.tabOrder;
     NavPrefs.tabOrder.addListener(_onTabSetChange);
-    _navController.tabIndexResolver = (id) => _visibleTabs.indexOf(id);
+    _navController
+      ..tabIndexResolver = ((id) => _visibleTabs.indexOf(id))
+      ..tabCounter = (() => _visibleTabs.length);
     _navController.index.addListener(_onNavChange);
     WidgetsBinding.instance.addObserver(this);
     ShowcaseView.register(
@@ -268,6 +270,14 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     setState(() => _index = index);
     _navController.goTo(index);
     _maybeShowShortsRefreshTip();
+  }
+
+  /// With a keyboard on the table, Search opens ready to type.
+  void _onDesktopTab(int index) {
+    _onTabTap(index);
+    if (_visibleTabs[index] == TabId.search) {
+      _navController.searchCaret.value = true;
+    }
   }
 
   // The glass capsule has no per-tab double-tap, so re-tapping the already-active
@@ -439,7 +449,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                   child: DesktopSideNav(
                     index: _index,
                     items: defs,
-                    onSelect: _onTabTap,
+                    onSelect: _onDesktopTab,
                   ),
                 )
               else
@@ -449,7 +459,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                     padding: const EdgeInsets.only(bottom: 18),
                     child: _SozoFloatingNav(
                       index: _index,
-                      onTap: _onTabTap,
+                      onTap: _onDesktopTab,
                       items: defs,
                     ),
                   ),

@@ -5,6 +5,8 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/localization/app_language.dart';
 import 'package:soplay/core/localization/language_picker.dart';
+import 'package:soplay/core/navigation/shortcuts_panel.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
@@ -162,6 +164,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 featureId: 'change_source',
                 onTap: () => context.push('/player-settings'),
               ),
+              if (isDesktopPlatform) ...[
+                const SettingsDivider(),
+                SettingsNavTile(
+                  icon: Icons.keyboard_outlined,
+                  title: 'player.shortcuts_title'.tr(),
+                  onTap: () => showShortcutsPanel(context),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 20),

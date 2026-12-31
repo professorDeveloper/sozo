@@ -183,15 +183,6 @@ String? extraOr<T>(GoRouterState state) => state.extra is T ? null : '/main';
 class AppRouter {
   AppRouter._();
 
-  static bool dismissTopmost() {
-    final nav = router.routerDelegate.navigatorKey.currentState;
-    if (nav != null && nav.canPop()) {
-      nav.maybePop();
-      return true;
-    }
-    return false;
-  }
-
   static final router = GoRouter(
     initialLocation: '/splash',
     // Android hands every ACTION_VIEW intent's URL to the router as route

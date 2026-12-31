@@ -9,6 +9,14 @@ class NavController {
   /// Set by MainPage: current visible index of a [TabId], or -1 if hidden.
   int Function(TabId id)? tabIndexResolver;
 
+  /// Set by MainPage with [tabIndexResolver]: how many tabs are shown.
+  int Function()? tabCounter;
+  int get tabCount => tabCounter?.call() ?? 0;
+
+  /// Raised by whoever sends the viewer to Search to type at once; Search puts
+  /// the caret in its field and lowers it.
+  final ValueNotifier<bool> searchCaret = ValueNotifier(false);
+
   void goTo(int tab) => _index.value = tab;
 
   /// Jump to a tab by identity. Returns false if the tab isn't in the visible

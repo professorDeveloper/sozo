@@ -7,14 +7,16 @@ import 'package:soplay/core/glass/glass_sense.dart';
 import 'package:soplay/core/glass/native_glass.dart';
 import 'package:soplay/features/profiles/presentation/widgets/profile_gate.dart';
 import 'package:soplay/core/localization/borrowed_localizations.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/localization/app_language.dart';
 import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/navigation/desktop_shortcuts.dart';
+import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/features/detail/presentation/widgets/player_dock_host.dart';
 import 'package:soplay/core/tv/tv.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/features/app_lock/presentation/app_lock_gate.dart';
 import 'package:soplay/features/app_lock/presentation/widgets/app_lock_overlay.dart';
 import 'package:soplay/features/notifications/data/services/notification_service.dart';
 import 'package:soplay/features/notifications/presentation/notification_routing.dart';
@@ -193,9 +195,8 @@ class _MyAppState extends State<MyApp> {
               ? const _DesktopScrollBehavior()
               : null,
           routerConfig: AppRouter.router,
-          // Desktop: a custom frameless title bar + Esc-to-dismiss (closes the
-          // topmost dialog/sheet, else pops the page). Mobile returns the child
-          // unchanged.
+          // Desktop: a custom frameless title bar and the app's own keys. Mobile
+          // returns the child unchanged.
           builder: (context, child) {
             // The app lock covers the router rather than being a route in it:
             // a deep link or a push tap navigates underneath and is simply
@@ -251,25 +252,12 @@ class _MyAppState extends State<MyApp> {
                 Expanded(child: app),
               ],
             );
-            return CallbackShortcuts(
-              bindings: {
-                // Dismiss the topmost route on the real Navigator — a dialog/sheet
-                // if one is open, otherwise the page. (GoRouter.pop() ignores
-                // imperative overlays and would pop the page under a dialog.)
-                const SingleActivator(LogicalKeyboardKey.escape):
-                    AppRouter.dismissTopmost,
-              },
-              // The mouse's back button does what Escape does.
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (event) {
-                  if (event.kind == PointerDeviceKind.mouse &&
-                      event.buttons & kBackMouseButton != 0) {
-                    AppRouter.dismissTopmost();
-                  }
-                },
-                child: Focus(autofocus: true, child: shell),
-              ),
+            return DesktopShortcuts(
+              router: AppRouter.router,
+              nav: getIt<NavController>(),
+              popupOpen: PlayerDock.popups,
+              isLocked: () => getIt<AppLockGate>().isLocked,
+              child: shell,
             );
           },
           // First: Cantonese and Kurdish are the locales Flutter itself does
