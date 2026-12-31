@@ -41,6 +41,7 @@ void main() {
       expect(HomeRail.defaults.map((r) => r.id).toList(), [
         'hero',
         'resume',
+        'tonight',
         'new_releases',
         'genres',
         'picked_for_you',
@@ -132,6 +133,7 @@ void main() {
         'resume',
         // Newer than this stored order too, but anchored beside Continue
         // Watching rather than buried at the end.
+        'tonight',
         'new_releases',
         'hero',
         'genres',

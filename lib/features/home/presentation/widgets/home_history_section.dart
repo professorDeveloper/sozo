@@ -169,15 +169,6 @@ mixin _ContinueActions {
     }
   }
 
-  /// Many sources file a film as one episode called "Play".
-  bool get _oneFilm =>
-      !reader &&
-      item.episodeNumber == 1 &&
-      item.place == null &&
-      _filmLabels.contains(item.episodeLabel?.trim().toLowerCase());
-
-  static const _filmLabels = {'play', 'movie', 'film', 'full movie', 'watch'};
-
   String? get _left {
     final left = reader ? null : entry.left;
     if (left == null) return null;
@@ -190,7 +181,8 @@ mixin _ContinueActions {
   /// "S2 · E5", "EP 5", "Chapter 5", or nothing for a film. Which chapter comes
   /// next only the list can tell.
   String? get _place {
-    if (!item.isSerial || entry.episode == null || _oneFilm) return null;
+    if (!item.isSerial || entry.episode == null) return null;
+    if (!reader && isOneFilm(item)) return null;
     if (reader) {
       if (entry.nextEpisode != null) return null;
       final name = item.episodeLabel?.trim() ?? '';

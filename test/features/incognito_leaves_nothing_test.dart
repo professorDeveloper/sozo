@@ -27,6 +27,8 @@ import 'package:soplay/features/search/data/search_recents_store.dart';
 import 'package:soplay/features/streak/data/streak_remote_data_source.dart';
 import 'package:soplay/features/streak/data/streak_service.dart';
 import 'package:soplay/features/streak/domain/entities/streak_state.dart';
+import 'package:soplay/features/tonight/data/tonight_store.dart';
+import 'package:soplay/features/tonight/domain/tonight_mood.dart';
 
 /// Answers only what the code under test asks, so a change to [HiveService]
 /// elsewhere does not drag this file along with it.
@@ -130,6 +132,29 @@ void main() {
     test('and an ordinary query is still remembered', () async {
       mode(incognito: false);
       expect(await SearchRecentsStore().add('ordinary'), ['ordinary']);
+    });
+  });
+
+  group('tonight\'s suggestions forget what was said no to', () {
+    test('nothing of a private evening is written down', () async {
+      mode(incognito: true);
+      final store = TonightStore();
+
+      await store.pass('something private');
+      await store.setMood(TonightMood.scary);
+
+      expect(
+        Hive.box(AppConstants.settingsBox).get(TonightStore.settingsKey),
+        isNull,
+      );
+      expect(store.passed, isNotEmpty, reason: 'it still may not come back');
+      expect(TonightStore().passed, isEmpty);
+    });
+
+    test('and an ordinary one is remembered', () async {
+      mode(incognito: false);
+      await TonightStore().pass('ordinary');
+      expect(TonightStore().passed.keys, ['ordinary']);
     });
   });
 

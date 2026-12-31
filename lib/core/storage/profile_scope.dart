@@ -70,6 +70,7 @@ class ProfileScope {
     'progress_view',
     'progress_seen_level',
     'progress_watch_sent',
+    'tonight',
   };
 
   static String box(String base) => boxFor(base, _namespace);

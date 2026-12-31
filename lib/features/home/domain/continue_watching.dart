@@ -82,6 +82,14 @@ bool isReading(HistoryItem item) =>
 bool isChapterOver(HistoryItem item, {required bool read}) =>
     read && (item.progress >= 0.8 || item.durationMs - item.positionMs <= 2);
 
+/// Many sources file a film as one episode called "Play".
+bool isOneFilm(HistoryItem item) =>
+    item.episodeNumber == 1 &&
+    item.place == null &&
+    _filmLabels.contains(item.episodeLabel?.trim().toLowerCase());
+
+const _filmLabels = {'play', 'movie', 'film', 'full movie', 'watch'};
+
 const double _over = 0.95;
 
 /// Whether all that is left of an episode is its credits.

@@ -54,6 +54,7 @@ import 'package:soplay/features/manga/presentation/pages/reader_page.dart';
 import 'package:soplay/features/main/presentation/pages/main_page.dart';
 import 'package:soplay/features/network/presentation/pages/no_internet_page.dart';
 import 'package:soplay/features/search/presentation/pages/cross_search_page.dart';
+import 'package:soplay/features/tonight/presentation/pages/tonight_page.dart';
 import 'package:soplay/features/torrent/presentation/pages/torrent_search_page.dart';
 import 'package:soplay/features/anilist/presentation/pages/anilist_browse_page.dart';
 import 'package:soplay/features/anilist/presentation/pages/airing_calendar_page.dart';
@@ -362,6 +363,10 @@ class AppRouter {
           path: '/live-tv',
           builder: (context, state) => const LiveTvPage(),
         ),
+      GoRoute(
+        path: '/tonight',
+        pageBuilder: (context, state) => _bloomPage(state, const TonightPage()),
+      ),
       GoRoute(
         path: '/genres',
         // A url with no list is a link from nowhere: Home is where the genres
