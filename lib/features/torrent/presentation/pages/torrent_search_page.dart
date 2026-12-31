@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:soplay/core/widgets/app_chip.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
@@ -336,7 +337,7 @@ class _TorrentSearchPageState extends State<TorrentSearchPage> {
       height: 46,
       child: ListenableBuilder(
         listenable: _controller,
-        builder: (context, _) => ListView(
+        builder: (context, _) => SideScroll.chips(builder: (scroll) => ListView(controller: scroll,
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           children: [
@@ -359,7 +360,7 @@ class _TorrentSearchPageState extends State<TorrentSearchPage> {
               ),
             ),
           ],
-        ),
+        ),),
       ),
     );
   }

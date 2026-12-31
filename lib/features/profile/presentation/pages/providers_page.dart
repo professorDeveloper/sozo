@@ -11,6 +11,7 @@ import 'package:soplay/core/extensions/source_language.dart' as srclang;
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/bundled_logo.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/cloudflare/cloudflare_solver.dart';
 import 'package:soplay/features/cloudstream/presentation/pages/cloudstream_sources_page.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
@@ -466,31 +467,34 @@ class _LanguageFilterRow extends StatelessWidget {
     if (languages.length < 2) return const SizedBox.shrink();
     return SizedBox(
       height: 38,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-        itemCount: languages.length + (onClear == null ? 0 : 1),
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (context, i) {
-          if (onClear != null && i == 0) {
+      child: SideScroll.chips(
+        builder: (scroll) => ListView.separated(
+          controller: scroll,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          itemCount: languages.length + (onClear == null ? 0 : 1),
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
+          itemBuilder: (context, i) {
+            if (onClear != null && i == 0) {
+              return _chip(
+                label: 'profile.all_languages'.tr(),
+                active: false,
+                onTap: onClear!,
+              );
+            }
+            final code = languages[i - (onClear == null ? 0 : 1)];
+            final count = counts[code] ?? 0;
             return _chip(
-              label: 'profile.all_languages'.tr(),
-              active: false,
-              onTap: onClear!,
+              label: srclang.labelFor(code),
+              // Zero means the language is only in the row because the user
+              // picked it and then removed every source that had it. Saying so
+              // beats a chip that silently empties the list when tapped.
+              count: count,
+              active: selected.any((c) => srclang.normalizeLang(c) == code),
+              onTap: () => onToggle(code),
             );
-          }
-          final code = languages[i - (onClear == null ? 0 : 1)];
-          final count = counts[code] ?? 0;
-          return _chip(
-            label: srclang.labelFor(code),
-            // Zero means the language is only in the row because the user
-            // picked it and then removed every source that had it. Saying so
-            // beats a chip that silently empties the list when tapped.
-            count: count,
-            active: selected.any((c) => srclang.normalizeLang(c) == code),
-            onTap: () => onToggle(code),
-          );
-        },
+          },
+        ),
       ),
     );
   }

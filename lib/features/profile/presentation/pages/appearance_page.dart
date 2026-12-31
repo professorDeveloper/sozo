@@ -13,6 +13,7 @@ import 'package:soplay/core/theme/app_accent.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_palette.dart';
 import 'package:soplay/core/theme/theme_controller.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/profile/presentation/widgets/library_accents.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_reveal.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
@@ -362,35 +363,38 @@ class _AccentStrip extends StatelessWidget {
             height:
                 164 +
                 (MediaQuery.textScalerOf(context).scale(13) - 13).clamp(0, 30),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsetsDirectional.only(end: 16),
-              itemCount: AppAccent.presets.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final custom = index == AppAccent.presets.length;
-                final option = custom
-                    ? (selected.isCustom || selected.isSystem
-                          ? selected
-                          : AppAccent.custom(selected.base))
-                    : AppAccent.presets[index];
-                return AccentPreviewCard(
-                  palette: AppPalette.resolve(
-                    accent: option,
-                    darkness: AppPalette.current.darkness,
-                    tintNav: AppPalette.current.tintNav,
-                    winter: AppPalette.current.winter,
-                  ),
-                  label: custom
-                      ? 'appearance.accent_custom'.tr()
-                      : option.labelKey.tr(),
-                  selected: custom
-                      ? selected.isCustom
-                      : selected.id == option.id,
-                  custom: custom,
-                  onTap: custom ? onCustom : () => onPick(option),
-                );
-              },
+            child: SideScroll(
+              builder: (scroll) => ListView.separated(
+                controller: scroll,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsetsDirectional.only(end: 16),
+                itemCount: AppAccent.presets.length + 1,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final custom = index == AppAccent.presets.length;
+                  final option = custom
+                      ? (selected.isCustom || selected.isSystem
+                            ? selected
+                            : AppAccent.custom(selected.base))
+                      : AppAccent.presets[index];
+                  return AccentPreviewCard(
+                    palette: AppPalette.resolve(
+                      accent: option,
+                      darkness: AppPalette.current.darkness,
+                      tintNav: AppPalette.current.tintNav,
+                      winter: AppPalette.current.winter,
+                    ),
+                    label: custom
+                        ? 'appearance.accent_custom'.tr()
+                        : option.labelKey.tr(),
+                    selected: custom
+                        ? selected.isCustom
+                        : selected.id == option.id,
+                    custom: custom,
+                    onTap: custom ? onCustom : () => onPick(option),
+                  );
+                },
+              ),
             ),
           ),
         ],

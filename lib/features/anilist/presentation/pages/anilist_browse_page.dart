@@ -1,4 +1,5 @@
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
 import 'package:soplay/features/search/presentation/pages/cross_search_page.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
@@ -144,54 +145,57 @@ class _AnilistBrowsePageState extends State<AnilistBrowsePage> {
           children: [
             SizedBox(
               height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                itemCount: _Shelf.values.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, i) {
-                  final shelf = _Shelf.values[i];
-                  final active = shelf == _shelf;
-                  return Material(
-                    color: active
-                        ? kAnilistBlue.withValues(alpha: 0.16)
-                        : AppColors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () {
-                        if (shelf == _shelf) return;
-                        setState(() {
-                          _shelf = shelf;
-                          _error = null;
-                          _loading = false;
-                        });
-                        _load(shelf);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: active ? kAnilistBlue : Colors.transparent,
-                            width: 1.2,
+              child: SideScroll.chips(
+                builder: (scroll) => ListView.separated(
+                  controller: scroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  itemCount: _Shelf.values.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) {
+                    final shelf = _Shelf.values[i];
+                    final active = shelf == _shelf;
+                    return Material(
+                      color: active
+                          ? kAnilistBlue.withValues(alpha: 0.16)
+                          : AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () {
+                          if (shelf == _shelf) return;
+                          setState(() {
+                            _shelf = shelf;
+                            _error = null;
+                            _loading = false;
+                          });
+                          _load(shelf);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: active ? kAnilistBlue : Colors.transparent,
+                              width: 1.2,
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          _label(shelf),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: active
-                                ? kAnilistBlue
-                                : AppColors.textSecondary,
+                          child: Text(
+                            _label(shelf),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: active
+                                  ? kAnilistBlue
+                                  : AppColors.textSecondary,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
             Expanded(child: _body(items)),

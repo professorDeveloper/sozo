@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 import 'package:soplay/features/search/domain/entities/cross_search_scope.dart';
 import 'package:soplay/features/search/domain/services/cross_search_engine.dart';
@@ -87,23 +88,26 @@ class SourceScopeBar extends StatelessWidget {
             const SizedBox(height: 8),
             SizedBox(
               height: 48 + (MediaQuery.textScalerOf(context).scale(13) - 13),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.only(end: 16),
-                itemCount: ids.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) {
-                  final p = byId[ids[i]]!;
-                  // In "all" mode no individual chip reads as picked, so a tap on
-                  // one narrows to it instead of subtracting it from everything.
-                  final on = !scope.isAll && scope.includes(p.id);
-                  return _Chip(
-                    label: p.name,
-                    selected: on,
-                    icon: on ? Icons.check : null,
-                    onTap: () => onToggle(p.id),
-                  );
-                },
+              child: SideScroll.chips(
+                builder: (scroll) => ListView.separated(
+                  controller: scroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsetsDirectional.only(end: 16),
+                  itemCount: ids.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final p = byId[ids[i]]!;
+                    // In "all" mode no individual chip reads as picked, so a tap on
+                    // one narrows to it instead of subtracting it from everything.
+                    final on = !scope.isAll && scope.includes(p.id);
+                    return _Chip(
+                      label: p.name,
+                      selected: on,
+                      icon: on ? Icons.check : null,
+                      onTap: () => onToggle(p.id),
+                    );
+                  },
+                ),
               ),
             ),
           ],

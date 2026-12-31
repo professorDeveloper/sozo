@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/download/presentation/bloc/downloads_state.dart';
 
 /// The filter row.
@@ -30,7 +31,7 @@ class DownloadsToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 44,
-      child: ListView(
+      child: SideScroll.chips(builder: (scroll) => ListView(controller: scroll,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsetsDirectional.only(start: 16, end: 16),
         children: [
@@ -43,7 +44,7 @@ class DownloadsToolbar extends StatelessWidget {
             const SizedBox(width: 8),
           ],
         ],
-      ),
+      ),),
     );
   }
 }

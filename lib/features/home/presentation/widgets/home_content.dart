@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_widgets.dart';
 import 'package:soplay/core/content/catalogue.dart';
@@ -558,13 +559,16 @@ class _GenreSection extends StatelessWidget {
           ),
           SizedBox(
             height: GenreCard.height,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              // Don't clip the hover scale on desktop, as MovieSection does.
-              clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: genres.length,
-              itemBuilder: (_, i) => GenreCard(genre: genres[i]),
+            child: SideScroll(
+              builder: (scroll) => ListView.builder(
+                controller: scroll,
+                scrollDirection: Axis.horizontal,
+                // Don't clip the hover scale on desktop, as MovieSection does.
+                clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: genres.length,
+                itemBuilder: (_, i) => GenreCard(genre: genres[i]),
+              ),
             ),
           ),
         ],

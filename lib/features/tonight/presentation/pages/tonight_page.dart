@@ -13,6 +13,7 @@ import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/widgets/capsule_button.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_state.dart';
 import 'package:soplay/features/home/presentation/widgets/home_ui_helpers.dart';
@@ -290,36 +291,40 @@ class _Questions extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final cubit = context.read<TonightCubit>();
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.fromLTRB(_margin(context), 10, _margin(context), 6),
-      child: Row(
-        spacing: 8,
-        children: [
-          if (state.showsKinds)
-            for (final kind in TonightKind.values)
+    return SideScroll.chips(
+      builder: (scroll) => SingleChildScrollView(
+        controller: scroll,
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.fromLTRB(_margin(context), 10, _margin(context), 6),
+        child: Row(
+          spacing: 8,
+          children: [
+            if (state.showsKinds)
+              for (final kind in TonightKind.values)
+                _onArt(
+                  AppChip(
+                    label: tonightKindText(kind),
+                    selected: state.kind == kind,
+                    onTap: () =>
+                        cubit.setKind(state.kind == kind ? null : kind),
+                  ),
+                ),
+            if (state.showsKinds && state.moods.isNotEmpty)
+              Container(
+                width: 1,
+                height: 20,
+                color: Colors.white.withValues(alpha: 0.24),
+              ),
+            for (final mood in state.moods)
               _onArt(
                 AppChip(
-                  label: tonightKindText(kind),
-                  selected: state.kind == kind,
-                  onTap: () => cubit.setKind(state.kind == kind ? null : kind),
+                  label: mood.labelKey.tr(),
+                  selected: state.mood == mood,
+                  onTap: () => cubit.setMood(state.mood == mood ? null : mood),
                 ),
               ),
-          if (state.showsKinds && state.moods.isNotEmpty)
-            Container(
-              width: 1,
-              height: 20,
-              color: Colors.white.withValues(alpha: 0.24),
-            ),
-          for (final mood in state.moods)
-            _onArt(
-              AppChip(
-                label: mood.labelKey.tr(),
-                selected: state.mood == mood,
-                onTap: () => cubit.setMood(state.mood == mood ? null : mood),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

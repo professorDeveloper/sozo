@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/support/data/support_models.dart';
 import 'package:soplay/features/support/data/support_repository.dart';
 
@@ -78,80 +79,83 @@ class ScreenshotStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: height,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          for (var i = 0; i < files.length; i++)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.file(
-                      files[i],
-                      width: height * 0.62,
-                      height: height,
-                      fit: BoxFit.cover,
-                      cacheWidth: 240,
-                    ),
-                  ),
-                  PositionedDirectional(
-                    top: 4,
-                    end: 4,
-                    child: GestureDetector(
-                      onTap: () => onRemove(i),
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          color: Colors.black54,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          size: 15,
-                          color: Colors.white,
-                        ),
+      child: SideScroll.chips(
+        builder: (scroll) => ListView(
+          controller: scroll,
+          scrollDirection: Axis.horizontal,
+          children: [
+            for (var i = 0; i < files.length; i++)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.file(
+                        files[i],
+                        width: height * 0.62,
+                        height: height,
+                        fit: BoxFit.cover,
+                        cacheWidth: 240,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          if (onAdd != null)
-            InkWell(
-              onTap: onAdd,
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: height * 0.62,
-                height: height,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.10),
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.add_photo_alternate_outlined,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${files.length}/${SupportRepository.maxAttachments}',
-                      style: const TextStyle(
-                        color: AppColors.textHint,
-                        fontSize: 11,
+                    PositionedDirectional(
+                      top: 4,
+                      end: 4,
+                      child: GestureDetector(
+                        onTap: () => onRemove(i),
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            color: Colors.black54,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            size: 15,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-        ],
+            if (onAdd != null)
+              InkWell(
+                onTap: onAdd,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: height * 0.62,
+                  height: height,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.10),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.add_photo_alternate_outlined,
+                        color: AppColors.textSecondary,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${files.length}/${SupportRepository.maxAttachments}',
+                        style: const TextStyle(
+                          color: AppColors.textHint,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

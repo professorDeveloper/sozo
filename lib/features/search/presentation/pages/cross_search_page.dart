@@ -13,6 +13,7 @@ import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
@@ -799,23 +800,27 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
         ),
         SizedBox(
           height: searchCardHeight(116),
-          child: ListView.separated(
-            key: PageStorageKey('cross-rail-${r.provider.id}'),
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: r.items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (_, i) {
-              final m = r.items[i];
-              final hit = TitleHit(provider: r.provider, item: m);
-              return SearchResultCard(
-                width: 116,
-                movie: m,
-                provider: _providerIdOf(hit),
-                sourceLabel: m.year != null ? '${m.year}' : '',
-                onTap: () => _push(hit),
-              );
-            },
+          child: SideScroll(
+            captionHeight: 40,
+            builder: (scroll) => ListView.separated(
+              controller: scroll,
+              key: PageStorageKey('cross-rail-${r.provider.id}'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: r.items.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, i) {
+                final m = r.items[i];
+                final hit = TitleHit(provider: r.provider, item: m);
+                return SearchResultCard(
+                  width: 116,
+                  movie: m,
+                  provider: _providerIdOf(hit),
+                  sourceLabel: m.year != null ? '${m.year}' : '',
+                  onTap: () => _push(hit),
+                );
+              },
+            ),
           ),
         ),
       ],

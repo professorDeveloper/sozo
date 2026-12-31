@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/trivia/domain/entities/cast_person_entity.dart';
 import 'package:soplay/features/trivia/domain/entities/leaderboard_entry_entity.dart';
@@ -405,7 +406,7 @@ class _PopularCastRail extends StatelessWidget {
                         child: _RailSkeleton(),
                       ),
                     )
-                  : ListView.builder(
+                  : SideScroll(builder: (scroll) => ListView.builder(controller: scroll,
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       itemCount: state.popular.length,
@@ -413,7 +414,7 @@ class _PopularCastRail extends StatelessWidget {
                         width: _itemWidth,
                         child: _RailPerson(person: state.popular[i]),
                       ),
-                    ),
+                    ),),
             ),
           ],
         );

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/home/presentation/section_label_text.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -110,25 +112,29 @@ class MovieSection extends StatelessWidget {
             height: isDesktopPlatform
                 ? 300
                 : homeRailHeight(context, posterHeight: homeRailPosterHeight),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              // Don't clip the hover scale/ring on desktop.
-              clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
-              padding: EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: isDesktopPlatform ? 4 : 0,
-              ),
-              itemCount: movies.length > 16 ? 16 : movies.length,
-              itemBuilder: (_, index) => ItemAppear(
-                index: index,
-                // A rail scrolls sideways, so its cards come in from the edge
-                // they are travelling from, one after the other.
-                axis: Axis.horizontal,
-                child: _MovieCard(
-                  movie: movies[index],
-                  // Section slug + position: unique on screen even when two
-                  // rows carry the same title, and stable across a rebuild.
-                  heroTag: 'poster:$slug:$index',
+            child: SideScroll(
+              captionHeight: 74,
+              builder: (scroll) => ListView.builder(
+                controller: scroll,
+                scrollDirection: Axis.horizontal,
+                // Don't clip the hover scale/ring on desktop.
+                clipBehavior: isDesktopPlatform ? Clip.none : Clip.hardEdge,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: isDesktopPlatform ? 4 : 0,
+                ),
+                itemCount: movies.length > 16 ? 16 : movies.length,
+                itemBuilder: (_, index) => ItemAppear(
+                  index: index,
+                  // A rail scrolls sideways, so its cards come in from the edge
+                  // they are travelling from, one after the other.
+                  axis: Axis.horizontal,
+                  child: _MovieCard(
+                    movie: movies[index],
+                    // Section slug + position: unique on screen even when two
+                    // rows carry the same title, and stable across a rebuild.
+                    heroTag: 'poster:$slug:$index',
+                  ),
                 ),
               ),
             ),
@@ -155,6 +161,8 @@ class _MovieCard extends StatefulWidget {
 class _MovieCardState extends State<_MovieCard> {
   bool _hover = false;
 
+  static const Duration _lift = Duration(milliseconds: 120);
+
   void _openDetail() {
     final movie = widget.movie;
     if (movie.url.isNotEmpty) {
@@ -180,7 +188,15 @@ class _MovieCardState extends State<_MovieCard> {
       showTitleActions(context, movie: widget.movie, onDetails: _openDetail);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => isDesktopPlatform
+      ? KeyboardFocusable(
+          onPressed: _openDetail,
+          onMenu: _showActions,
+          builder: (context, ring) => _card(context, lifted: _hover || ring),
+        )
+      : _card(context, lifted: false);
+
+  Widget _card(BuildContext context, {required bool lifted}) {
     final movie = widget.movie;
     final quality = primaryQuality(movie);
     final desktop = isDesktopPlatform;
@@ -203,16 +219,14 @@ class _MovieCardState extends State<_MovieCard> {
 
     final cover = Expanded(
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: _lift,
         curve: Curves.easeOut,
         // foregroundDecoration paints the hover ring OVER the poster, so the
         // image stays full-bleed (no permanent inset gap) when not hovered.
         foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
-            color: desktop && _hover
-                ? AppColors.textPrimary
-                : Colors.transparent,
+            color: lifted ? AppColors.textPrimary : Colors.transparent,
             width: 2.5,
           ),
         ),
@@ -371,8 +385,8 @@ class _MovieCardState extends State<_MovieCard> {
         onLongPress: _showActions,
         onSecondaryTap: _showActions,
         child: AnimatedScale(
-          scale: _hover ? 1.06 : 1.0,
-          duration: const Duration(milliseconds: 200),
+          scale: lifted ? 1.05 : 1.0,
+          duration: _lift,
           curve: Curves.easeOut,
           child: content,
         ),

@@ -8,6 +8,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/search/presentation/pages/cross_search_page.dart';
 import 'package:soplay/features/manga/presentation/pages/manga_source_settings_page.dart';
 import 'package:soplay/core/content/content_mode.dart';
@@ -1372,7 +1373,7 @@ class _Rail extends StatelessWidget {
         ),
         SizedBox(
           height: width * 1.5 + 46,
-          child: ListView.separated(
+          child: SideScroll(captionHeight: 46,builder: (scroll) => ListView.separated(controller: scroll,
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: items.length,
@@ -1387,7 +1388,7 @@ class _Rail extends StatelessWidget {
                 showYear: false,
               ),
             ),
-          ),
+          ),),
         ),
       ],
     );
