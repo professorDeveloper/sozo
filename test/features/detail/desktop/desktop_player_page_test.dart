@@ -90,21 +90,28 @@ class _Video extends VideoPlayerPlatform {
 
   final List<String> log;
   Duration position = Duration.zero;
+  bool broken = false;
 
   @override
   Future<void> init() async {}
   @override
   Future<void> setMixWithOthers(bool mixWithOthers) async {}
   @override
-  Future<int?> createWithOptions(VideoCreationOptions options) async => 1;
+  Future<int?> createWithOptions(VideoCreationOptions options) async {
+    log.add('open');
+    return 1;
+  }
+
   @override
-  Stream<VideoEvent> videoEventsFor(int playerId) => Stream.value(
-    VideoEvent(
-      eventType: VideoEventType.initialized,
-      duration: const Duration(hours: 1, minutes: 48),
-      size: const Size(1920, 1080),
-    ),
-  );
+  Stream<VideoEvent> videoEventsFor(int playerId) => broken
+      ? Stream.error(PlatformException(code: 'x', message: 'no such film'))
+      : Stream.value(
+          VideoEvent(
+            eventType: VideoEventType.initialized,
+            duration: const Duration(hours: 1, minutes: 48),
+            size: const Size(1920, 1080),
+          ),
+        );
   @override
   Future<void> play(int playerId) async => log.add('play');
   @override
@@ -293,6 +300,27 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.f11);
     await tester.pump();
     expect(log.last, 'full false');
+    await leave(tester);
+  });
+
+  testWidgets('the mouse reaches the buttons of a film that did not open', (
+    tester,
+  ) async {
+    video.broken = true;
+    await play(tester);
+    await settle(tester, turns: 200);
+    final again = find.text('Try again');
+    expect(again, findsOneWidget);
+    // A moving mouse brings the controls up, over the card.
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(40, 40));
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(again));
+    await settle(tester);
+    log.clear();
+    await click(tester, tester.getCenter(again));
+    await settle(tester);
+    expect(log, contains('open'));
     await leave(tester);
   });
 
