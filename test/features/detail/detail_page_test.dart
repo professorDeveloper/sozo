@@ -2177,4 +2177,14 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('genres run to the edge of the screen', (tester) async {
+    await open(tester, plain);
+    final row = find.ancestor(
+      of: find.text('Sci-Fi & Fantasy'),
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(tester.getRect(row).left, 0);
+    expect(tester.getRect(find.text('Sci-Fi & Fantasy')).left, 16 + 14);
+  });
 }
