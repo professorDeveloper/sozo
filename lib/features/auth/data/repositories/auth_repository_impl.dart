@@ -8,6 +8,7 @@ import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/progress/data/progress_service.dart';
 import 'package:soplay/features/progress/data/watch_time_uploader.dart';
@@ -369,6 +370,9 @@ class AuthRepositoryImpl implements AuthRepository {
     // the app to another person's saved titles, streak and viewing totals.
     if (getIt.isRegistered<MyListLocalDataSource>()) {
       await getIt<MyListLocalDataSource>().clearLocalOnly();
+    }
+    if (getIt.isRegistered<ListFolderStore>()) {
+      await getIt<ListFolderStore>().clearLocalOnly();
     }
     // Watch Later / Watched: the same kind of server-backed cache as My List,
     // and it was the one left behind.

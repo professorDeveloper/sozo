@@ -68,6 +68,21 @@ void main() {
     expect(Hive.box(AppConstants.historyBox).isEmpty, isTrue);
   });
 
+  test('folders land in the active profile too', () async {
+    ProfileScope.set(namespace: 'kid1', remoteId: 'kid1', kids: true);
+    final file = await backupFile({
+      AppConstants.listFoldersBox: {
+        'f': '{"id":"f","name":"Cartoons","items":[],"updatedAt":1}',
+      },
+    });
+    await BackupService().import(file);
+    expect(
+      Hive.box('list_folders_box__p_kid1').values.single,
+      contains('Cart'),
+    );
+    expect(Hive.box(AppConstants.listFoldersBox).isEmpty, isTrue);
+  });
+
   test('with the main profile active a restore behaves as before', () async {
     final file = await backupFile({
       AppConstants.settingsBox: {AppConstants.incognitoKey: true},

@@ -41,6 +41,9 @@ class AppConstants {
   /// One box, keyed by list slug — the lists share a shape, so they share a box.
   static const String userListsBox = 'user_lists_box';
 
+  /// The viewer's own folders in My List, by id.
+  static const String listFoldersBox = 'list_folders_box';
+
   static const String accessTokenKey = 'access_token';
   static const String refreshTokenKey = 'refresh_token';
   static const String userKey = 'user';

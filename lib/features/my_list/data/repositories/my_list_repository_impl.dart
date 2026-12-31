@@ -5,6 +5,7 @@ import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_remote_data_source.dart';
+import 'package:soplay/features/my_list/data/list_folder_sync.dart';
 import 'package:soplay/features/my_list/data/models/favorite_model.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/domain/repositories/my_list_repository.dart';
@@ -17,6 +18,7 @@ class MyListRepositoryImpl implements MyListRepository {
     this.remote,
     this.local,
     this.hive, {
+    this.folders,
     Stream<void>? reconnects,
   }) {
     reconnects?.listen((_) => unawaited(_tellAccount()));
@@ -25,6 +27,9 @@ class MyListRepositoryImpl implements MyListRepository {
   final MyListRemoteDataSource remote;
   final MyListLocalDataSource local;
   final HiveService hive;
+
+  /// A title is in a folder only while it is in My List.
+  final ListFolderSync? folders;
 
   Future<void>? _telling;
   int _edits = 0;
@@ -62,6 +67,7 @@ class MyListRepositoryImpl implements MyListRepository {
   Future<Result<void>> removeFavorite(String contentUrl) async {
     await _noteChange(_bare(contentUrl), saved: false);
     await local.removeByUrl(contentUrl);
+    await folders?.store.removeTitle(contentUrl);
     unawaited(_tellAccount());
     return Success<void>(null);
   }
@@ -72,6 +78,10 @@ class MyListRepositoryImpl implements MyListRepository {
     if (!local.isFavoriteByUrl(fromUrl) || fromUrl == to.contentUrl) return;
     if (!alreadyThere) await _noteChange(to, saved: true);
     await _noteChange(_bare(fromUrl), saved: false);
+    await folders?.store.moveTitle(fromUrl, (
+      provider: to.provider,
+      contentUrl: to.contentUrl,
+    ));
     await local.move(fromUrl, to);
     unawaited(_tellAccount());
   }
@@ -150,6 +160,7 @@ class MyListRepositoryImpl implements MyListRepository {
   @override
   Future<void> syncAfterLogin() async {
     if (!hive.isLoggedIn) return;
+    unawaited(folders?.sync());
     try {
       await _tellAccount();
       final server = await remote.getFavorites();
