@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/core/localization/line_height.dart';
@@ -52,7 +53,11 @@ List<Widget> searchLandingSlivers(
   required VoidCallback onRetryGenres,
 }) {
   final width = MediaQuery.sizeOf(context).width;
-  final columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
+  final columns = columnsAcross(
+    width,
+    least: width >= 900 ? 4 : (width >= 600 ? 3 : 2),
+    tile: 280,
+  );
 
   return [
     if (recent.isNotEmpty)
@@ -592,7 +597,7 @@ class _TextAction extends StatelessWidget {
     if (isTvPlatform) {
       return TvFocusable(onPressed: onTap, borderRadius: 8, child: child);
     }
-    return GestureDetector(onTap: onTap, child: child);
+    return TapArea(onTap: onTap, radius: 8, child: child);
   }
 }
 

@@ -1,5 +1,6 @@
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
 import 'package:soplay/features/search/presentation/pages/cross_search_page.dart';
@@ -163,6 +164,7 @@ class _AnilistBrowsePageState extends State<AnilistBrowsePage> {
                       borderRadius: BorderRadius.circular(20),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
+                        mouseCursor: clickCursor,
                         onTap: () {
                           if (shelf == _shelf) return;
                           setState(() {
@@ -235,7 +237,11 @@ class _AnilistBrowsePageState extends State<AnilistBrowsePage> {
     const spacing = 10.0;
     const gap = 6.0;
     final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 900 ? 6 : (width >= 620 ? 5 : 3);
+    final columns = columnsAcross(
+      width,
+      least: width >= 900 ? 6 : (width >= 620 ? 5 : 3),
+      tile: 176,
+    );
     final cell = (width - gutter * 2 - spacing * (columns - 1)) / columns;
     final caption = _MediaCard.reserveCaption(context);
 
@@ -303,7 +309,7 @@ class _MediaCard extends StatelessWidget {
     final title =
         media.englishTitle ?? media.romajiTitle ?? media.nativeTitle ?? '';
 
-    return GestureDetector(
+    return TapArea(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

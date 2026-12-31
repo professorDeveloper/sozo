@@ -8,8 +8,9 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
-import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
@@ -21,7 +22,11 @@ const double _kGutter = 14;
 const double _kSpacing = 10;
 
 // Keep channel tiles compact on phones; the skeleton uses the same layout.
-int _columnsFor(double width) => width >= 900 ? 5 : (width >= 480 ? 4 : 3);
+int _columnsFor(double width) => columnsAcross(
+  width,
+  least: width >= 900 ? 5 : (width >= 480 ? 4 : 3),
+  tile: 210,
+);
 
 /// Width factor for a channel card's progress hairline, or null for no bar.
 ///
@@ -1107,6 +1112,7 @@ class _PinTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
+                mouseCursor: clickCursor,
                 onTap: () => onPlay(channel),
                 onLongPress: () => onMore(channel),
                 onSecondaryTap: () => onMore(channel),
@@ -1208,8 +1214,11 @@ class _CategoryGrid extends StatelessWidget {
   static IconData _glyphFor(String name) =>
       _glyphs[name.toLowerCase()] ?? Icons.folder_rounded;
 
-  static int columnsFor(double width) =>
-      width >= 900 ? 4 : (width >= 620 ? 3 : 2);
+  static int columnsFor(double width) => columnsAcross(
+    width,
+    least: width >= 900 ? 4 : (width >= 620 ? 3 : 2),
+    tile: 280,
+  );
 
   /// Two lines of text plus the tile's own padding, floored at the height the
   /// tile has always had — so it is unchanged at normal text size and grows
@@ -1238,6 +1247,7 @@ class _CategoryGrid extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
+              mouseCursor: clickCursor,
               onTap: () => onOpen(folder.name),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1346,6 +1356,7 @@ class _ScopeHistoryRail extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
+                  mouseCursor: clickCursor,
                   onTap: () => onOpen(scope),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -1426,6 +1437,7 @@ class _CountryRail extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
+                  mouseCursor: clickCursor,
                   onTap: () => onOpen(country.code),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -1592,6 +1604,7 @@ class _ChannelCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          mouseCursor: clickCursor,
           onTap: onPlay,
           onLongPress: onMore,
           onSecondaryTap: onMore,

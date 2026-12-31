@@ -85,7 +85,7 @@ class _TonightViewState extends State<_TonightView> {
 
   void _turnTo(int index) {
     HapticFeedback.selectionClick();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (isDesktopPlatform || MediaQuery.disableAnimationsOf(context)) {
       _pages.jumpToPage(index);
     } else {
       _pages.animateToPage(
