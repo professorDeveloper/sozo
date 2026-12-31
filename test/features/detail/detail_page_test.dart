@@ -2187,4 +2187,20 @@ void main() {
     expect(tester.getRect(row).left, 0);
     expect(tester.getRect(find.text('Sci-Fi & Fantasy')).left, 16 + 14);
   });
+
+  testWidgets('the menu has one line under the title', (tester) async {
+    await open(tester, plain);
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await settle(tester);
+    final first = tester.getRect(find.text('Find other sources')).top;
+    final lines = find
+        .byType(Divider)
+        .evaluate()
+        .where(
+          (e) =>
+              tester.getRect(find.byElementPredicate((x) => x == e)).top <
+              first,
+        );
+    expect(lines, hasLength(1));
+  });
 }

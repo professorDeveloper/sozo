@@ -524,12 +524,6 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                     // this go" and "what do I do with this" are different
                     // questions, and this menu was answering both in one
                     // list of eleven.
-                    Divider(
-                      color: AppColors.divider,
-                      height: 13,
-                      indent: 16,
-                      endIndent: 16,
-                    ),
                     if (widget.onAddToFolder case final VoidCallback add)
                       _MenuRow(
                         icon: Icons.create_new_folder_outlined,
