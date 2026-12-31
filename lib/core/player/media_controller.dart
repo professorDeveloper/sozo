@@ -1188,6 +1188,12 @@ class _MediaKitController extends PlayerController with SeekIntent {
         debugPrint('[player] volume-max not applied: $e');
       }
       if (isDesktopPlatform) {
+        // A computer with nothing to play sound on still shows the film.
+        try {
+          await platform.setProperty('audio-fallback-to-null', 'yes');
+        } catch (e) {
+          debugPrint('[player] audio-fallback-to-null not applied: $e');
+        }
         for (final option in kDesktopCacheOptions.entries) {
           try {
             await platform.setProperty(option.key, option.value);
@@ -1500,6 +1506,7 @@ class _MediaKitController extends PlayerController with SeekIntent {
           _activeSubtitleTrackId = sid == 'no' || sid == 'auto' ? null : sid;
         }),
       )
+      ..add(_player.stream.audioDevices.listen((_) => _giveSoundBack()))
       // mpv's current subtitle line. Drawn by the page in the viewer's style
       // rather than by media_kit's own view, which has a fixed one — so the
       // size, colour and position settings reach these tracks too.
@@ -1518,6 +1525,10 @@ class _MediaKitController extends PlayerController with SeekIntent {
           // ignore byte ranges. The film itself plays on.
           if (isSeekRefusal(e)) {
             _seekRefused.value = true;
+            return;
+          }
+          if (isMissingSound(e)) {
+            debugPrint('[player] $e');
             return;
           }
           // A live stream has no length and no cache to ride out a stall
@@ -1543,6 +1554,20 @@ class _MediaKitController extends PlayerController with SeekIntent {
           _reportError(e);
         }),
       );
+  }
+
+  /// Headphones plugged in during a film that opened without sound.
+  Future<void> _giveSoundBack() async {
+    final platform = _player.platform;
+    if (!isDesktopPlatform || platform is! mk.NativePlayer) return;
+    try {
+      if (_disposed || !value.isInitialized) return;
+      if (await platform.getProperty('current-ao') != 'null') return;
+      if (_disposed) return;
+      await platform.command(['ao-reload']);
+    } catch (e) {
+      debugPrint('[player] sound not reloaded: $e');
+    }
   }
 
   /// mpv always reports a `no` (disabled) and an `auto` pseudo-track. Neither is
