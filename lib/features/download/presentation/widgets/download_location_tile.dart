@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/download/domain/entities/download_location.dart';
 import 'package:soplay/features/download/presentation/download_messages.dart';
@@ -97,7 +98,7 @@ class DownloadLocationTile extends StatelessWidget {
   }
 
   void _openPicker(BuildContext context) {
-    showModalBottomSheet<void>(
+    showSheet<void>(
       context: context,
       backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(

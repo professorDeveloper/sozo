@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/analytics/analytics.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/core/widgets/shimmer_wrapper.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -219,7 +220,7 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
     // Scrollable and height-capped: the list is as long as the number of sources that
     // matched, which is exactly what all-source search is for, and a fixed Column ran off
     // the bottom of the sheet as soon as it found more than a handful.
-    showModalBottomSheet<void>(
+    showSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

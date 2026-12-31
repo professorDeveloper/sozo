@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -579,15 +581,75 @@ class _TvFocusEntryState extends State<_TvFocusEntry> {
 /// in both orientations. Note that a shortest side at or above 600 already
 /// implies a width at or above 600, so no separate width test is needed.
 ///
-/// Desktop gets a second chance at the widest tier, for the window shape the
-/// shortest side alone would misread — dragged wide but short, where a bottom
-/// sheet would stretch into the same unusable strip a television gets. It is
-/// gated on [SozoWidth.isExpanded] rather than being unconditional so that a
-/// desktop window squeezed narrow still gets the sheet.
+/// A computer is asked for its width alone: its windows are wide and short, and
+/// the least of them is 800x560. Only the mini window is narrower.
 bool _prefersCentredDialog(BuildContext context) {
   final size = MediaQuery.sizeOf(context);
   return size.shortestSide >= SozoWidth.mediumMin ||
-      (isDesktopPlatform && SozoWidth.fromWidth(size.width).isExpanded);
+      (isDesktopPlatform && size.width >= SozoWidth.mediumMin);
+}
+
+/// [showModalBottomSheet], except in a computer's window: there a sheet from
+/// the bottom edge is a long way from the mouse that asked for it, so the same
+/// content stands in the middle.
+Future<T?> showSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  Color? backgroundColor,
+  Color? barrierColor,
+  ShapeBorder? shape,
+  BoxConstraints? constraints,
+  bool isScrollControlled = false,
+  bool useSafeArea = false,
+  bool useRootNavigator = false,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool? showDragHandle,
+}) {
+  if (!isDesktopPlatform || !_prefersCentredDialog(context)) {
+    return showModalBottomSheet<T>(
+      context: context,
+      builder: builder,
+      backgroundColor: backgroundColor,
+      barrierColor: barrierColor,
+      shape: shape,
+      constraints: constraints,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
+      useRootNavigator: useRootNavigator,
+      isDismissible: isDismissible,
+      enableDrag: enableDrag,
+      showDragHandle: showDragHandle,
+    );
+  }
+  // As wide as a sheet makes its content, whatever that content asks for.
+  final width = math.min(constraints?.maxWidth ?? 560, 720.0);
+  return showDialog<T>(
+    context: context,
+    barrierColor: barrierColor,
+    barrierDismissible: isDismissible,
+    useRootNavigator: useRootNavigator,
+    builder: (context) => Dialog(
+      backgroundColor: backgroundColor,
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: width,
+          maxWidth: width,
+          maxHeight: math.min(
+            constraints?.maxHeight ?? double.infinity,
+            MediaQuery.sizeOf(context).height * 0.85,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(top: showDragHandle ?? false ? 20 : 0),
+          child: builder(context),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A centred dialog where there is room for one, a bottom sheet where there is

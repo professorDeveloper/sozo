@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/data/airing_reminders.dart';
@@ -388,7 +389,7 @@ class _AiringCalendarPageState extends State<AiringCalendarPage>
       AnilistEntrySheet.show(context, entryId: entry.id, controller: _library);
       return;
     }
-    showModalBottomSheet<void>(
+    showSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

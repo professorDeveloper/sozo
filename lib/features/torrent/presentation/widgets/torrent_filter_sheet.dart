@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/torrent/data/indexers/torrent_indexer.dart';
@@ -30,7 +31,7 @@ class TorrentFilterSheet extends StatefulWidget {
     required List<TorrentIndexer> indexers,
     required Set<String> enabledIndexers,
   }) {
-    return showModalBottomSheet<({TorrentFilters filters, Set<String> indexers})>(
+    return showSheet<({TorrentFilters filters, Set<String> indexers})>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,

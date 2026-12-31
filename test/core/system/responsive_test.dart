@@ -287,6 +287,57 @@ void main() {
     });
   });
 
+  group('showSheet', () {
+    Future<void> pumpSheet(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      late BuildContext host;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              host = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      unawaited(
+        showSheet<void>(
+          context: host,
+          isScrollControlled: true,
+          builder: (_) => const SizedBox(
+            key: Key('body'),
+            width: double.infinity,
+            height: 120,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('stands in the middle of a computer window', (tester) async {
+      await pumpSheet(tester, const Size(1366, 768));
+      expect(find.byType(BottomSheet), findsNothing);
+      final body = tester.getRect(find.byKey(const Key('body')));
+      expect(body.center, const Offset(683, 384));
+      expect(body.width, 560);
+    });
+
+    testWidgets('rises from the bottom of a tablet, as it always did', (
+      tester,
+    ) async {
+      debugPhoneLayout = true;
+      addTearDown(() => debugPhoneLayout = false);
+      await pumpSheet(tester, const Size(1112, 834));
+      expect(find.byType(Dialog), findsNothing);
+      final body = tester.getRect(find.byKey(const Key('body')));
+      expect(body.bottom, 834);
+      expect(body.width, 640);
+    });
+  });
+
   group('showAdaptiveModal', () {
     /// Drives the real entry point rather than a predicate, because the whole
     /// defect was that the *route* chosen for ~37 call sites flipped.
@@ -321,6 +372,8 @@ void main() {
       // 844x390 is an ordinary phone turned sideways — and it is 844dp WIDE, so
       // any width-based test calls it a tablet. It is exactly the geometry the
       // subtitle, audio-track and quality pickers are used in.
+      debugPhoneLayout = true;
+      addTearDown(() => debugPhoneLayout = false);
       await pumpModal(tester, const Size(844, 390));
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.byType(Dialog), findsNothing);
@@ -348,6 +401,13 @@ void main() {
       await pumpModal(tester, const Size(500, 900));
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.byType(Dialog), findsNothing);
+    });
+
+    testWidgets('the smallest window of a computer gets the dialog', (
+      tester,
+    ) async {
+      await pumpModal(tester, const Size(800, 560));
+      expect(find.byType(Dialog), findsOneWidget);
     });
 
     Future<double> sheetHeight(WidgetTester tester, double content) async {

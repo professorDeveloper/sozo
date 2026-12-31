@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/search/domain/services/cross_search_engine.dart';
 import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
@@ -27,7 +28,7 @@ class SearchSetSheet extends StatefulWidget {
     required List<ProviderEntity> providers,
     required CrossSearchScope scope,
   }) {
-    return showModalBottomSheet<CrossSearchScope>(
+    return showSheet<CrossSearchScope>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

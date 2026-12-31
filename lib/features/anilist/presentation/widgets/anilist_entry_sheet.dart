@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
 import 'package:soplay/features/anilist/presentation/controllers/anilist_library_controller.dart';
@@ -30,7 +31,7 @@ class AnilistEntrySheet extends StatefulWidget {
     required int entryId,
     required AnilistLibraryController controller,
   }) {
-    return showModalBottomSheet<void>(
+    return showSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

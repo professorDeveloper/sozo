@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
@@ -83,7 +84,7 @@ class _HouseholdProfileEditPageState extends State<HouseholdProfileEditPage> {
 
   Future<void> _editPin() async {
     final choice = _hasPin
-        ? await showModalBottomSheet<_PinEdit>(
+        ? await showSheet<_PinEdit>(
             context: context,
             backgroundColor: AppColors.surface,
             showDragHandle: true,

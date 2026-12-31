@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/anilist/presentation/widgets/anilist_brand.dart';
@@ -28,7 +29,7 @@ class MalEntrySheet extends StatefulWidget {
     required int animeId,
     required MalLibraryController controller,
   }) {
-    return showModalBottomSheet<void>(
+    return showSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

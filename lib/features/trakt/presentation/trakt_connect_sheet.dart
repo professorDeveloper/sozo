@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
 import 'package:soplay/features/trakt/presentation/trakt_brand.dart';
@@ -22,7 +23,7 @@ class TraktConnectSheet extends StatefulWidget {
 
   /// Resolves true when the account was linked.
   static Future<bool> show(BuildContext context) async {
-    final linked = await showModalBottomSheet<bool>(
+    final linked = await showSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

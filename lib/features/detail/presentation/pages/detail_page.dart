@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/edition/title_address.dart';
 import 'package:soplay/core/extensions/source_name.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/core/content/content_mode.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_about_tab.dart';
@@ -1715,7 +1716,7 @@ class _DetailViewState extends State<_DetailView>
 
   Future<void> _showPrivateActions() async {
     if (!await requestPrivateUnlock(context) || !mounted) return;
-    await showModalBottomSheet<void>(
+    await showSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(

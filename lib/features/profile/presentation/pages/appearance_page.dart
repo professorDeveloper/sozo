@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/app_dates.dart';
-import 'package:soplay/core/system/platform_utils.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/theme/app_accent.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -835,7 +835,7 @@ Future<Color?> showCustomAccentSheet(
   BuildContext context, {
   required Color initial,
 }) {
-  return showModalBottomSheet<Color>(
+  return showSheet<Color>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,

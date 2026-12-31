@@ -1,4 +1,5 @@
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/anilist/presentation/open_anilist_title.dart';
 import 'package:soplay/features/search/presentation/pages/cross_search_page.dart';
@@ -265,7 +266,7 @@ class _AnilistBrowsePageState extends State<AnilistBrowsePage> {
   }
 
   void _openSheet(AnilistMedia media) {
-    showModalBottomSheet<void>(
+    showSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
@@ -531,7 +532,7 @@ Future<void> _pickSource(BuildContext context, String title) async {
     return;
   }
 
-  final picked = await showModalBottomSheet<String>(
+  final picked = await showSheet<String>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,

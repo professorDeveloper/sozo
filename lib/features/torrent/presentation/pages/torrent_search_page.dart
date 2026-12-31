@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/widgets/side_scroll.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
@@ -154,7 +155,7 @@ class _TorrentSearchPageState extends State<TorrentSearchPage> {
     );
     if (link == null) return;
 
-    final action = await showModalBottomSheet<String>(
+    final action = await showSheet<String>(
       context: context,
       backgroundColor: AppColors.surface,
       showDragHandle: true,
@@ -383,7 +384,7 @@ class _TorrentSearchPageState extends State<TorrentSearchPage> {
       };
 
   Future<void> _pickSort() async {
-    final sort = await showModalBottomSheet<TorrentSort>(
+    final sort = await showSheet<TorrentSort>(
       context: context,
       backgroundColor: AppColors.surface,
       showDragHandle: true,

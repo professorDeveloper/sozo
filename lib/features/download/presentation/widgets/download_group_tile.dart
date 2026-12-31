@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/download/data/datasources/download_native_data_source.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
@@ -419,7 +420,7 @@ class _DownloadRow extends StatelessWidget {
   }
 
   Future<void> _showActions(BuildContext context) async {
-    final action = await showModalBottomSheet<String>(
+    final action = await showSheet<String>(
       context: context,
       backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(

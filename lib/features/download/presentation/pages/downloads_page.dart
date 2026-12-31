@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/hive_service.dart';
-import 'package:soplay/core/system/platform_utils.dart' show isDesktopPlatform;
+import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
@@ -447,7 +447,7 @@ class _DownloadsViewState extends State<_DownloadsView> {
   }
 
   void _titleActions(BuildContext context, DownloadedTitle title) {
-    showModalBottomSheet<void>(
+    showSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(

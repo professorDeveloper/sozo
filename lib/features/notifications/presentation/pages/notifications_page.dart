@@ -299,7 +299,7 @@ class _NotificationTile extends StatelessWidget {
   /// The swipe is invisible until it is already under way; long-press exposes
   /// the same delete for anyone who never discovers it.
   Future<void> _showActions(BuildContext context) async {
-    final remove = await showModalBottomSheet<bool>(
+    final remove = await showSheet<bool>(
       context: context,
       backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(
