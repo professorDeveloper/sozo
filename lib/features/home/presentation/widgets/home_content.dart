@@ -376,10 +376,12 @@ class _HomeContentBody extends StatelessWidget {
           final resuming =
               historyItems.isNotEmpty &&
               continueWatching(historyItems).isNotEmpty;
-          final rails = visibleRails(
-            sanitizeRailOrder(hive.getHomeRailOrder()),
-            hive.getHomeRailHidden(),
-          );
+          final order = sanitizeRailOrder(hive.getHomeRailOrder());
+          final rails = visibleRails(order, hive.getHomeRailHidden());
+          final leadAt = isDesktopPlatform && sectionSlivers.isNotEmpty
+              ? firstRowPlace(order, rails)
+              : null;
+          final lead = leadAt == null ? null : sectionSlivers.removeAt(0);
 
           Iterable<Widget> sliversFor(HomeRail rail) sync* {
             switch (rail) {
@@ -494,7 +496,10 @@ class _HomeContentBody extends StatelessWidget {
               // missing. Everything below it is local and still works.
               if (catalogue case CatalogueFailed(:final message))
                 SliverToBoxAdapter(child: HomeErrorStrip(message: message)),
-              for (final rail in rails) ...sliversFor(rail),
+              for (final (i, rail) in rails.indexed) ...[
+                if (i == leadAt) ?lead,
+                ...sliversFor(rail),
+              ],
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
