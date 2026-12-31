@@ -94,7 +94,7 @@ jobs:
           if [ -z "${TAG}" ]; then
             python3 tool/release_post.py preview --out post
           else
-            git checkout "${TAG}" -- docs/releases docs/images 2> /dev/null || true
+            python3 tool/release_post.py at --tag "${TAG}"
             python3 tool/release_post.py log --sha "${TAG}" --tag "${TAG}" --out changes.txt
             python3 tool/release_post.py build --release release.json --log changes.txt --out post --preview
           fi
