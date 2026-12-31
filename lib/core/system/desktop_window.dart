@@ -205,7 +205,7 @@ class DesktopWindow {
   /// treated as "no preference" and leaves the default geometry alone.
   static Future<void> restoreGeometry() async {
     final raw = Hive.box(AppConstants.settingsBox).get(_geometryKey);
-    if (raw is! String || raw.isEmpty) return;
+    if (raw is! String || raw.isEmpty) return _openFirstWindow();
     Map<String, dynamic> saved;
     try {
       saved = jsonDecode(raw) as Map<String, dynamic>;
@@ -267,6 +267,33 @@ class DesktopWindow {
       // pre-maximise size to fall back to, which is what `_saveGeometry` is
       // careful to keep hold of.
       if (saved['maximized'] == true) await windowManager.maximize();
+    } catch (_) {}
+  }
+
+  /// The window of a first launch on a screen with [area] free: most of it, in
+  /// the middle, and on a big monitor no larger than a page reads well.
+  @visibleForTesting
+  static Rect firstWindow(Rect area) {
+    final width = _within(area.width * 0.85, minimumSize.width, 1440);
+    final height = _within(area.height * 0.85, minimumSize.height, 900);
+    return Rect.fromLTWH(
+      area.left + math.max(0, (area.width - width) / 2),
+      area.top + math.max(0, (area.height - height) / 2),
+      width,
+      height,
+    );
+  }
+
+  static Future<void> _openFirstWindow() async {
+    try {
+      final display = await screenRetriever.getPrimaryDisplay().timeout(
+        const Duration(seconds: 2),
+      );
+      final size = display.visibleSize ?? display.size;
+      if (size.width <= 0 || size.height <= 0) return;
+      await windowManager.setBounds(
+        firstWindow((display.visiblePosition ?? Offset.zero) & size),
+      );
     } catch (_) {}
   }
 
