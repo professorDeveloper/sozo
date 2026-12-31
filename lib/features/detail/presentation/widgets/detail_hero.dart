@@ -142,27 +142,30 @@ class DetailHeroBackground extends StatelessWidget {
               children: [
                 if (mute != null)
                   Align(alignment: AlignmentDirectional.centerEnd, child: mute),
-                Text(
-                  text,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: text.length > 60
-                        ? 20
-                        : text.length > 34
-                        ? 23
-                        : 26,
-                    fontWeight: FontWeight.w900,
-                    height: lineHeightFor(context, 1.15),
-                    letterSpacing: -0.3,
-                    shadows: const [
-                      Shadow(
-                        color: Colors.black87,
-                        blurRadius: 20,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
+                Semantics(
+                  header: true,
+                  child: Text(
+                    text,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: text.length > 60
+                          ? 20
+                          : text.length > 34
+                          ? 23
+                          : 26,
+                      fontWeight: FontWeight.w900,
+                      height: lineHeightFor(context, 1.15),
+                      letterSpacing: -0.3,
+                      shadows: const [
+                        Shadow(
+                          color: Colors.black87,
+                          blurRadius: 20,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

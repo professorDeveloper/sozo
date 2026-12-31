@@ -2714,11 +2714,14 @@ class _PlaybackLoadingOverlay extends StatelessWidget {
                     ),
                     const SizedBox(width: 16),
                     Flexible(
-                      child: Text(
-                        'player.extracting_media'.tr(),
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 15,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'player.extracting_media'.tr(),
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 15,
+                          ),
                         ),
                       ),
                     ),
@@ -2930,17 +2933,22 @@ class _BarTitle extends StatelessWidget {
     valueListenable: collapse,
     builder: (_, c, _) {
       final t = Curves.easeOut.transform(((c - 0.6) / 0.4).clamp(0.0, 1.0));
-      return Transform.translate(
-        offset: Offset(0, 10 * (1 - t)),
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          // Alpha in the colour: one line of text needs no layer.
-          style: TextStyle(
-            color: AppColors.textPrimary.withValues(alpha: t),
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+      // Clear or not, a screen reader would say it, right after the name on
+      // the artwork.
+      return ExcludeSemantics(
+        excluding: t == 0,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // Alpha in the colour: one line of text needs no layer.
+            style: TextStyle(
+              color: AppColors.textPrimary.withValues(alpha: t),
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       );

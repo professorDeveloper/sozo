@@ -2161,4 +2161,20 @@ void main() {
     expect(retry.foregroundColor!.resolve({}), Colors.black);
     expect(find.byTooltip('Back'), findsOneWidget);
   });
+
+  testWidgets('the name is read once, and back comes before it', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, plain);
+    final read = tester.semantics.simulatedAccessibilityTraversal().toList();
+    final names = read.where((n) => n.label == 'Plain title').toList();
+    expect(names, hasLength(1));
+    expect(names.single.getSemanticsData().flagsCollection.isHeader, isTrue);
+    expect(
+      read.indexWhere((n) => n.label == 'Back'),
+      lessThan(read.indexOf(names.single)),
+    );
+    handle.dispose();
+  });
 }
