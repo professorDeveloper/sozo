@@ -633,7 +633,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
           ),
           subtitle: Text(
             _autoSubtitle(),
-            maxLines: 2,
+            maxLines: missed ? 5 : 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: missed ? AppColors.error : Colors.white54,
