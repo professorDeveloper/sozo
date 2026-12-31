@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/anilist/domain/entities/anilist_entities.dart';
@@ -286,8 +287,9 @@ class _RelationCard extends StatelessWidget {
                       )
                     : CachedNetworkImage(
                         imageUrl: cover,
+                        httpHeaders: posterImageHeaders(cover),
                         fit: BoxFit.cover,
-                        memCacheWidth: 240,
+                        memCacheWidth: 256,
                         placeholder: (_, _) =>
                             ColoredBox(color: AppColors.surfaceVariant),
                         errorWidget: (_, _, _) => ColoredBox(

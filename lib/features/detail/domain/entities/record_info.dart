@@ -53,6 +53,27 @@ class RecordInfo {
   final String? originalLanguage;
   final List<RecordFact> facts;
   final List<String> tags;
+
+  /// The catalogue says it has yet to come out.
+  bool get isUnreleased => facts.any(
+    (f) =>
+        f.labelKey == 'detail.about_status' &&
+        _unreleased.contains('${f.raw}'.toUpperCase().replaceAll(' ', '_')),
+  );
+
+  /// The day it comes out, when that is known.
+  DateTime? get premiere =>
+      isUnreleased && nextEpisode == 1 && (nextSeason ?? 1) == 1
+      ? nextAiringAt
+      : null;
+
+  static const _unreleased = {
+    'NOT_YET_RELEASED',
+    'RUMORED',
+    'PLANNED',
+    'IN_PRODUCTION',
+    'POST_PRODUCTION',
+  };
 }
 
 class RecordFact {

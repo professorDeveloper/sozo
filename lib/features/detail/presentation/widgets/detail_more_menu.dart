@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/ui/decode_width.dart';
+import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/glass/app_glass.dart';
@@ -436,6 +438,13 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                       borderRadius: BorderRadius.circular(7),
                       child: CachedNetworkImage(
                         imageUrl: widget.entity.thumbnail,
+                        httpHeaders: posterImageHeaders(
+                          widget.entity.thumbnail,
+                        ),
+                        memCacheWidth: decodeWidthFor(
+                          38,
+                          MediaQuery.devicePixelRatioOf(context),
+                        ),
                         width: 38,
                         height: 54,
                         fit: BoxFit.cover,
@@ -515,12 +524,6 @@ class _DetailMoreMenuState extends State<_DetailMoreMenu> {
                     // this go" and "what do I do with this" are different
                     // questions, and this menu was answering both in one
                     // list of eleven.
-                    Divider(
-                      color: AppColors.divider,
-                      height: 13,
-                      indent: 16,
-                      endIndent: 16,
-                    ),
                     if (widget.onAddToFolder case final VoidCallback add)
                       _MenuRow(
                         icon: Icons.create_new_folder_outlined,

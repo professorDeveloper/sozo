@@ -4,6 +4,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/ui/decode_width.dart';
+import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/screenshot_entity.dart';
@@ -101,6 +103,7 @@ class _ScreenshotCard extends StatelessWidget {
             children: [
               CachedNetworkImage(
                 imageUrl: url,
+                httpHeaders: posterImageHeaders(url),
                 fit: BoxFit.cover,
                 // A tile is at most 320 wide; a still decoded at its full
                 // 1920 held ~15 MB each for a card a sixth of that.
@@ -431,6 +434,8 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto>
             label: widget.label,
             child: CachedNetworkImage(
               imageUrl: widget.url,
+              httpHeaders: posterImageHeaders(widget.url),
+              memCacheWidth: maxDecodeWidth,
               fit: BoxFit.contain,
               // The full-screen view opens on a thumbnail the grid already
               // cached, so the large copy is usually a decode away rather than a

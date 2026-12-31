@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/network/image_headers.dart';
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
@@ -149,8 +150,9 @@ class _Card extends StatelessWidget {
                   ? const _NoCover()
                   : CachedNetworkImage(
                       imageUrl: cover,
+                      httpHeaders: posterImageHeaders(cover),
                       fit: BoxFit.cover,
-                      memCacheWidth: 180,
+                      memCacheWidth: 192,
                       placeholder: (_, _) => const _NoCover(),
                       errorWidget: (_, _, _) => const _NoCover(),
                     ),

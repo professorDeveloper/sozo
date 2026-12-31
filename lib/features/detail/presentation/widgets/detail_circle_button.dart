@@ -77,7 +77,9 @@ class DetailCircleButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Positioned.fill(child: _Disc(onBar: onBar)),
+                Positioned.fill(
+                  child: RepaintBoundary(child: _Disc(onBar: onBar)),
+                ),
                 Icon(
                   icon,
                   color: enabled

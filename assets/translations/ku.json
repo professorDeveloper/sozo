@@ -2735,6 +2735,8 @@
     "found_on": "Li ser {} hat dîtin",
     "change_source": "Biguherîne",
     "no_source": "Di tu çavkaniyeke te de ev sernav tune. Çavkaniyeke ku wê hebe zêde bike, an li yên din bigere.",
+    "miss_unreleased": "Ev sernav hê derneketiye, loma di tu çavkaniyê de tune.",
+    "miss_unreleased_on": "Ev sernav di {} de derdikeve. Heta wê demê di tu çavkaniyê de tune.",
     "no_resolver": "Sernavên katalogê li vir nayên vekirin.",
     "find_source": "Çavkaniyekê bibîne",
     "finding_source": "Li çavkaniyekê tê gerîn…",

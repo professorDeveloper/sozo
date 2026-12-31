@@ -2735,6 +2735,8 @@
     "found_on": "喺 {} 搵到",
     "change_source": "更改",
     "no_source": "你啲來源全部都冇呢套。加個有嘅來源，或者搵下其他。",
+    "miss_unreleased": "呢套仲未推出，所以未有來源有。",
+    "miss_unreleased_on": "呢套會喺{}推出，之前邊個來源都唔會有。",
     "no_resolver": "目錄入面嘅作品喺呢度開唔到。",
     "find_source": "搵來源",
     "finding_source": "搵緊來源…",

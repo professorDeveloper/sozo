@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:soplay/core/ui/decode_width.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/edition/title_address.dart';
 import 'package:soplay/core/extensions/source_name.dart';
@@ -74,6 +75,7 @@ import 'package:soplay/features/detail/presentation/widgets/detail_comments_tab.
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_panes.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_tab_strip.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_episode_strip.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_header_layout.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_more_menu.dart';
@@ -985,9 +987,6 @@ class _DetailViewState extends State<_DetailView>
   /// rebuilding this page rebuilt the header and both bars on every switch.
   void _onTabChanged() {
     if (!_tabController.indexIsChanging) return;
-    // Every other tab strip in the app ticks under the finger; this one was
-    // the silent exception.
-    unawaited(HapticFeedback.selectionClick());
     _settleOnTabs();
   }
 
@@ -1058,11 +1057,17 @@ class _DetailViewState extends State<_DetailView>
     final goNext = (velocity < -80) || (distance < -40);
     final goPrev = (velocity > 80) || (distance > 40);
     if (goNext && i < _tabs.length - 1) {
-      _tabController.animateTo(i + 1);
+      _swipeTo(i + 1);
     } else if (goPrev && i > 0) {
-      _tabController.animateTo(i - 1);
+      _swipeTo(i - 1);
     }
     _swipeAccum = 0;
+  }
+
+  /// A tap on a tab ticks by itself.
+  void _swipeTo(int tab) {
+    unawaited(HapticFeedback.selectionClick());
+    _tabController.animateTo(tab);
   }
 
   void _onScroll() {
@@ -2326,17 +2331,7 @@ class _DetailViewState extends State<_DetailView>
     ].firstWhere((url) => url != null && url.isNotEmpty, orElse: () => null);
     final heroHeight = detailHeroHeight(context, poster: poster != null);
 
-    // What SliverAppBar wants is different from what the eye sees. A primary
-    // app bar computes `maxExtent = topPadding + expandedHeight` itself, so
-    // `expandedHeight` is the header MINUS the status bar. Passing the visible
-    // height here counts the inset twice — which is what it used to do, and
-    // why the header ended up ~50dp taller than the rectangle the poster had
-    // just been animated into.
-    final expandedHeight = heroHeight - topPad;
-
-    // Fully collapsed at `maxExtent - minExtent`, and the two topPads cancel:
-    // (topPad + expandedHeight) - (topPad + toolbarHeight).
-    _collapseRange = expandedHeight - toolbarHeight;
+    _collapseRange = heroHeight - topPad - toolbarHeight;
 
     final detail = widget.detail;
 
@@ -2408,37 +2403,31 @@ class _DetailViewState extends State<_DetailView>
                 parent: ClampingScrollPhysics(),
               ),
               slivers: [
-                SliverAppBar(
-                  expandedHeight: expandedHeight,
-                  collapsedHeight: toolbarHeight,
+                SliverPersistentHeader(
                   pinned: true,
-                  // Clear, so the page shows through the bar's glass.
-                  backgroundColor: Colors.transparent,
-                  automaticallyImplyLeading: false,
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  toolbarHeight: toolbarHeight,
-                  // A quarter of the scroll, by layout alone: the header is
-                  // built once and dissolves into the page under a scrim.
-                  // `FlexibleSpaceBar` rebuilt it and drew it through an
-                  // opacity layer on every frame of the collapse.
-                  flexibleSpace: _HeroSpace(
-                    height: expandedHeight + topPad,
-                    collapse: _collapse,
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: _heroActive,
-                      builder: (_, heroActive, _) => DetailHeroBackground(
-                        thumbnail: poster,
-                        preview: widget.previewPoster,
-                        banner: detail.banner ?? widget.previewBanner,
-                        title: detail.title,
-                        heroTag: heroActive ? widget.heroTag : null,
-                        trailerQuery: kStoreEdition || widget.offline
-                            ? null
-                            : detail.trailerQuery,
-                        // Scrolled away there is nothing to preview, and a
-                        // video nobody can see is battery spent on nothing.
-                        trailerActive: heroActive,
+                  delegate: _HeroHeader(
+                    height: heroHeight,
+                    folded: toolbarHeight + topPad,
+                    // A quarter of the scroll, by layout alone: the header is
+                    // built once and dissolves into the page under a scrim.
+                    child: _HeroSpace(
+                      height: heroHeight,
+                      collapse: _collapse,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _heroActive,
+                        builder: (_, heroActive, _) => DetailHeroBackground(
+                          thumbnail: poster,
+                          preview: widget.previewPoster,
+                          banner: detail.banner ?? widget.previewBanner,
+                          title: detail.title,
+                          heroTag: heroActive ? widget.heroTag : null,
+                          trailerQuery: kStoreEdition || widget.offline
+                              ? null
+                              : detail.trailerQuery,
+                          // Scrolled away there is nothing to preview, and a
+                          // video nobody can see is battery spent on nothing.
+                          trailerActive: heroActive,
+                        ),
                       ),
                     ),
                   ),
@@ -2454,7 +2443,7 @@ class _DetailViewState extends State<_DetailView>
                       }),
                     ),
                   ),
-                SliverToBoxAdapter(
+                _Section(
                   child: DetailGlow(
                     thumbnail: poster,
                     child: DetailContentHeader(
@@ -2488,7 +2477,7 @@ class _DetailViewState extends State<_DetailView>
                       onRetry: widget.onReload,
                     ),
                   ),
-                SliverToBoxAdapter(
+                _Section(
                   child: AnimatedSize(
                     duration: const Duration(milliseconds: 240),
                     curve: Curves.easeOutCubic,
@@ -2508,7 +2497,7 @@ class _DetailViewState extends State<_DetailView>
                         : const SizedBox(width: double.infinity),
                   ),
                 ),
-                SliverToBoxAdapter(
+                _Section(
                   child: AnimatedSize(
                     duration: const Duration(milliseconds: 240),
                     curve: Curves.easeOutCubic,
@@ -2554,7 +2543,7 @@ class _DetailViewState extends State<_DetailView>
                     top: 4,
                     bottom: MediaQuery.paddingOf(context).bottom + 32,
                   ),
-                  sliver: SliverToBoxAdapter(
+                  sliver: _Section(
                     child: RawGestureDetector(
                       behavior: HitTestBehavior.opaque,
                       gestures: {
@@ -2728,11 +2717,14 @@ class _PlaybackLoadingOverlay extends StatelessWidget {
                     ),
                     const SizedBox(width: 16),
                     Flexible(
-                      child: Text(
-                        'player.extracting_media'.tr(),
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 15,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'player.extracting_media'.tr(),
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 15,
+                          ),
                         ),
                       ),
                     ),
@@ -2801,13 +2793,15 @@ class _AnimatedTopBar extends StatelessWidget {
 
     return Stack(
       children: [
-        ValueListenableBuilder<double>(
-          valueListenable: collapse,
-          builder: (_, c, _) => DetailBarGlass(
-            height: topPad + kToolbarHeight,
-            visibility: Curves.easeIn.transform(c.clamp(0.0, 1.0)),
-            stripPinned: stripPinned,
-            backdrop: backdrop,
+        RepaintBoundary(
+          child: ValueListenableBuilder<double>(
+            valueListenable: collapse,
+            builder: (_, c, _) => DetailBarGlass(
+              height: topPad + kToolbarHeight,
+              visibility: Curves.easeIn.transform(c.clamp(0.0, 1.0)),
+              stripPinned: stripPinned,
+              backdrop: backdrop,
+            ),
           ),
         ),
         Padding(
@@ -2824,7 +2818,9 @@ class _AnimatedTopBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _BarTitle(title: title, collapse: collapse),
+                  child: RepaintBoundary(
+                    child: _BarTitle(title: title, collapse: collapse),
+                  ),
                 ),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
@@ -2940,22 +2936,67 @@ class _BarTitle extends StatelessWidget {
     valueListenable: collapse,
     builder: (_, c, _) {
       final t = Curves.easeOut.transform(((c - 0.6) / 0.4).clamp(0.0, 1.0));
-      return Transform.translate(
-        offset: Offset(0, 10 * (1 - t)),
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          // Alpha in the colour: one line of text needs no layer.
-          style: TextStyle(
-            color: AppColors.textPrimary.withValues(alpha: t),
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+      // Clear or not, a screen reader would say it, right after the name on
+      // the artwork.
+      return ExcludeSemantics(
+        excluding: t == 0,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // Alpha in the colour: one line of text needs no layer.
+            style: TextStyle(
+              color: AppColors.textPrimary.withValues(alpha: t),
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       );
     },
   );
+}
+
+/// A part of the page with a picture of its own, so a scroll moves it instead
+/// of painting it again.
+class _Section extends StatelessWidget {
+  const _Section({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      SliverToBoxAdapter(child: RepaintBoundary(child: child));
+}
+
+/// The artwork's room, folding to the height of the bar.
+///
+/// Not a [SliverAppBar]: that builds a whole empty bar again on every frame.
+class _HeroHeader extends SliverPersistentHeaderDelegate {
+  const _HeroHeader({
+    required this.height,
+    required this.folded,
+    required this.child,
+  });
+
+  final double height;
+  final double folded;
+  final Widget child;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  double get minExtent => folded;
+
+  @override
+  Widget build(BuildContext context, double shrink, bool overlaps) => child;
+
+  @override
+  bool shouldRebuild(_HeroHeader old) =>
+      height != old.height || folded != old.folded || child != old.child;
 }
 
 /// The room of the collapsing header: [child] keeps its full [height], slides
@@ -2975,41 +3016,44 @@ class _HeroSpace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final page = AppColors.background;
-    return ClipRect(
-      child: ValueListenableBuilder<double>(
-        valueListenable: collapse,
-        child: OverflowBox(
-          alignment: const Alignment(0, -0.5),
-          minHeight: height,
-          maxHeight: height,
-          child: RepaintBoundary(child: child),
-        ),
-        // Folded it is not drawn at all: the bar's glass is over the page
-        // passing under it, not over what is left of the artwork.
-        builder: (_, c, child) => Offstage(
-          offstage: c >= 1,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              child!,
-              if (c > 0)
-                IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          page.withValues(alpha: c),
-                          page.withValues(alpha: c),
-                          page.withValues(alpha: (c * 5).clamp(0.0, 1.0)),
-                        ],
-                        stops: const [0, 0.35, 1],
+    // The room is kept when nothing is drawn in it.
+    return SizedBox.expand(
+      child: ClipRect(
+        child: ValueListenableBuilder<double>(
+          valueListenable: collapse,
+          child: OverflowBox(
+            alignment: const Alignment(0, -0.5),
+            minHeight: height,
+            maxHeight: height,
+            child: RepaintBoundary(child: child),
+          ),
+          // Folded it is not drawn at all: the bar's glass is over the page
+          // passing under it, not over what is left of the artwork.
+          builder: (_, c, child) => Offstage(
+            offstage: c >= 1,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child!,
+                if (c > 0)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            page.withValues(alpha: c),
+                            page.withValues(alpha: c),
+                            page.withValues(alpha: (c * 5).clamp(0.0, 1.0)),
+                          ],
+                          stops: const [0, 0.35, 1],
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -3161,33 +3205,31 @@ class _ErrorBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final button = Container(
-      width: DetailCircleButton.size,
-      height: DetailCircleButton.size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.surfaceVariant,
-      ),
-      child: const Icon(
-        Icons.arrow_back_ios_new_rounded,
-        color: AppColors.textPrimary,
-        size: 17,
-      ),
-    );
-
     if (isTvPlatform) {
       return TvFocusable(
         onPressed: onBack,
         borderRadius: DetailCircleButton.size / 2,
         autofocus: true,
-        child: button,
+        child: Container(
+          width: DetailCircleButton.size,
+          height: DetailCircleButton.size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.surfaceVariant,
+          ),
+          child: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+            size: 17,
+          ),
+        ),
       );
     }
-
-    return Semantics(
-      button: true,
-      label: 'general.back'.tr(),
-      child: GestureDetector(onTap: onBack, child: button),
+    return DetailCircleButton(
+      icon: Icons.arrow_back_ios_new_rounded,
+      onTap: onBack,
+      semanticLabel: 'general.back'.tr(),
+      onBar: const AlwaysStoppedAnimation(1),
     );
   }
 }
@@ -3238,79 +3280,87 @@ class _ErrorView extends StatelessWidget {
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(32, 12, 32, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (poster.isNotEmpty)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: CachedNetworkImage(
-                          imageUrl: poster,
-                          httpHeaders: posterImageHeaders(poster),
-                          width: 112,
-                          height: 168,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, _, _) => const _ErrorIcon(),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (poster.isNotEmpty)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: CachedNetworkImage(
+                            imageUrl: poster,
+                            httpHeaders: posterImageHeaders(poster),
+                            memCacheWidth: decodeWidthFor(
+                              112,
+                              MediaQuery.devicePixelRatioOf(context),
+                            ),
+                            width: 112,
+                            height: 168,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, _, _) => const _ErrorIcon(),
+                          ),
+                        )
+                      else
+                        const _ErrorIcon(),
+                      const SizedBox(height: 16),
+                      if (title.isNotEmpty) ...[
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      )
-                    else
-                      const _ErrorIcon(),
-                    const SizedBox(height: 16),
-                    if (title.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                      ],
                       Text(
-                        title,
+                        message,
                         textAlign: TextAlign.center,
-                        maxLines: 2,
+                        // Provider errors can be paragraphs long.
+                        maxLines: 6,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          color: AppColors.textSecondary,
+                          fontSize: 14,
                         ),
                       ),
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: onRetry,
+                        style: detailMainButton(),
+                        child: Text('general.retry'.tr()),
+                      ),
+                      if (onSolveCloudflare != null) ...[
+                        const SizedBox(height: 12),
+                        _button(
+                          icon: Icons.shield_outlined,
+                          label: 'cloudflare.solve'.tr(),
+                          onPressed: onSolveCloudflare,
+                        ),
+                      ],
+                      if (onFindOther != null) ...[
+                        const SizedBox(height: 12),
+                        _button(
+                          icon: Icons.travel_explore_rounded,
+                          label: 'detail.find_other_sources'.tr(),
+                          onPressed: onFindOther,
+                        ),
+                      ],
                       const SizedBox(height: 8),
-                    ],
-                    Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      // Provider errors can be paragraphs long.
-                      maxLines: 6,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: onRetry,
-                      child: Text('general.retry'.tr()),
-                    ),
-                    if (onSolveCloudflare != null) ...[
-                      const SizedBox(height: 12),
-                      _button(
-                        icon: Icons.shield_outlined,
-                        label: 'cloudflare.solve'.tr(),
-                        onPressed: onSolveCloudflare,
+                      SupportSuggestion(
+                        screen: 'detail',
+                        category: SupportCategory.content,
+                        provider: provider,
+                        content: content,
+                        error: message,
                       ),
                     ],
-                    if (onFindOther != null) ...[
-                      const SizedBox(height: 12),
-                      _button(
-                        icon: Icons.travel_explore_rounded,
-                        label: 'detail.find_other_sources'.tr(),
-                        onPressed: onFindOther,
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    SupportSuggestion(
-                      screen: 'detail',
-                      category: SupportCategory.content,
-                      provider: provider,
-                      content: content,
-                      error: message,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -3326,11 +3376,8 @@ class _ErrorView extends StatelessWidget {
     required VoidCallback? onPressed,
   }) => OutlinedButton.icon(
     onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.textPrimary,
-      side: BorderSide(color: AppColors.border),
-    ),
-    icon: Icon(icon, size: 18),
+    style: detailQuietButton(),
+    icon: Icon(icon, size: 20),
     label: Text(label),
   );
 }

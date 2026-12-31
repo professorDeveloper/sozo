@@ -2735,6 +2735,8 @@
     "found_on": "Gevonden op {}",
     "change_source": "Wijzigen",
     "no_source": "Geen van je bronnen heeft deze titel. Voeg er een toe die hem heeft, of doorzoek de andere.",
+    "miss_unreleased": "Deze titel is nog niet uit, dus geen enkele bron heeft hem.",
+    "miss_unreleased_on": "Deze titel komt uit op {}. Tot dan heeft geen enkele bron hem.",
     "no_resolver": "Catalogustitels kunnen hier niet worden geopend.",
     "find_source": "Bron zoeken",
     "finding_source": "Bron wordt gezocht…",
