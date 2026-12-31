@@ -83,7 +83,12 @@ enum TitleConfidence {
 /// Lord of the Rings: The Return of the King" from three shared words to one.
 @immutable
 class TitleMatch {
-  const TitleMatch({required this.score, required this.confidence});
+  const TitleMatch({
+    required this.score,
+    required this.confidence,
+    this.addsWords = false,
+    this.sameYear = false,
+  });
 
   /// 0..1, for ordering. Two matches in the same band are ordered by this;
   /// which band they are in is [confidence], and that is what decisions are
@@ -91,6 +96,13 @@ class TitleMatch {
   final double score;
 
   final TitleConfidence confidence;
+
+  /// Whether the candidate names something the query does not: "Frozen Planet"
+  /// for "Frozen", "Cars 2" for "Cars".
+  final bool addsWords;
+
+  /// Both sides give a year, and it is the same one.
+  final bool sameYear;
 
   /// Nothing comparable: an empty title, or a query with no usable words.
   static const TitleMatch none = TitleMatch(
@@ -169,6 +181,11 @@ class TitleMatch {
   /// to remember for next time.
   bool get isTrustworthy => confidence != TitleConfidence.weak;
 
+  /// Whether this can be put on somebody's screen without a question. A longer
+  /// title is another film as often as it is the same one with a decoration, and
+  /// only the year tells them apart.
+  bool get isSafeUnasked => isTrustworthy && (!addsWords || sameYear);
+
   /// Score [candidate] as an answer to [query].
   ///
   /// Years, when either side has one, are applied here via [withYear]; pass
@@ -223,6 +240,15 @@ class TitleMatch {
       final scored = _scoreTokens(a, b);
       if (scored.score > base.score) base = scored._cappedAtStrong();
     }
+    // Asked of the whole titles: a head has already lost the subtitle that
+    // makes "Joker: Folie à Deux" another film than "Joker".
+    base = TitleMatch(
+      score: base.score,
+      confidence: base.confidence,
+      addsWords:
+          _compact(q) != _compact(c) &&
+          _addsWords(_keys(q), _keys(c), queryYear ?? yearIn(query)),
+    );
 
     return base.withYear(
       queryYear: queryYear ?? yearIn(query),
@@ -256,6 +282,8 @@ class TitleMatch {
       ? TitleMatch(
           score: math.min(score, exactAt - 0.01),
           confidence: TitleConfidence.strong,
+          addsWords: addsWords,
+          sameYear: sameYear,
         )
       : this;
 
@@ -280,6 +308,8 @@ class TitleMatch {
       return TitleMatch(
         score: math.min(1, score + 0.05),
         confidence: confidence,
+        addsWords: addsWords,
+        sameYear: true,
       );
     }
     // Demoted to below every agreeing match, and no further. Halving the score
@@ -291,6 +321,7 @@ class TitleMatch {
     return TitleMatch(
       score: math.min(score, strongAt - 0.01),
       confidence: TitleConfidence.weak,
+      addsWords: addsWords,
     );
   }
 
@@ -370,6 +401,25 @@ class TitleMatch {
     RegExp(r'\b(?:season|sezon|fasl)\s*\d+\b'),
     RegExp(r'\b\d+\s*(?:st|nd|rd|th)?\s*(?:season|sezon|fasl)\b'),
   ];
+
+  /// What a source says about its copy rather than about the film. Counted in
+  /// the score, and never taken for another title.
+  static const Set<String> _copyTags = {
+    'hd', 'fhd', 'uhd', '4k', '2160p', '1080p', '720p', '480p', '360p', //
+    'bluray', 'bdrip', 'brrip', 'hdrip', 'webrip', 'web', 'dl', 'dvdrip',
+    'x264', 'x265', 'hevc', 'uncut', 'uncensored', 'official',
+    'sub', 'subs', 'dub', 'dual', 'multi', 'audio', 'raw', 'tv',
+    'english', 'eng', 'hindi', 'uzbek', 'ozbek', 'rus', 'russian',
+    'movie', 'film', 'kino', 'premyera', 'tilida',
+  };
+
+  static bool _addsWords(Set<String> query, Set<String> found, int? year) {
+    final own = {
+      for (final word in found)
+        if (!_copyTags.contains(word) && word != '$year') word,
+    };
+    return _matchedWeight(own, query) < _weight(own) - 0.001;
+  }
 
   /// Words that are never evidence on their own.
   ///

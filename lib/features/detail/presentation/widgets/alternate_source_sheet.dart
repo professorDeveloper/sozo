@@ -502,7 +502,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
       idOf: (r) => r.provider.id,
       isEligible: (r) =>
           !widget.skip.contains(r.provider.id) &&
-          (r.chosen || r.source.isTrustworthy),
+          (r.chosen || r.source.isSafeUnasked),
       attempt: (r) async {
         final result = await service.resolveArgs(
           source: r.source,
@@ -1002,9 +1002,8 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
   /// How sure this row is, said in a word.
   ///
   /// Only the two rows that need it carry one: a match the viewer chose, and a
-  /// match that is a guess. An [TitleConfidence.exact] or
-  /// [TitleConfidence.strong] row is left exactly as it was, because a badge on
-  /// every row is a badge nobody reads.
+  /// match that is a guess, which is every row Auto would not open by itself. A
+  /// badge on every row is a badge nobody reads.
   ///
   /// Word plus icon, never colour on its own — the dim grey a weak row is drawn
   /// in disappears in a screenshot, in high contrast, and for a reader who
@@ -1018,7 +1017,7 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
         ),
       ];
     }
-    if (row.source.confidence != TitleConfidence.weak) return const [];
+    if (row.source.isSafeUnasked) return const [];
     return [
       _Pill(
         icon: Icons.help_outline_rounded,

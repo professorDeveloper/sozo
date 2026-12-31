@@ -654,6 +654,24 @@ void main() {
       expect(find.text('player.alt_guess'), findsOneWidget);
     });
 
+    testWidgets('does not move to a longer title by itself', (tester) async {
+      final tried = <String>[];
+      await pump(
+        tester,
+        _Service(
+          sources: [_source('an:one', 'AniOne', '$_title II')],
+          resolve: (s) async {
+            tried.add(s.provider.id);
+            return const AlternateArgs.failed(AlternateArgsFailure.unreachable);
+          },
+        ),
+        candidates: providers,
+        auto: true,
+      );
+      expect(tried, isEmpty);
+      expect(find.text('player.alt_guess'), findsOneWidget);
+    });
+
     testWidgets('Stop ends the run while a source is still answering', (
       tester,
     ) async {
