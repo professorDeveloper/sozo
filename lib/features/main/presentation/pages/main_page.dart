@@ -23,6 +23,7 @@ import 'package:soplay/core/system/nav_prefs.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/features/app_updater/data/desktop_release.dart';
 import 'package:soplay/features/app_updater/presentation/services/update_checker.dart';
 import 'package:soplay/core/system/startup_prompts.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
@@ -153,6 +154,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
         if (!isTvPlatform) {
           StartupPrompts.run(() => DeeplinkOptIn.maybePrompt(context));
         }
+      } else {
+        unawaited(DesktopRelease.check());
       }
     });
   }

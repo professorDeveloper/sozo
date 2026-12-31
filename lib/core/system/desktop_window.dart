@@ -639,7 +639,10 @@ class _DesktopWindowListener with WindowListener {
 /// Slim, app-styled replacement for the native Windows title bar. Draggable,
 /// with minimise / maximise / close. Hides itself while in fullscreen.
 class WindowTitleBar extends StatelessWidget {
-  const WindowTitleBar({super.key});
+  const WindowTitleBar({super.key, this.notice});
+
+  /// A quiet word beside the window's buttons.
+  final Widget? notice;
 
   static const double height = 30;
 
@@ -684,6 +687,7 @@ class WindowTitleBar extends StatelessWidget {
                     ),
                   ),
                 ),
+                ?notice,
                 const WindowButtons(),
               ],
             ),
@@ -692,6 +696,22 @@ class WindowTitleBar extends StatelessWidget {
       },
     );
   }
+}
+
+/// Tells the pages the room they really have: the window without the strip
+/// above them.
+class WindowContent extends StatelessWidget {
+  const WindowContent({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(size: box.biggest),
+      child: child,
+    ),
+  );
 }
 
 /// The minimise / maximise / close cluster. Reused by [WindowTitleBar] and by

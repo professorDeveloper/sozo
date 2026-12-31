@@ -8,6 +8,7 @@ import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/features/app_updater/data/desktop_release.dart';
 import 'package:soplay/features/profile/presentation/widgets/contributors_section.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -173,6 +174,24 @@ class AboutSection extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+            ValueListenableBuilder(
+              valueListenable: DesktopRelease.newer,
+              builder: (context, release, _) => release == null
+                  ? const SizedBox.shrink()
+                  : Column(
+                      children: [
+                        const SettingsDivider(),
+                        SettingsNavTile(
+                          icon: Icons.download_rounded,
+                          title: 'update.new_version'.tr(
+                            args: [release.version],
+                          ),
+                          value: 'detail.download_action'.tr(),
+                          onTap: release.open,
+                        ),
+                      ],
+                    ),
             ),
             const SettingsDivider(),
             SettingsNavTile(

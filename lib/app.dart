@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/glass_power.dart';
 import 'package:soplay/core/glass/glass_sense.dart';
 import 'package:soplay/core/glass/native_glass.dart';
+import 'package:soplay/features/app_updater/presentation/widgets/new_version_notice.dart';
 import 'package:soplay/features/profiles/presentation/widgets/profile_gate.dart';
 import 'package:soplay/core/localization/borrowed_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -248,8 +249,8 @@ class _MyAppState extends State<MyApp> {
             if (!isDesktopPlatform) return app;
             final shell = Column(
               children: [
-                const WindowTitleBar(),
-                Expanded(child: app),
+                const WindowTitleBar(notice: NewVersionNotice()),
+                Expanded(child: WindowContent(child: app)),
               ],
             );
             return DesktopShortcuts(
