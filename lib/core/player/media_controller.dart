@@ -1531,6 +1531,14 @@ class _MediaKitController extends PlayerController with SeekIntent {
             debugPrint('[player] $e');
             return;
           }
+          // A computer without a video decoder of its own: mpv goes on to
+          // the next way and ends at decoding in software. Taken for a
+          // failure, no film opened on such a computer at all.
+          if (isHardwareRefusal(e)) {
+            debugPrint('[player] $e');
+            if (value.isInitialized) _holdNetworkError(e);
+            return;
+          }
           // A live stream has no length and no cache to ride out a stall
           // on: once it plays, a dropped connection is reported at once so
           // the page reconnects instead of showing a frozen picture.
