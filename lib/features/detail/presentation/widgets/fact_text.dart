@@ -198,6 +198,8 @@ const _countries = {
   'Ireland': 'IE',
   'New Zealand': 'NZ',
   'Poland': 'PL',
+  'Qatar': 'QA',
+  'Slovakia': 'SK',
   'Czech Republic': 'CZ',
   'Hungary': 'HU',
   'Romania': 'RO',

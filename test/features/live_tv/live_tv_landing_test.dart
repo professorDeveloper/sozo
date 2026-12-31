@@ -31,10 +31,11 @@ class _Store implements HiveService {
 class _Service extends LiveTvService {
   _Service() : super(dio: Dio());
   bool fail = false;
+  List<LiveCountry> countries = const [];
   final limits = <int>[];
   @override
   Future<LiveIndex> index() async =>
-      const LiveIndex(folders: [], countries: []);
+      LiveIndex(folders: const [], countries: countries);
   @override
   Future<LivePage> browse({
     String? category,
@@ -64,15 +65,19 @@ class _Translations extends AssetLoader {
   const _Translations();
   @override
   Future<Map<String, dynamic>> load(String path, Locale locale) async =>
-      jsonDecode(File('assets/translations/en.json').readAsStringSync())
+      jsonDecode(
+            File(
+              'assets/translations/${locale.languageCode}.json',
+            ).readAsStringSync(),
+          )
           as Map<String, dynamic>;
 }
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(WidgetTester tester, {String language = 'en'}) async {
   await tester.pumpWidget(
     EasyLocalization(
-      supportedLocales: const [Locale('en')],
-      startLocale: const Locale('en'),
+      supportedLocales: [Locale(language)],
+      startLocale: Locale(language),
       path: 'assets/translations',
       assetLoader: const _Translations(),
       saveLocale: false,
@@ -118,6 +123,19 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets("countries are named in the viewer's language", (tester) async {
+    service.countries = const [
+      LiveCountry(code: 'UK', count: 9),
+      LiveCountry(code: 'SK', count: 4),
+      LiveCountry(code: 'XX', count: 1),
+    ];
+    await _pump(tester, language: 'uz');
+    expect(find.text('Buyuk Britaniya'), findsOneWidget);
+    expect(find.text('Slovakiya'), findsOneWidget);
+    expect(find.text('XX'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('failed lineup can recover without invented channel cards', (
     tester,

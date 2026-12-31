@@ -11,6 +11,7 @@ import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
+import 'package:soplay/features/detail/presentation/widgets/fact_text.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/live_tv/data/live_tv_service.dart';
 import 'package:soplay/features/live_tv/presentation/widgets/channel_sheet.dart';
@@ -458,50 +459,6 @@ class _LiveTvPageState extends State<LiveTvPage> {
     setState(_rebuildPins);
   }
 
-  /// A country code as something readable, in English.
-  ///
-  /// English because the channel names beside it are: a strip reading
-  /// "O'zbekiston · Rossiya" above a grid of "Pluto TV Comedy" and "Al Jazeera"
-  /// is two languages doing one job. Only the countries this line-up actually
-  /// carries are named; anything else keeps its code, which still beats a blank.
-  static const Map<String, String> _countryNames = {
-    'UZ': 'Uzbekistan',
-    'RU': 'Russia',
-    'TR': 'Turkey',
-    'KZ': 'Kazakhstan',
-    'KG': 'Kyrgyzstan',
-    'TJ': 'Tajikistan',
-    'TM': 'Turkmenistan',
-    'AZ': 'Azerbaijan',
-    'US': 'United States',
-    'UK': 'United Kingdom',
-    'GB': 'United Kingdom',
-    'CA': 'Canada',
-    'AU': 'Australia',
-    'DE': 'Germany',
-    'FR': 'France',
-    'ES': 'Spain',
-    'IT': 'Italy',
-    'QA': 'Qatar',
-    'AE': 'UAE',
-    'SA': 'Saudi Arabia',
-    'CN': 'China',
-    'JP': 'Japan',
-    'KR': 'South Korea',
-    'IN': 'India',
-    'SG': 'Singapore',
-    'IL': 'Israel',
-    'AT': 'Austria',
-    'SK': 'Slovakia',
-    'SE': 'Sweden',
-    'NL': 'Netherlands',
-    'PL': 'Poland',
-    'UA': 'Ukraine',
-    'GE': 'Georgia',
-    'BR': 'Brazil',
-    'MX': 'Mexico',
-  };
-
   /// A remembered scope as the row draws it: a flag and a name, or a folder.
   ({String lead, String label}) _scopeLabel(String scope) {
     if (scope == 'all') {
@@ -517,8 +474,10 @@ class _LiveTvPageState extends State<LiveTvPage> {
     return (lead: '', label: scope.substring(scope.indexOf(':') + 1));
   }
 
-  String _countryName(String code) =>
-      _countryNames[code.toUpperCase()] ?? code.toUpperCase();
+  static String _countryName(String code) {
+    final upper = code.toUpperCase();
+    return countryText(upper == 'UK' ? 'GB' : upper);
+  }
 
   /// The flag for an ISO country code, built from regional-indicator letters.
   ///
