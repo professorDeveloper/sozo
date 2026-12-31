@@ -242,14 +242,14 @@ void main() {
 
   /// A row says `completed` or `failed` a moment before its transfer has let
   /// go of the queue.
-  Future<void> slotsFree() =>
-      Future<void>.delayed(const Duration(milliseconds: 100));
+  Future<void> slotsFree([DownloadRepositoryImpl? of]) =>
+      _until(() => (of ?? repo).isIdle, 'the queue at rest');
 
   tearDown(() async {
     if (!gate.isCompleted) gate.complete();
-    await slotsFree();
     for (final r in open.toList()) {
       await r.clearAll();
+      await slotsFree(r);
       await kill(r);
     }
     client.close(force: true);
