@@ -124,6 +124,8 @@ class _Hive implements HiveService {
   @override
   String getCurrentProvider() => 'src';
   @override
+  String get dateFormatPattern => '';
+  @override
   bool get isLoggedIn => false;
   @override
   bool get isIncognito => false;
@@ -287,6 +289,8 @@ class _Elsewhere implements AlternateSourceService {
 class _Api implements AnilistApi {
   int calls = 0;
   bool up = true;
+  String? status;
+  AnilistAiring? airing;
   @override
   Future<AnilistMediaDetail?> mediaDetail(int id, {String? type}) async {
     calls++;
@@ -299,6 +303,8 @@ class _Api implements AnilistApi {
         episodes: 28,
         averageScore: 90,
         siteUrl: _cat,
+        status: status,
+        nextAiring: airing,
       ),
       genres: const [],
     );
@@ -2054,5 +2060,59 @@ void main() {
     debugOnRebuildDirtyWidget = null;
     expect(painted.intersection(still), isEmpty);
     expect(rebuilt / frames, lessThan(25));
+  });
+
+  group('a title that is not out', () {
+    testWidgets('says the day it comes out', (tester) async {
+      api
+        ..status = 'NOT_YET_RELEASED'
+        ..airing = AnilistAiring(
+          episode: 1,
+          airingAt: DateTime(2030, 4, 9, 20).millisecondsSinceEpoch ~/ 1000,
+        );
+      await open(tester, catalogue);
+      expect(
+        find.text(
+          'This title comes out on Apr 9, 2030. Until then no source has it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Find a source'), findsOneWidget);
+    });
+
+    testWidgets('says so when the day is not known', (tester) async {
+      api.status = 'NOT_YET_RELEASED';
+      await open(tester, catalogue);
+      expect(
+        find.text('This title is not out yet, so no source has it.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('and one that is out is still the sources\' to carry', (
+      tester,
+    ) async {
+      api
+        ..status = 'RELEASING'
+        ..airing = AnilistAiring(
+          episode: 1,
+          airingAt: DateTime(2030, 4, 9).millisecondsSinceEpoch ~/ 1000,
+        );
+      await open(tester, catalogue);
+      expect(
+        find.textContaining('None of your sources has this title.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sources that did not answer come first', (tester) async {
+      api.status = 'NOT_YET_RELEASED';
+      resolver.miss = CatalogueMiss.sourcesUnreachable;
+      await open(tester, catalogue);
+      expect(
+        find.textContaining('Your sources did not answer in time.'),
+        findsOneWidget,
+      );
+    });
   });
 }

@@ -2735,6 +2735,8 @@
     "found_on": "Encontrado em {}",
     "change_source": "Trocar",
     "no_source": "Nenhuma das suas fontes tem este título. Adicione uma que o tenha ou procure nas outras.",
+    "miss_unreleased": "Este título ainda não estreou, por isso nenhuma fonte o tem.",
+    "miss_unreleased_on": "Este título estreia em {}. Até lá, nenhuma fonte o terá.",
     "no_resolver": "Os títulos do catálogo não podem ser abertos aqui.",
     "find_source": "Procurar uma fonte",
     "finding_source": "A procurar uma fonte…",

@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/format/film_length.dart';
+import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/presentation/widgets/trailer_action.dart';
 import 'package:soplay/core/widgets/tap_area.dart';
@@ -195,6 +196,20 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
       item?.episodeNumber != null ||
       item?.episodeIndex != null;
 
+  /// Nobody carrying what has yet to come out is no fault of the sources.
+  String _missText(BuildContext context, CatalogueMiss miss) {
+    final record = widget.detail.record;
+    if (miss != CatalogueMiss.notCarried || !(record?.isUnreleased ?? false)) {
+      return miss.messageKey.tr();
+    }
+    final day = record!.premiere;
+    return day == null
+        ? 'catalogue.miss_unreleased'.tr()
+        : 'catalogue.miss_unreleased_on'.tr(
+            args: [AppDates.short(context, day)],
+          );
+  }
+
   RecapRequest? _recapRequest(HistoryItem? item) {
     final detail = widget.detail;
     if (item == null || !detail.isSerial || detail.provider.opensReader) {
@@ -260,7 +275,7 @@ class _DetailContentHeaderState extends State<DetailContentHeader> {
           else if (Catalogue.isId(widget.detail.provider)) ...[
             if (miss != null) ...[
               _ReasonLine(
-                text: miss.messageKey.tr(),
+                text: _missText(context, miss),
                 onRetry: miss == CatalogueMiss.sourcesUnreachable
                     ? widget.onRetrySearch
                     : null,

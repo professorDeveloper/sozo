@@ -2735,6 +2735,8 @@
     "found_on": "Gefunden bei {}",
     "change_source": "Wechseln",
     "no_source": "Keine deiner Quellen hat diesen Titel. Füge eine hinzu, die ihn führt, oder durchsuche die anderen.",
+    "miss_unreleased": "Dieser Titel ist noch nicht erschienen, deshalb hat ihn keine Quelle.",
+    "miss_unreleased_on": "Dieser Titel erscheint am {}. Vorher hat ihn keine Quelle.",
     "no_resolver": "Katalogtitel lassen sich hier nicht öffnen.",
     "find_source": "Quelle finden",
     "finding_source": "Quelle wird gesucht…",

@@ -2735,6 +2735,8 @@
     "found_on": "Trouvé sur {}",
     "change_source": "Changer",
     "no_source": "Aucune de vos sources n’a ce titre. Ajoutez-en une qui le propose ou cherchez dans les autres.",
+    "miss_unreleased": "Ce titre n’est pas encore sorti : aucune source ne l’a pour l’instant.",
+    "miss_unreleased_on": "Ce titre sort le {}. D’ici là, aucune source ne l’aura.",
     "no_resolver": "Les titres du catalogue ne peuvent pas être ouverts ici.",
     "find_source": "Trouver une source",
     "finding_source": "Recherche d’une source…",

@@ -2735,6 +2735,8 @@
     "found_on": "{} kaynağında bulundu",
     "change_source": "Değiştir",
     "no_source": "Kaynaklarınızın hiçbirinde bu yapım yok. Bulunduğu bir kaynak ekleyin ya da diğerlerinde arayın.",
+    "miss_unreleased": "Bu yapım henüz yayınlanmadı, bu yüzden hiçbir kaynakta yok.",
+    "miss_unreleased_on": "Bu yapım {} tarihinde çıkıyor. O zamana kadar hiçbir kaynakta olmayacak.",
     "no_resolver": "Katalog yapımları burada açılamaz.",
     "find_source": "Kaynak bul",
     "finding_source": "Kaynak aranıyor…",

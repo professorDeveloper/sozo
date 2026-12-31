@@ -2735,6 +2735,8 @@
     "found_on": "Found on {}",
     "change_source": "Change",
     "no_source": "None of your sources has this title. Add a source that carries it, or search the others.",
+    "miss_unreleased": "This title is not out yet, so no source has it.",
+    "miss_unreleased_on": "This title comes out on {}. Until then no source has it.",
     "no_resolver": "Catalogue titles cannot be opened here.",
     "find_source": "Find a source",
     "finding_source": "Looking for a source…",
