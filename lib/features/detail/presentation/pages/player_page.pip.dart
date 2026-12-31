@@ -380,9 +380,24 @@ extension _PlayerPip on _PlayerPageState {
   /// alone.
   Future<void> _floatWhenLeaving() async {
     if (!isDesktopPlatform || _desktopMini || !mounted) return;
-    if (_cast.isCasting) return;
     final c = _controller;
-    if (c == null || !c.value.isInitialized || !c.value.isPlaying) return;
+    final displays = _isFullscreen ? await DesktopWindow.displayCount() : 1;
+    if (!mounted ||
+        !floatsWhenLeaving(
+          playing:
+              c != null &&
+              identical(c, _controller) &&
+              c.value.isInitialized &&
+              c.value.isPlaying,
+          casting: _cast.isCasting,
+          dialogOpen: _systemDialogOpen,
+          pinned: DesktopWindow.pinned.value,
+          closing: DesktopWindow.closing,
+          fullscreen: _isFullscreen,
+          displays: displays,
+        )) {
+      return;
+    }
     if (_docked) {
       // The floating window shows this page; from the corner it is a box in
       // another screen, so it comes back to its own route first.
@@ -554,7 +569,13 @@ extension _PlayerPip on _PlayerPageState {
                           child: scrim,
                         )
                       else
-                        const DragToMoveArea(child: scrim),
+                        // Not DragToMoveArea: its double click maximises,
+                        // and here that means the full window again.
+                        GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onPanStart: (_) => DesktopWindow.startDragging(),
+                          child: scrim,
+                        ),
                       Center(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -736,6 +757,7 @@ extension _PlayerPip on _PlayerPageState {
   Future<void> _toggleFullscreen() async {
     if (!isDesktopPlatform) return;
     final next = !_isFullscreen;
+    _pointerOnControls = false;
     if (mounted) setState(() => _isFullscreen = next);
     await DesktopWindow.setFullscreen(next);
   }

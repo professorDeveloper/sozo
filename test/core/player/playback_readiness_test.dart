@@ -403,4 +403,13 @@ void main() {
     expect(isSeekRefusal('tcp: ffurl_read returned 0xffffff92'), isFalse);
     expect(isSeekRefusal('Failed to open https://example.com/a.mkv.'), isFalse);
   });
+
+  test('a computer without a sound device is not a film that will not play', () {
+    expect(
+      isMissingSound('Could not open/initialize audio device -> no sound.'),
+      isTrue,
+    );
+    expect(isMissingSound('Error decoding audio.'), isFalse);
+    expect(isMissingSound('Failed to open https://example.com/a.mkv.'), isFalse);
+  });
 }

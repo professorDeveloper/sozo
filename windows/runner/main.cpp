@@ -43,6 +43,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
-  ::CoUninitialize();
+  // Dart has saved what it had to before it let the window go
+  // (desktop_window.dart). Tearing the engine down under a playing video can
+  // wait for ever on a texture nobody returns, and leaves the process behind.
+  ::TerminateProcess(::GetCurrentProcess(), EXIT_SUCCESS);
   return EXIT_SUCCESS;
 }

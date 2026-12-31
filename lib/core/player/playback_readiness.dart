@@ -255,3 +255,8 @@ bool isSeekRefusal(String error) {
   return l.contains('cannot seek in this stream') ||
       l.contains('force-seekable');
 }
+
+/// mpv's notice that there is nothing to play sound on: no speakers, or a
+/// device another program holds. The picture goes on.
+bool isMissingSound(String error) =>
+    error.toLowerCase().contains('initialize audio device');
