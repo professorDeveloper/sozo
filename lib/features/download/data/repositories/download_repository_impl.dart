@@ -612,6 +612,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
     }
   }
 
+  /// Nothing is running and nothing is about to start.
+  @visibleForTesting
+  bool get isIdle => _running.isEmpty && _queue.isEmpty;
+
   bool get _moreToCome =>
       _running.isNotEmpty ||
       _retrying > 0 ||
