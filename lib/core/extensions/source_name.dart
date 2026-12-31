@@ -18,8 +18,11 @@ class SourceNames extends ChangeNotifier {
   /// Whether this run has had the list of sources yet.
   bool get isListed => _names != null;
 
-  void take(Iterable<ProviderEntity> sources) {
+  /// An [offline] list can be short of the backend's sources, which are not
+  /// gone: they keep the names they had.
+  void take(Iterable<ProviderEntity> sources, {bool offline = false}) {
     final names = {
+      if (offline) ...(_names ?? _remembered()),
       for (final source in sources)
         if (source.name.trim().isNotEmpty) source.id: source.name.trim(),
     };

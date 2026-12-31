@@ -99,6 +99,28 @@ void main() {
     expect(sourceName('vidapi'), 'VixSrc 2');
   });
 
+  test('a list without the backend takes no name away', () async {
+    final box = await Hive.openBox(
+      AppConstants.settingsBox,
+      bytes: Uint8List(0),
+    );
+    await box.put(
+      AppConstants.cachedProvidersKey,
+      jsonEncode([
+        {'id': 'vidapi', 'name': 'VixSrc'},
+      ]),
+    );
+    final plugin = _source('mt:42', 'MangaDex');
+    SourceNames.shared.take([plugin], offline: true);
+    expect(sourceName('vidapi', saved: 'VidAPI'), 'VixSrc');
+    expect(sourceName('mt:42'), 'MangaDex');
+    SourceNames.shared.take([plugin, _source('vidapi', 'VixSrc 2')]);
+    SourceNames.shared.take([plugin], offline: true);
+    expect(sourceName('vidapi'), 'VixSrc 2');
+    SourceNames.shared.take([plugin]);
+    expect(sourceName('vidapi', saved: 'VidAPI'), 'VidAPI');
+  });
+
   testWidgets('a card in My List takes the name when it comes', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

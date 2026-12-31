@@ -55,7 +55,7 @@ class ProviderManager {
       ..clear()
       ..addAll(providers.where((p) => edition.allowsProvider(p.id)));
     _offline = offline;
-    SourceNames.shared.take(_providers);
+    SourceNames.shared.take(_providers, offline: offline);
     if (!_listed.isCompleted) _listed.complete();
   }
 
