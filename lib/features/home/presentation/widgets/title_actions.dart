@@ -32,6 +32,68 @@ import 'package:soplay/features/user_lists/domain/repositories/user_lists_reposi
 
 enum _TitleAction { play, addToList, removeFromList, status, details, share }
 
+/// A card's title as the lists on this device know it.
+class TitleListing {
+  TitleListing._({
+    required this.source,
+    required this.link,
+    required this.urls,
+    required this.entity,
+  });
+
+  factory TitleListing.of(MovieEntity movie, {String? provider}) {
+    final asked =
+        provider ?? (movie.provider.isNotEmpty ? movie.provider : null);
+    final current = getIt<HiveService>().getCurrentProvider();
+    final source =
+        asked ?? Catalogue.forUrl(movie.url, current: current)?.id ?? current;
+    // A catalogue title is watched and saved under the source found for it.
+    final link = Catalogue.isId(source)
+        ? getIt<CatalogueResolver>().remembered(source, movie.url)
+        : null;
+    return TitleListing._(
+      source: source,
+      link: link,
+      urls: {movie.url, ?link?.contentUrl},
+      entity: FavoriteEntity(
+        provider: link?.providerId ?? source,
+        contentUrl: link?.contentUrl ?? movie.url,
+        title: movieTitle(movie),
+        thumbnail: movie.thumbnail ?? '',
+      ),
+    );
+  }
+
+  /// Tells when [isSaved] or [isPrivate] may have changed.
+  static Listenable get changes => Listenable.merge([
+    getIt<MyListLocalDataSource>().revision,
+    getIt<PrivateListService>().revision,
+  ]);
+
+  final String source;
+  final CatalogueLink? link;
+  final Set<String> urls;
+  final FavoriteEntity entity;
+
+  List<String> get _saved =>
+      urls.where(getIt<MyListLocalDataSource>().isFavoriteByUrl).toList();
+  bool get isSaved => _saved.isNotEmpty;
+  bool get isPrivate => urls.any(getIt<PrivateListService>().contains);
+
+  Future<void> add(ScaffoldMessengerState messenger) async {
+    if (await getIt<AddFavoriteUseCase>()(entity) is Success) {
+      _say(messenger, 'detail.added_to_my_list'.tr());
+    }
+  }
+
+  Future<void> remove(ScaffoldMessengerState messenger) async {
+    for (final url in _saved) {
+      await getIt<RemoveFavoriteUseCase>()(url);
+    }
+    _say(messenger, 'detail.removed_from_my_list'.tr());
+  }
+}
+
 /// What a long press on a poster opens, drawn from what the card already
 /// holds and what is stored on the device: opening it asks no source anything.
 ///
@@ -49,15 +111,8 @@ Future<void> showTitleActions(
   final share = ShareSheet.of(context);
 
   final asked = provider ?? (movie.provider.isNotEmpty ? movie.provider : null);
-  final current = getIt<HiveService>().getCurrentProvider();
-  final source =
-      asked ?? Catalogue.forUrl(movie.url, current: current)?.id ?? current;
-
-  // A catalogue title is watched and saved under the source found for it.
-  final link = Catalogue.isId(source)
-      ? getIt<CatalogueResolver>().remembered(source, movie.url)
-      : null;
-  final urls = {movie.url, ?link?.contentUrl};
+  final listing = TitleListing.of(movie, provider: provider);
+  final TitleListing(:source, :link, :urls, :entity) = listing;
 
   final history = getIt<HistoryService>();
   final started = urls.map(history.get).nonNulls.firstOrNull;
@@ -66,19 +121,11 @@ Future<void> showTitleActions(
     reader: (started?.provider ?? source).opensReader,
     read: started != null && chapterRead(started),
   );
-  final list = getIt<MyListLocalDataSource>();
-  final saved = urls.where(list.isFavoriteByUrl).toList();
-  final private = urls.any(getIt<PrivateListService>().contains);
+  final private = listing.isPrivate;
   final lists = getIt<UserListsRepository>();
   final status = UserListKind.shown
       .where((kind) => urls.any((url) => lists.contains(kind, url)))
       .firstOrNull;
-  final entity = FavoriteEntity(
-    provider: link?.providerId ?? source,
-    contentUrl: link?.contentUrl ?? movie.url,
-    title: movieTitle(movie),
-    thumbnail: movie.thumbnail ?? '',
-  );
 
   final action = await showActionSheet<_TitleAction>(
     context,
@@ -95,7 +142,7 @@ Future<void> showTitleActions(
           label: play.label,
         ),
       if (!private)
-        saved.isEmpty
+        !listing.isSaved
             ? SheetAction(
                 value: _TitleAction.addToList,
                 icon: Icons.add_rounded,
@@ -139,15 +186,9 @@ Future<void> showTitleActions(
         ),
       );
     case _TitleAction.addToList:
-      final result = await getIt<AddFavoriteUseCase>()(entity);
-      if (result is Success) {
-        _say(messenger, 'detail.added_to_my_list'.tr());
-      }
+      await listing.add(messenger);
     case _TitleAction.removeFromList:
-      for (final url in saved) {
-        await getIt<RemoveFavoriteUseCase>()(url);
-      }
-      _say(messenger, 'detail.removed_from_my_list'.tr());
+      await listing.remove(messenger);
     case _TitleAction.status:
       if (context.mounted) await _pickStatus(context, entity, urls, status);
     case _TitleAction.details:
