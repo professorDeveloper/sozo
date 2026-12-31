@@ -107,6 +107,8 @@ import 'package:soplay/features/mal/data/mal_service.dart';
 import 'package:soplay/features/mal/data/mal_tracker.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/anilist/data/anilist_tracker.dart';
+import 'package:soplay/features/tonight/data/tonight_pool.dart';
+import 'package:soplay/features/tonight/data/tonight_store.dart';
 import 'package:soplay/features/tracker/data/tracker_outbox.dart';
 import 'package:soplay/features/detail/data/aniskip_service.dart';
 import 'package:soplay/features/profile/data/backup_service.dart';
@@ -1239,6 +1241,24 @@ Future<void> configureDependencies() async {
     ResendOtpUseCase(getIt<AuthRepository>()),
   );
   getIt.registerSingleton<HomeUseCase>(HomeUseCase(getIt<HomeRepository>()));
+  getIt.registerLazySingleton<TonightPool>(
+    () => TonightPool(
+      hive: getIt<HiveService>(),
+      history: getIt<HistoryService>(),
+      myList: getIt<MyListLocalDataSource>(),
+      privateList: getIt<PrivateListService>(),
+      lists: getIt<UserListsRepository>(),
+      downloads: getIt<GetDownloadsUseCase>(),
+      offlineTitles: getIt<OfflineTitleRepository>(),
+      providers: getIt<ProviderManager>(),
+      catalogues: getIt<CatalogueResolver>(),
+      health: getIt<SourceHealthStore>(),
+      viewAll: getIt<ViewAllUseCase>(),
+      detail: getIt<GetDetailUseCase>(),
+      store: TonightStore(),
+      hasNoNetwork: _hasNoNetwork,
+    ),
+  );
   getIt.registerSingleton<SearchUseCase>(
     SearchUseCase(repository: getIt<SearchRepository>()),
   );
