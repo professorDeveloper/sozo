@@ -116,7 +116,7 @@ One suggestion instead of a wall of posters. The card is on Home after Continue 
 
 <p align="center"><img src="../images/next/desktop.jpg" alt="Home on Windows: the menu with names on the left and a whole row of posters on the first screen" width="95%"/></p>
 
-- **It stays open on Windows.** v3.2.1 closed itself a few seconds after Home opened on our test machine without a graphics card, at every start. The new way of drawing in Flutter was the reason, and Sozo no longer uses it on Windows. If your Sozo closed or stuttered, try this version.
+- **It stays open on Windows.** On our test machine without a graphics card, Sozo closed itself a few seconds after Home opened, at every start. Flutter's new way of drawing was the reason, and Sozo no longer uses it on Windows. If your Sozo closed or stuttered, try this version.
 - **Films on the first screen.** The first row of posters stands right under the big picture.
 - **The mouse does what you expect.** Click to pause, double click for full screen, turn the wheel for volume, right click for a menu. Rows have arrows, and Shift with the wheel moves them.
 - **Keys work in any layout,** Russian included. Press <kbd>?</kbd> for the whole list. <kbd>Ctrl</kbd>+<kbd>K</kbd> searches, <kbd>F11</kbd> is full screen, <kbd>C</kbd> turns subtitles on and off.
