@@ -987,9 +987,6 @@ class _DetailViewState extends State<_DetailView>
   /// rebuilding this page rebuilt the header and both bars on every switch.
   void _onTabChanged() {
     if (!_tabController.indexIsChanging) return;
-    // Every other tab strip in the app ticks under the finger; this one was
-    // the silent exception.
-    unawaited(HapticFeedback.selectionClick());
     _settleOnTabs();
   }
 
@@ -1060,11 +1057,17 @@ class _DetailViewState extends State<_DetailView>
     final goNext = (velocity < -80) || (distance < -40);
     final goPrev = (velocity > 80) || (distance > 40);
     if (goNext && i < _tabs.length - 1) {
-      _tabController.animateTo(i + 1);
+      _swipeTo(i + 1);
     } else if (goPrev && i > 0) {
-      _tabController.animateTo(i - 1);
+      _swipeTo(i - 1);
     }
     _swipeAccum = 0;
+  }
+
+  /// A tap on a tab ticks by itself.
+  void _swipeTo(int tab) {
+    unawaited(HapticFeedback.selectionClick());
+    _tabController.animateTo(tab);
   }
 
   void _onScroll() {

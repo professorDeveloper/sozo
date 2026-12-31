@@ -61,6 +61,7 @@ import 'package:soplay/features/detail/presentation/pages/detail_page.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_circle_button.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_episode_strip.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_hero.dart';
+import 'package:soplay/features/detail/presentation/widgets/detail_tab_panes.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_info.dart';
 import 'package:soplay/features/download/domain/entities/offline_title.dart';
 import 'package:soplay/features/download/domain/repositories/download_repository.dart';
@@ -2018,50 +2019,6 @@ void main() {
     expect(request.content, 'Plain title\n$_src');
   });
 
-  testWidgets('a scroll moves the page without painting it again', (
-    tester,
-  ) async {
-    source
-      ..description = 'Long enough to need more than three lines. ' * 12
-      ..count = 12
-      ..related = [_similar];
-    await open(tester, plain);
-    expect(
-      find.descendant(
-        of: find.byType(DetailContentHeader),
-        matching: find.byType(BackdropFilter),
-      ),
-      findsNothing,
-    );
-
-    final scroll = tester
-        .widget<CustomScrollView>(find.byType(CustomScrollView).first)
-        .controller!;
-    final still = [
-      find.text('Play'),
-      find.text('Episodes'),
-      find.textContaining('Long enough'),
-      find.text('Alike', skipOffstage: false),
-    ].map((f) => tester.renderObject(f.first)).toSet();
-    // The first frame docks nothing and folds nothing, but layers settle.
-    scroll.jumpTo(4);
-    await tester.pump(const Duration(milliseconds: 16));
-
-    const frames = 20;
-    final painted = <RenderObject>{};
-    var rebuilt = 0;
-    debugOnProfilePaint = painted.add;
-    debugOnRebuildDirtyWidget = (_, _) => rebuilt++;
-    for (var i = 0; i < frames; i++) {
-      scroll.jumpTo(scroll.offset + 10);
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    debugOnProfilePaint = null;
-    debugOnRebuildDirtyWidget = null;
-    expect(painted.intersection(still), isEmpty);
-    expect(rebuilt / frames, lessThan(25));
-  });
-
   group('a title that is not out', () {
     testWidgets('says the day it comes out', (tester) async {
       api
@@ -2116,6 +2073,109 @@ void main() {
     });
   });
 
+  testWidgets('a scroll moves the page without painting it again', (
+    tester,
+  ) async {
+    source
+      ..description = 'Long enough to need more than three lines. ' * 12
+      ..count = 12
+      ..related = [_similar];
+    await open(tester, plain);
+    expect(
+      find.descendant(
+        of: find.byType(DetailContentHeader),
+        matching: find.byType(BackdropFilter),
+      ),
+      findsNothing,
+    );
+
+    final scroll = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView).first)
+        .controller!;
+    final still = [
+      find.text('Play'),
+      find.text('Episodes'),
+      find.textContaining('Long enough'),
+      find.text('Alike', skipOffstage: false),
+    ].map((f) => tester.renderObject(f.first)).toSet();
+    // The first frame docks nothing and folds nothing, but layers settle.
+    scroll.jumpTo(4);
+    await tester.pump(const Duration(milliseconds: 16));
+
+    const frames = 20;
+    final painted = <RenderObject>{};
+    var rebuilt = 0;
+    debugOnProfilePaint = painted.add;
+    debugOnRebuildDirtyWidget = (_, _) => rebuilt++;
+    for (var i = 0; i < frames; i++) {
+      scroll.jumpTo(scroll.offset + 10);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    debugOnProfilePaint = null;
+    debugOnRebuildDirtyWidget = null;
+    expect(painted.intersection(still), isEmpty);
+    expect(rebuilt / frames, lessThan(25));
+  });
+
+  testWidgets('a swipe between tabs ticks, a tap leaves it to the strip', (
+    tester,
+  ) async {
+    source.related = [_similar];
+    var ticks = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') ticks++;
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await open(tester, plain);
+    await tester.tap(find.text('Relations'));
+    await settle(tester);
+    expect(ticks, 0);
+
+    await tester.flingFrom(
+      tester.getTopLeft(find.byType(DetailTabPanes)) + const Offset(100, 20),
+      const Offset(200, 0),
+      900,
+    );
+    await settle(tester);
+    expect(ticks, 1);
+  });
+
+  testWidgets('the name is read once, and back comes before it', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, plain);
+    final read = tester.semantics.simulatedAccessibilityTraversal().toList();
+    final names = read.where((n) => n.label == 'Plain title').toList();
+    expect(names, hasLength(1));
+    expect(names.single.getSemanticsData().flagsCollection.isHeader, isTrue);
+    expect(
+      read.indexWhere((n) => n.label == 'Back'),
+      lessThan(read.indexOf(names.single)),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a page that did not load has one main action', (tester) async {
+    source.error = 'SocketException: failed';
+    await open(tester, plain);
+    final retry = tester
+        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Retry'))
+        .style!;
+    expect(retry.backgroundColor!.resolve({}), Colors.white);
+    expect(retry.foregroundColor!.resolve({}), Colors.black);
+    expect(find.byTooltip('Back'), findsOneWidget);
+  });
+
   testWidgets('large text keeps the episode on the main button', (
     tester,
   ) async {
@@ -2149,33 +2209,6 @@ void main() {
       tester.getRect(label).right,
       lessThanOrEqualTo(tester.getRect(find.byType(ElevatedButton)).right),
     );
-  });
-
-  testWidgets('a page that did not load has one main action', (tester) async {
-    source.error = 'SocketException: failed';
-    await open(tester, plain);
-    final retry = tester
-        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Retry'))
-        .style!;
-    expect(retry.backgroundColor!.resolve({}), Colors.white);
-    expect(retry.foregroundColor!.resolve({}), Colors.black);
-    expect(find.byTooltip('Back'), findsOneWidget);
-  });
-
-  testWidgets('the name is read once, and back comes before it', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await open(tester, plain);
-    final read = tester.semantics.simulatedAccessibilityTraversal().toList();
-    final names = read.where((n) => n.label == 'Plain title').toList();
-    expect(names, hasLength(1));
-    expect(names.single.getSemanticsData().flagsCollection.isHeader, isTrue);
-    expect(
-      read.indexWhere((n) => n.label == 'Back'),
-      lessThan(read.indexOf(names.single)),
-    );
-    handle.dispose();
   });
 
   testWidgets('genres run to the edge of the screen', (tester) async {
