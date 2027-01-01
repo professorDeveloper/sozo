@@ -183,4 +183,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Saved moments'), findsNothing);
   });
+
+  testWidgets('a film, which has no episode line, fits its row', (
+    tester,
+  ) async {
+    await tester.runAsync(() => moments.save(_moment('a', 'Charade')));
+    await pump(
+      tester,
+      Scaffold(
+        body: TitleMoments(urls: const {'/Charade'}, onPlay: (_) {}),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('42:17'), findsOneWidget);
+  });
 }

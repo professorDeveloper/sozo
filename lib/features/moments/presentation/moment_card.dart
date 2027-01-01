@@ -106,7 +106,7 @@ class MomentCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            if (withTitle || episode != null) const SizedBox(height: 6),
             if (withTitle)
               Text(
                 moment.title,
