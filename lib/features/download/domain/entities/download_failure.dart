@@ -73,19 +73,25 @@ enum DownloadFailureKind {
         l.contains('disk full')) {
       return DownloadFailureKind.noSpace;
     }
-    if (l.contains('403') || l.contains('401') || l.contains('forbidden')) {
-      return DownloadFailureKind.refused;
-    }
-    if (l.contains('404') || l.contains('410') || l.contains('not found')) {
-      return DownloadFailureKind.gone;
-    }
+    // Before the statuses: these quote hosts, addresses and ports, which may
+    // have a 403 in them. The last four are Android's own words.
     if (l.contains('timeout') ||
         l.contains('timed out') ||
         l.contains('connection') ||
         l.contains('socket') ||
         l.contains('unreachable') ||
-        l.contains('network')) {
+        l.contains('network') ||
+        l.contains('resolve host') ||
+        l.contains('no address associated') ||
+        l.contains('failed to connect') ||
+        l.contains('end of stream')) {
       return DownloadFailureKind.network;
+    }
+    if (l.contains('403') || l.contains('401') || l.contains('forbidden')) {
+      return DownloadFailureKind.refused;
+    }
+    if (l.contains('404') || l.contains('410') || l.contains('not found')) {
+      return DownloadFailureKind.gone;
     }
     // The engines say "not media" when they mean it. A bare "html" also
     // matched segment urls inside a network error — vidapi's `page-3.html`,

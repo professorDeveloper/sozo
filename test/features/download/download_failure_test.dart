@@ -35,6 +35,24 @@ void main() {
       );
     });
 
+    test('no internet on Android is the network, not the source', () {
+      for (final said in [
+        'Unable to resolve host "cdn.test": No address associated with hostname',
+        'Unable to resolve host "s403.cdn.test"',
+        'Failed to connect to cdn.test/10.0.0.1:443',
+        'failed to connect to cdn.test/10.0.0.1 (port 443) from /10.0.0.4 '
+            '(port 40312) after 30000ms',
+        'unexpected end of stream',
+        'Software caused connection abort',
+      ]) {
+        expect(
+          DownloadFailureKind.classify(said),
+          DownloadFailureKind.network,
+          reason: said,
+        );
+      }
+    });
+
     test('the other buckets are unchanged', () {
       expect(DownloadFailureKind.classify('HTTP 403'), DownloadFailureKind.refused);
       expect(DownloadFailureKind.classify('HTTP 404'), DownloadFailureKind.gone);
