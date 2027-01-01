@@ -179,6 +179,11 @@ abstract final class PlayerControlCatalogue {
       defaultSlot: PlayerControlSlot.bottomRight,
     ),
     PlayerControlSpec(
+      id: 'moment',
+      labelKey: 'moments.save',
+      defaultSlot: PlayerControlSlot.bottomRight,
+    ),
+    PlayerControlSpec(
       id: 'settings',
       labelKey: 'general.settings',
       defaultSlot: PlayerControlSlot.topBar,

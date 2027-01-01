@@ -132,8 +132,9 @@ void main() {
         expect(phone.slotOf(id), PlayerControlSlot.hidden, reason: id);
         expect(big.slotOf(id), PlayerControlSlot.bottomRight, reason: id);
       }
-      // Aspect and lock are drawn sideways only, so five of these upright.
-      expect(phone.of(PlayerControlSlot.bottomRight), hasLength(7));
+      // Aspect, lock and the bookmark are drawn sideways only, so five of
+      // these upright.
+      expect(phone.of(PlayerControlSlot.bottomRight), hasLength(8));
     });
 
     test('an arrangement the viewer made is left as they made it', () {

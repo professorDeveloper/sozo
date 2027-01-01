@@ -30,6 +30,7 @@ abstract final class WhatsNew {
   static const Map<String, String> features = {
     'list_folders': '3.3.0',
     'tonight': '3.3.0',
+    'moments': '3.3.0',
     'stremio': '3.3.0',
     'winter_mode': '3.3.0',
     'stats': '3.0.4',

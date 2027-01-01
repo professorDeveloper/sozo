@@ -3846,5 +3846,17 @@
     "empty_title": "Hêj tiştek ji bo pêşniyarê tune",
     "empty_body": "Tiştekî li lîsteya xwe zêde bike an çavkaniyeke din hilbijêre.",
     "empty_offline": "Înternet tune û li ser vê cîhazê tiştek ji bo temaşekirinê nehatiye tomarkirin."
+  },
+  "moments": {
+    "title": "Kêliyên tomarkirî",
+    "save": "Vê kêliyê tomar bike",
+    "saved": "Kêlî hat tomarkirin · {}",
+    "entry_subtitle": "Dîmenên ku tu dixwazî vegerî wan",
+    "play": "Ji vir bilîze",
+    "open_title": "Rûpela wê veke",
+    "share": "Vê kêliyê parve bike",
+    "remove": "Rake",
+    "empty": "Hê kêliyên tomarkirî tune ne",
+    "empty_hint": "Dema fîlm dilîze, bişkoka nîşankirinê bitikîne. Dîmen li vir dimîne û ji wê saniyeyê dest pê dike."
   }
 }

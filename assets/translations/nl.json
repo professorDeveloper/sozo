@@ -3846,5 +3846,17 @@
     "empty_title": "Nog niets om voor te stellen",
     "empty_body": "Bewaar iets in je lijst of kies een andere bron.",
     "empty_offline": "Geen internet, en er staat niets op dit apparaat om te kijken."
+  },
+  "moments": {
+    "title": "Bewaarde momenten",
+    "save": "Dit moment bewaren",
+    "saved": "Moment bewaard · {}",
+    "entry_subtitle": "Scènes waar je naar terug wilt",
+    "play": "Vanaf hier afspelen",
+    "open_title": "Titel openen",
+    "share": "Dit moment delen",
+    "remove": "Verwijderen",
+    "empty": "Nog geen bewaarde momenten",
+    "empty_hint": "Druk tijdens een film op de bladwijzerknop. De scène blijft hier staan en start vanaf die seconde."
   }
 }

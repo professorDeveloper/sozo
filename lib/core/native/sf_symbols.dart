@@ -15,6 +15,7 @@ const Map<String, String> playerSymbols = {
   'lock': 'lock.fill',
   'unlock': 'lock.open.fill',
   'stats': 'info.circle',
+  'moment': 'bookmark',
   'speed': 'gauge.with.dots.needle.67percent',
   'server': 'server.rack',
   'quality': 'slider.horizontal.3',

@@ -3846,5 +3846,17 @@
     "empty_title": "Henüz önerecek bir şey yok",
     "empty_body": "Listene bir şey ekle ya da başka bir kaynak seç.",
     "empty_offline": "İnternet yok ve bu cihazda izleyecek kayıtlı bir şey de yok."
+  },
+  "moments": {
+    "title": "Kaydedilen anlar",
+    "save": "Bu anı kaydet",
+    "saved": "An kaydedildi · {}",
+    "entry_subtitle": "Geri dönmek istediğin sahneler",
+    "play": "Buradan oynat",
+    "open_title": "Yapımı aç",
+    "share": "Bu anı paylaş",
+    "remove": "Kaldır",
+    "empty": "Henüz kaydedilmiş an yok",
+    "empty_hint": "Film oynarken yer imi düğmesine bas. Sahne burada kalır ve tam o saniyeden başlar."
   }
 }

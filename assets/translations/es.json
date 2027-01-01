@@ -3846,5 +3846,17 @@
     "empty_title": "Todavía no hay nada que sugerir",
     "empty_body": "Guarda algo en tu lista o elige otra fuente.",
     "empty_offline": "Sin internet y sin nada guardado para ver en este dispositivo."
+  },
+  "moments": {
+    "title": "Momentos guardados",
+    "save": "Guardar este momento",
+    "saved": "Momento guardado · {}",
+    "entry_subtitle": "Escenas a las que quieres volver",
+    "play": "Reproducir desde aquí",
+    "open_title": "Abrir el título",
+    "share": "Compartir este momento",
+    "remove": "Quitar",
+    "empty": "Aún no hay momentos guardados",
+    "empty_hint": "Mientras ves una película, pulsa el botón del marcador. La escena se guarda aquí y empieza en ese segundo."
   }
 }

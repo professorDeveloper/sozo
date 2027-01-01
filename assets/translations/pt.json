@@ -3846,5 +3846,17 @@
     "empty_title": "Ainda não há nada para sugerir",
     "empty_body": "Salve algo na sua lista ou escolha outra fonte.",
     "empty_offline": "Sem internet e nada salvo para assistir neste aparelho."
+  },
+  "moments": {
+    "title": "Momentos salvos",
+    "save": "Salvar este momento",
+    "saved": "Momento salvo · {}",
+    "entry_subtitle": "Cenas para rever depois",
+    "play": "Reproduzir daqui",
+    "open_title": "Abrir o título",
+    "share": "Compartilhar este momento",
+    "remove": "Remover",
+    "empty": "Nenhum momento salvo ainda",
+    "empty_hint": "Durante o filme, toque no botão de marcador. A cena fica guardada aqui e começa naquele segundo."
   }
 }

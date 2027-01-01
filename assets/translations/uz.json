@@ -3846,5 +3846,17 @@
     "empty_title": "Hozircha tavsiya yo'q",
     "empty_body": "Ro'yxatingizga biror narsa qo'shing yoki boshqa manbani tanlang.",
     "empty_offline": "Internet yo'q, qurilmada ham ko'radigan narsa saqlanmagan."
+  },
+  "moments": {
+    "title": "Saqlangan lahzalar",
+    "save": "Shu lahzani saqlash",
+    "saved": "Lahza saqlandi · {}",
+    "entry_subtitle": "Qaytib ko‘rmoqchi bo‘lgan sahnalaringiz",
+    "play": "Shu joydan ijro etish",
+    "open_title": "Sahifasini ochish",
+    "share": "Lahzani ulashish",
+    "remove": "O‘chirish",
+    "empty": "Hozircha saqlangan lahza yo‘q",
+    "empty_hint": "Kino ketayotganda xatcho‘p tugmasini bosing. Sahna shu yerda saqlanadi va aynan o‘sha soniyadan ochiladi."
   }
 }

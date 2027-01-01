@@ -3846,5 +3846,17 @@
     "empty_title": "Nothing to suggest yet",
     "empty_body": "Save something to My List or choose another source.",
     "empty_offline": "No internet, and nothing to watch is saved on this device."
+  },
+  "moments": {
+    "title": "Saved moments",
+    "save": "Save this moment",
+    "saved": "Moment saved · {}",
+    "entry_subtitle": "Scenes you want to come back to",
+    "play": "Play from here",
+    "open_title": "Open the title",
+    "share": "Share this moment",
+    "remove": "Remove",
+    "empty": "No saved moments yet",
+    "empty_hint": "While a film is playing, press the bookmark button. The scene is kept here, ready to play from that second."
   }
 }

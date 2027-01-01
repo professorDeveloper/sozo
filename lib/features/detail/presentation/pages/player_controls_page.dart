@@ -35,6 +35,7 @@ const Map<String, IconData> _kControlIcons = <String, IconData>{
   'subtitles': Icons.closed_caption_rounded,
   'orientation': Icons.screen_rotation_rounded,
   'lock': Icons.lock_rounded,
+  'moment': Icons.bookmark_add_rounded,
   'settings': Icons.settings_rounded,
   'stats': Icons.info_rounded,
 };

@@ -10,6 +10,7 @@ import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/player/player_dock.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/moments/data/moments_service.dart';
 import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/progress/data/progress_service.dart';
@@ -398,6 +399,9 @@ class AuthRepositoryImpl implements AuthRepository {
     // ever remove it otherwise, and a watch-time total is as personal as the
     // history it was counted from.
     await WatchStatsStore().clear();
+    if (getIt.isRegistered<MomentsService>()) {
+      await getIt<MomentsService>().clear();
+    }
     if (getIt.isRegistered<ProfileSession>()) {
       await getIt<ProfileSession>().forgetDefault();
     }

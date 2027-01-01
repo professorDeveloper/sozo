@@ -3846,5 +3846,17 @@
     "empty_title": "Chưa có gì để gợi ý",
     "empty_body": "Lưu phim vào danh sách hoặc chọn nguồn khác.",
     "empty_offline": "Không có mạng và thiết bị cũng chưa lưu phim nào để xem."
+  },
+  "moments": {
+    "title": "Khoảnh khắc đã lưu",
+    "save": "Lưu khoảnh khắc này",
+    "saved": "Đã lưu khoảnh khắc · {}",
+    "entry_subtitle": "Những cảnh bạn muốn xem lại",
+    "play": "Phát từ đây",
+    "open_title": "Mở trang phim",
+    "share": "Chia sẻ khoảnh khắc này",
+    "remove": "Xóa",
+    "empty": "Chưa có khoảnh khắc nào được lưu",
+    "empty_hint": "Khi đang xem phim, nhấn nút đánh dấu. Cảnh được giữ ở đây và phát từ đúng giây đó."
   }
 }
