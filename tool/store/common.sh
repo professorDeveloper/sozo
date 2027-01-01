@@ -65,8 +65,8 @@ strip_assets() {
   [[ ! -s $src/.env ]] || fail "the .env copy is not empty"
 }
 
-# Packages of the exact versions in pubspec.lock, then two of them swapped for
-# empty ones. This edition calls neither, but a library that can report from the
+# Packages of the exact versions in pubspec.lock, then three of them swapped for
+# empty ones. This edition calls none of them, but a library that can report from the
 # device has to be explained to both stores for as long as it is in the app.
 get_packages() {
   run flutter pub get --enforce-lockfile
@@ -78,6 +78,8 @@ dependency_overrides:
     path: $work/stubs/amplitude_flutter
   google_mlkit_text_recognition:
     path: $work/stubs/google_mlkit_text_recognition
+  mobile_scanner:
+    path: $work/stubs/mobile_scanner
 EOF
   run flutter pub get --offline
 }

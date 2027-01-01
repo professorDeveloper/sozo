@@ -60,6 +60,8 @@ def found(path, assets=True):
     hits |= {what for what, part in (FILES | (ASSETS if assets else {})).items() if any(part in n for n in names)}
     if assets:
         hits |= {what for what, sign in SDKS.items() if sign in code}
+        if declared("android.permission.CAMERA"):
+            hits.add("the camera")
     hits |= {what for what, name in MANIFEST.items() if declared(name)}
     if env.strip():
         hits.add("keys in .env")

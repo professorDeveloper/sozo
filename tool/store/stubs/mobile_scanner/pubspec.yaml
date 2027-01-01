@@ -1,0 +1,9 @@
+name: mobile_scanner
+description: Stands in for mobile_scanner in the store edition, which never uses it.
+version: 7.4.0
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  flutter:
+    sdk: flutter
