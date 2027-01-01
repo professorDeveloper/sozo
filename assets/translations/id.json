@@ -2798,7 +2798,10 @@
     "conduct_title": "Sebelum kamu memposting",
     "conduct": "Hinaan, ancaman, kebencian, dan konten seksual tidak ditoleransi di sini. Kiriman seperti itu dihapus dan akunnya bisa ditutup. Kamu bisa melaporkan atau memblokir siapa pun.",
     "conduct_agree": "Saya setuju",
-    "justwatch": "Tempat menonton: JustWatch"
+    "justwatch": "Tempat menonton: JustWatch",
+    "notify_body": "Dapatkan kabar saat yang kamu ikuti punya episode baru.",
+    "badges_body": "Tonton sedikit setiap hari agar runtutanmu tetap menyala. Runtutan dan pencapaian memberimu lencana yang bisa dipajang di profil.",
+    "winter_snow_desc": "Disembunyikan saat menonton"
   },
   "watch": {
     "services_title": "Layanan streaming",

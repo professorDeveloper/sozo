@@ -2798,7 +2798,10 @@
     "conduct_title": "Yozishdan oldin",
     "conduct": "Bu yerda haqorat, tahdid, nafrat va behayo kontentga yo'l qo'yilmaydi. Bunday yozuvlar o'chiriladi, hisob yopilishi mumkin. Istalgan odam ustidan shikoyat qilishingiz yoki uni bloklashingiz mumkin.",
     "conduct_agree": "Roziman",
-    "justwatch": "Qayerda ko'rish: JustWatch"
+    "justwatch": "Qayerda ko'rish: JustWatch",
+    "notify_body": "Kuzatayotganingizda yangi qism chiqqanda xabar olasiz.",
+    "badges_body": "Streak uzilmasligi uchun har kuni ozgina ko‘ring. Streak va marralar uchun profilingizda ko‘rsatsa bo‘ladigan yutuqlar beriladi.",
+    "winter_snow_desc": "Tomosha paytida ko‘rinmaydi"
   },
   "watch": {
     "services_title": "Striming servislar",

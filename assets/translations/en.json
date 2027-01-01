@@ -2798,7 +2798,10 @@
     "conduct_title": "Before you post",
     "conduct": "Insults, threats, hate and sexual content are not tolerated here. Such posts are removed and the account can be closed. You can report or block anyone.",
     "conduct_agree": "I agree",
-    "justwatch": "Where to watch: JustWatch"
+    "justwatch": "Where to watch: JustWatch",
+    "notify_body": "Get a heads-up when something you follow has a new episode.",
+    "badges_body": "Watch a little each day to keep your streak alive. Streaks and milestones earn badges you can show on your profile.",
+    "winter_snow_desc": "Hidden while you watch"
   },
   "watch": {
     "services_title": "Streaming services",

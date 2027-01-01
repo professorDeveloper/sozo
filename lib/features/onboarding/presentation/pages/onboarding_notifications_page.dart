@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/core/widgets/sozo_mark.dart';
@@ -92,7 +93,11 @@ class _OnboardingNotificationsPageState
             OnboardingHeading(
               center: true,
               title: 'onboarding.notify_title'.tr(),
-              subtitle: 'onboarding.notify_body'.tr(),
+              subtitle:
+                  (kStoreEdition
+                          ? 'edition.notify_body'
+                          : 'onboarding.notify_body')
+                      .tr(),
             ),
           ],
         ),

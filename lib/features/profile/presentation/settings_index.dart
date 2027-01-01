@@ -249,7 +249,9 @@ final List<SettingsPlace> settingsPlaces = [
       ),
       SettingsEntry(
         'appearance.winter_snow',
-        about: 'appearance.winter_snow_desc',
+        about: kStoreEdition
+            ? 'edition.winter_snow_desc'
+            : 'appearance.winter_snow_desc',
         words: 'snowflakes christmas',
         shown: (s) => s.winter && !s.tv,
       ),

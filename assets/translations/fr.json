@@ -2798,7 +2798,10 @@
     "conduct_title": "Avant de publier",
     "conduct": "Les insultes, les menaces, la haine et les contenus sexuels ne sont pas tolérés ici. Ces messages sont supprimés et le compte peut être fermé. Vous pouvez signaler ou bloquer n’importe qui.",
     "conduct_agree": "J’accepte",
-    "justwatch": "Où regarder : JustWatch"
+    "justwatch": "Où regarder : JustWatch",
+    "notify_body": "Soyez prévenu quand ce que vous suivez a un nouvel épisode.",
+    "badges_body": "Regardez un peu chaque jour pour garder votre série. Séries et étapes vous valent des badges à montrer sur votre profil.",
+    "winter_snow_desc": "Masquée pendant le visionnage"
   },
   "watch": {
     "services_title": "Services de streaming",

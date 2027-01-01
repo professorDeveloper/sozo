@@ -2798,7 +2798,10 @@
     "conduct_title": "Yazmadan önce",
     "conduct": "Burada hakaret, tehdit, nefret ve cinsel içeriğe izin verilmez. Böyle paylaşımlar kaldırılır ve hesap kapatılabilir. Herkesi şikâyet edebilir ya da engelleyebilirsin.",
     "conduct_agree": "Kabul ediyorum",
-    "justwatch": "Nerede izlenir: JustWatch"
+    "justwatch": "Nerede izlenir: JustWatch",
+    "notify_body": "Takip ettiğin bir şeye yeni bölüm geldiğinde haber veririz.",
+    "badges_body": "Serin bozulmasın diye her gün biraz izle. Seriler ve kilometre taşları profilinde gösterebileceğin rozetler kazandırır.",
+    "winter_snow_desc": "İzlerken gizlenir"
   },
   "watch": {
     "services_title": "Yayın servisleri",

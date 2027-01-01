@@ -2798,7 +2798,10 @@
     "conduct_title": "發佈之前",
     "conduct": "呢度唔容許侮辱、恐嚇、仇恨同色情內容。呢類內容會被移除，帳戶亦可能會被關閉。你可以舉報或者封鎖任何人。",
     "conduct_agree": "我同意",
-    "justwatch": "喺邊度睇：JustWatch"
+    "justwatch": "喺邊度睇：JustWatch",
+    "notify_body": "你追蹤嘅作品有新一集，就即刻通知你。",
+    "badges_body": "每日睇少少，連續紀錄就唔會斷。連續同里程碑會解鎖徽章，可以喺個人檔案度展示。",
+    "winter_snow_desc": "睇片嗰陣會收埋"
   },
   "watch": {
     "services_title": "串流服務",

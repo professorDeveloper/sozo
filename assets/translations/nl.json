@@ -2798,7 +2798,10 @@
     "conduct_title": "Voordat je iets plaatst",
     "conduct": "Beledigingen, bedreigingen, haat en seksuele inhoud worden hier niet getolereerd. Zulke berichten worden verwijderd en het account kan worden gesloten. Je kunt iedereen melden of blokkeren.",
     "conduct_agree": "Ik ga akkoord",
-    "justwatch": "Waar te zien: JustWatch"
+    "justwatch": "Waar te zien: JustWatch",
+    "notify_body": "Krijg een seintje als iets dat je volgt een nieuwe aflevering heeft.",
+    "badges_body": "Kijk elke dag een beetje om je reeks vast te houden. Reeksen en mijlpalen leveren badges op die je op je profiel kunt tonen.",
+    "winter_snow_desc": "Verborgen tijdens het kijken"
   },
   "watch": {
     "services_title": "Streamingdiensten",

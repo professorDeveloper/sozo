@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/features/achievements/domain/achievements.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_medal.dart';
@@ -40,7 +41,11 @@ class OnboardingBadgesPage extends StatelessWidget {
             OnboardingHeading(
               center: true,
               title: 'onboarding.badges_title'.tr(),
-              subtitle: 'onboarding.badges_body'.tr(),
+              subtitle:
+                  (kStoreEdition
+                          ? 'edition.badges_body'
+                          : 'onboarding.badges_body')
+                      .tr(),
             ),
           ],
         ),

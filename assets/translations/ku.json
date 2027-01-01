@@ -2798,7 +2798,10 @@
     "conduct_title": "Berî ku tu binivîsî",
     "conduct": "Li vir heqaret, gef, nefret û naveroka zayendî nayên qebûlkirin. Nivîsên wisa tên jêbirin û dibe ku hesab were girtin. Tu dikarî her kesî gilî bikî an asteng bikî.",
     "conduct_agree": "Ez razî me",
-    "justwatch": "Li ku temaşe bike: JustWatch"
+    "justwatch": "Li ku temaşe bike: JustWatch",
+    "notify_body": "Dema tiştekî ku tu dişopînî beşeke nû hebe, agahdar bibe.",
+    "badges_body": "Her roj hinekî temaşe bike da ku zincîra te zindî bimîne. Zincîr û qonax nîşanan qezenc dikin ku tu dikarî li ser profîla xwe nîşan bidî.",
+    "winter_snow_desc": "Dema temaşekirinê tê veşartin"
   },
   "watch": {
     "services_title": "Xizmetên streamingê",

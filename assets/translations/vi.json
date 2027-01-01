@@ -2798,7 +2798,10 @@
     "conduct_title": "Trước khi đăng",
     "conduct": "Ở đây không chấp nhận lời xúc phạm, đe dọa, thù ghét hay nội dung tình dục. Những bài như vậy sẽ bị xóa và tài khoản có thể bị đóng. Bạn có thể báo cáo hoặc chặn bất kỳ ai.",
     "conduct_agree": "Tôi đồng ý",
-    "justwatch": "Xem ở đâu: JustWatch"
+    "justwatch": "Xem ở đâu: JustWatch",
+    "notify_body": "Nhận thông báo khi nội dung bạn theo dõi có tập mới.",
+    "badges_body": "Xem một chút mỗi ngày để giữ chuỗi. Chuỗi và cột mốc sẽ mang lại huy hiệu để bạn khoe trên hồ sơ.",
+    "winter_snow_desc": "Ẩn khi bạn xem"
   },
   "watch": {
     "services_title": "Dịch vụ phát trực tuyến",

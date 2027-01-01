@@ -2798,7 +2798,10 @@
     "conduct_title": "Antes de publicar",
     "conduct": "Insultos, ameaças, ódio e conteúdo sexual não são tolerados aqui. Essas publicações são removidas e a conta pode ser encerrada. Você pode denunciar ou bloquear qualquer pessoa.",
     "conduct_agree": "Concordo",
-    "justwatch": "Onde assistir: JustWatch"
+    "justwatch": "Onde assistir: JustWatch",
+    "notify_body": "Receba um aviso quando algo que você segue tiver episódio novo.",
+    "badges_body": "Assista um pouco todo dia para manter sua sequência. Sequências e marcos rendem insígnias que você pode mostrar no seu perfil.",
+    "winter_snow_desc": "Oculta enquanto você assiste"
   },
   "watch": {
     "services_title": "Serviços de streaming",
