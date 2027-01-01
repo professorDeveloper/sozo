@@ -194,7 +194,8 @@ class LocalHlsProxy {
     final hMatch = RegExp(r'^/_h/([A-Za-z0-9_-]+)(/.*)$').firstMatch(cdnPath);
     if (hMatch != null) {
       try {
-        origin = 'https://${_b64UrlDecode(hMatch.group(1)!)}';
+        final host = _b64UrlDecode(hMatch.group(1)!);
+        if (host != Uri.parse(sess.origin).authority) origin = 'https://$host';
         cdnPath = hMatch.group(2)!;
       } catch (_) {
         await _reject(req, 400);
@@ -202,14 +203,15 @@ class LocalHlsProxy {
       }
     }
 
-    final resolved = cdnPath.startsWith(sess.basePath) || origin != sess.origin
+    // An address of the playlist's own that lies elsewhere on its host says so,
+    // see [_proxied], and is taken as it stands.
+    final exact = hMatch != null;
+    final resolved = exact || cdnPath.startsWith(sess.basePath)
         ? cdnPath
         : '${sess.basePath}$cdnPath';
     final queryString = req.requestedUri.hasQuery
         ? '?${req.requestedUri.query}'
-        : (origin == sess.origin && sess.cdnQuery.isNotEmpty
-              ? '?${sess.cdnQuery}'
-              : '');
+        : (!exact && sess.cdnQuery.isNotEmpty ? '?${sess.cdnQuery}' : '');
     final upstreamUrl = '$origin$resolved$queryString';
 
     final upstreamHeaders = <String, String>{};
@@ -672,7 +674,8 @@ class LocalHlsProxy {
     // Only a body this proxy passes through untouched can have its headers
     // reported as they came. Anything that might be a playlist is rewritten
     // here, which changes its length, so its size has to be measured.
-    if (!contentType.startsWith('video/') && !contentType.startsWith('audio/')) {
+    if (!contentType.startsWith('video/') &&
+        !contentType.startsWith('audio/')) {
       return false;
     }
     // Everything this answer needs is checked before the response is touched.
@@ -862,8 +865,21 @@ class LocalHlsProxy {
     } catch (_) {
       return raw;
     }
+    return _proxied(abs, base: base, sessionOrigin: sessionOrigin);
+  }
+
+  /// [abs] on this proxy. Short only for what lies in the session's own folder:
+  /// a bare path outside it is read as relative to that folder, which sent the
+  /// key at `/storage/enc.key` to `/playlist/storage/enc.key`.
+  String _proxied(
+    Uri abs, {
+    required String base,
+    required String sessionOrigin,
+  }) {
     final query = abs.hasQuery ? '?${abs.query}' : '';
-    if (abs.authority == Uri.parse(sessionOrigin).authority) {
+    final folder = _sessions[base.split('/').last]?.basePath ?? '';
+    if (abs.authority == Uri.parse(sessionOrigin).authority &&
+        abs.path.startsWith(folder)) {
       return '$base${abs.path}$query';
     }
     return '$base/_h/${_b64UrlEncode(abs.authority)}${abs.path}$query';
@@ -875,7 +891,6 @@ class LocalHlsProxy {
     required String sessionOrigin,
     required String upstreamUrl,
   }) {
-    final sessionAuthority = Uri.parse(sessionOrigin).authority;
     final upstreamUri = Uri.parse(upstreamUrl);
 
     String rewriteUrl(String raw) {
@@ -890,12 +905,7 @@ class LocalHlsProxy {
       }
       final relay = MediaSegmentRelay.rewrite(abs);
       if (relay != null) return relay;
-      final query = abs.hasQuery ? '?${abs.query}' : '';
-      if (abs.authority == sessionAuthority) {
-        return '$base${abs.path}$query';
-      }
-      final tag = _b64UrlEncode(abs.authority);
-      return '$base/_h/$tag${abs.path}$query';
+      return _proxied(abs, base: base, sessionOrigin: sessionOrigin);
     }
 
     final keyAttrPattern = RegExp(r'URI="([^"]+)"');
