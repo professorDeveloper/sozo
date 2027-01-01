@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/di/injection.dart';
@@ -6,6 +8,7 @@ import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/features/home/domain/entities/home_data_entity.dart';
 import 'package:soplay/features/home/domain/usecase/home_usecase.dart';
+import 'package:soplay/features/search/domain/entities/genre_entity.dart';
 
 import 'home_event.dart';
 import 'home_state.dart';
@@ -101,6 +104,38 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     return call;
   }
 
+  /// How long another source's rows stay up under the new source's name. A
+  /// source behind a slow check kept them there for half a minute.
+  static const Duration otherRowsFor = Duration(milliseconds: 1500);
+
+  /// How long the rows wait for the genres, so that both come in together.
+  static const Duration genresFor = Duration(milliseconds: 600);
+
+  /// What [call] says within [wait], or null.
+  static Future<T?> _within<T extends Object>(Future<T> call, Duration wait) {
+    final said = Completer<T?>();
+    final timer = Timer(wait, () {
+      if (!said.isCompleted) said.complete(null);
+    });
+    call.then(
+      (value) {
+        timer.cancel();
+        if (!said.isCompleted) said.complete(value);
+      },
+      onError: (Object error, StackTrace stack) {
+        timer.cancel();
+        if (!said.isCompleted) said.completeError(error, stack);
+      },
+    );
+    return said.future;
+  }
+
+  void _remember(String key, HomeLoaded home) {
+    _recent.remove(key);
+    _recent[key] = (at: DateTime.now(), home: home);
+    if (_recent.length > _recentLimit) _recent.remove(_recent.keys.first);
+  }
+
   Future<void> _onHomeLoad(HomeLoad event, Emitter<HomeState> emit) async {
     final token = ++_runToken;
     final provider = currentProvider?.call() ?? '';
@@ -131,7 +166,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     // 18 of them for a source that could not produce a single title. Nothing
     // rendered them, because a failed catalog emits [HomeError], but the app was
     // still asking a question whose answer it had already decided to throw away.
-    final result = await _catalogueFor(provider, recentKey);
+    final catalogue = _catalogueFor(provider, recentKey);
+    if (state is HomeLoaded && _shownKey != recentKey) {
+      final soon = await _within(catalogue, otherRowsFor);
+      if (token != _runToken) return;
+      if (soon == null) emit(HomeLoading());
+    }
+    final result = await catalogue;
     if (token != _runToken) return;
     debugPrint(
       '[HomeBloc] home: ${result.isSuccess ? 'ok' : 'fail: ${result.getErrorOrNull()}'}',
@@ -141,25 +182,28 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         debugPrint(
           '[HomeBloc] banner=${value.banner.length} sections=${value.sections.length}',
         );
-        final genreResult = await useCase.callGenres();
+        // The rows do not wait for the genres: a server that took 25 seconds
+        // to fail at them kept a Home that had long arrived off the screen.
+        final asked = useCase.callGenres();
+        final soon = await _within(asked, genresFor);
         // Checked again: the genres round-trip is a second window for a newer
         // load to have started, and this one is about to emit the rows that go
         // with the provider that was current when it began.
         if (token != _runToken) return;
-        debugPrint(
-          '[HomeBloc] genres: ${genreResult.isSuccess ? 'ok (${genreResult.getOrNull()?.length})' : 'fail'}',
-        );
-        final loaded = HomeLoaded(genreResult.getOrNull() ?? [], value);
-        if (provider.isNotEmpty) {
-          _recent.remove(recentKey);
-          _recent[recentKey] = (at: DateTime.now(), home: loaded);
-          if (_recent.length > _recentLimit) {
-            _recent.remove(_recent.keys.first);
-          }
+        final known = provider.isEmpty ? null : _recent[recentKey]?.home.genres;
+        void show(List<GenreEntity> genres) {
+          final loaded = HomeLoaded(genres, value);
+          if (provider.isNotEmpty) _remember(recentKey, loaded);
+          emit(loaded);
+          _shownKey = recentKey;
+          _shownTo = viewer;
         }
-        emit(loaded);
-        _shownKey = recentKey;
-        _shownTo = viewer;
+
+        show(soon?.getOrNull() ?? known ?? const []);
+        if (soon != null) return;
+        final late = (await asked).getOrNull();
+        if (token != _runToken || late == null) return;
+        show(late);
       case Failure(:final error):
         // The rows just restored stay: a refresh that failed is not a reason
         // to replace a Home that was working a moment ago with an error.
