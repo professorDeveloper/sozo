@@ -26,8 +26,8 @@ void main() {
     expect(WhatsNew.features.keys.where(WhatsNew.isNew), _now);
   });
 
-  test('who starts with 3.3.0 is told of nothing', () async {
-    await cameFrom('3.3.0');
+  test('who starts with 3.2.2 is told of nothing', () async {
+    await cameFrom('3.2.2');
     expect(WhatsNew.anyNew(WhatsNew.features.keys), isFalse);
   });
 

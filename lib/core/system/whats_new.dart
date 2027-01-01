@@ -28,11 +28,11 @@ abstract final class WhatsNew {
   /// must survive reordering. A row here needs a mark on what leads to the
   /// feature and a [markSeen] where it is opened.
   static const Map<String, String> features = {
-    'list_folders': '3.3.0',
-    'tonight': '3.3.0',
-    'moments': '3.3.0',
-    'stremio': '3.3.0',
-    'winter_mode': '3.3.0',
+    'list_folders': '3.2.2',
+    'tonight': '3.2.2',
+    'moments': '3.2.2',
+    'stremio': '3.2.2',
+    'winter_mode': '3.2.2',
     'stats': '3.0.4',
     'home_rails': '3.0.4',
     'relations': '3.0.4',
