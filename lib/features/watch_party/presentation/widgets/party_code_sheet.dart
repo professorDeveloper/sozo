@@ -88,7 +88,9 @@ class _PartyCreateSheetState extends State<PartyCreateSheet> {
         20,
         4,
         20,
-        MediaQuery.viewInsetsOf(context).bottom + 24,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -270,7 +272,9 @@ class _PartyJoinSheetState extends State<PartyJoinSheet> {
         20,
         4,
         20,
-        MediaQuery.viewInsetsOf(context).bottom + 24,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

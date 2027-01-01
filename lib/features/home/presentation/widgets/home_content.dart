@@ -733,7 +733,12 @@ class _TelegramPromoSheetState extends State<_TelegramPromoSheet> {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        MediaQuery.paddingOf(context).bottom + 12,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

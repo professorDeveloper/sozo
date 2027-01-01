@@ -318,7 +318,12 @@ class _AnilistLinkSheetState extends State<AnilistLinkSheet> {
 
     return ListView.separated(
       controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+      padding: EdgeInsets.fromLTRB(
+        14,
+        0,
+        14,
+        MediaQuery.paddingOf(context).bottom + 24,
+      ),
       itemCount: _results.length,
       separatorBuilder: (_, _) => const SizedBox(height: 9),
       itemBuilder: (_, i) => _ResultTile(

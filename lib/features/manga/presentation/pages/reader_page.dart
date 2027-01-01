@@ -2807,7 +2807,12 @@ class _ReaderPageState extends State<ReaderPage> {
       builder: (_) => StatefulBuilder(
         builder: (context, setSheet) => SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              4,
+              20,
+              MediaQuery.paddingOf(context).bottom + 28,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
