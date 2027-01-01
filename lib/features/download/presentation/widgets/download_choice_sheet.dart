@@ -286,7 +286,7 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
                             : null,
                         onTap: () => setState(() => _variant = i),
                       )
-                  else
+                  else if (_sources.length == 1)
                     // One rendition, not an unknown one.
                     //
                     // A playlist with segments rather than #EXT-X-STREAM-INF
@@ -296,14 +296,19 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
                     // something out. It had nothing to work out. The height is
                     // still shown whenever it can be derived at all.
                     Text(_noVariantLabel(source)),
-                  const SizedBox(height: 12),
                   // A master size cannot describe a selected rendition; never reuse it.
-                  Text(
-                    size != null && _variants.isEmpty
-                        ? size
-                        : 'ux.size_unknown'.tr(),
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
+                  if (size == null ||
+                      _variants.isNotEmpty ||
+                      _sources.length == 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        size != null && _variants.isEmpty
+                            ? size
+                            : 'ux.size_unknown'.tr(),
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
                 ],
               ),
             ),
