@@ -52,9 +52,8 @@ double homeRailCaptionHeight(BuildContext context, {bool subtitle = true}) {
 /// How tall a Home rail has to be for a [posterHeight] cover to be shown whole
 /// with its caption underneath.
 ///
-/// The rails differ in their cover — a 2:3 poster here, a wide thumbnail in
-/// Continue Watching and in the downloads — but the caption is the same strip
-/// under all of them, so only the cover is passed in.
+/// The caption is the same strip under every rail, so only the cover is passed
+/// in.
 double homeRailHeight(
   BuildContext context, {
   required double posterHeight,
@@ -66,6 +65,11 @@ double homeRailHeight(
 const double _deskCardWidth = 152;
 const double _deskCardInset = 6;
 const double _deskPosterHeight = (_deskCardWidth - _deskCardInset * 2) * 1.5;
+
+/// The poster card every rail on Home draws, so a cover is whole in all of them.
+double get homePosterCardWidth => isDesktopPlatform ? _deskCardWidth : 118;
+double get homePosterHeight =>
+    isDesktopPlatform ? _deskPosterHeight : homeRailPosterHeight;
 
 /// What the hover lift needs above and below the card.
 const double _deskRowInset = 4;
@@ -219,7 +223,7 @@ class _MovieCardState extends State<_MovieCard> {
     final desktop = isDesktopPlatform;
 
     // Sozo-Desktop item sizing/styling on desktop; untouched on mobile.
-    final width = desktop ? _deskCardWidth : 118.0;
+    final width = homePosterCardWidth;
     final radius = desktop ? 12.0 : 10.0;
 
     // Computed once here rather than inside the image, so the tile and the
