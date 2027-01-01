@@ -99,6 +99,7 @@
     "error_code": "Bu kod yanlış ya da süresi dolmuş.",
     "error_code_tries": "Çok fazla deneme. Biraz bekle, sonra yeni bir kod iste.",
     "error_signup_gone": "Bu kaydın süresi doldu. Yeniden kaydol.",
+    "session_ended": "Oturumun sona erdi. Lütfen tekrar giriş yap.",
     "code_sent_to": "6 haneli kodu şu adrese gönderdik:",
     "code_not_received": "Kod gelmedi mi?",
     "sending": "Gönderiliyor…"

@@ -99,6 +99,7 @@
     "error_code": "Deze code klopt niet of is verlopen.",
     "error_code_tries": "Te veel pogingen. Wacht even en vraag dan een nieuwe code aan.",
     "error_signup_gone": "Deze aanmelding is verlopen. Registreer je opnieuw.",
+    "session_ended": "Je sessie is beëindigd. Log opnieuw in.",
     "code_sent_to": "We hebben een 6-cijferige code gestuurd naar",
     "code_not_received": "Geen code ontvangen?",
     "sending": "Versturen…"

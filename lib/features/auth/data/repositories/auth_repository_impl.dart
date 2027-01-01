@@ -306,11 +306,11 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> logout() async {
     // The server call is a courtesy — it revokes the refresh token there. The
     // local wipe is the part that matters on this device, so it runs whatever
-    // the call does; it used to be skipped on anything but a DioException.
+    // the call does, and does not wait long for it.
     try {
-      await _remoteDataSource.logout(
-        refreshToken: _hiveService.getRefreshToken(),
-      );
+      await _remoteDataSource
+          .logout(refreshToken: _hiveService.getRefreshToken())
+          .timeout(const Duration(seconds: 6));
     } catch (_) {
     } finally {
       await _clearAccountScopedData();

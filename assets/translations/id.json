@@ -99,6 +99,7 @@
     "error_code": "Kode ini salah atau sudah kedaluwarsa.",
     "error_code_tries": "Terlalu banyak percobaan. Tunggu sebentar, lalu minta kode baru.",
     "error_signup_gone": "Pendaftaran ini sudah kedaluwarsa. Daftar lagi.",
+    "session_ended": "Sesi kamu telah berakhir. Silakan masuk lagi.",
     "code_sent_to": "Kami mengirim kode 6 digit ke",
     "code_not_received": "Tidak menerima kode?",
     "sending": "Mengirim…"

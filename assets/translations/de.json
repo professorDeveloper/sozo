@@ -99,6 +99,7 @@
     "error_code": "Dieser Code ist falsch oder abgelaufen.",
     "error_code_tries": "Zu viele Versuche. Warte kurz und fordere dann einen neuen Code an.",
     "error_signup_gone": "Diese Registrierung ist abgelaufen. Registriere dich erneut.",
+    "session_ended": "Deine Sitzung ist beendet. Bitte melde dich erneut an.",
     "code_sent_to": "Wir haben einen 6-stelligen Code gesendet an",
     "code_not_received": "Keinen Code erhalten?",
     "sending": "Wird gesendet…"

@@ -415,7 +415,7 @@ Future<void> configureDependencies() async {
       dio: dio,
       onSessionExpired: () {
         if (getIt.isRegistered<AuthBloc>()) {
-          getIt<AuthBloc>().add(AuthSessionExpired());
+          getIt<AuthBloc>().add(const AuthSessionExpired());
         }
       },
     ),

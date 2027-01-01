@@ -99,6 +99,7 @@
     "error_code": "This code is wrong or has expired.",
     "error_code_tries": "Too many tries. Wait a little, then ask for a new code.",
     "error_signup_gone": "This sign-up has expired. Register again.",
+    "session_ended": "Your session has ended. Please sign in again.",
     "code_sent_to": "We sent a 6-digit code to",
     "code_not_received": "Didn't receive the code?",
     "sending": "Sending…"

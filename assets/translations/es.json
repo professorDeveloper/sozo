@@ -99,6 +99,7 @@
     "error_code": "Este código es incorrecto o ha caducado.",
     "error_code_tries": "Demasiados intentos. Espera un poco y pide un código nuevo.",
     "error_signup_gone": "Este registro ha caducado. Regístrate de nuevo.",
+    "session_ended": "Tu sesión ha finalizado. Vuelve a entrar.",
     "code_sent_to": "Enviamos un código de 6 dígitos a",
     "code_not_received": "¿No has recibido el código?",
     "sending": "Enviando…"

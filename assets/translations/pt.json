@@ -99,6 +99,7 @@
     "error_code": "Este código está errado ou expirou.",
     "error_code_tries": "Muitas tentativas. Aguarde um pouco e peça um novo código.",
     "error_signup_gone": "Este cadastro expirou. Cadastre-se novamente.",
+    "session_ended": "Sua sessão terminou. Entre novamente.",
     "code_sent_to": "Enviamos um código de 6 dígitos para",
     "code_not_received": "Não recebeu o código?",
     "sending": "Enviando…"

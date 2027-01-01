@@ -99,6 +99,7 @@
     "error_code": "Kod noto'g'ri yoki muddati o'tgan.",
     "error_code_tries": "Urinishlar juda ko'p. Biroz kutib, yangi kod so'rang.",
     "error_signup_gone": "Ro'yxatdan o'tish muddati tugadi. Qaytadan ro'yxatdan o'ting.",
+    "session_ended": "Sessiyangiz tugadi. Iltimos, hisobingizga qaytadan kiring.",
     "code_sent_to": "6 xonali kod shu manzilga yuborildi:",
     "code_not_received": "Kod kelmadimi?",
     "sending": "Yuborilmoqda…"

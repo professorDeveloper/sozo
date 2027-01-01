@@ -99,6 +99,7 @@
     "error_code": "Mã này không đúng hoặc đã hết hạn.",
     "error_code_tries": "Thử quá nhiều lần. Hãy đợi một lát rồi yêu cầu mã mới.",
     "error_signup_gone": "Lượt đăng ký này đã hết hạn. Hãy đăng ký lại.",
+    "session_ended": "Phiên đăng nhập của bạn đã kết thúc. Vui lòng đăng nhập lại.",
     "code_sent_to": "Chúng tôi đã gửi mã 6 chữ số đến",
     "code_not_received": "Không nhận được mã?",
     "sending": "Đang gửi…"

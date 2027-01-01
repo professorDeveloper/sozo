@@ -99,6 +99,7 @@
     "error_code": "呢個驗證碼唔啱或者已經過期。",
     "error_code_tries": "試得太多次。等一陣，然後攞過個新嘅驗證碼。",
     "error_signup_gone": "呢次註冊已經過期，請重新註冊。",
+    "session_ended": "你嘅登入已經失效。請重新登入。",
     "code_sent_to": "我哋已經寄咗 6 位數驗證碼去",
     "code_not_received": "收唔到驗證碼？",
     "sending": "傳送緊…"
