@@ -22,10 +22,31 @@ class LocalHlsProxy {
   HttpServer? _server;
   int? _port;
   Timer? _cleanupTimer;
+  Future<void>? _starting;
   final Map<String, _Session> _sessions = {};
 
   @visibleForTesting
   int? get debugPort => _port;
+
+  /// What iOS does to an app it suspends.
+  @visibleForTesting
+  Future<void> debugLoseSocket() async => _server?.close(force: true);
+
+  static final _address = RegExp(r'^http://127\.0\.0\.1:\d+/hls/');
+
+  /// Whether [url] is one of the addresses given out here.
+  static bool isAddress(String url) => url.startsWith(_address);
+
+  /// An address given out earlier, where it is answered now.
+  Future<String> reach(String url) async {
+    await _ensureStarted();
+    return url.replaceFirst(_address, 'http://127.0.0.1:$_port/hls/');
+  }
+
+  /// Back from the background, before the player asks for its next segment.
+  Future<void> wake() async {
+    if (_server != null) await _ensureStarted();
+  }
 
   Future<String> register({
     required String upstreamUrl,
@@ -95,18 +116,53 @@ class LocalHlsProxy {
     _sessions.clear();
   }
 
-  Future<void> _ensureStarted() async {
-    if (_server != null) return;
-    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    _port = _server!.port;
+  Future<void> _ensureStarted() =>
+      _starting ??= _start().whenComplete(() => _starting = null);
+
+  /// iOS takes the listening socket of an app that was suspended, and says
+  /// nothing. The sessions outlive it, so the same port is asked for first: the
+  /// stream on screen and the quality rows already carry it.
+  Future<void> _start() async {
+    final known = _server;
+    if (known != null) {
+      if (await _answers()) return;
+      await known.close(force: true).catchError((_) {});
+    }
+    final server = await _bind(_port ?? 0);
+    _server = server;
+    _port = server.port;
     debugPrint('[HLS_PROXY] listening on 127.0.0.1:$_port');
-    _server!.listen(
+    server.listen(
       _handle,
       onError: (Object e) {
         debugPrint('[HLS_PROXY] server error: $e');
       },
     );
+    _cleanupTimer?.cancel();
     _cleanupTimer = Timer.periodic(_cleanupInterval, (_) => _evictStale());
+  }
+
+  Future<bool> _answers() async {
+    try {
+      final socket = await Socket.connect(
+        InternetAddress.loopbackIPv4,
+        _port!,
+        timeout: const Duration(seconds: 1),
+      );
+      socket.destroy();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<HttpServer> _bind(int port) async {
+    try {
+      return await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+    } on SocketException {
+      if (port == 0) rethrow;
+      return HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    }
   }
 
   void _evictStale() {

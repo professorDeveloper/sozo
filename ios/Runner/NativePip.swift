@@ -110,7 +110,8 @@ final class NativePip: NSObject, AVPictureInPictureControllerDelegate {
   private func start(_ args: [String: Any], result: @escaping FlutterResult) {
     guard AVPictureInPictureController.isPictureInPictureSupported(),
           let raw = args["url"] as? String,
-          let url = URL(string: raw)
+          // A download is a bare path.
+          let url = raw.hasPrefix("/") ? URL(fileURLWithPath: raw) : URL(string: raw)
     else {
       result(false)
       return

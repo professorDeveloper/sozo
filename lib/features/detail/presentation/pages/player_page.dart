@@ -62,6 +62,7 @@ import 'package:soplay/core/player/source_ladder.dart';
 import 'package:soplay/features/detail/domain/services/prepared_stream.dart';
 import 'package:soplay/features/detail/domain/download_choices.dart';
 import 'package:soplay/features/detail/domain/player_affordances.dart';
+import 'package:soplay/features/detail/domain/playback/channel_retries.dart';
 import 'package:soplay/features/detail/domain/playback/episode_window.dart';
 import 'package:soplay/features/detail/domain/playback/desktop_mouse.dart';
 import 'package:soplay/features/detail/domain/playback/desktop_volume.dart';
@@ -70,9 +71,12 @@ import 'package:soplay/features/detail/domain/playback/frozen_watch.dart';
 import 'package:soplay/features/detail/domain/playback/lock_pill.dart';
 import 'package:soplay/features/detail/domain/playback/tap_seek.dart';
 import 'package:soplay/core/player/mpv_auto_quality.dart';
+import 'package:soplay/features/detail/domain/history_episode.dart';
+import 'package:soplay/features/detail/domain/playback/kept_place.dart';
 import 'package:soplay/features/detail/domain/playback/playback_fault.dart';
 import 'package:soplay/features/detail/domain/playback/retry_policy.dart';
 import 'package:soplay/features/detail/domain/playback/skip_offers.dart';
+import 'package:soplay/features/detail/domain/playback/subtitle_episode.dart';
 import 'package:soplay/features/detail/domain/playback/wakelock_holds.dart';
 import 'package:soplay/features/detail/domain/playback/player_system_policy.dart';
 import 'package:soplay/core/system/system_controls.dart';
@@ -278,8 +282,13 @@ class _PlayerPageState extends State<PlayerPage>
 
   bool _isPip = false;
 
-  /// Where iOS's floating window has got to, null while it is not up.
-  Duration? _iosPipAt;
+  /// Where iOS's floating window or the television has got to, null while the
+  /// picture is here.
+  Duration? _awayAt;
+
+  /// What that is playing: this page may have moved on to something else.
+  String? _awayUrl;
+  StreamSubscription<Duration>? _castPlace;
 
   /// The app went to the background with that window up.
   bool _leftUnderIosPip = false;
@@ -406,9 +415,10 @@ class _PlayerPageState extends State<PlayerPage>
   /// The controller the remembered rendition was last applied to.
   PlayerController? _videoTrackAppliedFor;
 
-  /// Where the stream about to open will seek to, until that seek lands. A
-  /// quality or server picked during the first load read the controller's
-  /// position — still zero — and restarted a resumed film from the top.
+  /// Where the stream about to open will seek to, until it has played past
+  /// that. A quality or server picked during the first load read the
+  /// controller's position — still zero — and restarted a resumed film from the
+  /// top; and a server that cannot seek plays from the top without a word.
   Duration _pendingResume = Duration.zero;
 
   /// Whether the reload under way should play when it opens: what the viewer
@@ -589,6 +599,7 @@ class _PlayerPageState extends State<PlayerPage>
   /// and `removeListener` would match none of them.
   late final VoidCallback _majorChange = _onMajorChange;
   late final VoidCallback _seekRefusal = _onSeekRefused;
+  late final VoidCallback _castChange = _onCastChange;
   late final VoidCallback _partyChange = _onPartyStateChanged;
   late final VoidCallback _windowChange = _onWindowFullscreen;
   late final Future<void> Function() _closeSave = _saveBeforeClose;
@@ -632,6 +643,10 @@ class _PlayerPageState extends State<PlayerPage>
   // keyed by the entity's 'ai:<n>' marker, so re-selecting one restores the
   // cues instead of trying to download an empty url.
   final Map<String, List<Caption>> _aiCaptions = {};
+
+  /// Goes up when another episode takes the place of this one's subtitles:
+  /// what was still on its way for the last is not for this one.
+  int _subtitleRound = 0;
   int _aiTrackCounter = 0;
   final ValueNotifier<int> _subtitleOffsetMs = ValueNotifier<int>(0);
 
@@ -795,15 +810,27 @@ class _PlayerPageState extends State<PlayerPage>
 
   bool _autoRetrying = false;
 
+  final ChannelRetries _channel = ChannelRetries();
+
   /// Mid-stream network drops re-opened in place, and [_playbackWatch]'s
   /// reading at the last one. See `_reconnectInPlace`.
   int _networkReconnects = 0;
   Duration _networkReconnectWatch = Duration.zero;
 
-  /// The last position the stream reported while playing cleanly. ExoPlayer
-  /// replaces its whole value on an error (position 0:00), so a retry that
-  /// read the controller restarted the episode from the beginning.
+  /// The last position the stream reported while playing cleanly, or the
+  /// viewer seeked to. ExoPlayer replaces its whole value on an error (position
+  /// 0:00), so a retry that read the controller restarted the episode from the
+  /// beginning.
   Duration _lastPlayedPosition = Duration.zero;
+
+  /// How long what is playing was when the engine last said.
+  Duration _knownDuration = Duration.zero;
+
+  /// The viewer went back to 0:00 by hand, so history may say 0:00.
+  bool _startedOver = false;
+
+  /// The host moved a party on to something this page has no episode for.
+  bool _partyElsewhere = false;
 
   /// Stream hosts already asked whether a Cloudflare challenge is what made
   /// them refuse — once each per player, since the answer costs a request.
@@ -919,7 +946,7 @@ class _PlayerPageState extends State<PlayerPage>
 
   /// Desktop: the stream the remembered sound language was asked of.
   PlayerController? _audioAppliedFor;
-  bool _resumeNoted = false;
+  bool _resumeNoted = !isDesktopPlatform;
   int _endTicks = 0;
 
   /// "Try with the mpv engine" after a codec fault on the native engine. For
@@ -1097,6 +1124,7 @@ class _PlayerPageState extends State<PlayerPage>
         _saveHistory();
         break;
       case AppLifecycleState.resumed:
+        if (isIosPlatform) unawaited(getIt<LocalHlsProxy>().wake());
         // Back from Android's or iOS's floating window. On the desktop
         // "resumed" only means the window got focus back — a click on the
         // always-on-top mini window, or on the app around the corner player —
@@ -1129,6 +1157,23 @@ class _PlayerPageState extends State<PlayerPage>
       _controlsAnimation.reverse();
     } else {
       _controlsAnimation.forward();
+    }
+  }
+
+  /// Plays [c] without a press, if this is a moment for it.
+  Future<void> _playWhenSeen(PlayerController c) async {
+    switch (unaskedPlay(
+      WidgetsBinding.instance.lifecycleState,
+      desktop: isDesktopPlatform,
+      inPip: (_isPip && !_phoneDocked) || _pipTracker.active,
+      locked: isMobilePlatform && _lockGate.isLocked,
+      elsewhere: _iosPipUp || _cast.isCasting,
+    )) {
+      case UnaskedPlay.now:
+        await c.play();
+      case UnaskedPlay.onReturn:
+        _resumeAfterPause = true;
+      case UnaskedPlay.never:
     }
   }
 
@@ -1181,6 +1226,8 @@ class _PlayerPageState extends State<PlayerPage>
     // A television left playing an episode the app has forgotten has no screen
     // left that can stop it, so the session goes before anything else can throw
     // and skip this.
+    _cast.removeListener(_castChange);
+    unawaited(_castPlace?.cancel());
     _cast.dispose();
     // Then stop seeding. Fire-and-forget because dispose cannot await, and the
     // request is a localhost round trip that completes long before the process

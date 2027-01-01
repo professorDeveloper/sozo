@@ -284,6 +284,8 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
               videoSources: sources,
               thumbnails: value.thumbnails,
               mediaRef: ref,
+              // Without it history would file the episode as a film.
+              offlineEpisodeNumber: content.episode,
               lang: content.lang ?? value.activeLang,
               partyCode: _service.state.value.code,
               showDownloadAction: false,

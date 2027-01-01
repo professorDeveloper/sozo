@@ -228,6 +228,11 @@ extension _PlayerControls on _PlayerPageState {
     _stallWatch.noteSeek(_now);
     _frameDrops.restart();
     c.seekTo(clamped);
+    // A server that cannot seek leaves the place where it was.
+    if (!_isLive && !c.seekRefused.value) {
+      _noteMoved(clamped);
+      _startedOver = clamped <= Duration.zero;
+    }
     _scheduleHide();
     if (!_isLive) {
       _partyEmit('seek', positionSec: clamped.inMilliseconds / 1000.0);
