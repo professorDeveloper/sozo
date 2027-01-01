@@ -472,7 +472,9 @@ final List<SettingsPlace> settingsPlaces = [
         topics: ['alerts'],
       ),
       const SettingsEntry(
-        'release_notify.type_releases',
+        kStoreEdition
+            ? 'release_notify.channel_releases'
+            : 'release_notify.type_releases',
         about: 'release_notify.type_releases_desc',
         words: 'new episode chapter',
         topics: ['alerts'],

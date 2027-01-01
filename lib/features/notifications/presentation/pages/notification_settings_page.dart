@@ -224,10 +224,11 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage>
     Widget type(
       NotificationCategory c,
       IconData icon,
-      String key,
-    ) => SettingsSwitchTile(
+      String key, {
+      String? title,
+    }) => SettingsSwitchTile(
       icon: icon,
-      title: 'release_notify.type_$key'.tr(),
+      title: (title ?? 'release_notify.type_$key').tr(),
       subtitle: 'release_notify.type_${key}_desc'.tr(),
       value: _prefs.isOn(c),
       enabled: master,
@@ -263,6 +264,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage>
               NotificationCategory.releases,
               Icons.new_releases_rounded,
               'releases',
+              title: kStoreEdition ? 'release_notify.channel_releases' : null,
             ),
             const SettingsDivider(),
             SettingsSwitchTile(
