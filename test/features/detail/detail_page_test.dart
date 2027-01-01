@@ -74,6 +74,7 @@ import 'package:soplay/features/mal/data/mal_service.dart';
 import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_remote_data_source.dart';
+import 'package:soplay/features/moments/data/moments_service.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
 import 'package:soplay/features/my_list/data/repositories/my_list_repository_impl.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
@@ -581,6 +582,7 @@ void main() {
     await getIt.reset();
     SourceNames.shared = SourceNames();
     for (final box in [
+      AppConstants.settingsBox,
       AppConstants.historyBox,
       AppConstants.favoritesBox,
       AppConstants.privateFavoritesBox,
@@ -616,6 +618,9 @@ void main() {
     getIt
       ..registerSingleton<HiveService>(hive)
       ..registerSingleton<HistoryService>(history)
+      ..registerSingleton<MomentsService>(
+        MomentsService(pictures: () async => Directory('no-pictures')),
+      )
       ..registerSingleton<UserListsRepository>(userLists)
       ..registerSingleton<ResolveMediaUseCase>(ResolveMediaUseCase(source))
       ..registerSingleton<GetEpisodesUseCase>(GetEpisodesUseCase(source))

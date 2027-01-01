@@ -8,7 +8,7 @@ import 'package:soplay/core/system/whats_new.dart';
 import 'package:soplay/core/widgets/new_mark.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 
-const _now = ['list_folders', 'tonight', 'stremio', 'winter_mode'];
+const _now = ['list_folders', 'tonight', 'moments', 'stremio', 'winter_mode'];
 
 void main() {
   Future<void> cameFrom(String version) async {
@@ -42,6 +42,7 @@ void main() {
     expect(told, 1);
     expect(_now.where(WhatsNew.isNew), [
       'list_folders',
+      'moments',
       'stremio',
       'winter_mode',
     ]);
