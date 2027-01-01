@@ -115,7 +115,7 @@ class _CommentComposeState extends State<CommentCompose> {
           children: [
             if (widget.replyTarget != null || widget.editTarget != null)
               Padding(
-                padding: const EdgeInsets.only(bottom: 6, left: 4, right: 4),
+                padding: const EdgeInsetsDirectional.only(start: 4),
                 child: Row(
                   children: [
                     Icon(
@@ -140,9 +140,15 @@ class _CommentComposeState extends State<CommentCompose> {
                         ),
                       ),
                     ),
-                    GestureDetector(
-                      onTap: widget.onCancel,
-                      child: const Icon(
+                    IconButton(
+                      onPressed: widget.onCancel,
+                      tooltip: 'general.cancel'.tr(),
+                      constraints: const BoxConstraints.tightFor(
+                        width: 44,
+                        height: 44,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
                         Icons.close_rounded,
                         color: AppColors.textHint,
                         size: 16,
@@ -157,7 +163,7 @@ class _CommentComposeState extends State<CommentCompose> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.border, width: 0.6),
               ),
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
+              padding: const EdgeInsetsDirectional.only(start: 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -186,7 +192,7 @@ class _CommentComposeState extends State<CommentCompose> {
                         border: InputBorder.none,
                         isCollapsed: true,
                         contentPadding:
-                            const EdgeInsets.symmetric(vertical: 10),
+                            const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
                   ),
@@ -198,33 +204,45 @@ class _CommentComposeState extends State<CommentCompose> {
                     ),
                     const SizedBox(width: 4),
                   ],
-                  Material(
-                    color: widget.enabled && !widget.submitting
-                        ? AppColors.primary
-                        : AppColors.surfaceVariant,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      mouseCursor: clickCursor,
-                      onTap: widget.enabled && !widget.submitting
-                          ? _submit
-                          : null,
-                      customBorder: const CircleBorder(),
-                      child: SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: widget.submitting
-                            ? const Padding(
-                                padding: EdgeInsets.all(8),
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(
-                                Icons.send_rounded,
-                                color: Colors.white,
-                                size: 16,
+                  Semantics(
+                    button: true,
+                    child: Tooltip(
+                      message: 'support.send'.tr(),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          mouseCursor: clickCursor,
+                          onTap: widget.enabled && !widget.submitting
+                              ? _submit
+                              : null,
+                          customBorder: const CircleBorder(),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Ink(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: widget.enabled && !widget.submitting
+                                    ? AppColors.primary
+                                    : AppColors.surfaceVariant,
+                                shape: BoxShape.circle,
                               ),
+                              child: widget.submitting
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(8),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.send_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -280,6 +298,7 @@ class _SpoilerToggle extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             child: Container(
               height: 28,
+              margin: const EdgeInsets.symmetric(vertical: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
                 color: on
