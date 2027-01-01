@@ -144,7 +144,11 @@ class _GameViewState extends State<_GameView> {
       // rematch started an actor-less round.
       context.pushReplacement(
         '/trivia/result',
-        extra: ResultArgs(result: state.result!, actor: state.actor),
+        extra: ResultArgs(
+          result: state.result!,
+          actor: state.actor,
+          roundId: state.roundId,
+        ),
       );
     }
   }

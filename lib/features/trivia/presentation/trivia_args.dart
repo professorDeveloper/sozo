@@ -36,10 +36,13 @@ const String kFanTestMode = 'fan_test';
 /// brand-only and "Play again" starts a round with no actor at all. The route
 /// still accepts a bare [TriviaResultEntity] for legacy pushes.
 class ResultArgs {
-  const ResultArgs({required this.result, this.actor});
+  const ResultArgs({required this.result, this.actor, this.roundId});
 
   final TriviaResultEntity result;
   final ActorRefEntity? actor;
+
+  /// The round just played, so a friend can be sent the same clips.
+  final String? roundId;
 }
 
 /// Navigation payload for the Top Fans board (`/trivia/top-fans`) — the id on

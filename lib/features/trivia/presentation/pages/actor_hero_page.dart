@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:soplay/core/glass/glass_circle_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:soplay/core/system/share_sheet.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
@@ -17,13 +16,12 @@ import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.da
 import 'package:soplay/features/trivia/domain/entities/actor_profile_entity.dart';
 import 'package:soplay/features/trivia/domain/entities/actor_ref_entity.dart';
 import 'package:soplay/features/trivia/domain/entities/cast_person_entity.dart';
-import 'package:soplay/features/trivia/domain/entities/challenge_entity.dart';
 import 'package:soplay/features/trivia/domain/entities/top_fan_entity.dart';
-import 'package:soplay/features/trivia/domain/usecases/create_challenge_usecase.dart';
 import 'package:soplay/features/trivia/domain/usecases/get_actor_profile_usecase.dart';
 import 'package:soplay/features/trivia/presentation/bloc/topfans/top_fans_bloc.dart';
 import 'package:soplay/features/trivia/presentation/bloc/topfans/top_fans_event.dart';
 import 'package:soplay/features/trivia/presentation/bloc/topfans/top_fans_state.dart';
+import 'package:soplay/features/trivia/presentation/share_challenge.dart';
 import 'package:soplay/features/trivia/presentation/trivia_args.dart';
 import 'package:soplay/features/trivia/presentation/widgets/cast_card.dart';
 import 'package:soplay/features/trivia/presentation/widgets/top_fans_strip.dart';
@@ -128,27 +126,13 @@ class _ActorHeroPageState extends State<ActorHeroPage> {
     if (_creatingChallenge) return;
     HapticFeedback.lightImpact();
     setState(() => _creatingChallenge = true);
-    final result = await getIt<CreateChallengeUseCase>()(
-      mode: kFanTestMode,
+    await shareChallenge(
+      context,
       actorId: _person.id,
       kind: _person.kind,
+      actorName: _person.name,
     );
-    if (!mounted) return;
-    setState(() => _creatingChallenge = false);
-    switch (result) {
-      case Success<ChallengeEntity>(:final value):
-        final link = value.deepLink.isNotEmpty ? value.deepLink : value.webLink;
-        ShareSheet.of(context).text(
-          '${'trivia.challenge_share_text'.tr(namedArgs: {'name': _person.name})}\n$link',
-        );
-      case Failure<ChallengeEntity>(:final error):
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.toString().replaceFirst('Exception: ', '')),
-            backgroundColor: AppColors.surface,
-          ),
-        );
-    }
+    if (mounted) setState(() => _creatingChallenge = false);
   }
 
   void _openTopFans() {

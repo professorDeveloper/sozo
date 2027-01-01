@@ -13,6 +13,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/features/trivia/domain/entities/actor_ref_entity.dart';
 import 'package:soplay/features/trivia/domain/entities/trivia_result_entity.dart';
+import 'package:soplay/features/trivia/presentation/share_challenge.dart';
 import 'package:soplay/features/trivia/presentation/trivia_args.dart';
 import 'package:soplay/features/trivia/presentation/widgets/share_card.dart';
 
@@ -35,10 +36,12 @@ class ResultPage extends StatefulWidget {
     super.key,
     required this.result,
     this.actor,
+    this.roundId,
   });
 
   final TriviaResultEntity result;
   final ActorRefEntity? actor;
+  final String? roundId;
 
   @override
   State<ResultPage> createState() => _ResultPageState();
@@ -47,6 +50,7 @@ class ResultPage extends StatefulWidget {
 class _ResultPageState extends State<ResultPage> {
   final GlobalKey _cardKey = GlobalKey();
   bool _sharing = false;
+  bool _challenging = false;
 
   @override
   void didChangeDependencies() {
@@ -91,8 +95,17 @@ class _ResultPageState extends State<ResultPage> {
     );
   }
 
-  void _challengeFriend() {
-    ShareSheet.of(context).text('trivia.challenge_text'.tr());
+  Future<void> _challengeFriend() async {
+    if (_challenging) return;
+    setState(() => _challenging = true);
+    await shareChallenge(
+      context,
+      actorId: widget.actor?.id,
+      kind: widget.actor?.kind,
+      actorName: widget.actor?.name,
+      roundId: widget.roundId,
+    );
+    if (mounted) setState(() => _challenging = false);
   }
 
   @override
@@ -199,6 +212,7 @@ class _ResultPageState extends State<ResultPage> {
                 icon: CupertinoIcons.person_2_fill,
                 label: 'trivia.challenge_friend'.tr(),
                 onTap: _challengeFriend,
+                busy: _challenging,
               ),
             ),
           ],

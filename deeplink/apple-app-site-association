@@ -11,7 +11,8 @@
           "/play/*",
           "/party/*",
           "/link/*",
-          "/pair/*"
+          "/pair/*",
+          "/trivia/challenge/*"
         ]
       }
     ]
