@@ -1936,6 +1936,7 @@
     "remove": "移除",
     "empty_title": "仲未有下載",
     "empty_subtitle": "下載咗嘅影片會喺呢度出現",
+    "cancelled": "已取消",
     "paused": "已暫停",
     "wifi_only": "只喺 Wi‑Fi 下載",
     "wifi_only_desc": "排咗隊嘅下載會等到你連上 Wi‑Fi 先開始",

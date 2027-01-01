@@ -41,23 +41,24 @@ class FilmDownloadAction extends StatelessWidget {
           DownloadRequest.videoId(contentUrl: contentUrl),
         );
         void open() => context.push('/downloads');
+        void openQueue() => context.push('/downloads?view=files');
         return switch (item?.status) {
           DownloadStatus.pending || DownloadStatus.downloading => DetailAction(
             iconWidget: _Ring(item: item!),
             label: item.status == DownloadStatus.pending
                 ? 'downloads.pending'.tr()
                 : 'downloads.downloading'.tr(),
-            onTap: open,
+            onTap: openQueue,
           ),
           DownloadStatus.paused => DetailAction(
             icon: Icons.pause_rounded,
             label: 'downloads.paused'.tr(),
-            onTap: open,
+            onTap: openQueue,
           ),
-          DownloadStatus.failed => DetailAction(
+          DownloadStatus.failed when !item!.wasCancelled => DetailAction(
             icon: Icons.error_outline_rounded,
             label: 'downloads.failed'.tr(),
-            onTap: open,
+            onTap: openQueue,
           ),
           // The row alone can outlive its file.
           DownloadStatus.completed

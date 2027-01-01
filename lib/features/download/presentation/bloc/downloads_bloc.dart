@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
-import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/usecases/control_download_usecase.dart';
 import 'package:soplay/features/download/domain/entities/download_location.dart';
 import 'package:soplay/features/download/domain/usecases/download_location_usecase.dart';
@@ -132,10 +131,7 @@ class DownloadsBloc extends Bloc<DownloadsEvent, DownloadsState> {
     Emitter<DownloadsState> emit,
   ) async {
     for (final item in _get()) {
-      if (item.status == DownloadStatus.failed ||
-          item.status == DownloadStatus.missing) {
-        await _control.retry(item.id);
-      }
+      if (item.isProblem) await _control.retry(item.id);
     }
   }
 

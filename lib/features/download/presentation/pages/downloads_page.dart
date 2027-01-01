@@ -46,9 +46,12 @@ import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart
 /// answer — which is the difference between "File not found" as a dead end and
 /// a row that offers to fetch the file back.
 class DownloadsPage extends StatelessWidget {
-  const DownloadsPage({super.key, this.isTab = false});
+  const DownloadsPage({super.key, this.isTab = false, this.view});
 
   final bool isTab;
+
+  /// Where to open it; the last one looked at when not said.
+  final DownloadsView? view;
 
   @override
   Widget build(BuildContext context) {
@@ -62,15 +65,16 @@ class DownloadsPage extends StatelessWidget {
         location: getIt<DownloadLocationUseCase>(),
         hive: getIt<HiveService>(),
       )..add(const DownloadsStarted()),
-      child: _DownloadsView(isTab: isTab),
+      child: _DownloadsView(isTab: isTab, view: view),
     );
   }
 }
 
 class _DownloadsView extends StatefulWidget {
-  const _DownloadsView({required this.isTab});
+  const _DownloadsView({required this.isTab, this.view});
 
   final bool isTab;
+  final DownloadsView? view;
 
   @override
   State<_DownloadsView> createState() => _DownloadsViewState();
@@ -79,7 +83,7 @@ class _DownloadsView extends StatefulWidget {
 class _DownloadsViewState extends State<_DownloadsView> {
   // Survives leaving the tab and coming back within a session.
   static DownloadsView _lastView = DownloadsView.titles;
-  DownloadsView _view = _lastView;
+  late DownloadsView _view = widget.view ?? _lastView;
 
   bool get isTab => widget.isTab;
 

@@ -1936,6 +1936,7 @@
     "remove": "Kaldır",
     "empty_title": "Henüz indirme yok",
     "empty_subtitle": "İndirilen videolar burada görünecek",
+    "cancelled": "İptal edildi",
     "paused": "Duraklatıldı",
     "wifi_only": "Yalnızca Wi‑Fi’da indir",
     "wifi_only_desc": "Sıradaki indirmeler sen Wi‑Fi’ya bağlanana kadar bekler",

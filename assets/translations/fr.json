@@ -1936,6 +1936,7 @@
     "remove": "Retirer",
     "empty_title": "Aucun téléchargement pour l’instant",
     "empty_subtitle": "Les vidéos téléchargées apparaîtront ici",
+    "cancelled": "Annulé",
     "paused": "En pause",
     "wifi_only": "Télécharger uniquement en Wi‑Fi",
     "wifi_only_desc": "Les téléchargements en file attendent que tu sois en Wi‑Fi",

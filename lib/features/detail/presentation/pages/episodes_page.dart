@@ -3595,7 +3595,7 @@ class _DownloadControl extends StatelessWidget {
       );
     }
 
-    final failed = status == DownloadStatus.failed;
+    final failed = status == DownloadStatus.failed && !download!.wasCancelled;
     final button = Container(
       width: 40,
       height: 40,

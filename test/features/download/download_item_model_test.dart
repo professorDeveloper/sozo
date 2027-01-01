@@ -20,6 +20,26 @@ import 'package:soplay/features/download/domain/entities/download_status.dart';
 /// is absolute any more, and the migration has to lift the old ones without
 /// losing a single install's library.
 void main() {
+  test('one the viewer cancelled is not a problem to put right', () {
+    DownloadItem item(DownloadStatus status, [String detail = '']) =>
+        DownloadItem(
+          id: 'a',
+          contentUrl: 'https://src.test/film',
+          provider: 'src',
+          title: 'Film',
+          sourceUrl: 'https://src.test/film.mp4',
+          relativePath: 'film.mp4',
+          createdAt: 1,
+          status: status,
+          failureDetail: detail,
+        );
+    expect(item(DownloadStatus.failed, 'HTTP 404').isProblem, isTrue);
+    expect(item(DownloadStatus.missing).isProblem, isTrue);
+    final cancelled = item(DownloadStatus.failed, DownloadItem.cancelledDetail);
+    expect(cancelled.wasCancelled, isTrue);
+    expect(cancelled.isProblem, isFalse);
+  });
+
   DownloadItem itemWith(DownloadStatus status) => DownloadItem(
         id: 'd1',
         contentUrl: 'https://example.test/show',

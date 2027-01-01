@@ -1936,6 +1936,7 @@
     "remove": "Verwijderen",
     "empty_title": "Nog geen downloads",
     "empty_subtitle": "Gedownloade video's verschijnen hier",
+    "cancelled": "Geannuleerd",
     "paused": "Gepauzeerd",
     "wifi_only": "Alleen downloaden via wifi",
     "wifi_only_desc": "Downloads in de wachtrij wachten tot je op wifi zit",
