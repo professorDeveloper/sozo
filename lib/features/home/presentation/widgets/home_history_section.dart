@@ -23,11 +23,6 @@ import 'package:soplay/features/recap/domain/recap.dart';
 import 'package:soplay/features/recap/presentation/recap_sheet.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 
-/// The thumbnail inside a Continue Watching card: 142dp wide — the 150dp card
-/// less the 4dp padding down each side — at the height the rail has always
-/// given it once its two caption lines are taken out.
-const double _thumbnailHeight = 136.625;
-
 class HistorySection extends StatelessWidget {
   const HistorySection({super.key, required this.items});
 
@@ -63,7 +58,7 @@ class HistorySection extends StatelessWidget {
               // growth out of the thumbnail, which is the Column's [Expanded]
               // child, so at large text sizes the artwork was cropped instead of
               // the rail getting taller.
-              height: homeRailHeight(context, posterHeight: _thumbnailHeight),
+              height: homeRailHeight(context, posterHeight: homePosterHeight),
               child: SideScroll(
                 captionHeight: 38,
                 builder: (scroll) => ListView.builder(
@@ -382,14 +377,15 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
   @override
   Widget build(BuildContext context) {
     final where = entry.nextEpisode != null
-        ? [_next, ?_place].join(' · ')
+        // The place first: it is what a narrow card must not cut.
+        ? [?_place, _next].join(' · ')
         : _place ?? _left;
     return HoverTap(
       onTap: () => _openDetail(context),
       onLongPress: () => _showActions(context),
       onSecondaryTap: () => _showActions(context),
       child: SizedBox(
-        width: 150,
+        width: homePosterCardWidth,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Column(

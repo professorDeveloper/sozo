@@ -15,12 +15,6 @@ import 'package:soplay/features/home/presentation/widgets/home_movie_section.dar
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/manga/domain/entities/reader_args.dart';
 
-/// The thumbnail inside a downloaded card: 142dp wide — the 150dp card less the
-/// 4dp padding down each side — at the height the rail has always given it once
-/// its one caption line is taken out. Taller than Continue Watching's because
-/// this card carries a title and no second line.
-const double _thumbnailHeight = 149.625;
-
 class DownloadsSection extends StatefulWidget {
   const DownloadsSection({super.key});
 
@@ -77,7 +71,7 @@ class _DownloadsSectionState extends State<DownloadsSection> {
             // getting taller.
             height: homeRailHeight(
               context,
-              posterHeight: _thumbnailHeight,
+              posterHeight: homePosterHeight,
               subtitle: false,
             ),
             child: SideScroll(
@@ -163,7 +157,7 @@ class _DownloadCard extends StatelessWidget {
     return HoverTap(
       onTap: () => _open(context),
       child: SizedBox(
-        width: 150,
+        width: homePosterCardWidth,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Column(
