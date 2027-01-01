@@ -61,7 +61,7 @@ extension _PlayerCast on _PlayerPageState {
       // the common case — the phone was the wrong screen all along.
       startPosition: CastHandoff.startPositionFor(
         isLive: _isLive,
-        position: _controller?.value.position,
+        position: _retryPosition,
       ),
       subtitles: subtitles,
       defaultSubtitle: subtitles.isEmpty ? null : subtitles.first,
@@ -113,7 +113,51 @@ extension _PlayerCast on _PlayerPageState {
       _toast('player.cast_failed'.tr(args: [device.name]));
       return;
     }
+    _followCast();
     setState(() {});
+  }
+
+  /// The television is the one playing now, so the place is the one it reports.
+  void _followCast() {
+    _awayUrl = _videoUrl;
+    unawaited(_castPlace?.cancel());
+    var saved = _now;
+    _castPlace = _cast.positionStream?.listen((at) {
+      // A receiver that is done says 0:00.
+      if (_isLive || at <= Duration.zero || _awayUrl != _videoUrl) return;
+      _noteMoved(at);
+      _awayAt = at;
+      if (_now - saved < const Duration(seconds: 5)) return;
+      saved = _now;
+      _saveHistory(notify: false);
+    });
+    _cast
+      ..removeListener(_castChange)
+      ..addListener(_castChange);
+  }
+
+  /// The television ended it: switched off, or taken by another app. The phone
+  /// stays paused, at the place the room got to.
+  void _onCastChange() {
+    if (_cast.isCasting || _castPlace == null || !mounted) return;
+    _unfollowCast();
+    unawaited(_bringBackFromCast());
+  }
+
+  Future<void> _bringBackFromCast() async {
+    final c = _controller;
+    final at = _awayAt;
+    if (c == null || !c.value.isInitialized || at == null) return;
+    await _bringBack(
+      c,
+      CastHandoff.returnPositionFor(at: at, of: c.value.duration),
+    );
+  }
+
+  void _unfollowCast() {
+    _cast.removeListener(_castChange);
+    unawaited(_castPlace?.cancel());
+    _castPlace = null;
   }
 
   Future<void> _stopCasting() async {
@@ -129,16 +173,14 @@ extension _PlayerCast on _PlayerPageState {
         );
       } catch (_) {}
     }
+    _unfollowCast();
     await _cast.stopCasting();
     if (!mounted) return;
     setState(() {});
-    final c = _controller;
-    if (reached != null &&
-        reached > Duration.zero &&
-        c != null &&
-        c.value.isInitialized) {
-      await c.seekTo(reached);
+    if (reached != null && reached > Duration.zero && _awayUrl == _videoUrl) {
+      _awayAt = reached;
     }
+    await _bringBackFromCast();
     await _controller?.play();
   }
 

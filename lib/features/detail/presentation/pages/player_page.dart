@@ -597,6 +597,7 @@ class _PlayerPageState extends State<PlayerPage>
   /// and `removeListener` would match none of them.
   late final VoidCallback _majorChange = _onMajorChange;
   late final VoidCallback _seekRefusal = _onSeekRefused;
+  late final VoidCallback _castChange = _onCastChange;
   late final VoidCallback _partyChange = _onPartyStateChanged;
   late final VoidCallback _windowChange = _onWindowFullscreen;
   late final Future<void> Function() _closeSave = _saveBeforeClose;
@@ -1217,6 +1218,8 @@ class _PlayerPageState extends State<PlayerPage>
     // A television left playing an episode the app has forgotten has no screen
     // left that can stop it, so the session goes before anything else can throw
     // and skip this.
+    _cast.removeListener(_castChange);
+    unawaited(_castPlace?.cancel());
     _cast.dispose();
     // Then stop seeding. Fire-and-forget because dispose cannot await, and the
     // request is a localhost round trip that completes long before the process
