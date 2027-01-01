@@ -8,6 +8,7 @@ import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/js/js_runtime_service.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
+import 'package:soplay/core/network/host_rate_limiter.dart';
 import 'package:soplay/features/extensions/data/mangayomi_bridge.dart';
 import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/jellyfin/data/jellyfin_bridge.dart';
@@ -311,6 +312,21 @@ class CrossSearchEngine implements SearchFanOut {
     return (items: model.items, page: model.page, totalPages: model.totalPages);
   }
 
+  /// How long to let the server breathe before asking it once more; null when
+  /// it did not say "busy". A search asks it for dozens of sources in a few
+  /// seconds, so "busy" is about that moment, not about the source — which the
+  /// server says with a Retry-After that a failing source's answer lacks.
+  static Duration? busyWait(DioException e) {
+    final code = e.response?.statusCode;
+    if (code != 429 && code != 503) return null;
+    final asked = HostRateLimiter.parseRetryAfter(
+      e.response?.headers.value('retry-after'),
+    );
+    const longest = Duration(seconds: 4);
+    if (asked == null) return null;
+    return asked > longest ? longest : asked;
+  }
+
   Future<_Leg> _dispatch(ProviderRef ref, String query, int page) async {
     final id = ref.id;
     if (!edition.allowsProvider(id)) {
@@ -363,11 +379,17 @@ class CrossSearchEngine implements SearchFanOut {
       if (map == null) throw Exception('search.source_failed'.tr());
       return _unwrap(map, ref.name);
     }
-    final model = await dataSource.searchMovies(
-      query,
-      page: page,
-      provider: ref.id,
-    );
+    Future<SearchModel> ask() =>
+        dataSource.searchMovies(query, page: page, provider: ref.id);
+    SearchModel model;
+    try {
+      model = await ask();
+    } on DioException catch (e) {
+      final wait = busyWait(e);
+      if (wait == null) rethrow;
+      await Future<void>.delayed(wait);
+      model = await ask();
+    }
     return (items: model.items, page: model.page, totalPages: model.totalPages);
   }
 }

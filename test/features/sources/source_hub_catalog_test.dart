@@ -44,6 +44,8 @@ class _Hive implements HiveService {
   @override
   List<String> getProviderLanguages() => [];
   @override
+  Set<String> getHiddenProviders() => {};
+  @override
   bool get showAdultContent => false;
   @override
   String getCurrentProvider() => 'my:123';

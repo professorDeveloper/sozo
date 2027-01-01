@@ -131,13 +131,18 @@ class _Films implements DetailRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-AlternateSourceService _service(_FanOut engine, {ConfirmAlternate? confirm}) {
+AlternateSourceService _service(
+  _FanOut engine, {
+  ConfirmAlternate? confirm,
+  Set<String> hidden = const {},
+}) {
   final unused = _Unused();
   return AlternateSourceService(
     engine: engine,
     providers: GetProvidersUseCase(unused),
     episodes: GetEpisodesUseCase(unused),
     confirm: confirm,
+    hidden: () => hidden,
   );
 }
 
@@ -213,6 +218,20 @@ void main() {
       expect(found.single.confidence, TitleConfidence.exact);
       expect(found.single.isTrustworthy, isTrue);
       expect(found.single.score, 1);
+    });
+
+    test('a source the viewer put away is not looked through', () async {
+      final found = await _service(
+        _FanOut(rows: [_movie('Bleach')]),
+        hidden: {'an:two'},
+      )
+          .find(
+            title: 'Bleach',
+            excludeProvider: '',
+            candidates: [_provider('an:one'), _provider('an:two')],
+          )
+          .toList();
+      expect(found.map((f) => f.provider.id), ['an:one']);
     });
 
     test('a source that lists everything is shown once it can play', () async {

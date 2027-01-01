@@ -264,6 +264,11 @@ class _SourcesHubPageState extends State<SourcesHubPage>
     }
   }
 
+  int get _hiddenCount {
+    final state = context.read<ProviderBloc>().state;
+    return state is ProviderLoaded ? state.hidden.length : 0;
+  }
+
   List<PopupMenuEntry<String>> _checkMenu() {
     final checker = _checker!;
     final ids = _tabIds();
@@ -508,6 +513,7 @@ class _SourcesHubPageState extends State<SourcesHubPage>
           onSelected: (v) => switch (v) {
             'jellyfin' => JellyfinServersPage.open(context),
             'stremio' => StremioAddonsPage.open(context),
+            'hidden' => showHiddenSourcesSheet(context),
             _ => _openExtensions(),
           },
           itemBuilder: (_) => [
@@ -529,6 +535,11 @@ class _SourcesHubPageState extends State<SourcesHubPage>
               value: 'jellyfin',
               child: Text('jellyfin.connect_server'.tr()),
             ),
+            if (_hiddenCount > 0)
+              PopupMenuItem(
+                value: 'hidden',
+                child: Text('sources.hidden_count'.tr(args: ['$_hiddenCount'])),
+              ),
           ],
         ),
       ],
@@ -1104,6 +1115,7 @@ class _SourcesHubPageState extends State<SourcesHubPage>
             sliver: _rows(unstated, state, mode),
           ),
         ],
+        const SliverToBoxAdapter(child: HiddenSourcesRow()),
       ],
     );
   }

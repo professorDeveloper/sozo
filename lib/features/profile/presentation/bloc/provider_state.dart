@@ -12,6 +12,9 @@ class ProviderLoading extends ProviderState {}
 
 class ProviderLoaded extends ProviderState {
   final List<ProviderEntity> providers;
+
+  /// Installed, and put away by the viewer. In none of the lists above.
+  final List<ProviderEntity> hidden;
   final String currentProviderId;
 
   /// The backend was unreachable: [providers] came from the Hive cache and/or
@@ -26,6 +29,7 @@ class ProviderLoaded extends ProviderState {
   ProviderLoaded({
     required this.providers,
     required this.currentProviderId,
+    this.hidden = const [],
     this.offline = false,
     this.cachedAt,
   });
@@ -44,7 +48,13 @@ class ProviderLoaded extends ProviderState {
       : providers;
 
   @override
-  List<Object?> get props => [providers, currentProviderId, offline, cachedAt];
+  List<Object?> get props => [
+    providers,
+    hidden,
+    currentProviderId,
+    offline,
+    cachedAt,
+  ];
 }
 
 class ProviderError extends ProviderState {}
