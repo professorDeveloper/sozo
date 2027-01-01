@@ -11,14 +11,13 @@ import 'package:soplay/core/network/certificate_pinning.dart';
 ///
 /// The socket bypasses Dio, and [AuthInterceptor] only refreshes reactively on
 /// a 401 — so we proactively refresh when the access token is within 60s of
-/// expiry (or when a handshake was rejected). This does NOT touch
-/// [AuthInterceptor]; it refreshes on a BARE Dio with no interceptors.
+/// expiry (or when a handshake was rejected), on a BARE Dio with no
+/// interceptors. Never ends the session: that is [AuthInterceptor]'s to do.
 class TokenRefresher {
   TokenRefresher(this._hive, {Dio? dio}) : _bareDio = dio;
 
   final HiveService _hive;
   Dio? _bareDio;
-  Future<String?>? _inFlight;
 
   /// Returns a token valid for > 60s.
   ///
@@ -30,9 +29,7 @@ class TokenRefresher {
     if (token == null || token.isEmpty) return null;
     if (!force && !_needsRefresh(token)) return token;
 
-    final refreshed = await (_inFlight ??= _performRefresh().whenComplete(
-      () => _inFlight = null,
-    ));
+    final refreshed = await _performRefresh();
     if (refreshed != null && refreshed.isNotEmpty) return refreshed;
 
     // Non-forced refresh failure: fall back to the (still possibly valid)
@@ -77,25 +74,16 @@ class TokenRefresher {
   Future<String?> _performRefresh() async {
     final refreshToken = _hive.getRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) return null;
-    try {
-      // Bare so the auth interceptor cannot recurse into another refresh —
-      // but pinned like every other request to the API: this one carries the
-      // refresh token.
-      final dio = _bareDio ??= Dio(BaseOptions(baseUrl: AppConstants.baseUrl))
-        ..httpClientAdapter = CertificatePinning.adapter();
-      final res = await dio.post(
-        refreshPathFor(refreshToken),
-        data: {'refreshToken': refreshToken},
-      );
-      final data = res.data;
-      if (data is! Map) return null;
-      final newAccess = data['accessToken'] as String? ?? '';
-      final newRefresh = data['refreshToken'] as String? ?? refreshToken;
-      if (newAccess.isEmpty) return null;
-      await _hive.saveTokens(accessToken: newAccess, refreshToken: newRefresh);
-      return newAccess;
-    } catch (_) {
-      return null;
-    }
+    // Bare so the auth interceptor cannot recurse into another refresh — but
+    // pinned like every other request to the API: this one carries the refresh
+    // token.
+    final dio = _bareDio ??= Dio(BaseOptions(baseUrl: AppConstants.baseUrl))
+      ..httpClientAdapter = CertificatePinning.adapter();
+    final (access, _) = await SessionRefresh.run(
+      hive: _hive,
+      dio: dio,
+      refreshToken: refreshToken,
+    );
+    return access;
   }
 }
