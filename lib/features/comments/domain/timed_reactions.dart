@@ -77,6 +77,23 @@ class ReactionTimeline {
           if (b is Map) ReactionBucket.fromJson(b.cast<String, dynamic>()),
       ]);
 
+  /// Without what people typed.
+  ReactionTimeline emojiOnly() => ReactionTimeline([
+    for (final b in buckets)
+      if (b.items.any((i) => i.isEmoji))
+        ReactionBucket(
+          t: b.t,
+          total: b.items.fold(
+            b.total,
+            (total, i) => i.isEmoji ? total : total - i.count,
+          ),
+          items: [
+            for (final i in b.items)
+              if (i.isEmoji) i,
+          ],
+        ),
+  ]);
+
   /// The timeline with one more reaction at [t] — the viewer's own, shown
   /// without waiting for the next fetch.
   ReactionTimeline withReaction(int t, String kind, String value) {

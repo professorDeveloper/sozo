@@ -1,22 +1,26 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/comments/domain/timed_reactions.dart';
 
 typedef ReactionChoice = ({String kind, String value});
 
-/// The quick bar: eight emoji and a short text option, over the bottom of the
-/// video. Its own route, so typing never reaches the player's shortcuts and a
-/// remote's BACK closes it.
-Future<ReactionChoice?> showReactionPicker(BuildContext context) {
+/// The quick bar: eight emoji and, outside the App Store build, a short text
+/// option, over the bottom of the video. Its own route, so typing never
+/// reaches the player's shortcuts and a remote's BACK closes it.
+Future<ReactionChoice?> showReactionPicker(
+  BuildContext context, {
+  bool withText = !kStoreEdition,
+}) {
   return showGeneralDialog<ReactionChoice>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black26,
     transitionDuration: const Duration(milliseconds: 160),
-    pageBuilder: (context, _, _) => const _ReactionPicker(),
+    pageBuilder: (context, _, _) => _ReactionPicker(withText: withText),
     transitionBuilder: (context, animation, _, child) => FadeTransition(
       opacity: animation,
       child: child,
@@ -25,7 +29,9 @@ Future<ReactionChoice?> showReactionPicker(BuildContext context) {
 }
 
 class _ReactionPicker extends StatefulWidget {
-  const _ReactionPicker();
+  const _ReactionPicker({required this.withText});
+
+  final bool withText;
 
   @override
   State<_ReactionPicker> createState() => _ReactionPickerState();
@@ -85,15 +91,16 @@ class _ReactionPickerState extends State<_ReactionPicker> {
                 style: const TextStyle(fontSize: 24),
               ),
             ),
-          _RoundButton(
-            tooltip: 'player.reaction_text'.tr(),
-            onTap: () => setState(() => _typing = true),
-            child: const Icon(
-              Icons.short_text_rounded,
-              color: Colors.white,
-              size: 22,
+          if (widget.withText)
+            _RoundButton(
+              tooltip: 'player.reaction_text'.tr(),
+              onTap: () => setState(() => _typing = true),
+              child: const Icon(
+                Icons.short_text_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
             ),
-          ),
         ],
       ),
     );

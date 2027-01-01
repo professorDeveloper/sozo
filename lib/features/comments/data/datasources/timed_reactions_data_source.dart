@@ -1,10 +1,18 @@
 import 'package:dio/dio.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/comments/domain/timed_reactions.dart';
 
 class TimedReactionsDataSource {
-  const TimedReactionsDataSource({required this.dio});
+  const TimedReactionsDataSource({
+    required this.dio,
+    this.emojiOnly = kStoreEdition,
+  });
 
   final Dio dio;
+
+  /// The App Store build shows no strangers' words over a film: there is
+  /// nobody to report or block there.
+  final bool emojiOnly;
 
   Future<ReactionTimeline> fetch({
     required String provider,
@@ -21,7 +29,8 @@ class TimedReactionsDataSource {
     );
     final data = res.data;
     if (data is! Map) return ReactionTimeline.empty;
-    return ReactionTimeline.fromJson(data.cast<String, dynamic>());
+    final timeline = ReactionTimeline.fromJson(data.cast<String, dynamic>());
+    return emojiOnly ? timeline.emojiOnly() : timeline;
   }
 
   Future<void> post({
