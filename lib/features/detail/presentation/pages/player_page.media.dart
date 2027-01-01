@@ -1607,6 +1607,12 @@ extension _PlayerMedia on _PlayerPageState {
       return;
     }
 
+    // A quality row made before the phone slept may be on a port that is gone.
+    if (LocalHlsProxy.isAddress(url)) {
+      url = await getIt<LocalHlsProxy>().reach(url);
+      if (!mounted || generation != _mediaGeneration) return;
+    }
+
     // A magnet or .torrent link is not a stream, and handing one to ExoPlayer
     // produces a bare "Source error". Turning it into a local HTTP stream here
     // — the single funnel every playback path passes through — means Sozo's own

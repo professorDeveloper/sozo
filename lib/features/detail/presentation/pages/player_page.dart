@@ -1097,6 +1097,7 @@ class _PlayerPageState extends State<PlayerPage>
         _saveHistory();
         break;
       case AppLifecycleState.resumed:
+        if (isIosPlatform) unawaited(getIt<LocalHlsProxy>().wake());
         // Back from Android's or iOS's floating window. On the desktop
         // "resumed" only means the window got focus back — a click on the
         // always-on-top mini window, or on the app around the corner player —
