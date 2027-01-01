@@ -64,7 +64,7 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
   @override
   void initState() {
     super.initState();
-    _errorSub = _service.errors.listen(_toast);
+    _errorSub = _service.errors.listen(_onError);
     _service.state.addListener(_onServiceState);
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
   }
@@ -159,6 +159,11 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
     } finally {
       if (mounted) setState(() => _joining = false);
     }
+  }
+
+  /// Before the room is entered the same code has the whole page.
+  void _onError(String code) {
+    if (_service.state.value.inParty) _toast(partyErrorText(code));
   }
 
   void _toast(String message) {
