@@ -536,30 +536,11 @@ extension _PlayerSubtitles on _PlayerPageState {
     return _episodes[_episodeIndex].episode;
   }
 
-  /// Season markers the providers put in episode labels / titles. The app has no
-  /// season field of its own, and searching without a season returns e.g. S03E05
-  /// subtitles while S01E05 is playing — a large constant desync.
-  static final RegExp _seasonPattern = RegExp(
-    r'(?:\bs\s*(\d{1,2})\s*[.\-_ ]?\s*e\s*\d{1,3}\b)'
-    r'|(?:\b(?:season|сезон|сезона|fasl|mavsum)\s*[:.\-]?\s*(\d{1,2})\b)'
-    r'|(?:\b(\d{1,2})\s*[-\s]?\s*(?:fasl|mavsum|сезон)\b)',
-    caseSensitive: false,
-  );
-
-  int? _currentSeasonNumber() {
-    if (!widget.args.isSerial) return null;
-    final label = (_episodeIndex >= 0 && _episodeIndex < _episodes.length)
-        ? _episodes[_episodeIndex].label
-        : '';
-    for (final source in [label, widget.args.title]) {
-      if (source.isEmpty) continue;
-      final m = _seasonPattern.firstMatch(source);
-      if (m == null) continue;
-      final raw = m.group(1) ?? m.group(2) ?? m.group(3);
-      final n = int.tryParse(raw ?? '');
-      if (n != null && n > 0) return n;
-    }
-    return null;
+  SubtitleEpisode get _subtitleEpisode {
+    final ep = _window.current;
+    return widget.args.isSerial && ep != null
+        ? subtitleEpisodeOf(ep, title: widget.args.title)
+        : (season: null, episode: null);
   }
 
   /// A subtitle file the viewer already has.
@@ -637,8 +618,8 @@ extension _PlayerSubtitles on _PlayerPageState {
                     .fetchReady(
                       tmdbId: ref.id,
                       type: ref.type,
-                      season: _currentSeasonNumber(),
-                      episode: _currentEpisodeNumber(),
+                      season: _subtitleEpisode.season,
+                      episode: _subtitleEpisode.episode,
                     )
                     .then((r) {
                       if (ctx.mounted && r.isNotEmpty) {
@@ -660,8 +641,8 @@ extension _PlayerSubtitles on _PlayerPageState {
                 final r = await OnlineSubtitlesService.search(
                   title: q,
                   isSerial: widget.args.isSerial,
-                  season: _currentSeasonNumber(),
-                  episode: _currentEpisodeNumber(),
+                  season: _subtitleEpisode.season,
+                  episode: _subtitleEpisode.episode,
                   want: _hive.getSubtitleTranslateLang(),
                 );
                 if (!ctx.mounted) return;
@@ -1118,8 +1099,8 @@ extension _PlayerSubtitles on _PlayerPageState {
       final all = await const SubtitleTranslationService().fetchReady(
         tmdbId: ref.id,
         type: ref.type,
-        season: _currentSeasonNumber(),
-        episode: _currentEpisodeNumber(),
+        season: _subtitleEpisode.season,
+        episode: _subtitleEpisode.episode,
       );
       if (!mounted) return;
       for (final r in all) {
@@ -1158,8 +1139,8 @@ extension _PlayerSubtitles on _PlayerPageState {
       results = await OnlineSubtitlesService.search(
         title: widget.args.title,
         isSerial: widget.args.isSerial,
-        season: _currentSeasonNumber(),
-        episode: _currentEpisodeNumber(),
+        season: _subtitleEpisode.season,
+        episode: _subtitleEpisode.episode,
         want: _hive.getSubtitleTranslateLang(),
       );
     } catch (_) {
@@ -1310,8 +1291,8 @@ extension _PlayerSubtitles on _PlayerPageState {
           service.publishReady(
             tmdbId: ref.id,
             type: ref.type,
-            season: _currentSeasonNumber(),
-            episode: _currentEpisodeNumber(),
+            season: _subtitleEpisode.season,
+            episode: _subtitleEpisode.episode,
             targetLang: targetLang,
             srt: _buildSrt(translated),
           ),

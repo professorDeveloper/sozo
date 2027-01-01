@@ -76,6 +76,7 @@ import 'package:soplay/features/detail/domain/playback/kept_place.dart';
 import 'package:soplay/features/detail/domain/playback/playback_fault.dart';
 import 'package:soplay/features/detail/domain/playback/retry_policy.dart';
 import 'package:soplay/features/detail/domain/playback/skip_offers.dart';
+import 'package:soplay/features/detail/domain/playback/subtitle_episode.dart';
 import 'package:soplay/features/detail/domain/playback/wakelock_holds.dart';
 import 'package:soplay/features/detail/domain/playback/player_system_policy.dart';
 import 'package:soplay/core/system/system_controls.dart';
