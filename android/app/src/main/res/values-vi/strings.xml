@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_repo_file">Cài kho tiện ích vào Sozo</string>
     <string name="widget_small_label">Xem tiếp</string>
     <string name="widget_small_description">Phim bạn đang xem, chỗ bạn dừng lại và chuỗi ngày của bạn.</string>
     <string name="widget_medium_label">Xem tiếp và tập tiếp theo</string>

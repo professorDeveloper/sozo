@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_repo_file">Installer un dépôt d’extensions dans Sozo</string>
     <string name="widget_small_label">Reprendre</string>
     <string name="widget_small_description">Ce que tu regardais, où tu t’es arrêté, et ta série de jours.</string>
     <string name="widget_medium_label">Reprendre et prochain épisode</string>

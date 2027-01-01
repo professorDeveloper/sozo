@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,6 +19,7 @@ import 'package:soplay/features/automation/data/auto_download_service.dart';
 import 'package:soplay/features/automation/data/automation_settings.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
+import 'package:soplay/features/notifications/data/services/notification_service.dart';
 import 'package:soplay/features/tracker/data/follow_service.dart';
 import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
@@ -269,9 +269,9 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      defaultTargetPlatform == TargetPlatform.iOS
-                          ? 'tracker.ios_following_empty'.tr()
-                          : 'tracker.following_empty'.tr(),
+                      NotificationService.pushReaches
+                          ? 'tracker.following_empty'.tr()
+                          : 'tracker.ios_following_empty'.tr(),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.textHint,

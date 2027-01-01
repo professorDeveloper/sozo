@@ -28,7 +28,6 @@
          wants the type spelled out as a permission as well as on the service,
          and refuses the start outright when either is missing. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- open_filex merges these three in for the sake of opening files it did
          not create. Sozo only ever hands it the update APK it just downloaded
          into its own directory, so the permissions buy nothing and the install
@@ -125,62 +124,6 @@
                 <data android:scheme="sozo"/>
             </intent-filter>
 
-            <!-- "Open with Sozo" for extension repository index files.
-
-                 Extension repos are distributed as one index file: index.pb
-                 (Mihon/Keiyoushi, gzipped protobuf), index.min.json (Aniyomi and
-                 older forks), repo.json (CloudStream) or index.json (Mangayomi).
-                 These filters put Sozo in the chooser when one is tapped in a
-                 file manager, a browser download, or a chat app.
-
-                 Why the mimeType is a wildcard: senders label these
-                 inconsistently — Telegram sends application/octet-stream, Chrome
-                 sends application/json or text/plain, some file managers send
-                 nothing at all. Matching on the path pattern and re-checking the
-                 filename in RepoFileIntent is the only combination that actually
-                 catches them; a strict mimeType silently drops most real cases.
-
-                 pathPattern's ".*" is NOT greedy-safe across "." in Android's
-                 matcher, so each extension needs its own leading-wildcard entry. -->
-            <intent-filter android:label="@string/open_repo_file">
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="content"/>
-                <data android:scheme="file"/>
-                <data android:host="*"/>
-                <data android:mimeType="*/*"/>
-                <data android:pathPattern=".*\\.pb"/>
-                <data android:pathPattern=".*\\..*\\.pb"/>
-                <data android:pathPattern=".*index\\.json"/>
-                <data android:pathPattern=".*index\\.min\\.json"/>
-                <data android:pathPattern=".*repo\\.json"/>
-                <data android:pathPattern=".*anime_index\\.json"/>
-                <data android:pathPattern=".*novel_index\\.json"/>
-            </intent-filter>
-            <!-- Same, for a direct link to a raw index (e.g. a GitHub raw URL
-                 pasted into a chat). Not autoVerify: these are third-party hosts
-                 we cannot claim, so the user picks Sozo from the chooser. -->
-            <intent-filter android:label="@string/open_repo_file">
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="http"/>
-                <data android:scheme="https"/>
-                <data android:host="*"/>
-                <data android:pathPattern=".*\\.pb"/>
-                <data android:pathPattern=".*index\\.min\\.json"/>
-                <data android:pathPattern=".*anime_index\\.json"/>
-                <data android:pathPattern=".*novel_index\\.json"/>
-            </intent-filter>
-            <!-- Shared into Sozo from another app ("Share → Sozo"). -->
-            <intent-filter android:label="@string/open_repo_file">
-                <action android:name="android.intent.action.SEND"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="application/octet-stream"/>
-                <data android:mimeType="application/json"/>
-                <data android:mimeType="text/plain"/>
-            </intent-filter>
         </activity>
         <service
             android:name=".DownloadForegroundService"
@@ -290,10 +233,6 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="http" />
         </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="tg" />
-        </intent>
         <!-- External playback handoff (Settings → Player → External player).
              Without this, Android 11+ package visibility hides every installed
              video app, resolveActivity() returns null and the chooser never
@@ -301,14 +240,6 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="video/*" />
-        </intent>
-        <!-- "Open in torrent app" on a search result. Same package-visibility
-             rule as the video handoff above: without this the magnet intent
-             resolves to nothing on Android 11+ even with LibreTorrent or Flud
-             installed, and the menu item would quietly do nothing. -->
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="magnet" />
         </intent>
     </queries>
 </manifest>

@@ -153,6 +153,15 @@ jobs:
       # needs secrets a fork's pull request cannot have, and gating CI on them
       # would mean no outside contribution could ever go green.
       - run: flutter build apk --debug
+      - name: The full app still shows every sign the store check looks for
+        run: python3 tool/check_store_android.py build/app/outputs/flutter-apk/app-debug.apk --full
+
+      # The same switch as in the Dart code picks src/store over src/full. Nothing
+      # of the full edition may come back into the app the stores get.
+      - name: Store edition
+        run: |
+          flutter build apk --debug --dart-define=SOZO_STORE=true
+          python3 tool/check_store_android.py build/app/outputs/flutter-apk/app-debug.apk --app-id com.soplay.sozo.store --shared-assets
 
   # The same argument as build-android, applied to the desktop side: a broken
   # CMakeLists, a plugin with no Linux implementation or a missing system

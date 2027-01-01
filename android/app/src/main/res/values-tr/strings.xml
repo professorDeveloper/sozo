@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_repo_file">Uzantı deposunu Sozo’ya yükle</string>
     <string name="widget_small_label">İzlemeye devam et</string>
     <string name="widget_small_description">Ne izliyordun, nerede kaldın ve serin.</string>
     <string name="widget_medium_label">Devam et ve sıradaki bölüm</string>

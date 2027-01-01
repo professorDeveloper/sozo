@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_repo_file">Depoya pêvekan di Sozo de saz bike</string>
     <string name="widget_small_label">Temaşekirinê bidomîne</string>
     <string name="widget_small_description">Tiştê ku te temaşe dikir, cihê ku tu lê rawestiyayî û zincîra te.</string>
     <string name="widget_medium_label">Bidomîne û beşa din</string>

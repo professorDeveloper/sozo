@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_repo_file">Установить репозиторий расширений в Sozo</string>
+    <string name="widget_preview_title">Frieren</string>
+    <string name="widget_preview_sub">Эп. 7</string>
+    <string name="widget_preview_title_0">Frieren</string>
+    <string name="widget_preview_sub_0">Эп. 7</string>
+    <string name="widget_preview_title_1">Solo Leveling</string>
+    <string name="widget_preview_sub_1">Эп. 11</string>
+    <string name="widget_preview_title_2">Berserk</string>
+    <string name="widget_preview_sub_2">Гл. 128</string>
+    <string name="widget_preview_next">Dandadan</string>
+</resources>

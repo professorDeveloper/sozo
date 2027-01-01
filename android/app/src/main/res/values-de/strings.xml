@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_repo_file">Erweiterungs-Repository in Sozo installieren</string>
     <string name="widget_small_label">Weiterschauen</string>
     <string name="widget_small_description">Was du gerade schaust, wo du aufgehört hast, und dein Streak.</string>
     <string name="widget_medium_label">Weiterschauen und nächste Folge</string>

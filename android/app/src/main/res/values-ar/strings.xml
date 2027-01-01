@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_repo_file">تثبيت مستودع إضافات في Sozo</string>
     <string name="widget_small_label">متابعة المشاهدة</string>
     <string name="widget_small_description">ما كنت تشاهده، وأين توقفت، وأيامك المتتالية.</string>
     <string name="widget_medium_label">المتابعة والحلقة التالية</string>

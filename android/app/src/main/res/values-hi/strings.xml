@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_repo_file">एक्सटेंशन रिपॉज़िटरी Sozo में इंस्टॉल करें</string>
     <string name="widget_small_label">देखना जारी रखें</string>
     <string name="widget_small_description">आप क्या देख रहे थे, कहाँ रुके थे, और आपकी स्ट्रीक।</string>
     <string name="widget_medium_label">जारी रखें और अगला एपिसोड</string>
