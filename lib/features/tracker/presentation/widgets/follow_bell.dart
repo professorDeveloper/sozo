@@ -12,10 +12,12 @@ import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/presentation/widgets/detail_action.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
+import 'package:soplay/features/notifications/data/services/notification_service.dart';
 import 'package:soplay/features/notifications/presentation/widgets/animated_bell.dart';
 import 'package:soplay/features/notifications/presentation/widgets/notification_priming.dart';
 import 'package:soplay/features/tracker/data/follow_service.dart';
 import 'package:soplay/features/tracker/domain/entities/followed_title.dart';
+import 'package:soplay/features/tracker/domain/follow_coverage.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_labels.dart';
 
 /// The follow record for [d], with every id this device can put a name to.
@@ -61,6 +63,12 @@ FollowedTitle followedTitleFor(DetailEntity d) {
   );
 }
 
+/// Whether notifications about [title] can arrive on this device at all.
+bool canAnnounce(FollowedTitle title) => FollowCoverage.canAnnounce(
+  title,
+  pushReaches: NotificationService.pushReaches,
+);
+
 /// Follows or unfollows [d]. A new follow is where notifications start to
 /// matter, so it is also where they are asked for — once, behind the priming
 /// sheet, and not again for a while after a "Not now".
@@ -94,7 +102,8 @@ Future<bool> toggleFollow(
       );
     return false;
   }
-  await service.follow(followedTitleFor(d));
+  final title = followedTitleFor(d);
+  await service.follow(title);
   HapticFeedback.mediumImpact();
   messenger
     ?..hideCurrentSnackBar()
@@ -104,7 +113,7 @@ Future<bool> toggleFollow(
         behavior: SnackBarBehavior.floating,
       ),
     );
-  if (context.mounted) {
+  if (context.mounted && canAnnounce(title)) {
     await showNotificationPriming(context, titleHint: d.title);
   }
   return true;
@@ -247,7 +256,8 @@ class _FollowMenu extends StatefulWidget {
 
 class _FollowMenuState extends State<_FollowMenu> {
   final FollowService _service = getIt<FollowService>();
-  late bool _notify = _service.get(widget.url)?.notify ?? true;
+  late final FollowedTitle? _title = _service.get(widget.url);
+  late bool _notify = _title?.notify ?? true;
 
   Future<void> _setNotify(bool on) async {
     HapticFeedback.selectionClick();
@@ -282,27 +292,28 @@ class _FollowMenuState extends State<_FollowMenu> {
                 ),
               ),
             ),
-            SwitchListTile(
-              value: _notify,
-              onChanged: _setNotify,
-              secondary: AnimatedBell(
-                state: _notify ? BellState.on : BellState.muted,
-                color: _notify ? AppColors.primary : AppColors.textSecondary,
-              ),
-              title: Text(
-                reading
-                    ? 'release_notify.notify_on_reading'.tr()
-                    : 'release_notify.notify_on'.tr(),
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
+            if (_title == null || canAnnounce(_title))
+              SwitchListTile(
+                value: _notify,
+                onChanged: _setNotify,
+                secondary: AnimatedBell(
+                  state: _notify ? BellState.on : BellState.muted,
+                  color: _notify ? AppColors.primary : AppColors.textSecondary,
+                ),
+                title: Text(
+                  reading
+                      ? 'release_notify.notify_on_reading'.tr()
+                      : 'release_notify.notify_on'.tr(),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Text(
+                  'release_notify.notify_on_desc'.tr(),
+                  style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ),
-              subtitle: Text(
-                'release_notify.notify_on_desc'.tr(),
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
             ListTile(
               leading: const Icon(
                 Icons.remove_circle_outline_rounded,

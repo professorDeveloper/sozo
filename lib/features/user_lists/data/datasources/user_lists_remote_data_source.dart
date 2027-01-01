@@ -10,19 +10,19 @@ import 'package:soplay/features/user_lists/domain/entities/user_list_kind.dart';
 ///
 /// Items reuse [FavoriteModel] — the server returns the same
 /// provider/contentUrl/title/thumbnail shape for lists as for favorites, so a
-/// parallel model would be duplication with an extra chance to disagree. The
-/// server's extra `addedAt` is ignored: nothing in the UI orders by it (the list
-/// already arrives newest-first).
+/// parallel model would be duplication with an extra chance to disagree.
 class UserListsRemoteDataSource {
   const UserListsRemoteDataSource({required this.dio});
 
   final Dio dio;
 
+  /// Throws on an answer that is not a list: taken for an empty one, it would
+  /// empty the device.
   Future<List<FavoriteModel>> getList(UserListKind kind) async {
     final response = await dio.get('/auth/lists/${kind.slug}');
     final data = response.data;
     final items = data is Map ? data['items'] : null;
-    if (items is! List) return const [];
+    if (items is! List) throw const FormatException('not a list');
     return items
         .whereType<Map>()
         .map((e) => FavoriteModel.fromJson(e.cast<String, dynamic>()))

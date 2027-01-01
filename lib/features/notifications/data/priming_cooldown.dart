@@ -18,7 +18,7 @@ class PrimingCooldown {
 
   static const String _atKey = 'notif_priming_declined_at';
   static const String _countKey = 'notif_priming_declined';
-  static const String _askedKey = 'notif_permission_asked';
+  static const String askedKey = 'notif_permission_asked';
 
   static const List<Duration> steps = [
     Duration(days: 3),
@@ -56,7 +56,7 @@ class PrimingCooldown {
 
   /// Whether the system prompt has ever been raised on this install — the
   /// half of "permanently denied" Android does not report on its own.
-  bool get systemPromptShown => _box.get(_askedKey) == true;
+  bool get systemPromptShown => _box.get(askedKey) == true;
 
-  Future<void> markSystemPromptShown() => _box.put(_askedKey, true);
+  Future<void> markSystemPromptShown() => _box.put(askedKey, true);
 }

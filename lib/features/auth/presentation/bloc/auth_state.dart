@@ -9,6 +9,9 @@ class AuthState extends Equatable {
 
 class AuthInitial extends AuthState {}
 
+/// Signed out by the server rather than by the viewer, who has to be told.
+class AuthSessionEnded extends AuthInitial {}
+
 class AuthLoading extends AuthState {}
 
 class AuthError extends AuthState {

@@ -10,8 +10,9 @@ import 'package:soplay/features/profiles/data/profile_session.dart';
 /// a sign-in to an account with several profiles, or when the active profile
 /// was deleted on another device.
 ///
-/// It waits for Home: sign-in pages route to `/main` themselves, and the
-/// picker must land on top of that rather than be replaced by it.
+/// After a sign-in it waits for Home to be on top: the sign-in closes onto the
+/// page it was opened from, and the picker would take that page away. A
+/// deleted profile is not waited for, and pages over Home go.
 class ProfileGate extends StatefulWidget {
   const ProfileGate({super.key, required this.child});
 
@@ -24,6 +25,7 @@ class ProfileGate extends StatefulWidget {
 class _ProfileGateState extends State<ProfileGate> {
   final ProfileSession _session = getIt<ProfileSession>();
   bool _pending = false;
+  bool _signedIn = false;
 
   @override
   void initState() {
@@ -39,8 +41,11 @@ class _ProfileGateState extends State<ProfileGate> {
     super.dispose();
   }
 
-  void _request() {
+  void _request() => _ask(signedIn: false);
+
+  void _ask({required bool signedIn}) {
     _pending = true;
+    _signedIn = signedIn;
     _tryShow();
   }
 
@@ -50,7 +55,10 @@ class _ProfileGateState extends State<ProfileGate> {
       _pending = false;
       return;
     }
-    final path = AppRouter.router.routerDelegate.currentConfiguration.uri.path;
+    final pages = AppRouter.router.routerDelegate.currentConfiguration;
+    final path = _signedIn && pages.isNotEmpty
+        ? pages.last.matchedLocation
+        : pages.uri.path;
     if (path == '/profiles') {
       _pending = false;
     } else if (path == '/main') {
@@ -63,7 +71,7 @@ class _ProfileGateState extends State<ProfileGate> {
 
   Future<void> _onSignedIn() async {
     await _session.refresh();
-    if (mounted && _session.shouldPick) _request();
+    if (mounted && _session.shouldPick) _ask(signedIn: true);
   }
 
   @override

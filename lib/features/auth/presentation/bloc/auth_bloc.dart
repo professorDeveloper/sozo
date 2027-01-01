@@ -73,16 +73,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSessionExpired event,
     Emitter<AuthState> emit,
   ) async {
-    if (state is AuthInitial) return;
-    await notificationService.unregister();
-    await googleAuthService.signOut();
+    // The push of a ban stays in the shade, and can be tapped by somebody who
+    // is not signed in any more.
+    if (event.banned && state is! AuthLoaded) return;
     // The whole account, not just its tokens: an expired session (a refresh
     // that failed, a ban) used to leave the history, lists, tracker links and
     // streak of the account that had been signed in on screen for whoever
     // picked the phone up next — the exact leak logout already guards against.
     await authRepository.clearLocalSession();
     await _forgetFollowQueue();
-    emit(AuthInitial());
+    emit(event.banned ? AuthInitial() : AuthSessionEnded());
+    await _tellServices();
   }
 
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
@@ -329,15 +330,26 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthLogoutRequested event,
     Emitter<AuthState> emit,
   ) async {
-    await notificationService.unregister();
-    await googleAuthService.signOut();
     await authRepository.logout();
     await _forgetFollowQueue();
     emit(AuthInitial());
+    await _tellServices();
   }
 
-  /// The wipe comes first: the calls after it are courtesies to servers, and
-  /// the session they would use has already ended.
+  /// Push and Google, told that the account has left this device. Always after
+  /// the wipe: on a phone without Google's services either can throw or never
+  /// answer, and that used to leave the viewer signed in.
+  Future<void> _tellServices() async {
+    for (final tell in [
+      googleAuthService.signOut,
+      notificationService.unregister,
+    ]) {
+      try {
+        await tell().timeout(const Duration(seconds: 15));
+      } catch (_) {}
+    }
+  }
+
   Future<void> _onAccountDeleted(
     AuthAccountDeleted event,
     Emitter<AuthState> emit,
@@ -345,10 +357,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await authRepository.clearLocalSession();
     await _forgetFollowQueue();
     emit(AuthInitial());
-    try {
-      await googleAuthService.signOut();
-      await notificationService.unregister();
-    } catch (_) {}
+    await _tellServices();
   }
 
   Future<void> _onProfileRefresh(

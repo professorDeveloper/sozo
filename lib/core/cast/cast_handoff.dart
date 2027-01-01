@@ -56,4 +56,16 @@ abstract final class CastHandoff {
     if (position == null || position <= Duration.zero) return null;
     return position;
   }
+
+  /// Where the phone goes on from, once the television has got to [at] of [of].
+  ///
+  /// Short of the end: an episode the television played out would end here as
+  /// well, and the phone go on to the next one in an empty room.
+  static Duration returnPositionFor({
+    required Duration at,
+    required Duration of,
+  }) {
+    final last = of - const Duration(seconds: 5);
+    return last <= Duration.zero || at < last ? at : last;
+  }
 }

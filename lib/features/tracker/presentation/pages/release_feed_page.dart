@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -571,7 +572,9 @@ class _EmptyFeed extends StatelessWidget {
         ItemAppear(
           index: 2,
           child: Text(
-            'release_notify.feed_empty_body'.tr(),
+            defaultTargetPlatform == TargetPlatform.iOS
+                ? 'release_notify.ios_feed_empty_body'.tr()
+                : 'release_notify.feed_empty_body'.tr(),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textSecondary,

@@ -257,17 +257,19 @@ extension _PlayerDesktop on _PlayerPageState {
     return lang == null ? null : (lang, null);
   }
 
-  /// "Continuing from 42:10", with the way back to the beginning. Once, for
-  /// the place this page was opened at.
+  /// "Continuing from 42:10", with the way back to the beginning. On a computer
+  /// for the place this page was opened at, and everywhere for an episode the
+  /// player went on to by itself.
   void _noteResumed(Duration at) {
-    if (!isDesktopPlatform || _resumeNoted) return;
+    if (_resumeNoted) return;
     _resumeNoted = true;
     if (_inParty || _isLive || !DesktopMemory.tellsResume(at)) return;
     _toast(
       'player.continuing_from'.tr(args: [_formatDuration(at)]),
       icon: Icons.history_rounded,
       duration: const Duration(seconds: 8),
-      action: 'tonight.start_over'.tr(),
+      // A remote has no way up to it.
+      action: isTvPlatform ? null : 'tonight.start_over'.tr(),
       onAction: () => _issueSeek(Duration.zero, source: _SeekSource.absolute),
     );
   }

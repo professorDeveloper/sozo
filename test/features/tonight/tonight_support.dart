@@ -9,6 +9,7 @@ import 'package:soplay/core/extensions/source_name.dart';
 import 'package:soplay/core/extractor/provider_manager.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
+import 'package:soplay/features/auth/data/models/user_model.dart';
 import 'package:soplay/features/detail/domain/entities/detail_entity.dart';
 import 'package:soplay/features/detail/domain/entities/related_entity.dart';
 import 'package:soplay/features/detail/domain/repositories/detail_repository.dart';
@@ -64,6 +65,8 @@ class FakeHive implements HiveService {
   bool get isIncognito => incognito;
   @override
   bool get showAdultContent => adult;
+  @override
+  UserModel? getUser() => null;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }

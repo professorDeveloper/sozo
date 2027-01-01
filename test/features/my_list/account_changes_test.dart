@@ -9,6 +9,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/storage/profile_scope.dart';
+import 'package:soplay/features/auth/data/models/user_model.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_event.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_state.dart';
@@ -34,13 +36,19 @@ class _Hive implements HiveService {
   @override
   bool get isLoggedIn => signedIn;
   @override
+  UserModel? getUser() => null;
+  @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 class _Account implements MyListRemoteDataSource {
   final calls = <String>[];
   final rows = <String>{};
+
+  /// Runs while a question about the list is on its way.
+  void Function()? asked;
   Object? error;
+  Object? addError;
   Object? removeError;
   Completer<void>? hold;
 
@@ -58,6 +66,7 @@ class _Account implements MyListRemoteDataSource {
   }) async {
     calls.add('add');
     await _answer();
+    if (addError != null) throw addError!;
     rows.add(contentUrl);
   }
 
@@ -82,6 +91,7 @@ class _Account implements MyListRemoteDataSource {
           synced: true,
         ),
     ];
+    asked?.call();
     await _answer();
     return now;
   }
@@ -96,9 +106,12 @@ void main() {
   late _Account account;
   late StreamController<void> online;
   late MyListRepositoryImpl list;
+  late DateTime now;
 
   setUp(() async {
     await getIt.reset();
+    ProfileScope.reset();
+    now = DateTime(2027);
     for (final box in [
       AppConstants.favoritesBox,
       AppConstants.privateFavoritesBox,
@@ -115,10 +128,12 @@ void main() {
       local,
       hive,
       reconnects: online.stream,
+      now: () => now,
     );
   });
 
   tearDown(() async {
+    ProfileScope.reset();
     await online.close();
     await getIt.reset();
     await Hive.close();
@@ -267,5 +282,173 @@ void main() {
     expect(local.changes(), hasLength(1));
     await local.clearLocalOnly();
     expect(local.changes(), isEmpty);
+  });
+
+  group('with another device on the same account', () {
+    String url(int i) => 'https://src.test/$i';
+    Set<String> here() => {for (final m in local.getAll()) m.contentUrl};
+    Future<void> save(int i, {bool synced = true}) => local.add(
+      FavoriteEntity(
+        provider: 'src',
+        contentUrl: url(i),
+        title: '$i',
+        thumbnail: '',
+      ),
+      synced: synced,
+      addedAt: i,
+    );
+
+    test('a new install takes what the account has', () async {
+      account.rows.addAll([url(1), url(2)]);
+      await list.syncAfterLogin();
+      expect(here(), {url(1), url(2)});
+      expect(account.calls, isEmpty);
+    });
+
+    test('removed over there, it goes here and is not sent back', () async {
+      await save(1);
+      await save(2);
+      account.rows.add(url(1));
+      await list.syncAfterLogin();
+      expect(here(), {url(1)});
+      expect(account.rows, {url(1)});
+      expect(account.calls, isEmpty);
+    });
+
+    test('opening My List is enough for it to go', () async {
+      await save(1);
+      await save(2);
+      account.rows.add(url(1));
+      expect((await list.getFavorites()).getOrNull(), hasLength(1));
+    });
+
+    test('saved signed out, it goes up and stays', () async {
+      await save(1, synced: false);
+      await save(2, synced: false);
+      account.rows.add(url(3));
+      await list.syncAfterLogin();
+      expect(here(), {url(1), url(2), url(3)});
+      expect(account.rows, {url(1), url(2), url(3)});
+      expect(local.getAll().every((m) => m.synced), isTrue);
+    });
+
+    test('saved offline, it outlives an account that lacks it', () async {
+      account.error = Exception('no network');
+      await list.addFavorite(_title);
+      await pumpEventQueue();
+      await list.syncAfterLogin();
+      expect(here(), {_url});
+
+      // The list can be read again before the title could be sent.
+      account
+        ..error = null
+        ..rows.add(url(1))
+        ..addError = Exception('busy');
+      await list.syncAfterLogin();
+      expect(here(), {_url, url(1)});
+
+      account.addError = null;
+      await list.syncAfterLogin();
+      expect(account.rows, {_url, url(1)});
+    });
+
+    test('saved again here and removed there: it is kept', () async {
+      await save(1);
+      account
+        ..rows.add(url(2))
+        ..addError = Exception('no network');
+      await list.addFavorite(local.getAll().single);
+      await pumpEventQueue();
+      await list.syncAfterLogin();
+      expect(here(), {url(1), url(2)});
+      account.addError = null;
+      await list.syncAfterLogin();
+      expect(account.rows, {url(1), url(2)});
+    });
+
+    test('sent while the list was on its way, it is not missed', () async {
+      account
+        ..rows.add(url(1))
+        ..addError = Exception('no network');
+      await list.addFavorite(_title);
+      await pumpEventQueue();
+      // The network comes back after the account wrote its answer.
+      account.asked = () {
+        unawaited(local.dropChange(local.changes().single));
+        unawaited(local.markSynced(_url));
+      };
+      await list.getFavorites();
+      expect(here(), {_url, url(1)});
+    });
+
+    test('an error takes nothing', () async {
+      await save(1);
+      for (final error in [
+        Exception('no network'),
+        const FormatException('not a list'),
+      ]) {
+        account.error = error;
+        await list.syncAfterLogin();
+        expect(here(), {url(1)});
+      }
+    });
+
+    test('an empty account is believed when it is so twice', () async {
+      await save(1);
+      await save(2);
+      await list.syncAfterLogin();
+      await list.getFavorites();
+      expect(here(), {url(1), url(2)});
+      expect(account.calls, isEmpty, reason: 'nor is anything sent back');
+
+      now = now.add(MyListRepositoryImpl.emptyWait);
+      await list.getFavorites();
+      expect(here(), isEmpty);
+    });
+
+    test('a mistake in between does not count', () async {
+      await save(1);
+      await list.getFavorites();
+      account.rows.add(url(1));
+      await list.getFavorites();
+
+      now = now.add(MyListRepositoryImpl.emptyWait);
+      account.rows.clear();
+      await list.getFavorites();
+      expect(here(), {url(1)});
+    });
+
+    test('what a full account had no room for stays here', () async {
+      for (var i = 0; i < MyListRemoteDataSource.capacity + 2; i++) {
+        await save(i);
+        if (i > 1) account.rows.add(url(i));
+      }
+      await list.syncAfterLogin();
+      expect(here(), hasLength(MyListRemoteDataSource.capacity + 2));
+      expect(account.calls, isEmpty, reason: 'it would push others out');
+
+      // One removed over there: that one goes, the two stay, now with room
+      // for the newer of them.
+      account.rows.remove(url(50));
+      await list.syncAfterLogin();
+      expect(here(), isNot(contains(url(50))));
+      expect(here(), containsAll([url(0), url(1)]));
+      expect(account.rows, contains(url(1)));
+      expect(account.rows, isNot(contains(url(0))));
+    });
+
+    test('an answer for the profile that left changes nothing', () async {
+      final theirs = await Hive.openBox(
+        '${AppConstants.favoritesBox}__p_kid',
+        bytes: Uint8List(0),
+      );
+      await save(1);
+      account.rows.add(url(2));
+      account.asked = () => ProfileScope.set(namespace: 'kid');
+      await list.syncAfterLogin();
+      expect(theirs.isEmpty, isTrue);
+      ProfileScope.reset();
+      expect(here(), {url(1)});
+    });
   });
 }

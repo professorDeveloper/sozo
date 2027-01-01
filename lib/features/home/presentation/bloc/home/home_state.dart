@@ -60,3 +60,22 @@ class HomeLoaded extends HomeState {
     collectionLoading,
   ];
 }
+
+/// The Home that was there, after a refresh of it failed.
+class HomeRefreshFailed extends HomeLoaded {
+  HomeRefreshFailed(HomeLoaded kept)
+    : super(
+        kept.genres,
+        kept.homeData,
+        collectionTitle: kept.collectionTitle,
+        collectionItems: kept.collectionItems,
+        collectionLoading: kept.collectionLoading,
+      );
+
+  /// Every failure is its own, or the second in a row would not be emitted
+  /// and whoever waits for it would wait for ever.
+  final Object _failure = Object();
+
+  @override
+  List<Object?> get props => [...super.props, _failure];
+}

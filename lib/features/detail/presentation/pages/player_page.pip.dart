@@ -161,7 +161,8 @@ extension _PlayerPip on _PlayerPageState {
       return;
     }
     final wasPlaying = c.value.isPlaying;
-    final position = c.value.position.inMilliseconds;
+    final position = _placeNow.inMilliseconds;
+    _awayUrl = url;
     await c.pause();
     if (!mounted) return;
     _hideTimer?.cancel();
@@ -198,28 +199,42 @@ extension _PlayerPip on _PlayerPageState {
     final at = Duration(
       milliseconds: (args['positionMs'] as num?)?.toInt() ?? 0,
     );
+    final ours = at > Duration.zero && _awayUrl == _videoUrl;
     switch (call.method) {
       case 'progress':
         // The player here stands still meanwhile, and the app may well be
         // closed from under the window.
-        if (at <= Duration.zero) return;
-        _iosPipAt = at;
+        if (!ours) return;
+        _noteMoved(at);
+        _awayAt = at;
         _saveHistory(notify: false);
       case 'failed':
         _endIosPip();
+        await _bringBack(c, _awayAt);
       case 'stopped':
         _endIosPip();
-        if (at > Duration.zero) {
-          _iosPipAt = at;
-          await c.seekTo(at);
-          _iosPipAt = null;
-        }
+        await _bringBack(c, ours ? at : _awayAt);
         // Back in the app it plays on if it was playing; closed from the
         // window it stays paused, as the system player left it.
         if (mounted && args['playing'] == true && args['restored'] == true) {
           _resumeAfterPause = true;
           _resumeOnceUnlocked();
         }
+    }
+  }
+
+  /// The picture is here again, and [at] is where it got to elsewhere.
+  Future<void> _bringBack(PlayerController c, Duration? at) async {
+    if (at == null) return;
+    _awayAt = at;
+    _saveHistory(notify: false);
+    _noteMoved(at);
+    try {
+      await c.seekTo(at);
+    } catch (e) {
+      _plog('seek after coming back failed: $e', level: LogLevel.warn);
+    } finally {
+      _awayAt = null;
     }
   }
 

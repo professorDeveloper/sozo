@@ -1,6 +1,4 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,13 +7,13 @@ import 'package:url_launcher/url_launcher.dart';
 Future<bool> openAppSettings() async {
   if (kIsWeb) return false;
   try {
-    if (Platform.isAndroid) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
       return await const MethodChannel(
             'soplay/platform',
           ).invokeMethod<bool>('openAppSettings') ??
           false;
     }
-    if (Platform.isIOS) {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
       return await launchUrl(Uri.parse('app-settings:'));
     }
   } catch (_) {}
