@@ -244,7 +244,10 @@ void main() {
         // AVPlayer gives up on, and the length it is given has to be the TS
         // left after the picture rather than the upstream file's.
         expect(res.statusCode, 206);
-        expect(res.headers.value('content-range'), 'bytes 0-${ts.length - 1}/${ts.length}');
+        expect(
+          res.headers.value('content-range'),
+          'bytes 0-${ts.length - 1}/${ts.length}',
+        );
         expect(res.data, ts);
       },
     );
@@ -350,6 +353,36 @@ void main() {
         contains('$base/cdn/manifest/video/variant_low.m3u8?sec=tok'),
       );
       expect(body, contains('$base/cdn/manifest/video/variant_high.m3u8'));
+    });
+
+    test('a key elsewhere on the host is asked for where it is', () async {
+      upstream
+        ..respond(
+          path: '/playlist/7',
+          contentType: 'application/vnd.apple.mpegurl',
+          body:
+              '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="/storage/enc.key"\n'
+              '#EXTINF:5,\nseg.ts\n',
+        )
+        ..respond(
+          path: '/storage/enc.key',
+          contentType: 'application/octet-stream',
+          body: '0123456789abcdef',
+        );
+      final url = await proxy.register(
+        upstreamUrl: '${upstream.origin}/playlist/7?rendition=480p',
+        headers: const {},
+      );
+      final body = await _httpGetString(url);
+      final key = RegExp('URI="([^"]+)"').firstMatch(body)!.group(1)!;
+      expect(
+        await _httpGetString(Uri.parse(url).resolve(key).toString()),
+        '0123456789abcdef',
+      );
+      expect(
+        body,
+        contains(RegExp(r'^/hls/[a-f0-9]+/playlist/seg\.ts$', multiLine: true)),
+      );
     });
 
     test('rewrites cross-host segment URIs into base64 _h/ form', () async {
