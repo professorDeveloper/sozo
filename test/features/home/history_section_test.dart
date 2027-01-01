@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
 import 'package:soplay/features/home/presentation/widgets/home_history_section.dart';
+import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 
 HistoryItem _item(int n, {int position = 600000}) => HistoryItem(
   contentUrl: 'u$n',
@@ -106,6 +107,13 @@ void main() {
     expect(find.text('Play'), findsNothing);
     expect(find.textContaining('episode'), findsNothing);
     expect(find.text('home.minutes_left'), findsNWidgets(2));
+  });
+
+  testWidgets('a small card shows the poster whole', (tester) async {
+    await _show(tester, [_item(1), _item(2)]);
+    await tester.pump(const Duration(seconds: 1));
+    final cover = tester.getSize(find.byType(HomeNetworkImage).last);
+    expect(cover.width / cover.height, closeTo(2 / 3, 0.03));
   });
 
   for (final direction in TextDirection.values) {
