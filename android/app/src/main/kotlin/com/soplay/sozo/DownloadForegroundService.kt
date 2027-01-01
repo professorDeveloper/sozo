@@ -334,9 +334,10 @@ class DownloadForegroundService : Service() {
         // waited out the queue's backoff before a new request resumed it. It
         // resumes here, at once, from the bytes already on disk.
         var round = 0
+        var inPieces = true
         while (true) {
             try {
-                val got = downloadFileOnce(id, title, url, artefactPath, part, headers, token, total)
+                val got = downloadFileOnce(id, title, url, artefactPath, part, headers, token, total, inPieces)
                 written = got.first
                 total = got.second
                 if (token.get()) return Transferred(written, total, written)
@@ -345,6 +346,8 @@ class DownloadForegroundService : Service() {
                     continue
                 }
                 break
+            } catch (e: PieceRefused) {
+                inPieces = false
             } catch (e: IOException) {
                 if (token.get() || !isResumable(e) || round >= FILE_RESUMES) throw e
                 round++
@@ -367,6 +370,7 @@ class DownloadForegroundService : Service() {
 
         target.delete()
         if (!part.renameTo(target)) throw IOException("could not finish the file")
+        FilePieces.clear(part)
         return Transferred(written, written, written)
     }
 
@@ -379,7 +383,8 @@ class DownloadForegroundService : Service() {
         part: File,
         headers: Map<String, String>,
         token: Task,
-        knownTotal: Long
+        knownTotal: Long,
+        inPieces: Boolean
     ): Pair<Long, Long> {
         // Resume from the partial, never from the finished name: a file at the
         // final name is a download that already succeeded.
@@ -408,6 +413,21 @@ class DownloadForegroundService : Service() {
         updateState(id, title, url, artefactPath, STATUS_DOWNLOADING, written, total, written, null, token)
         updateProgressNotification(id, title, written, total)
 
+        val ranges = code == HttpURLConnection.HTTP_PARTIAL ||
+            connection.getHeaderField("Accept-Ranges").orEmpty().contains("bytes", ignoreCase = true)
+        if (inPieces && ranges && total - written >= FilePieces.PIECE * 2) {
+            val told = AtomicLong()
+            FilePieces(part, total) { from, until -> openPiece(url, headers, from, until, total) }
+                .fetch(body, FILE_WORKERS, { token.get() }) { have ->
+                    val now = System.currentTimeMillis()
+                    val last = told.get()
+                    if (now - last >= 250 && told.compareAndSet(last, now)) {
+                        reportProgress(id, title, url, artefactPath, have, total, have, token)
+                    }
+                }
+            return part.length() to total
+        }
+
         body.use { input ->
             FileOutputStream(part, append).use { output ->
                 val buffer = ByteArray(IO_BUFFER)
@@ -424,6 +444,18 @@ class DownloadForegroundService : Service() {
             }
         }
         return written to total
+    }
+
+    /** Exactly [from] until [until] of a file that is [total] long. */
+    private fun openPiece(url: String, headers: Map<String, String>, from: Long, until: Long, total: Long): InputStream {
+        val connection = openConnection(url, headers, 0L, HlsDownloadPlaylist.ByteRange(from, until - from))
+        val code = connection.responseCode
+        val range = connection.getHeaderField("Content-Range").orEmpty()
+        if (code == HttpURLConnection.HTTP_PARTIAL && range.startsWith("bytes $from-") && range.endsWith("/$total")) {
+            return connection.inputStream
+        }
+        connection.disconnect()
+        throw PieceRefused("HTTP $code for a piece ($range)", passing = code == 429 || code == 503)
     }
 
     /**
@@ -1346,6 +1378,7 @@ class DownloadForegroundService : Service() {
 
         private const val MAX_CONCURRENT = 2
         private const val SEGMENT_WORKERS = 4
+        private const val FILE_WORKERS = 4
         private const val PAGE_WORKERS = 3
         private const val FILE_RESUMES = 3
         private const val PERSIST_INTERVAL_MS = 1_000L
