@@ -105,7 +105,7 @@ extension _PlayerSubtitles on _PlayerPageState {
       try {
         final bytes = await File(sub.file).readAsBytes();
         if (stale()) return null;
-        final local = parseSubtitleBytes(
+        final local = await parseSubtitleFile(
           bytes,
           url: sub.file,
           declaredFormat: declaredFormat,
@@ -168,7 +168,7 @@ extension _PlayerSubtitles on _PlayerPageState {
       final cipher = sub.cipher;
       if (cipher != null) bytes = await cipher.decryptBytes(bytes);
       if (stale()) return null;
-      result = parseSubtitleBytes(
+      result = await parseSubtitleFile(
         bytes,
         url: sub.file,
         declaredFormat: declaredFormat,
@@ -1229,7 +1229,7 @@ extension _PlayerSubtitles on _PlayerPageState {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      final parsed = parseSubtitleBytes(
+      final parsed = await parseSubtitleFile(
         response.data ?? const <int>[],
         url: sub.url,
         declaredFormat: sub.format,

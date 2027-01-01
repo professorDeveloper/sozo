@@ -3258,7 +3258,9 @@ extension _PlayerMedia on _PlayerPageState {
       if (!mounted || key != _thumbnailsKey) return;
       final body = response.data;
       if (body != null && body.isNotEmpty) {
-        _vttThumbnails = parseVttThumbnails(body, url);
+        final cues = await parseVttThumbnailTrack(body, url);
+        if (!mounted || key != _thumbnailsKey) return;
+        _vttThumbnails = cues;
         _plog('loaded ${_vttThumbnails.length} VTT thumbnails');
         _precacheSpriteSheets();
       }

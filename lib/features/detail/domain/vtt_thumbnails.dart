@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 /// One cue of a WebVTT thumbnail track: a picture, or a cell of a sprite sheet,
 /// for a stretch of the video.
 class VttThumbnail {
@@ -37,6 +39,15 @@ Duration _timeOf(Match m, int group) => Duration(
   seconds: int.parse(m.group(group + 2)!),
   milliseconds: int.parse(m.group(group + 3)!),
 );
+
+/// [parseVttThumbnails], beside the picture when the track is a long one.
+Future<List<VttThumbnail>> parseVttThumbnailTrack(
+  String vttBody,
+  String baseUrl,
+) async {
+  List<VttThumbnail> parse() => parseVttThumbnails(vttBody, baseUrl);
+  return vttBody.length < 64 * 1024 ? parse() : Isolate.run(parse);
+}
 
 /// The cues of a thumbnail track, with image addresses resolved against
 /// [baseUrl], the track's own address.
