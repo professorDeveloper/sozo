@@ -291,7 +291,12 @@ class _MalLinkSheetState extends State<MalLinkSheet> {
     }
     return ListView.separated(
       controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+      padding: EdgeInsets.fromLTRB(
+        14,
+        0,
+        14,
+        MediaQuery.paddingOf(context).bottom + 24,
+      ),
       itemCount: _results.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (_, i) => _ResultTile(

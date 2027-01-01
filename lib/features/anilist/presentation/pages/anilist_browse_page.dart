@@ -387,7 +387,12 @@ class _MediaSheet extends StatelessWidget {
       maxChildSize: 0.92,
       builder: (context, scroll) => ListView(
         controller: scroll,
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          10,
+          16,
+          MediaQuery.paddingOf(context).bottom + 28,
+        ),
         children: [
           Center(
             child: Container(

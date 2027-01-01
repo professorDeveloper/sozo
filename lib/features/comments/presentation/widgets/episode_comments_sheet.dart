@@ -37,7 +37,10 @@ Future<void> showEpisodeComments(
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => SizedBox(height: size.height * 0.75, child: panel),
+      builder: (_) => SizedBox(
+        height: size.height * 0.75,
+        child: SafeArea(top: false, child: panel),
+      ),
     );
   }
   // The panel sits on the end edge: it slides in from there, and the inset on
