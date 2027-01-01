@@ -13,7 +13,9 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import org.json.JSONArray
@@ -27,6 +29,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -102,6 +105,29 @@ class DownloadForegroundService : Service() {
     }
 
     private var watchingNetwork = false
+    private val mainThread = Handler(Looper.getMainLooper())
+    private var lastStartId = 0
+
+    /**
+     * One run of a download: true once it is told to stop, with the reason.
+     *
+     * Kept with the run rather than by download id, because a resume can start
+     * the next run before the last one has let go, and by id the last one
+     * cleared away what belonged to the next.
+     */
+    private class Task(val wifiOnly: Boolean) : AtomicBoolean(false) {
+        @Volatile
+        var reason: String? = null
+            private set
+
+        /** Down once the run touches neither files nor state any more. */
+        val finished = CountDownLatch(1)
+
+        fun stop(why: String) {
+            reason = why
+            set(true)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -120,12 +146,16 @@ class DownloadForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         when (intent?.action) {
             ACTION_START -> startTask(intent)
             ACTION_CANCEL -> stopTask(intent.getStringExtra(EXTRA_ID).orEmpty(), STOP_CANCEL)
             ACTION_PAUSE -> stopTask(intent.getStringExtra(EXTRA_ID).orEmpty(), STOP_PAUSE)
-            ACTION_CANCEL_ALL -> cancelAllTasks()
+            ACTION_CANCEL_ALL -> activeTasks.values.forEach { it.stop(STOP_CANCEL) }
         }
+        // Not after a start: one that was asked for as a foreground service and
+        // stops before it is one takes the app down.
+        if (intent?.action != ACTION_START && activeTasks.isEmpty()) stopWhenIdle()
         // START_NOT_STICKY, not START_STICKY. A restart with a null intent used
         // to bring the service back with nothing to do, so it sat in the
         // foreground holding a notification for a download that no longer
@@ -152,6 +182,24 @@ class DownloadForegroundService : Service() {
         stopSelf()
     }
 
+    /**
+     * Leaves the foreground once nothing is running. Main thread only: starts
+     * arrive there too, so one cannot slip in between the look and the stop. One
+     * that is on its way has a newer id than [lastStartId], and keeps the
+     * service.
+     */
+    private fun stopWhenIdle() {
+        if (activeTasks.isEmpty()) {
+            stopForegroundCompat()
+            stopSelf(lastStartId)
+        } else {
+            notificationManager.notify(
+                SUMMARY_NOTIFICATION_ID,
+                buildSummaryNotification("${activeTasks.size} downloads running")
+            )
+        }
+    }
+
     private fun startTask(intent: Intent) {
         val id = intent.getStringExtra(EXTRA_ID).orEmpty()
         val artefactPath = intent.getStringExtra(EXTRA_LOCAL_PATH).orEmpty()
@@ -172,19 +220,10 @@ class DownloadForegroundService : Service() {
         } else if (url.isEmpty()) {
             return
         }
-        // A resume issued while the previous task is still stopping used to be
-        // dropped here in silence: the row sat at `pending` for ever and the
-        // only way out was to remove and re-add the download. A task that has
-        // already been told to stop is not a reason to refuse the next start —
-        // its own worker will see the token and exit.
-        val running = activeTasks[id]
-        if (running != null && !running.get()) return
-        if (running != null) {
-            // Let the outgoing worker finish writing its terminal state before
-            // this one overwrites it, or a pause can land after the restart and
-            // freeze the row at `paused` while bytes are moving.
-            waitForTaskToClear(id)
-        }
+        // A task that has already been told to stop is not a reason to refuse the
+        // next start. It is replaced at once, here, so that a pause or a cancel
+        // arriving next reaches the new one; the new one's worker waits for it.
+        if (activeTasks[id]?.get() == false) return
 
         val title = intent.getStringExtra(EXTRA_TITLE).takeUnless { it.isNullOrBlank() }
             ?: getString(R.string.download_running)
@@ -195,6 +234,7 @@ class DownloadForegroundService : Service() {
         // with nothing on screen able to stop it. [networkWatch] keeps checking
         // for as long as the transfer runs; this is only the first check.
         if (wifiOnly && !isOnAllowedNetwork()) {
+            activeTasks.remove(id)
             updateState(
                 id, title, url, artefactPath, STATUS_PAUSED, 0, 0, 0,
                 WAITING_FOR_WIFI
@@ -202,24 +242,22 @@ class DownloadForegroundService : Service() {
             return
         }
 
-        val token = AtomicBoolean(false)
-        activeTasks[id] = token
-        // Remembered so the network watch knows which transfers it may stop. A
-        // download started with the setting off is the viewer's own choice and
-        // is not interrupted when they walk onto mobile data.
-        if (wifiOnly) wifiOnlyTasks.add(id) else wifiOnlyTasks.remove(id)
+        val token = Task(wifiOnly)
         // `pending` until a worker actually picks it up. The pool holds two, so
         // marking everything `downloading` at submit time made a queue of
         // twenty look like twenty running transfers — and made pausing one of
         // them look like it had done nothing.
-        updateState(id, title, url, artefactPath, STATUS_PENDING, 0, 0, 0, null)
+        val previous = synchronized(stateLock) {
+            activeTasks.put(id, token).also {
+                updateState(id, title, url, artefactPath, STATUS_PENDING, 0, 0, 0, null)
+            }
+        }
 
         if (!enterForeground(title)) {
             // Android 12+ refuses a foreground service started from the
             // background. Recorded rather than crashed: the row can then say
             // so, and the next launch — with the app in front — starts it.
-            activeTasks.remove(id)
-            wifiOnlyTasks.remove(id)
+            activeTasks.remove(id, token)
             updateState(
                 id, title, url, artefactPath, STATUS_FAILED, 0, 0, 0,
                 "the system would not allow a background download to start"
@@ -229,62 +267,37 @@ class DownloadForegroundService : Service() {
 
         executor.execute {
             try {
+                // Both write the same files. Bounded, because the other may be
+                // stuck on a read; it looks at its token before it writes again.
+                previous?.finished?.await(TASK_CLEAR_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 if (token.get()) {
-                    finishStopped(id, title, url, artefactPath)
+                    finishStopped(id, title, url, artefactPath, token)
                     return@execute
                 }
-                updateState(id, title, url, artefactPath, STATUS_DOWNLOADING, 0, 0, 0, null)
+                updateState(id, title, url, artefactPath, STATUS_DOWNLOADING, 0, 0, 0, null, token)
                 val result = when (kind) {
                     KIND_MANGA -> downloadPages(id, title, artefactPath, pageUrls, headers, imageHeaders, token)
                     KIND_HLS -> downloadHls(id, title, url, artefactPath, headers, token, videoHeight, segmentRelay)
                     else -> downloadFile(id, title, url, artefactPath, headers, token)
                 }
                 when {
-                    token.get() -> finishStopped(id, title, url, artefactPath)
-                    else -> finishCompleted(id, title, url, artefactPath, kind, result)
+                    token.get() -> finishStopped(id, title, url, artefactPath, token)
+                    else -> finishCompleted(id, title, url, artefactPath, kind, result, token)
                 }
             } catch (e: Exception) {
                 if (token.get()) {
-                    finishStopped(id, title, url, artefactPath)
-                } else {
-                    updateState(
+                    finishStopped(id, title, url, artefactPath, token)
+                } else if (updateState(
                         id, title, url, artefactPath, STATUS_FAILED, 0, 0, 0,
-                        e.message ?: e.javaClass.simpleName
+                        e.message ?: e.javaClass.simpleName, token
                     )
+                ) {
                     notificationManager.cancel(notificationId(id))
                 }
             } finally {
-                stopReasons.remove(id)
-                activeTasks.remove(id)
-                wifiOnlyTasks.remove(id)
-                if (activeTasks.isEmpty()) {
-                    stopForegroundCompat()
-                    stopSelf()
-                } else {
-                    notificationManager.notify(
-                        SUMMARY_NOTIFICATION_ID,
-                        buildSummaryNotification("${activeTasks.size} downloads running")
-                    )
-                }
-            }
-        }
-    }
-
-    /**
-     * Blocks until [id] is no longer registered, or the wait runs out.
-     *
-     * Bounded because a worker wedged on a socket read must not hold up the
-     * restart for ever — after the budget the new task starts anyway, and the
-     * old one's token is already set so it writes nothing more of consequence.
-     */
-    private fun waitForTaskToClear(id: String) {
-        val deadline = System.currentTimeMillis() + TASK_CLEAR_TIMEOUT_MS
-        while (activeTasks.containsKey(id) && System.currentTimeMillis() < deadline) {
-            try {
-                Thread.sleep(50)
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-                return
+                activeTasks.remove(id, token)
+                token.finished.countDown()
+                mainThread.post { stopWhenIdle() }
             }
         }
     }
@@ -304,7 +317,7 @@ class DownloadForegroundService : Service() {
         url: String,
         artefactPath: String,
         headers: Map<String, String>,
-        token: AtomicBoolean
+        token: Task
     ): Transferred {
         val target = File(artefactPath)
         target.parentFile?.mkdirs()
@@ -360,7 +373,7 @@ class DownloadForegroundService : Service() {
         artefactPath: String,
         part: File,
         headers: Map<String, String>,
-        token: AtomicBoolean,
+        token: Task,
         knownTotal: Long
     ): Pair<Long, Long> {
         // Resume from the partial, never from the finished name: a file at the
@@ -373,6 +386,11 @@ class DownloadForegroundService : Service() {
         // Checked before the partial is touched: a web page now must not cost
         // the bytes an earlier attempt already saved.
         val body = mediaStream(connection)
+        // Stopped while the server was thinking: the file may be another's now.
+        if (token.get()) {
+            body.close()
+            return written to knownTotal
+        }
 
         val append = written > 0 && code == HttpURLConnection.HTTP_PARTIAL
         if (!append) {
@@ -382,19 +400,20 @@ class DownloadForegroundService : Service() {
 
         val declared = connection.getHeaderFieldLong("Content-Length", -1L)
         val total = if (declared > 0) written + declared else knownTotal
-        updateState(id, title, url, artefactPath, STATUS_DOWNLOADING, written, total, written, null)
+        updateState(id, title, url, artefactPath, STATUS_DOWNLOADING, written, total, written, null, token)
         updateProgressNotification(id, title, written, total)
 
         body.use { input ->
             FileOutputStream(part, append).use { output ->
                 val buffer = ByteArray(IO_BUFFER)
                 while (true) {
-                    if (token.get()) break
                     val read = input.read(buffer)
-                    if (read == -1) break
+                    // After the read, which is where a stop finds it waiting:
+                    // what it brings is not added to a file started again.
+                    if (read == -1 || token.get()) break
                     output.write(buffer, 0, read)
                     written += read
-                    reportProgress(id, title, url, artefactPath, written, total, written)
+                    reportProgress(id, title, url, artefactPath, written, total, written, token)
                 }
                 output.flush()
             }
@@ -421,7 +440,7 @@ class DownloadForegroundService : Service() {
         url: String,
         artefactPath: String,
         headers: Map<String, String>,
-        token: AtomicBoolean,
+        token: Task,
         videoHeight: Int,
         segmentRelay: String?
     ): Transferred {
@@ -518,7 +537,7 @@ class DownloadForegroundService : Service() {
             if (token.get()) return@inParallel
             val size = bytes.addAndGet(segment.length())
             val count = done.incrementAndGet().toLong()
-            reportProgress(id, title, url, artefactPath, count, total, size)
+            reportProgress(id, title, url, artefactPath, count, total, size, token)
         }
         if (token.get()) return Transferred(done.get().toLong(), total, bytes.get())
 
@@ -561,7 +580,7 @@ class DownloadForegroundService : Service() {
     private fun inParallel(
         count: Int,
         workers: Int,
-        token: AtomicBoolean,
+        token: Task,
         task: (Int) -> Unit
     ) {
         if (count <= 0) return
@@ -606,7 +625,7 @@ class DownloadForegroundService : Service() {
         pageUrls: List<String>,
         headers: Map<String, String>,
         imageHeaders: List<Map<String, String>>,
-        token: AtomicBoolean
+        token: Task
     ): Transferred {
         val folder = File(folderPath)
         folder.mkdirs()
@@ -627,7 +646,7 @@ class DownloadForegroundService : Service() {
             if (token.get()) return@inParallel
             val size = bytes.addAndGet(page.length())
             val count = done.incrementAndGet().toLong()
-            reportProgress(id, title, "", folderPath, count, pageUrls.size.toLong(), size)
+            reportProgress(id, title, "", folderPath, count, pageUrls.size.toLong(), size, token)
         }
         if (token.get()) return Transferred(done.get().toLong(), pageUrls.size.toLong(), bytes.get())
 
@@ -650,7 +669,8 @@ class DownloadForegroundService : Service() {
         url: String,
         artefactPath: String,
         kind: String,
-        result: Transferred
+        result: Transferred,
+        token: Task
     ) {
         val artefact = File(artefactPath)
         val whole = when (kind) {
@@ -660,16 +680,17 @@ class DownloadForegroundService : Service() {
         if (!whole) {
             updateState(
                 id, title, url, artefactPath, STATUS_FAILED, 0, 0, 0,
-                "the download finished with nothing on disk"
+                "the download finished with nothing on disk", token
             )
             notificationManager.cancel(notificationId(id))
             return
         }
         val size = if (result.sizeBytes > 0) result.sizeBytes else sizeOf(artefact)
-        updateState(
+        val written = updateState(
             id, title, url, artefactPath, STATUS_COMPLETED,
-            result.completedUnits, result.totalUnits, size, null
+            result.completedUnits, result.totalUnits, size, null, token
         )
+        if (!written) return
         notificationManager.notify(
             notificationId(id),
             buildDoneNotification(title, getString(R.string.download_done))
@@ -691,11 +712,12 @@ class DownloadForegroundService : Service() {
      * which nothing ever resumes, so on a hotspot or a flaky line a download
      * was parked for good within a second of starting.
      */
-    private fun finishStopped(id: String, title: String, url: String, artefactPath: String) {
-        val reason = stopReasons[id]
+    private fun finishStopped(id: String, title: String, url: String, artefactPath: String, token: Task) {
+        val reason = token.reason
         if (reason != STOP_PAUSE && reason != STOP_NETWORK && reason != STOP_SYSTEM) {
-            updateState(id, title, url, artefactPath, STATUS_CANCELLED, 0, 0, 0, null)
-            notificationManager.cancel(notificationId(id))
+            if (updateState(id, title, url, artefactPath, STATUS_CANCELLED, 0, 0, 0, null, token)) {
+                notificationManager.cancel(notificationId(id))
+            }
             return
         }
         val held = when (reason) {
@@ -721,8 +743,9 @@ class DownloadForegroundService : Service() {
                 (state?.optLong(KEY_COMPLETED, 0L) ?: 0L) to (folder?.let { sizeOf(it) } ?: 0L)
             }
         }
-        updateState(id, title, url, artefactPath, STATUS_PAUSED, completed, total, size, held)
-        notificationManager.notify(notificationId(id), buildPausedNotification(id, title, completed, total))
+        if (updateState(id, title, url, artefactPath, STATUS_PAUSED, completed, total, size, held, token)) {
+            notificationManager.notify(notificationId(id), buildPausedNotification(id, title, completed, total))
+        }
     }
 
     // --- http ----------------------------------------------------------------
@@ -732,7 +755,7 @@ class DownloadForegroundService : Service() {
         url: String,
         file: File,
         headers: Map<String, String>,
-        token: AtomicBoolean,
+        token: Task,
         range: HlsDownloadPlaylist.ByteRange? = null,
         checkMedia: Boolean = true
     ) {
@@ -752,11 +775,12 @@ class DownloadForegroundService : Service() {
                 val want = range?.length ?: -1L
                 var written = 0L
                 mediaStream(connection, checkMedia).use { input ->
+                    if (token.get()) return
                     FileOutputStream(part, false).use { output ->
                         val buffer = ByteArray(IO_BUFFER)
                         while (true) {
-                            if (token.get()) return
                             val read = input.read(buffer)
+                            if (token.get()) return
                             if (read == -1) break
                             var from = 0
                             var n = read
@@ -782,6 +806,7 @@ class DownloadForegroundService : Service() {
                 if (!part.renameTo(file)) throw IOException("could not finish a part")
                 return
             } catch (e: Exception) {
+                if (token.get()) return
                 part.delete()
                 // A web page is the same web page on the next attempt, and
                 // asking twice more only spends the viewer's data and time.
@@ -928,8 +953,9 @@ class DownloadForegroundService : Service() {
      * continues the episode instead of asking for it again.
      */
     private fun holdWifiOnlyTasks() {
-        if (wifiOnlyTasks.isEmpty() || isOnAllowedNetwork()) return
-        wifiOnlyTasks.toList().forEach { id -> stopTask(id, STOP_NETWORK) }
+        val held = activeTasks.values.filter { it.wifiOnly }
+        if (held.isEmpty() || isOnAllowedNetwork()) return
+        held.forEach { it.stop(STOP_NETWORK) }
     }
 
     private fun connectivity(): ConnectivityManager? =
@@ -1017,16 +1043,7 @@ class DownloadForegroundService : Service() {
      * is over; a paused one is a partial file the next start continues from.
      */
     private fun stopTask(id: String, reason: String) {
-        if (id.isBlank()) return
-        stopReasons[id] = reason
-        activeTasks[id]?.set(true)
-    }
-
-    private fun cancelAllTasks() {
-        activeTasks.forEach { (id, token) ->
-            stopReasons[id] = STOP_CANCEL
-            token.set(true)
-        }
+        activeTasks[id]?.stop(reason)
     }
 
     // --- state ---------------------------------------------------------------
@@ -1047,15 +1064,20 @@ class DownloadForegroundService : Service() {
         artefactPath: String,
         completed: Long,
         total: Long,
-        sizeBytes: Long
+        sizeBytes: Long,
+        token: Task
     ) {
-        updateState(
+        val written = updateState(
             id, title, url, artefactPath, STATUS_DOWNLOADING,
-            completed, total, sizeBytes, null, progress = true
+            completed, total, sizeBytes, null, token, progress = true
         )
-        updateProgressNotification(id, title, completed, total)
+        if (written) updateProgressNotification(id, title, completed, total)
     }
 
+    /**
+     * Writes the row of [id]. A worker names its own [token], and one whose
+     * download has been started again since is not listened to: false.
+     */
     private fun updateState(
         id: String,
         title: String,
@@ -1066,9 +1088,11 @@ class DownloadForegroundService : Service() {
         totalUnits: Long,
         sizeBytes: Long,
         error: String?,
+        token: Task? = null,
         progress: Boolean = false
-    ) {
+    ): Boolean {
         synchronized(stateLock) {
+            if (token != null && activeTasks[id] !== token) return false
             val json = states(this)
             val item = JSONObject()
                 .put("id", id)
@@ -1082,9 +1106,10 @@ class DownloadForegroundService : Service() {
             if (error != null) item.put("error", error)
             json.put(id, item)
             val now = System.currentTimeMillis()
-            if (progress && now - lastPersistedAt < PERSIST_INTERVAL_MS) return
+            if (progress && now - lastPersistedAt < PERSIST_INTERVAL_MS) return true
             lastPersistedAt = now
             prefs(this).edit().putString(PREF_STATES, json.toString()).apply()
+            return true
         }
     }
 
@@ -1348,11 +1373,9 @@ class DownloadForegroundService : Service() {
          * see because the other nine keep going.
          */
         private val executor = Executors.newFixedThreadPool(MAX_CONCURRENT)
-        private val activeTasks = ConcurrentHashMap<String, AtomicBoolean>()
-        private val stopReasons = ConcurrentHashMap<String, String>()
 
-        /** The transfers the network watch is allowed to stop. */
-        private val wifiOnlyTasks = ConcurrentHashMap.newKeySet<String>()
+        /** The newest task of each download. */
+        private val activeTasks = ConcurrentHashMap<String, Task>()
 
         private val lastNotifiedAt = ConcurrentHashMap<String, Long>()
         private val stateLock = Any()
