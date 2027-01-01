@@ -686,17 +686,6 @@
     "section_about": "ABOUT",
     "developer": "Developer",
     "website": "Website",
-    "server": "Server",
-    "expired": "Expired",
-    "support_title": "Keep Sozo Running",
-    "server_expired": "Server Expired",
-    "days": "Days",
-    "hours": "Hours",
-    "min": "Min",
-    "sec": "Sec",
-    "support_body_expired": "The server has expired and content can no longer be loaded. Your support can help bring it back online.",
-    "support_body": "Sozo relies on a server that needs periodic renewal. If you enjoy using the app, your support helps keep everything running smoothly.",
-    "support_developer": "Support the Developer",
     "section_appearance": "APPEARANCE",
     "native_window_bar": "Native window bar",
     "native_window_bar_subtitle": "Use Windows' standard title bar instead of the app's custom one.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "When something new arrives, you'll see it here.",
     "time_now": "now",
     "time_minutes": "{} min",
-    "time_hours": "{} h",
-    "time_days": "{} d"
+    "time_hours": "{} h"
   },
   "manga": {
     "sources_title": "Manga Sources",

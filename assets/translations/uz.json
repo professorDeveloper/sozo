@@ -686,17 +686,6 @@
     "section_about": "HAQIDA",
     "developer": "Dasturchi",
     "website": "Veb-sayt",
-    "server": "Server",
-    "expired": "Muddati tugagan",
-    "support_title": "Sozo'ni ishlab turishiga yordam bering",
-    "server_expired": "Server muddati tugadi",
-    "days": "Kun",
-    "hours": "Soat",
-    "min": "Daqiqa",
-    "sec": "Soniya",
-    "support_body_expired": "Server muddati tugadi va kontent yuklanmayapti. Sizning yordamingiz uni qayta ishga tushirishga ko'maklashadi.",
-    "support_body": "Sozo vaqti-vaqti bilan yangilanishi kerak bo'lgan serverga tayanadi. Ilova sizga yoqsa, yordamingiz hammasini muammosiz ishlab turishiga xizmat qiladi.",
-    "support_developer": "Dasturchini qo'llab-quvvatlash",
     "section_appearance": "KO'RINISH",
     "native_window_bar": "Tizim oyna paneli",
     "native_window_bar_subtitle": "Ilovaning maxsus paneli o'rniga Windows'ning standart sarlavha panelidan foydalaning.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "Yangi narsa kelganda, shu yerda ko'rasiz.",
     "time_now": "hozir",
     "time_minutes": "{} daq",
-    "time_hours": "{} soat",
-    "time_days": "{} kun"
+    "time_hours": "{} soat"
   },
   "manga": {
     "sources_title": "Manga manbalari",

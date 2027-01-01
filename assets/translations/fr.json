@@ -686,17 +686,6 @@
     "section_about": "À PROPOS",
     "developer": "Développeur",
     "website": "Site web",
-    "server": "Serveur",
-    "expired": "Expiré",
-    "support_title": "Garde Sozo en ligne",
-    "server_expired": "Serveur expiré",
-    "days": "Jours",
-    "hours": "Heures",
-    "min": "Min",
-    "sec": "Sec",
-    "support_body_expired": "Le serveur a expiré et le contenu ne peut plus être chargé. Ton soutien peut aider à le remettre en ligne.",
-    "support_body": "Sozo repose sur un serveur qu’il faut renouveler régulièrement. Si l’appli te plaît, ton soutien aide à ce que tout continue de tourner.",
-    "support_developer": "Soutenir le développeur",
     "section_appearance": "APPARENCE",
     "native_window_bar": "Barre de fenêtre native",
     "native_window_bar_subtitle": "Utiliser la barre de titre standard de Windows au lieu de celle de l’appli.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "Dès qu’il y aura du nouveau, tu le verras ici.",
     "time_now": "à l’instant",
     "time_minutes": "{} min",
-    "time_hours": "{} h",
-    "time_days": "{} j"
+    "time_hours": "{} h"
   },
   "manga": {
     "sources_title": "Sources manga",

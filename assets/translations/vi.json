@@ -686,17 +686,6 @@
     "section_about": "GIỚI THIỆU",
     "developer": "Nhà phát triển",
     "website": "Trang web",
-    "server": "Máy chủ",
-    "expired": "Đã hết hạn",
-    "support_title": "Giúp Sozo tiếp tục hoạt động",
-    "server_expired": "Máy chủ đã hết hạn",
-    "days": "Ngày",
-    "hours": "Giờ",
-    "min": "Phút",
-    "sec": "Giây",
-    "support_body_expired": "Máy chủ đã hết hạn nên không thể tải nội dung nữa. Sự ủng hộ của bạn có thể giúp máy chủ hoạt động trở lại.",
-    "support_body": "Sozo phụ thuộc vào một máy chủ cần gia hạn định kỳ. Nếu bạn thích ứng dụng, sự ủng hộ của bạn giúp mọi thứ chạy ổn định.",
-    "support_developer": "Ủng hộ nhà phát triển",
     "section_appearance": "GIAO DIỆN",
     "native_window_bar": "Thanh cửa sổ hệ thống",
     "native_window_bar_subtitle": "Dùng thanh tiêu đề chuẩn của Windows thay cho thanh riêng của ứng dụng.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "Khi có gì mới, bạn sẽ thấy ở đây.",
     "time_now": "vừa xong",
     "time_minutes": "{} phút",
-    "time_hours": "{} giờ",
-    "time_days": "{} ngày"
+    "time_hours": "{} giờ"
   },
   "manga": {
     "sources_title": "Nguồn manga",

@@ -686,17 +686,6 @@
     "section_about": "حول",
     "developer": "المطوّر",
     "website": "الموقع",
-    "server": "الخادم",
-    "expired": "منتهي",
-    "support_title": "ساعد في استمرار Sozo",
-    "server_expired": "انتهت صلاحية الخادم",
-    "days": "يوم",
-    "hours": "ساعة",
-    "min": "دقيقة",
-    "sec": "ثانية",
-    "support_body_expired": "انتهت صلاحية الخادم ولم يعد بالإمكان تحميل المحتوى. دعمك قد يساعد في إعادته للعمل.",
-    "support_body": "يعتمد Sozo على خادم يحتاج تجديداً دورياً. إذا كنت تستمتع بالتطبيق، فدعمك يساعد على استمرار كل شيء بسلاسة.",
-    "support_developer": "ادعم المطوّر",
     "section_appearance": "المظهر",
     "native_window_bar": "شريط النافذة الأصلي",
     "native_window_bar_subtitle": "استخدم شريط عنوان Windows القياسي بدل شريط التطبيق المخصّص.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "عند وصول شيء جديد، ستجده هنا.",
     "time_now": "الآن",
     "time_minutes": "{} د",
-    "time_hours": "{} س",
-    "time_days": "{} ي"
+    "time_hours": "{} س"
   },
   "manga": {
     "sources_title": "مصادر المانغا",

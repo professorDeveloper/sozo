@@ -686,17 +686,6 @@
     "section_about": "HAKKINDA",
     "developer": "Geliştirici",
     "website": "Web sitesi",
-    "server": "Sunucu",
-    "expired": "Süresi doldu",
-    "support_title": "Sozo’yu ayakta tut",
-    "server_expired": "Sunucunun süresi doldu",
-    "days": "Gün",
-    "hours": "Saat",
-    "min": "Dk",
-    "sec": "Sn",
-    "support_body_expired": "Sunucunun süresi doldu ve içerik artık yüklenemiyor. Desteğin onu yeniden çevrimiçi yapabilir.",
-    "support_body": "Sozo, düzenli olarak yenilenmesi gereken bir sunucuya dayanıyor. Uygulamayı seviyorsan desteğin her şeyin sorunsuz sürmesine yardım eder.",
-    "support_developer": "Geliştiriciyi destekle",
     "section_appearance": "GÖRÜNÜM",
     "native_window_bar": "Yerel pencere çubuğu",
     "native_window_bar_subtitle": "Uygulamanın kendi çubuğu yerine Windows’un standart başlık çubuğunu kullan.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "Yeni bir şey geldiğinde burada göreceksin.",
     "time_now": "şimdi",
     "time_minutes": "{} dk",
-    "time_hours": "{} sa",
-    "time_days": "{} g"
+    "time_hours": "{} sa"
   },
   "manga": {
     "sources_title": "Manga kaynakları",

@@ -686,17 +686,6 @@
     "section_about": "DERBARÊ",
     "developer": "Pêşdebir",
     "website": "Malper",
-    "server": "Server",
-    "expired": "Dema wê derbas bû",
-    "support_title": "Sozo bixebitîne",
-    "server_expired": "Dema serverê derbas bû",
-    "days": "Roj",
-    "hours": "Saet",
-    "min": "Deq",
-    "sec": "Çirk",
-    "support_body_expired": "Dema serverê derbas bûye û naverok êdî nayê barkirin. Piştgiriya te dikare alîkariyê bike ku ew dîsa bixebite.",
-    "support_body": "Sozo bi serverekî ve girêdayî ye ku divê carina were nûkirin. Ger tu ji sepanê hez dikî, piştgiriya te dibe alîkar ku her tişt bi rêkûpêk bixebite.",
-    "support_developer": "Piştgiriya pêşdebir bike",
     "section_appearance": "XUYANG",
     "native_window_bar": "Darika pencereyê ya xwecihî",
     "native_window_bar_subtitle": "Li şûna ya taybet a sepanê darika sernavê ya standard a Windows bi kar bîne.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "Dema tiştekî nû bê, tu yê li vir bibînî.",
     "time_now": "niha",
     "time_minutes": "{} deq",
-    "time_hours": "{} s",
-    "time_days": "{} r"
+    "time_hours": "{} s"
   },
   "manga": {
     "sources_title": "Çavkaniyên mangayê",

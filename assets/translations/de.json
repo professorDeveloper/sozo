@@ -686,17 +686,6 @@
     "section_about": "ÜBER",
     "developer": "Entwickler",
     "website": "Website",
-    "server": "Server",
-    "expired": "Abgelaufen",
-    "support_title": "Halte Sozo am Laufen",
-    "server_expired": "Server abgelaufen",
-    "days": "Tage",
-    "hours": "Std.",
-    "min": "Min.",
-    "sec": "Sek.",
-    "support_body_expired": "Der Server ist abgelaufen und Inhalte lassen sich nicht mehr laden. Mit deiner Unterstützung kommt er zurück.",
-    "support_body": "Sozo läuft auf einem Server, der regelmäßig verlängert werden muss. Wenn dir die App gefällt, hilft deine Unterstützung, dass alles rundläuft.",
-    "support_developer": "Entwickler unterstützen",
     "section_appearance": "DARSTELLUNG",
     "native_window_bar": "Native Fensterleiste",
     "native_window_bar_subtitle": "Die Standard-Titelleiste von Windows statt der eigenen der App verwenden.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "Sobald etwas Neues eintrifft, siehst du es hier.",
     "time_now": "jetzt",
     "time_minutes": "{} Min.",
-    "time_hours": "{} Std.",
-    "time_days": "{} T."
+    "time_hours": "{} Std."
   },
   "manga": {
     "sources_title": "Manga-Quellen",

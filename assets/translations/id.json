@@ -686,17 +686,6 @@
     "section_about": "TENTANG",
     "developer": "Pengembang",
     "website": "Situs web",
-    "server": "Server",
-    "expired": "Kedaluwarsa",
-    "support_title": "Bantu Sozo tetap jalan",
-    "server_expired": "Server kedaluwarsa",
-    "days": "Hari",
-    "hours": "Jam",
-    "min": "Mnt",
-    "sec": "Dtk",
-    "support_body_expired": "Server sudah kedaluwarsa dan konten tidak bisa dimuat lagi. Dukunganmu bisa membantu menghidupkannya kembali.",
-    "support_body": "Sozo bergantung pada server yang harus diperpanjang berkala. Kalau kamu suka aplikasinya, dukunganmu membantu semuanya tetap berjalan lancar.",
-    "support_developer": "Dukung pengembang",
     "section_appearance": "TAMPILAN",
     "native_window_bar": "Bilah jendela bawaan",
     "native_window_bar_subtitle": "Pakai bilah judul standar Windows, bukan milik aplikasi.",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "Begitu ada yang baru, kamu akan melihatnya di sini.",
     "time_now": "sekarang",
     "time_minutes": "{} mnt",
-    "time_hours": "{} jam",
-    "time_days": "{} hr"
+    "time_hours": "{} jam"
   },
   "manga": {
     "sources_title": "Sumber manga",

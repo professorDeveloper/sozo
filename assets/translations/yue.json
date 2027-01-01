@@ -686,17 +686,6 @@
     "section_about": "關於",
     "developer": "開發者",
     "website": "網站",
-    "server": "伺服器",
-    "expired": "已過期",
-    "support_title": "撐住 Sozo 繼續運作",
-    "server_expired": "伺服器已過期",
-    "days": "日",
-    "hours": "時",
-    "min": "分",
-    "sec": "秒",
-    "support_body_expired": "伺服器已經過期，載入唔到內容。你嘅支持可以幫佢盡快返返上線。",
-    "support_body": "Sozo 靠一部要定期續期嘅伺服器運作。如果你鍾意用呢個 app，你嘅支持可以幫手令一切順暢運作。",
-    "support_developer": "支持開發者",
     "section_appearance": "外觀",
     "native_window_bar": "原生視窗列",
     "native_window_bar_subtitle": "用 Windows 標準標題列，唔用 app 自訂嗰個。",
@@ -1340,8 +1329,7 @@
     "empty_subtitle": "有新嘢嘅時候，你會喺呢度見到。",
     "time_now": "而家",
     "time_minutes": "{} 分鐘",
-    "time_hours": "{} 小時",
-    "time_days": "{} 日"
+    "time_hours": "{} 小時"
   },
   "manga": {
     "sources_title": "漫畫來源",

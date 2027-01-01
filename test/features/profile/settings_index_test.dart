@@ -42,8 +42,8 @@ const _notSettings = {
 
 /// Rows of an indexed page that are not worth finding by name.
 const _notSearchable = {
-  // Facts and links on the About page.
-  'profile.developer', 'profile.server',
+  // A fact on the About page.
+  'profile.developer',
   // There only while a newer version is out.
   'update.new_version',
   // Makes a new profile; "Manage profiles" is the result for it.
