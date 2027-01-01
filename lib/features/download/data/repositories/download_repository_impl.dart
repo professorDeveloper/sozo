@@ -1223,6 +1223,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
         _pendingIntent.remove(state.id);
       }
       final status = reported;
+      // From the notification. The service stops and leaves the part file here.
+      final cancelled = state.status == 'cancelled';
+      if (cancelled && !item.wasCancelled) await _storage.deleteItem(item.id);
 
       var next = item.copyWith(
         relativePath: state.artefactPath.isEmpty
@@ -1230,7 +1233,11 @@ class DownloadRepositoryImpl implements DownloadRepository {
             : _relativeOf(state.artefactPath, item),
         completedUnits: state.completedUnits,
         totalUnits: state.totalUnits,
-        sizeBytes: state.sizeBytes > 0 ? state.sizeBytes : item.sizeBytes,
+        sizeBytes: cancelled
+            ? 0
+            : state.sizeBytes > 0
+            ? state.sizeBytes
+            : item.sizeBytes,
       );
 
       // A stop the service made for itself, not one the viewer chose. It keeps
@@ -1295,15 +1302,13 @@ class DownloadRepositoryImpl implements DownloadRepository {
         next = next.copyWith(
           status: DownloadStatus.failed,
           failure: kind,
-          failureDetail: state.status == 'cancelled'
-              ? DownloadItem.cancelledDetail
-              : state.error,
+          failureDetail: cancelled ? DownloadItem.cancelledDetail : state.error,
           attempts: justFailed ? item.attempts + 1 : item.attempts,
         );
         // A cancel is not a failure to recover from, however the service
         // records it. Retrying one would re-download what somebody has just
         // asked to be rid of.
-        if (justFailed && state.status != 'cancelled') newlyFailed.add(next);
+        if (justFailed && !cancelled) newlyFailed.add(next);
       } else {
         next = next.copyWith(status: status);
       }
@@ -1329,7 +1334,8 @@ class DownloadRepositoryImpl implements DownloadRepository {
       a.completedUnits != b.completedUnits ||
       a.totalUnits != b.totalUnits ||
       a.sizeBytes != b.sizeBytes ||
-      a.failure != b.failure;
+      a.failure != b.failure ||
+      a.failureDetail != b.failureDetail;
 
   // --- integrity -----------------------------------------------------------
 
