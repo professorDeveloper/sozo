@@ -65,6 +65,23 @@ strip_assets() {
   [[ ! -s $src/.env ]] || fail "the .env copy is not empty"
 }
 
+# Packages of the exact versions in pubspec.lock, then two of them swapped for
+# empty ones. This edition calls neither, but a library that can report from the
+# device has to be explained to both stores for as long as it is in the app.
+get_packages() {
+  run flutter pub get --enforce-lockfile
+  ((dry)) || ! grep -q '^dependency_overrides:' "$src/pubspec.yaml" || fail "pubspec.yaml has overrides of its own now: add the stubs to them"
+  run cp -R "$root/tool/store/stubs" "$work/stubs"
+  write "$src/pubspec_overrides.yaml" <<EOF
+dependency_overrides:
+  amplitude_flutter:
+    path: $work/stubs/amplitude_flutter
+  google_mlkit_text_recognition:
+    path: $work/stubs/google_mlkit_text_recognition
+EOF
+  run flutter pub get --offline
+}
+
 # The switch itself, and the pages of this edition.
 store_defines() {
   defines=(--dart-define=SOZO_STORE=true)

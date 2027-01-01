@@ -1,0 +1,9 @@
+name: amplitude_flutter
+description: Stands in for amplitude_flutter in the store edition, which never uses it.
+version: 4.7.1
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  flutter:
+    sdk: flutter
