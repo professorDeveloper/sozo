@@ -62,6 +62,7 @@ import 'package:soplay/core/player/source_ladder.dart';
 import 'package:soplay/features/detail/domain/services/prepared_stream.dart';
 import 'package:soplay/features/detail/domain/download_choices.dart';
 import 'package:soplay/features/detail/domain/player_affordances.dart';
+import 'package:soplay/features/detail/domain/playback/channel_retries.dart';
 import 'package:soplay/features/detail/domain/playback/episode_window.dart';
 import 'package:soplay/features/detail/domain/playback/desktop_mouse.dart';
 import 'package:soplay/features/detail/domain/playback/desktop_volume.dart';
@@ -803,6 +804,8 @@ class _PlayerPageState extends State<PlayerPage>
   int _lifetimeRetries = 0;
 
   bool _autoRetrying = false;
+
+  final ChannelRetries _channel = ChannelRetries();
 
   /// Mid-stream network drops re-opened in place, and [_playbackWatch]'s
   /// reading at the last one. See `_reconnectInPlace`.

@@ -329,6 +329,7 @@ extension _PlayerMedia on _PlayerPageState {
       _retryAttempts = 0;
       _lifetimeRetries = 0;
       _networkReconnects = 0;
+      _channel.reset();
       _resetLadder();
       // A crop tuned for a 2.39:1 film is wrong for the 16:9 episode after it.
       _resetZoom();
@@ -962,6 +963,7 @@ extension _PlayerMedia on _PlayerPageState {
     _carryChoicesAcrossReload();
     _retryAttempts = 0;
     _lifetimeRetries = 0;
+    _channel.reset();
     // A deliberate pick is a fresh walk — the same reset the retry counters get
     // on this line, and what `_autoFallbackUsed = false` used to do here.
     // Without it the tried-set from a failed auto-walk survives, so the next
@@ -2063,7 +2065,9 @@ extension _PlayerMedia on _PlayerPageState {
         }
         _isCodecError = true;
         msg = PlaybackFaultKind.unsupportedFormat.messageKey.tr();
-      } else if (_isLive && _lifetimeRetries < _kMaxLiveRetries) {
+      } else if (_isLive &&
+          _lifetimeRetries < _kMaxLiveRetries &&
+          _channel.again()) {
         // A channel that would not open is very often a channel that will open
         // in a moment — the origin was mid-restart, or the playlist rolled. The
         // same reconnect the mid-playback path uses applies here.
@@ -2210,6 +2214,13 @@ extension _PlayerMedia on _PlayerPageState {
     _syncWakelock(v.isPlaying && !(isDesktopPlatform && v.hasError));
     _syncPlayerSystem();
     _syncTraktScrobble(v.isPlaying);
+    if (_isLive) {
+      _channel.observe(
+        position: v.position,
+        playing: v.isPlaying && !v.isBuffering && !v.hasError,
+        now: _now,
+      );
+    }
     _applyEmbeddedSubtitleChoice();
     _applyPendingAudioChoice();
     _applyRememberedVideoTrack();
@@ -2333,12 +2344,12 @@ extension _PlayerMedia on _PlayerPageState {
     // a file would call fatal — a 403 or a 404 on a live edge is usually a
     // rotated token or a segment that expired while we were away, and the
     // next playlist fetch has the current one.
-    final liveRetry = _isLive && _lifetimeRetries < _kMaxLiveRetries;
     if (!_autoRetrying &&
-        (liveRetry ||
-            (_retryAttempts < 2 &&
-                _lifetimeRetries < _kMaxLifetimeRetries &&
-                _isRecoverableError(msg)))) {
+        (_isLive
+            ? _lifetimeRetries < _kMaxLiveRetries && _channel.again()
+            : _retryAttempts < 2 &&
+                  _lifetimeRetries < _kMaxLifetimeRetries &&
+                  _isRecoverableError(msg))) {
       _retryAttempts++;
       _lifetimeRetries++;
       _autoRetrying = true;
@@ -2395,6 +2406,8 @@ extension _PlayerMedia on _PlayerPageState {
       _errorMessage = _humanizeError(msg);
       _errorRaw = msg;
     });
+    // Given up on, a channel that only stood still could play on under the card.
+    if (_isLive && !_autoRetrying) unawaited(_disposeController());
   }
 
   /// Reopens a stream that stopped arriving and never said so. iPhone only:
@@ -2695,7 +2708,7 @@ extension _PlayerMedia on _PlayerPageState {
   Future<void> _liveReconnect() async {
     if (!mounted) return;
     final intent = ++_mediaGeneration;
-    final attempt = _lifetimeRetries;
+    final attempt = _channel.attempt;
     _plog('live stream dropped — reconnecting (attempt $attempt)');
 
     setState(() {
@@ -2706,22 +2719,75 @@ extension _PlayerMedia on _PlayerPageState {
     });
 
     await Future<void>.delayed(_liveRetryBackoff(attempt - 1));
+    await _awaitConnectivity(const Duration(seconds: 30));
     if (!mounted || intent != _mediaGeneration) return;
 
-    final url = _videoUrl;
+    final url = _playSourceUrl ?? _videoUrl;
     if (url == null) {
       _autoRetrying = false;
       return;
     }
+    final headers = _playSourceUrl != null ? _playSourceHeaders : _headers;
+    final type = _playSourceType;
     final generation = await _disposeController();
     if (!mounted || generation != _mediaGeneration) return;
+    if (!_channel.wantsNewLink || !await _resolveChannelAgain(generation)) {
+      await _initializeWith(
+        intentGeneration: generation,
+        url: url,
+        headers: headers,
+        type: type,
+      );
+    }
+    if (mounted && generation == _mediaGeneration) _autoRetrying = false;
+  }
+
+  /// Asks the source for the channel's address again and opens that, on the
+  /// server that was playing if it is still there. False when nobody can be
+  /// asked or there was no answer, and the old address is all there is.
+  Future<bool> _resolveChannelAgain(int generation) async {
+    final ref = _window.current?.mediaRef ?? widget.args.mediaRef;
+    if (ref == null || ref.isEmpty || _partyElsewhere) return false;
+    final result = await _resolve(
+      ref: ref,
+      provider: widget.args.provider,
+      lang: _currentLang,
+    );
+    if (!mounted || generation != _mediaGeneration) return true;
+    if (result is! Success<MediaResolveEntity>) return false;
+    final value = result.value;
+    final sources = value.videoSources;
+    var index = sources.indexWhere((s) => s.quality == _currentQuality);
+    if (index < 0) {
+      index =
+          _ladder(
+            sources,
+            hasDirective: value.extractor != null,
+          ).initialPick() ??
+          -1;
+    }
+    final source = index < 0 ? null : sources[index];
+    final url = source?.videoUrl ?? value.videoUrl;
+    if (url.isEmpty) return false;
+    _resolveHeaders = value.headers;
+    setState(() {
+      _videoSources = List.of(sources);
+      _currentSourceIndex = index;
+      _currentQuality = source?.quality;
+      _extractorConfig = value.extractor;
+      _resolvedType = value.type;
+      _resolvedLive = value.live;
+    });
+    _plog('channel resolved again -> $url');
     await _initializeWith(
       intentGeneration: generation,
       url: url,
-      headers: _headers,
-      type: _mediaType,
+      headers: source != null && source.headers.isNotEmpty
+          ? source.headers
+          : value.headers,
+      type: _typeOf(source),
     );
-    if (mounted && generation == _mediaGeneration) _autoRetrying = false;
+    return true;
   }
 
   Future<void> _autoRetry() async {
@@ -3116,6 +3182,10 @@ extension _PlayerMedia on _PlayerPageState {
     // would throw away however far the viewer had got. A live stream has no
     // meaningful position to come back to, so it starts at the edge.
     final keepPosition = _retryPosition;
+    if (_isLive) {
+      _channel.reset();
+      _lifetimeRetries = 0;
+    }
     if (widget.args.isSerial) {
       await _loadEpisode(_episodeIndex, resumeAt: keepPosition);
     } else if (_videoUrl != null) {
@@ -3127,6 +3197,8 @@ extension _PlayerMedia on _PlayerPageState {
         _isCodecError = false;
       });
       final generation = await _disposeController();
+      if (!mounted || generation != _mediaGeneration) return;
+      if (_isLive && await _resolveChannelAgain(generation)) return;
       if (!mounted || generation != _mediaGeneration) return;
       await _initializeWith(
         intentGeneration: generation,

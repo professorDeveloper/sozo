@@ -21,6 +21,7 @@ import 'package:soplay/features/app_lock/presentation/app_lock_gate.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
 import 'package:soplay/features/detail/domain/entities/player_args.dart';
+import 'package:soplay/features/detail/domain/playback/channel_retries.dart';
 import 'package:soplay/features/detail/domain/services/source_failover.dart';
 import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dart';
 import 'package:soplay/features/detail/presentation/pages/player_page.dart';
@@ -39,6 +40,7 @@ const _long = Duration(minutes: 45);
 
 class _Resolve implements ResolveMediaUseCase {
   final List<String> asked = [];
+  bool live = false;
 
   @override
   Future<Result<MediaResolveEntity>> call({
@@ -52,6 +54,7 @@ class _Resolve implements ResolveMediaUseCase {
         videoUrl: 'https://example.com/$ref-${asked.length}.mp4',
         type: 'progressive',
         headers: const {},
+        live: live,
       ),
     );
   }
@@ -178,7 +181,7 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     markMediaKitUnavailable();
-    dir = await Directory.systemTemp.createTemp('player_keeps_place');
+    dir = await Directory.systemTemp.createTemp('player_page');
     Hive.init(dir.path);
     await Hive.openBox<dynamic>(AppConstants.authBox);
     await Hive.openBox<dynamic>(AppConstants.settingsBox);
@@ -232,8 +235,13 @@ void main() {
     await settle(tester, turns: 5);
   }
 
-  Future<void> open(WidgetTester tester, PlayerArgs args) async {
-    tester.view.physicalSize = const Size(1366, 768);
+  Future<void> open(
+    WidgetTester tester,
+    PlayerArgs args, {
+    Size size = const Size(1366, 768),
+    VoidCallback? meanwhile,
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     void answer(String channel, Object? Function(MethodCall call) reply) =>
@@ -249,6 +257,7 @@ void main() {
       (call) => call.method.startsWith('is') ? false : null,
     );
     await tester.pumpWidget(MaterialApp(home: PlayerPage(args: args)));
+    meanwhile?.call();
     await settle(tester);
   }
 
@@ -338,4 +347,42 @@ void main() {
       expect(place(3), isNull);
     },
   );
+
+  testWidgets('a channel that never shows a picture is given up on', (
+    tester,
+  ) async {
+    video.broken = true;
+    resolve.live = true;
+    await open(
+      tester,
+      const PlayerArgs(
+        title: 'Made-up channel',
+        provider: 'sample',
+        contentUrl: 'https://example.com/channel',
+        headers: {},
+        movieUrl: 'https://example.com/channel-old.mp4',
+        mediaRef: 'channel',
+        live: true,
+      ),
+    );
+    expect(find.text('Try again'), findsNothing, reason: 'it may come back');
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester, turns: 2);
+    }
+    final opens = video.log.where((l) => l.startsWith('open')).toList();
+    expect(opens, hasLength(1 + ChannelRetries.silentOpens));
+    expect(opens[1], contains('channel-old'));
+    expect(opens[2], contains('channel-1'), reason: 'a new link by then');
+    expect(find.text('Try again'), findsOneWidget);
+
+    video.broken = false;
+    video.log.clear();
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+    expect(video.log.first, contains('channel-4'));
+    expect(video.log, contains('play'));
+    expect(find.text('Try again'), findsNothing);
+    await leave(tester);
+  });
 }
