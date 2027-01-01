@@ -546,7 +546,7 @@ void main() {
 
     await tester.pumpWidget(sheet([file(360, 59 * 1024 * 1024)]));
     await tester.pumpAndSettle();
-    expect(find.text('ux.download_options_note'), findsNothing);
+    expect(find.text('ux.download_options_note'.tr()), findsNothing);
     expect(find.text('360p'), findsOneWidget);
     expect(find.text('59 MB'), findsOneWidget);
     expect(
@@ -558,7 +558,7 @@ void main() {
       sheet([file(480, 404 * 1024 * 1024), file(240, 281 * 1024 * 1024)]),
     );
     await tester.pumpAndSettle();
-    expect(find.text('ux.download_options_note'), findsOneWidget);
+    expect(find.text('ux.download_options_note'.tr()), findsOneWidget);
     expect(find.text('480p'), findsOneWidget);
     expect(find.text('404 MB'), findsOneWidget);
     expect(find.text('240p'), findsOneWidget);

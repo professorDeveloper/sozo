@@ -286,7 +286,9 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
                             : null,
                         onTap: () => setState(() => _variant = i),
                       )
-                  else if (_sources.length == 1)
+                  // Among several, the chosen row has said it, unless it could not.
+                  else if (_sources.length == 1 ||
+                      (source.quality.isEmpty && source.height == null))
                     // One rendition, not an unknown one.
                     //
                     // A playlist with segments rather than #EXT-X-STREAM-INF
