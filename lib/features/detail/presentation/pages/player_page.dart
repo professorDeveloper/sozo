@@ -1133,6 +1133,23 @@ class _PlayerPageState extends State<PlayerPage>
     }
   }
 
+  /// Plays [c] without a press, if this is a moment for it.
+  Future<void> _playWhenSeen(PlayerController c) async {
+    switch (unaskedPlay(
+      WidgetsBinding.instance.lifecycleState,
+      desktop: isDesktopPlatform,
+      inPip: (_isPip && !_phoneDocked) || _pipTracker.active,
+      locked: isMobilePlatform && _lockGate.isLocked,
+      elsewhere: _iosPipUp || _cast.isCasting,
+    )) {
+      case UnaskedPlay.now:
+        await c.play();
+      case UnaskedPlay.onReturn:
+        _resumeAfterPause = true;
+      case UnaskedPlay.never:
+    }
+  }
+
   /// Plays on after the background, but never behind the PIN pad.
   void _resumeOnceUnlocked() {
     if (!_resumeAfterPause || isMobilePlatform && _lockGate.isLocked) return;

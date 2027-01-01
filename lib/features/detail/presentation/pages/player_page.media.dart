@@ -1888,9 +1888,7 @@ extension _PlayerMedia on _PlayerPageState {
           }
         }
         if (!mounted || generation != _mediaGeneration) return;
-        if (party.isPlaying) {
-          await controller.play();
-        }
+        if (party.isPlaying) await _playWhenSeen(controller);
       } else {
         await controller.setPlaybackSpeed(_playbackSpeed);
         await _reapplyVolume(controller);
@@ -1914,9 +1912,7 @@ extension _PlayerMedia on _PlayerPageState {
         final autoplay =
             _autoplayOverride ?? (!_hive.startPaused || _autoAdvanced);
         _autoplayOverride = null;
-        if (autoplay) {
-          await controller.play();
-        }
+        if (autoplay) await _playWhenSeen(controller);
       }
       _plog('play started — total ${stopwatch.elapsedMilliseconds}ms');
       _schedulePreviewWarm(generation);

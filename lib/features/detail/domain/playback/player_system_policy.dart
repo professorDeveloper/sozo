@@ -14,6 +14,24 @@ bool pausesOnLifecycle(
   return state == AppLifecycleState.paused || state == AppLifecycleState.hidden;
 }
 
+enum UnaskedPlay { now, onReturn, never }
+
+/// Whether a stream nobody pressed play on may start: one that took a minute
+/// to open, or one a party sets going, must not start in a pocket or behind
+/// the PIN pad. [elsewhere]: iOS's floating window or a television plays it.
+UnaskedPlay unaskedPlay(
+  AppLifecycleState? state, {
+  required bool desktop,
+  required bool inPip,
+  required bool locked,
+  required bool elsewhere,
+}) {
+  if (elsewhere) return UnaskedPlay.never;
+  final away =
+      state != null && pausesOnLifecycle(state, desktop: desktop, inPip: inPip);
+  return away || locked ? UnaskedPlay.onReturn : UnaskedPlay.now;
+}
+
 enum PipChange { none, entered, restored, dismissed }
 
 /// Android picture-in-picture, as the player sees it.

@@ -214,7 +214,7 @@ extension _PlayerParty on _PlayerPageState {
       localPlaying: c.value.isPlaying,
       positionSec: c.value.position.inMilliseconds / 1000.0,
       pause: () => unawaited(c.pause()),
-      play: () => unawaited(c.play()),
+      play: () => unawaited(_playWhenSeen(c)),
     );
     if (paused) _partyToast('watch_party.waiting_for_others');
   }
@@ -318,12 +318,15 @@ extension _PlayerParty on _PlayerPageState {
         setState(() => _playbackSpeed = pb.rate);
         await c.setPlaybackSpeed(pb.rate);
       }
+      // Paused by the room while this phone was away: not to be played on
+      // return.
+      if (!pb.isPlaying) _resumeAfterPause = false;
       switch (PartyRules.transportFor(
         remoteIsPlaying: pb.isPlaying,
         localIsPlaying: c.value.isPlaying,
       )) {
         case PartyTransport.play:
-          await c.play();
+          await _playWhenSeen(c);
         case PartyTransport.pause:
           await c.pause();
         case PartyTransport.leave:
