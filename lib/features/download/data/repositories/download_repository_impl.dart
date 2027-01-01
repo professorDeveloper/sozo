@@ -356,10 +356,12 @@ class DownloadRepositoryImpl implements DownloadRepository {
     required bool resetAttempts,
     bool first = false,
   }) async {
-    if (_running.contains(item.id) ||
-        _queue.contains(item.id) ||
-        _carried.containsKey(item.id)) {
-      return;
+    if (_queue.contains(item.id) || _carried.containsKey(item.id)) return;
+    final stopping = _running.contains(item.id);
+    if (stopping) {
+      if (item.status.isActive) return;
+      // Stopped a moment ago and not let go of yet: it goes on once it is.
+      _held.add(item.id);
     }
     // Whatever the viewer asked for a moment ago, they are asking for this now.
     _pendingIntent.remove(item.id);
@@ -374,6 +376,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
         ),
       ),
     );
+    if (stopping) return;
     first ? _queue.insert(0, item.id) : _queue.add(item.id);
     _pump();
   }
@@ -887,8 +890,16 @@ class DownloadRepositoryImpl implements DownloadRepository {
       current = await _renewLink(current);
       current = await _resolveMangaPages(current);
       current = await _cacheThumbnail(current);
+      // All of that can take a while, and the viewer may have stopped it.
+      if (!_isWanted(item.id)) {
+        // The poster may have brought a removed download's folder back.
+        if (_local.get(item.id) == null) await _storage.deleteItem(item.id);
+        return;
+      }
+      _held.remove(item.id);
     }
     await _local.put(current, notify: true);
+    if (!_isWanted(item.id)) return;
 
     // A novel chapter stays in-process even on Android.
     //
@@ -904,6 +915,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
     }
     await _startInProcess(current, offline: offline);
   }
+
+  /// Whether the row still asks to be downloaded: not removed, not stopped.
+  bool _isWanted(String id) => _local.get(id)?.status.isActive ?? false;
 
   /// The headers a video transfer goes out with: the ones the player sends
   /// for the same url (see [mediaRequestHeaders]), the item's own on top.
@@ -931,6 +945,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     unawaited(_native.requestNotificationPermission());
 
     await _storage.ensureDir(item.id);
+    if (!_isWanted(item.id)) return;
     final started = await _native.start(
       id: item.id,
       title: item.title,
@@ -1830,6 +1845,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       if (DownloadRequestBuilder.sameFile(item.sourceUrl, pick.url)) {
         return renewed;
       }
+      if (!_isWanted(item.id)) return item;
       // What is on disk may be of another encoding, and one file put together
       // from two does not play.
       await _storage.deleteItem(item.id);

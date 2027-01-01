@@ -1,6 +1,7 @@
 // What happens between "it is this one's turn" and the first byte: a link that
-// has expired is asked for again. The repository is the real one, against a
+// has expired is asked for again, and a stop is a stop. The repository is the real one, against a
 // real socket.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -32,6 +33,7 @@ TestDefaultBinaryMessenger get _messenger =>
 class _Source implements ResolveMediaUseCase {
   final asked = <String>[];
   late MediaResolveEntity answer;
+  Completer<void>? holds;
 
   @override
   Future<Result<MediaResolveEntity>> call({
@@ -40,6 +42,7 @@ class _Source implements ResolveMediaUseCase {
     String? lang,
   }) async {
     asked.add('$provider $ref');
+    await holds?.future;
     return Success(answer);
   }
 
@@ -62,6 +65,9 @@ void main() {
   late _Source source;
   final hits = <String>[];
 
+  /// Holds the answer to a picture until the test lets it go.
+  Completer<void>? picture;
+
   /// What each path and query answers with; anything else is refused.
   final files = <String, Uint8List>{};
 
@@ -82,11 +88,17 @@ void main() {
 
     hits.clear();
     files.clear();
+    picture = null;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     site = 'http://127.0.0.1:${server.port}';
     server.listen((request) async {
       final range = request.headers.value('range');
       hits.add('${request.uri} ${range ?? ''}'.trim());
+      if (request.uri.path == '/poster.jpg') {
+        await picture?.future;
+        request.response.add([1, 2, 3]);
+        return request.response.close();
+      }
       final bytes = files['${request.uri}'];
       final response = request.response;
       if (bytes == null) {
@@ -165,13 +177,19 @@ void main() {
         videoSources: mirrors,
       );
 
-  Future<String> queue(String path, {String? ref, int? height}) async {
+  Future<String> queue(
+    String path, {
+    String? ref,
+    int? height,
+    bool poster = false,
+  }) async {
     final request = DownloadRequest.video(
       contentUrl: 'https://site.test/show',
       provider: 'p',
       title: 'Show',
       sourceUrl: '$site$path',
       videoHeight: height,
+      thumbnailUrl: poster ? '$site/poster.jpg' : null,
       isSerial: true,
       episodeNumber: 10,
       mediaRef: ref,
@@ -257,6 +275,82 @@ void main() {
       await repo.retry(id);
       await settles(id, DownloadStatus.failed);
       expect(source.asked, isEmpty);
+    });
+  });
+
+  group('stopped while it is being got ready', () {
+    setUp(() {
+      files['/ep10.mp4'] = film(3);
+      picture = Completer<void>();
+    });
+
+    Future<String> gettingReady() async {
+      final id = await queue('/ep10.mp4', poster: true);
+      await until(() => hits.contains('/poster.jpg'), 'the poster asked for');
+      return id;
+    }
+
+    Future<void> goOn() async {
+      picture!.complete();
+      await until(() => repo.isIdle, 'the queue at rest');
+    }
+
+    test('a paused download stays paused', () async {
+      final id = await gettingReady();
+      await repo.pause(id);
+      await goOn();
+      expect(repo.byId(id)!.status, DownloadStatus.paused);
+      expect(hits, ['/poster.jpg']);
+
+      await repo.resume(id);
+      await settles(id, DownloadStatus.completed);
+    });
+
+    test('a removed download does not come back', () async {
+      final id = await gettingReady();
+      await repo.remove(id);
+      await goOn();
+      expect(repo.byId(id), isNull);
+      expect(hits, ['/poster.jpg']);
+      expect(Directory('${dir.path}/downloads/$id').existsSync(), isFalse);
+    });
+
+    test('a cancelled download stays cancelled', () async {
+      final id = await gettingReady();
+      await repo.cancel(id);
+      await goOn();
+      expect(repo.byId(id)!.status, DownloadStatus.failed);
+      expect(hits, ['/poster.jpg']);
+    });
+
+    test('paused and resumed, it downloads once', () async {
+      final id = await gettingReady();
+      await repo.pause(id);
+      await repo.resume(id);
+      expect(repo.byId(id)!.status, DownloadStatus.pending);
+      await goOn();
+      await settles(id, DownloadStatus.completed);
+      expect(hits, ['/poster.jpg', '/ep10.mp4']);
+    });
+
+    test('a pause while the source is asked keeps what is on disk', () async {
+      files.clear();
+      picture = null;
+      source.answer = answer([mirror('/b/ep10.mp4')]);
+      final id = await queue('/ep10.mp4', ref: 'ep-10');
+      await settles(id, DownloadStatus.failed);
+      final part = File('${dir.path}/downloads/$id/video.mp4.part')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([1, 2, 3]);
+
+      source.holds = Completer<void>();
+      await repo.retry(id);
+      await until(() => source.asked.isNotEmpty, 'the source asked');
+      await repo.pause(id);
+      source.holds!.complete();
+      await until(() => repo.isIdle, 'the queue at rest');
+      expect(repo.byId(id)!.status, DownloadStatus.paused);
+      expect(part.existsSync(), isTrue);
     });
   });
 }
