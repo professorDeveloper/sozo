@@ -78,4 +78,5 @@ ArchiveBridge bridgeOf(FakeArchive web, {DateTime Function()? now}) =>
       client: clientOf(web, now: now),
       label: (key) => key,
       now: now ?? () => today,
+      placePosters: () async {},
     );

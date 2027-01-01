@@ -235,6 +235,7 @@ class AppConstants {
   /// original white pill back.
   static const String tintNavKey = 'tint_nav';
   static const String onboardingSeenKey = 'onboarding_seen';
+  static const String conductAgreedKey = 'conduct_agreed';
 
   /// The setup in progress, so a killed app reopens on the same step.
   static const String onboardingFlowKey = 'onboarding_flow';

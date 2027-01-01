@@ -8,7 +8,8 @@
 # The team and the bundle id can also come from SOZO_TEAM_ID and SOZO_BUNDLE_ID.
 #
 #   --terms-url URL, --privacy-url URL
-#               the legal pages of this edition (SOZO_TERMS_URL, SOZO_PRIVACY_URL)
+#               the legal pages of this edition (SOZO_TERMS_URL, SOZO_PRIVACY_URL);
+#               a build needs both, a dry run or --prepare does not
 #   --dry-run   print the commands and files, run nothing
 #   --prepare   make and check the build copy, then stop before building
 #
@@ -16,7 +17,7 @@
 # never edited and there is nothing to restore if the build fails.
 set -euo pipefail
 
-usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
 fail() { echo "error: $*" >&2; exit 1; }
 
 team=${SOZO_TEAM_ID:-}
@@ -88,26 +89,21 @@ write() {
 if [[ -n $(git -C "$root" status --porcelain --untracked-files=no) ]]; then
   echo "note: uncommitted changes are not part of this build, only HEAD is" >&2
 fi
-legal_note() {
-  [[ -n $terms && -n $privacy ]] && return
-  echo "note: without --terms-url and --privacy-url the app opens the public legal" >&2
-  echo "      pages, which link to the other Sozo downloads. Do not submit that." >&2
-}
-legal_note
+# Without them the app would open the public legal pages, which link to the
+# other Sozo downloads.
+if [[ -z $terms || -z $privacy ]] && ((!dry && !prepare)); then
+  fail "--terms-url and --privacy-url are required: the pages of this edition"
+fi
 
 # --- The copy -----------------------------------------------------------------
 
 run git -C "$root" archive --format=tar --output="$work/src.tar" HEAD
 run mkdir -p "$src"
 run tar -xf "$work/src.tar" -C "$src"
-# Declared as an asset, so it ships readable inside the app, and not in git. Only
-# the analytics key is used here; the others name what this edition leaves out.
-if [[ -f $root/.env ]]; then
-  run cp "$root/.env" "$src/.env"
-  run sed -i '' '/^AMPLITUDE_API_KEY=/!d' "$src/.env"
-else
-  run touch "$src/.env"
-fi
+# Declared as an asset, so it ships readable inside the app. This edition needs
+# none of its keys: analytics stays off without one, and the privacy answers
+# given to Apple say so.
+run touch "$src/.env"
 
 # --- What this edition does not declare ----------------------------------------
 
@@ -133,8 +129,18 @@ for pair in NSCameraUsageDescription=camera NSPhotoLibraryUsageDescription=photo
   done
 done
 
-# Extension runtimes, their site patches and the TV channel logos.
-for asset in assets/js/ assets/lnreader/patches/ assets/onboarding/channels/; do
+# Nothing here saves a picture, but the library that could is in the build, so
+# Apple asks for a text. It is never shown.
+run plutil -replace NSPhotoLibraryAddUsageDescription \
+  -string "A picture is saved to your photos only when you ask for it." "$plist"
+for strings in "$root"/ios/Runner/*.lproj/InfoPlist.strings; do
+  lang=$(basename "$(dirname "$strings")" .lproj)
+  run plutil -remove NSPhotoLibraryAddUsageDescription "$src/ios/Runner/$lang.lproj/InfoPlist.strings"
+done
+
+# Extension runtimes, their site patches, the TV channel logos, and posters this
+# edition has no right to show: it has its own in assets/posters.
+for asset in assets/js/ assets/lnreader/patches/ assets/onboarding/ assets/onboarding/channels/; do
   run sed -i '' "\\#^ *- $asset\$#d" "$src/pubspec.yaml"
 done
 
@@ -172,9 +178,9 @@ if ((!dry)); then
   for key in UTImportedTypeDeclarations CFBundleDocumentTypes LSSupportsOpeningDocumentsInPlace; do
     ! plutil -extract "$key" raw "$plist" >/dev/null 2>&1 || fail "$key is still in Info.plist"
   done
-  ! grep -Eq 'assets/(js|lnreader|onboarding/channels)' "$src/pubspec.yaml" || fail "an extension asset is still in pubspec.yaml"
+  ! grep -Eq 'assets/(js|lnreader|onboarding)' "$src/pubspec.yaml" || fail "an extension asset is still in pubspec.yaml"
   ! grep -rq 'QR' "$plist" "$src"/ios/Runner/*.lproj/InfoPlist.strings || fail "a permission text still mentions the TV QR code"
-  ! grep -Evq '^AMPLITUDE_API_KEY=' "$src/.env" || fail "the .env copy holds more than the analytics key"
+  [[ ! -s $src/.env ]] || fail "the .env copy is not empty"
   plutil -lint "$plist" "$work/ExportOptions.plist" "$src"/ios/Runner/*.lproj/InfoPlist.strings >/dev/null
 fi
 if ((prepare)); then
@@ -204,6 +210,10 @@ if ((!dry)); then
   got=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
   [[ $got == "$bundle" ]] || fail "the archive has the bundle id $got"
   ! plutil -extract CFBundleDocumentTypes raw "$app/Info.plist" >/dev/null 2>&1 || fail "the archive still opens repository files"
+  for strings in "$root"/ios/Runner/*.lproj/InfoPlist.strings; do
+    lang=$(basename "$(dirname "$strings")" .lproj)
+    [[ -f $app/$lang.lproj/InfoPlist.strings ]] || fail "the archive has no permission texts for $lang"
+  done
 fi
 
 run rm -rf "$out"
@@ -217,6 +227,5 @@ fi
 if ((dry)); then
   echo "Dry run: nothing was built and nothing was changed."
 else
-  legal_note
   echo "Built, not uploaded: $out"
 fi

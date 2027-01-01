@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/app_dates.dart';
 import 'package:soplay/core/system/responsive.dart';
@@ -234,7 +235,11 @@ class _AppearanceSettingsState extends State<AppearanceSettings> {
                 SettingsSwitchTile(
                   icon: Icons.grain_rounded,
                   title: 'appearance.winter_snow'.tr(),
-                  subtitle: 'appearance.winter_snow_desc'.tr(),
+                  subtitle:
+                      (kStoreEdition
+                              ? 'edition.winter_snow_desc'
+                              : 'appearance.winter_snow_desc')
+                          .tr(),
                   value: _theme.hasSnow,
                   onChanged: (on) async {
                     _tap();

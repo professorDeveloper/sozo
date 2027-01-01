@@ -10,6 +10,7 @@ import 'package:soplay/features/reports/domain/entities/report_payload.dart';
 import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
 import 'package:soplay/features/social/data/social_service.dart';
 import 'package:soplay/features/social/domain/social_models.dart';
+import 'package:soplay/features/social/presentation/conduct.dart';
 import 'package:soplay/features/social/presentation/pages/friends_page.dart';
 import 'package:soplay/features/social/presentation/widgets/social_widgets.dart';
 import 'package:soplay/features/watch_party/data/watch_party_service.dart';
@@ -68,9 +69,10 @@ class _PartyChatPanelState extends State<PartyChatPanel> {
     );
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
+    if (!await agreesToConduct(context) || !mounted) return;
     widget.service.sendChat(text);
     _controller.clear();
   }

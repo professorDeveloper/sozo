@@ -1,6 +1,6 @@
 /* Why the App Store edition reads the photo library, per language. The full
    text also promises player shots, which the player on iOS does not offer. */
-"Base" = "Profil rasmini yoki yordam xabari uchun skrinshotni tanlash uchun galereyaga ruxsat kerak.";
+"Base" = "Access to your photos is needed to choose a profile picture or a screenshot for a support message.";
 "ar" = "يلزم الوصول إلى صورك لاختيار صورة للملف الشخصي أو لقطة شاشة لرسالة الدعم.";
 "ckb" = "دەستگەیشتن بە وێنەکانت پێویستە بۆ هەڵبژاردنی وێنەی پرۆفایل یان وێنەی شاشە بۆ نامەی پشتگیری.";
 "de" = "Der Zugriff auf deine Fotos wird benötigt, um ein Profilbild oder einen Screenshot für eine Support-Nachricht auszuwählen.";

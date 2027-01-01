@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
@@ -77,7 +78,10 @@ class _SocialPrivacyPageState extends State<SocialPrivacyPage> {
     final ok = await confirmSocial(
       context,
       title: on ? 'social.share_on_title'.tr() : 'social.share_off_title'.tr(),
-      body: on ? 'social.share_on_body'.tr() : 'social.share_off_body'.tr(),
+      body: on
+          ? (kStoreEdition ? 'edition.share_on_body' : 'social.share_on_body')
+                .tr()
+          : 'social.share_off_body'.tr(),
       confirm: on
           ? 'social.share_on_confirm'.tr()
           : 'social.share_off_confirm'.tr(),

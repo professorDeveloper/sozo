@@ -58,7 +58,7 @@ class _OnboardingGenresPageState extends State<OnboardingGenresPage> {
   }
 
   Future<void> _load() async {
-    final kinds = _c.kinds.isEmpty ? TasteKind.values : _c.kinds;
+    final kinds = _c.kinds.isEmpty ? TasteKind.offered : _c.kinds;
     final result = await _catalog.load(kinds);
     if (!mounted) return;
     await _c.refreshGenres(result.genres);
