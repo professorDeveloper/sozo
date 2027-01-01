@@ -13,7 +13,16 @@ class PinKeypad extends StatefulWidget {
     required this.onBackspace,
     this.onBiometric,
     this.biometricIcon,
+    this.keySize = maxKeySize,
   });
+
+  static const double maxKeySize = 72;
+
+  /// What every row adds to the height of its keys.
+  static const double rowGap = 12;
+
+  /// The touch keys' diameter; the desktop tiles keep their own size.
+  final double keySize;
 
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
@@ -139,12 +148,16 @@ class _PinKeypadState extends State<PinKeypad> {
       children: [
         for (final row in rows)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: PinKeypad.rowGap / 2),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 for (final k in row)
-                  _KeyButton(data: k, onTap: () => _handle(k)),
+                  _KeyButton(
+                    data: k,
+                    size: widget.keySize,
+                    onTap: () => _handle(k),
+                  ),
               ],
             ),
           ),
@@ -200,8 +213,13 @@ class _Key {
 }
 
 class _KeyButton extends StatefulWidget {
-  const _KeyButton({required this.data, required this.onTap});
+  const _KeyButton({
+    required this.data,
+    required this.size,
+    required this.onTap,
+  });
   final _Key data;
+  final double size;
   final VoidCallback onTap;
 
   @override
@@ -215,7 +233,7 @@ class _KeyButtonState extends State<_KeyButton> {
   Widget build(BuildContext context) {
     final data = widget.data;
     if (data.action == _KeyAction.none) {
-      return const SizedBox(width: 72, height: 72);
+      return SizedBox.square(dimension: widget.size);
     }
 
     final child = Center(
@@ -223,6 +241,9 @@ class _KeyButtonState extends State<_KeyButton> {
           ? Icon(data.icon, color: AppColors.textPrimary, size: 26)
           : Text(
               data.label!,
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: 1.3),
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: isDesktopPlatform ? 24 : 28,
@@ -258,9 +279,8 @@ class _KeyButtonState extends State<_KeyButton> {
     }
 
     return _labelled(
-      SizedBox(
-        width: 72,
-        height: 72,
+      SizedBox.square(
+        dimension: widget.size,
         child: Material(
           color: Colors.transparent,
           shape: const CircleBorder(),

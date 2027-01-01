@@ -10,8 +10,7 @@ import 'package:soplay/features/app_lock/presentation/app_lock_gate.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_bloc.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_event.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_state.dart';
-import 'package:soplay/features/app_lock/presentation/widgets/pin_dots.dart';
-import 'package:soplay/features/app_lock/presentation/widgets/pin_keypad.dart';
+import 'package:soplay/features/app_lock/presentation/widgets/pin_entry_layout.dart';
 
 class PinVerifyPage extends StatelessWidget {
   const PinVerifyPage({super.key, this.redirectTo = '/main', this.onUnlocked});
@@ -131,80 +130,29 @@ class _PinVerifyViewState extends State<_PinVerifyView> {
           return Scaffold(
             backgroundColor: AppColors.background,
             body: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 24),
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.lock_rounded,
-                        color: AppColors.primary,
-                        size: 30,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'app_lock.verify_title'.tr(),
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'app_lock.verify_subtitle'.tr(),
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    PinDots(
-                      length: state.pinLength,
-                      filled: state.entered.length,
-                      errorTick: state.errorTick,
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 22,
-                      child: state.errorMessage != null
-                          ? Text(
-                              state.errorMessage!.tr(args: state.errorArgs),
-                              style: const TextStyle(
-                                color: AppColors.error,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            )
-                          : null,
-                    ),
-                    const Spacer(),
-                    PinKeypad(
-                      onDigit: (d) => bloc.add(AppLockPinDigitPressed(d)),
-                      onBackspace: () =>
-                          bloc.add(const AppLockPinBackspacePressed()),
-                      onBiometric:
-                          state.biometricAvailable && state.biometricPreferred
-                          ? () => bloc.add(
-                              AppLockBiometricRequested(
-                                'app_lock.biometric_unlock_reason'.tr(),
-                              ),
-                            )
-                          : null,
-                    ),
-                    // Desktop has no other way back in; a phone whose
-                    // stored PIN cannot be read (a restore onto new hardware,
-                    // a keystore reset) would otherwise be locked for good.
-                    if (isDesktopPlatform || state.pinUnavailable)
-                      TextButton(
+              child: PinEntryLayout(
+                icon: Icons.lock_rounded,
+                title: 'app_lock.verify_title'.tr(),
+                subtitle: 'app_lock.verify_subtitle'.tr(),
+                length: state.pinLength,
+                filled: state.entered.length,
+                errorTick: state.errorTick,
+                error: state.errorMessage?.tr(args: state.errorArgs),
+                onDigit: (d) => bloc.add(AppLockPinDigitPressed(d)),
+                onBackspace: () => bloc.add(const AppLockPinBackspacePressed()),
+                onBiometric:
+                    state.biometricAvailable && state.biometricPreferred
+                    ? () => bloc.add(
+                        AppLockBiometricRequested(
+                          'app_lock.biometric_unlock_reason'.tr(),
+                        ),
+                      )
+                    : null,
+                // Desktop has no other way back in; a phone whose
+                // stored PIN cannot be read (a restore onto new hardware,
+                // a keystore reset) would otherwise be locked for good.
+                footer: isDesktopPlatform || state.pinUnavailable
+                    ? TextButton(
                         onPressed: _resetLock,
                         child: Text(
                           'app_lock.forgot_pin'.tr(),
@@ -212,10 +160,8 @@ class _PinVerifyViewState extends State<_PinVerifyView> {
                             color: AppColors.textSecondary,
                           ),
                         ),
-                      ),
-                    const SizedBox(height: 16),
-                  ],
-                ),
+                      )
+                    : null,
               ),
             ),
           );
