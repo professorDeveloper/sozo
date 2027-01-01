@@ -143,6 +143,18 @@ class NotificationService {
     return _initializing ??= _initialize().whenComplete(() => _initializing = null);
   }
 
+  /// Firebase answers for every notification that arrives in the open app,
+  /// ours included, and its answer is "show nothing" until told otherwise.
+  Future<void> _showWhileOpen() async {
+    try {
+      await FirebaseMessaging.instance
+          .setForegroundNotificationPresentationOptions(
+            alert: true,
+            sound: true,
+          );
+    } catch (_) {}
+  }
+
   Future<void> _initialize() async {
     if (_initialized) return;
     if (!Platform.isAndroid && !Platform.isIOS) {
@@ -171,6 +183,7 @@ class NotificationService {
       onDidReceiveNotificationResponse: _onResponse,
       onDidReceiveBackgroundNotificationResponse: onBackgroundNotificationAction,
     );
+    if (Platform.isIOS) await _showWhileOpen();
     await releases.ensureChannels(labels());
     _initialized = true;
 
@@ -354,7 +367,7 @@ class NotificationService {
           priority: quiet ? Priority.low : Priority.defaultPriority,
           silent: quiet,
         ),
-        iOS: const DarwinNotificationDetails(),
+        iOS: DarwinNotificationDetails(presentSound: !quiet),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
