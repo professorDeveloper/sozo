@@ -210,6 +210,10 @@ void main() {
     expect(pick([dead, full, other]), other.videoUrl);
     expect(pick([dead, full]), full.videoUrl);
     expect(pick([dead]), old);
+
+    // One path for every quality, told apart by the query.
+    final big = _source('1080p', 1080, url: 'https://a/480.m3u8?t=2&q=1080');
+    expect(pick([big, signed]), signed.videoUrl);
   });
 
   test('an empty or failed resolve is resolveFailed', () async {

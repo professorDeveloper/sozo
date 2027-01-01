@@ -301,6 +301,8 @@ class DownloadRepositoryImpl implements DownloadRepository {
       chapterIndex: request.chapterIndex,
     );
 
+    if (existing != null && !_goesOn(existing, item)) await _discard(item.id);
+
     // Persisted as pending BEFORE it starts, so it appears in the list the
     // moment it is accepted. A queued download that stays invisible until a
     // slot frees looks like a button that did nothing.
@@ -310,6 +312,23 @@ class DownloadRepositoryImpl implements DownloadRepository {
     _pump();
     _keepSubtitles(request);
     return EnqueueOutcome.started;
+  }
+
+  /// Whether [after] can add to what is on disk of [before]: it is the same
+  /// file. The height counts because a master playlist is one link for every
+  /// quality.
+  static bool _goesOn(DownloadItem before, DownloadItem after) =>
+      before.kind == after.kind &&
+      before.videoHeight == after.videoHeight &&
+      DownloadRequestBuilder.sameFile(before.sourceUrl, after.sourceUrl);
+
+  /// Lets go of everything there is of [id], here and with the system. One file
+  /// put together from two does not play.
+  Future<void> _discard(String id) async {
+    _retries.remove(id)?.cancel();
+    await _dropCarried(id);
+    await _native.forget(id);
+    await _storage.deleteItem(id);
   }
 
   /// A `completed` row whose file is gone is not a reason to refuse a new
@@ -1834,10 +1853,15 @@ class DownloadRepositoryImpl implements DownloadRepository {
         type: pick.type,
       );
       final kind = request.kind!;
+      // A playlist goes by the height the viewer picked in it, whatever its
+      // source calls the whole of it.
+      final keepsHeight =
+          (kind == DownloadKind.hls || item.videoHeight == null) &&
+          DownloadRequestBuilder.sameFile(item.sourceUrl, pick.url);
       final renewed = item.copyWith(
         sourceUrl: pick.url,
         headers: pick.headers,
-        videoHeight: pick.height,
+        videoHeight: keepsHeight ? null : pick.height,
         kind: kind,
         unit: DownloadUnit.forKind(kind),
         relativePath: DownloadLayout.artefactFor(
@@ -1846,13 +1870,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
           extension: DownloadLayout.videoExtensionFor(pick.url),
         ),
       );
-      if (DownloadRequestBuilder.sameFile(item.sourceUrl, pick.url)) {
-        return renewed;
-      }
+      if (_goesOn(item, renewed)) return renewed;
       if (!_isWanted(item.id)) return item;
-      // What is on disk may be of another encoding, and one file put together
-      // from two does not play.
-      await _storage.deleteItem(item.id);
+      await _discard(item.id);
       return renewed.copyWith(completedUnits: 0, totalUnits: 0, sizeBytes: 0);
     } catch (e) {
       debugPrint('[downloads] no new link for ${item.id}: $e');

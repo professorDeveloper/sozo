@@ -279,6 +279,92 @@ void main() {
     });
   });
 
+  /// A master with two qualities of two segments each, all of it there but the
+  /// second segment of the small one.
+  void playlists(String query) {
+    Uint8List text(String s) => Uint8List.fromList(utf8.encode(s));
+    files['/m.m3u8$query'] = text(
+      '#EXTM3U\n'
+      '#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=854x480\n480.m3u8\n'
+      '#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1920x1080\n1080.m3u8\n',
+    );
+    for (final (i, height) in [480, 1080].indexed) {
+      files['/$height.m3u8'] = text(
+        '#EXTM3U\n#EXTINF:4,\n$height-0.ts\n#EXTINF:4,\n$height-1.ts\n',
+      );
+      files['/$height-0.ts'] = film(3 + i);
+      files['/$height-1.ts'] = film(7 + i);
+    }
+    files.remove('/480-1.ts');
+  }
+
+  List<int> segment(String id, int i) =>
+      File('${dir.path}/downloads/$id/seg_$i.ts').readAsBytesSync();
+
+  group('downloaded again', () {
+    for (final paused in [false, true]) {
+      test('in another quality, a ${paused ? 'paused' : 'failed'} one starts '
+          'from nothing', () async {
+        final id = await queue('/a/480.mp4', height: 480);
+        await settles(id, DownloadStatus.failed);
+        File('${dir.path}/downloads/$id/video.mp4.part')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(Uint8List.sublistView(film(3), 0, 20000));
+        if (paused) await repo.pause(id);
+
+        files['/a/1080.mp4'] = film(5);
+        await queue('/a/1080.mp4', height: 1080);
+        await settles(id, DownloadStatus.completed);
+        expect(hits.last, '/a/1080.mp4');
+        expect(saved(id), files['/a/1080.mp4']);
+      });
+    }
+
+    test('the same file goes on from the bytes it has', () async {
+      final id = await queue('/ep10.mp4?sign=old', height: 480);
+      await settles(id, DownloadStatus.failed);
+      final bytes = files['/ep10.mp4?sign=new'] = film(3);
+      File('${dir.path}/downloads/$id/video.mp4.part')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(Uint8List.sublistView(bytes, 0, 20000));
+
+      await queue('/ep10.mp4?sign=new', height: 480);
+      await settles(id, DownloadStatus.completed);
+      expect(hits.last, '/ep10.mp4?sign=new bytes=20000-');
+      expect(saved(id), bytes);
+    });
+
+    test('in another quality of one playlist, no segment is kept', () async {
+      playlists('');
+      final id = await queue('/m.m3u8', height: 480);
+      await settles(id, DownloadStatus.failed);
+      expect(segment(id, 0), files['/480-0.ts']);
+
+      await queue('/m.m3u8', height: 1080);
+      await settles(id, DownloadStatus.completed);
+      expect(segment(id, 0), files['/1080-0.ts']);
+      expect(segment(id, 1), files['/1080-1.ts']);
+    });
+  });
+
+  test(
+    'a playlist under a new signature stays in the quality picked',
+    () async {
+      playlists('?s=old');
+      source.answer = answer([mirror('/m.m3u8?s=new', height: 1080)]);
+      final id = await queue('/m.m3u8?s=old', ref: 'ep-10', height: 480);
+      await settles(id, DownloadStatus.failed);
+
+      playlists('?s=new');
+      files['/480-1.ts'] = film(7);
+      hits.clear();
+      await repo.retry(id);
+      await settles(id, DownloadStatus.completed);
+      expect(hits, ['/m.m3u8?s=new', '/480.m3u8', '/480-1.ts']);
+      expect(repo.byId(id)!.videoHeight, 480);
+    },
+  );
+
   group('on Android', () {
     final started = <Map<Object?, Object?>>[];
     final states = <String, Map<String, Object?>>{};

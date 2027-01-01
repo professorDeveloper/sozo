@@ -787,6 +787,25 @@ video.m3u8
       expect(repo.byId(id)!.totalUnits, count);
     });
 
+    test('in another quality nothing of the first is used, nor what the system '
+        'had got of it', () async {
+      final id = await started('/v/index.m3u8');
+      await leave();
+      await _until(() => phone.files(id).isNotEmpty, 'the hand-over');
+      await goHome();
+      gate.complete();
+      for (final file in phone.files(id).take(3).toList()) {
+        expect(await phone.fetch(file), isTrue);
+      }
+      await repo.pause(id);
+      expect(phone.handed, isEmpty);
+      await comeBack();
+
+      await download('/w/index.m3u8');
+      await completed(id);
+      whole(id, '/w/index');
+    });
+
     test('an episode with its own sound and key is finished without the source '
         'after the app was closed', () async {
       final id = await started('/v/master.m3u8');

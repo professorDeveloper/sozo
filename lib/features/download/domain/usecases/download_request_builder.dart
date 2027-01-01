@@ -307,8 +307,10 @@ class DownloadRequestBuilder {
         if (s.videoUrl != url) s,
     ];
     if (others.isEmpty) return quietPick(media);
+    final renewed = others.where((s) => sameFile(s.videoUrl, url));
     final same =
-        others.where((s) => sameFile(s.videoUrl, url)).firstOrNull ??
+        renewed.where((s) => s.height == height).firstOrNull ??
+        renewed.firstOrNull ??
         (height == null
             ? null
             : others.where((s) => s.height == height).firstOrNull);
