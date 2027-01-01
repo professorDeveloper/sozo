@@ -2,6 +2,7 @@
 // has expired is asked for again, and a stop is a stop. The repository is the real one, against a
 // real socket.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -276,6 +277,72 @@ void main() {
       await settles(id, DownloadStatus.failed);
       expect(source.asked, isEmpty);
     });
+  });
+
+  group('on Android', () {
+    final started = <Map<Object?, Object?>>[];
+    final states = <String, Map<String, Object?>>{};
+
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      started.clear();
+      states.clear();
+      _messenger.setMockMethodCallHandler(
+        const MethodChannel('soplay/downloads'),
+        (call) async {
+          final args = (call.arguments as Map?) ?? const {};
+          switch (call.method) {
+            case 'startDownload':
+              started.add(args);
+              return true;
+            case 'getDownloadStates':
+              return jsonEncode(states);
+            case 'removeDownloadState':
+              states.remove(args['id']);
+          }
+          return null;
+        },
+      );
+    });
+
+    for (final (status, other) in [
+      ('failed', false),
+      ('paused', false),
+      ('failed', true),
+    ]) {
+      test('what the service says of a $status run does not stop the next'
+          '${other ? ', of another file' : ''}', () async {
+        final id = await queue('/480.m3u8', height: 480);
+        await until(() => started.isNotEmpty && repo.isIdle, 'the start');
+        states[id] = {
+          'id': id,
+          'status': status,
+          'localPath': '/x/downloads/$id/index.m3u8',
+          'error': status == 'failed' ? 'HTTP 404' : null,
+        };
+        await until(
+          () => repo.byId(id)!.status.name == status,
+          'the row $status',
+        );
+
+        picture = Completer<void>();
+        started.clear();
+        await queue(
+          other ? '/1080.mp4' : '/480.m3u8',
+          height: other ? 1080 : 480,
+          poster: true,
+        );
+        // Longer than it takes to ask the service again.
+        await Future<void>.delayed(const Duration(milliseconds: 2500));
+        picture!.complete();
+        await until(() => repo.isIdle, 'the queue at rest');
+        expect(started, hasLength(1));
+        expect(
+          started.single['localPath'],
+          endsWith(other ? '$id/video.mp4' : '$id/index.m3u8'),
+        );
+      });
+    }
   });
 
   group('stopped while it is being got ready', () {

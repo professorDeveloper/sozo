@@ -1168,6 +1168,12 @@ class DownloadRepositoryImpl implements DownloadRepository {
     for (final state in states) {
       final item = _local.get(state.id);
       if (item == null) continue;
+      // Not handed over yet: this is about the run before, and as the row it
+      // would stop the next one from starting.
+      if (state.status != 'completed' &&
+          (_queue.contains(state.id) || _running.contains(state.id))) {
+        continue;
+      }
 
       final reported = switch (state.status) {
         'completed' => DownloadStatus.completed,
