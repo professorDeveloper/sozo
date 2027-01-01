@@ -12,7 +12,8 @@ enum DownloadFailureKind {
   network('network', retryable: true),
 
   /// The host refused: 401/403, or a token that has expired. The link has to
-  /// be resolved again, which means playing the title once.
+  /// be resolved again (see `DownloadItem.needsNewLink`), which means playing
+  /// the title once when the row does not know how.
   refused('refused', retryable: false),
 
   /// 404 / 410 — the file has moved or gone.
@@ -41,6 +42,13 @@ enum DownloadFailureKind {
 
   /// Whether trying the same thing again can plausibly work.
   final bool retryable;
+
+  /// What a link that has expired is answered with: a refusal, nothing, or
+  /// the site's own page.
+  bool get linkIsDead =>
+      this == DownloadFailureKind.refused ||
+      this == DownloadFailureKind.gone ||
+      this == DownloadFailureKind.notMedia;
 
   String get messageKey => 'downloads.error.$id';
 

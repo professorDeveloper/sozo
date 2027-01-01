@@ -13,6 +13,7 @@ import 'package:soplay/core/network/external_dio.dart';
 import 'package:soplay/core/network/media_request_headers.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/playback/wakelock_holds.dart';
 import 'package:soplay/features/detail/domain/usecases/get_pages_usecase.dart';
 import 'package:soplay/features/download/data/datasources/download_background_session.dart';
@@ -33,6 +34,7 @@ import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/entities/storage_usage.dart';
 import 'package:soplay/features/download/domain/offline_relink.dart';
 import 'package:soplay/features/download/domain/repositories/download_repository.dart';
+import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/features/manga/domain/entities/manga_page_entity.dart';
 import 'package:soplay/features/manga/domain/entities/manga_pages_entity.dart';
 
@@ -114,6 +116,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
   /// [_running] until the transfer lets go of it, and [_requeue] refuses a
   /// running download. [_launch] empties this set when the slot frees.
   final Set<String> _held = <String>{};
+
+  /// Queued again after their link was refused: the source is asked for a new
+  /// one before they start.
+  final Set<String> _deadLinks = <String>{};
 
   /// What the Android service writes in `error` on a transfer it stopped
   /// itself — the phone left Wi-Fi, or Android 15's time cap expired.
@@ -290,6 +296,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
       episodeLabel: request.episodeLabel,
       pageUrls: request.pageUrls,
       imageHeaders: request.imageHeaders,
+      mediaRef: request.mediaRef,
       chapterRef: request.chapterRef,
       chapterIndex: request.chapterIndex,
     );
@@ -298,6 +305,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     // moment it is accepted. A queued download that stays invisible until a
     // slot frees looks like a button that did nothing.
     await _local.put(item);
+    _deadLinks.remove(item.id);
     _queue.add(item.id);
     _pump();
     _keepSubtitles(request);
@@ -355,6 +363,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     }
     // Whatever the viewer asked for a moment ago, they are asking for this now.
     _pendingIntent.remove(item.id);
+    if (item.needsNewLink) _deadLinks.add(item.id);
     await _local.put(
       _stamp(
         item.copyWith(
@@ -875,6 +884,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
   Future<void> _start(DownloadItem item, {bool offline = false}) async {
     var current = _stamp(item.copyWith(status: DownloadStatus.downloading));
     if (!offline) {
+      current = await _renewLink(current);
       current = await _resolveMangaPages(current);
       current = await _cacheThumbnail(current);
     }
@@ -1775,6 +1785,60 @@ class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   // --- helpers -------------------------------------------------------------
+
+  /// Asks the source for the link again when the last one was refused. A
+  /// source that gives none leaves the row as it was, to fail the same way.
+  Future<DownloadItem> _renewLink(DownloadItem item) async {
+    final ref = item.mediaRef;
+    if (!_deadLinks.remove(item.id) || ref == null) return item;
+    try {
+      final resolved = await getIt<DownloadRequestBuilder>().resolveVideo(
+        EpisodeEntity(
+          episode: item.episodeNumber ?? 1,
+          label: item.episodeLabel ?? '',
+          mediaRef: ref,
+        ),
+        provider: item.provider,
+      );
+      final media = resolved.media;
+      if (media == null) return item;
+      final pick = DownloadRequestBuilder.replacementFor(
+        media,
+        url: item.sourceUrl,
+        height: item.videoHeight,
+      );
+      final request = DownloadRequest.video(
+        contentUrl: item.contentUrl,
+        provider: item.provider,
+        title: item.title,
+        sourceUrl: pick.url,
+        type: pick.type,
+      );
+      final kind = request.kind!;
+      final renewed = item.copyWith(
+        sourceUrl: pick.url,
+        headers: pick.headers,
+        videoHeight: pick.height,
+        kind: kind,
+        unit: DownloadUnit.forKind(kind),
+        relativePath: DownloadLayout.artefactFor(
+          item.id,
+          kind: kind,
+          extension: DownloadLayout.videoExtensionFor(pick.url),
+        ),
+      );
+      if (DownloadRequestBuilder.sameFile(item.sourceUrl, pick.url)) {
+        return renewed;
+      }
+      // What is on disk may be of another encoding, and one file put together
+      // from two does not play.
+      await _storage.deleteItem(item.id);
+      return renewed.copyWith(completedUnits: 0, totalUnits: 0, sizeBytes: 0);
+    } catch (e) {
+      debugPrint('[downloads] no new link for ${item.id}: $e');
+      return item;
+    }
+  }
 
   /// Resolves a chapter's pages before the transfer needs them.
   ///

@@ -35,6 +35,7 @@ class DownloadItem {
     this.pageUrls = const [],
     this.chapterHtml,
     this.imageHeaders = const [],
+    this.mediaRef,
     this.chapterRef,
     this.chapterIndex,
     this.failure,
@@ -119,6 +120,10 @@ class DownloadItem {
   /// the transfer tell the two shapes apart without asking the provider again.
   final String? chapterHtml;
   final List<Map<String, String>> imageHeaders;
+
+  /// What the source is asked with for a new link once [sourceUrl] is refused.
+  /// Null on rows from before it was kept.
+  final String? mediaRef;
   final String? chapterRef;
   final int? chapterIndex;
 
@@ -172,13 +177,19 @@ class DownloadItem {
 
   bool get canAutoRetry =>
       status == DownloadStatus.failed &&
-      (failure?.retryable ?? true) &&
+      ((failure?.retryable ?? true) || needsNewLink) &&
       attempts < maxAutoAttempts;
+
+  /// The link is no good any more, and the source can be asked for another.
+  bool get needsNewLink =>
+      (mediaRef ?? '').isNotEmpty && (failure?.linkIsDead ?? false);
 
   /// The key episodes of one title group under.
   String get groupKey => contentUrl.isEmpty ? id : contentUrl;
 
   DownloadItem copyWith({
+    String? sourceUrl,
+    int? videoHeight,
     String? relativePath,
     String? thumbnailRelativePath,
     Map<String, String>? headers,
@@ -200,9 +211,9 @@ class DownloadItem {
     contentUrl: contentUrl,
     provider: provider,
     title: title,
-    sourceUrl: sourceUrl,
+    sourceUrl: sourceUrl ?? this.sourceUrl,
     kind: kind ?? this.kind,
-    videoHeight: videoHeight,
+    videoHeight: videoHeight ?? this.videoHeight,
     relativePath: relativePath ?? this.relativePath,
     thumbnailUrl: thumbnailUrl,
     thumbnailRelativePath: thumbnailRelativePath ?? this.thumbnailRelativePath,
@@ -220,6 +231,7 @@ class DownloadItem {
     pageUrls: pageUrls ?? this.pageUrls,
     chapterHtml: chapterHtml ?? this.chapterHtml,
     imageHeaders: imageHeaders ?? this.imageHeaders,
+    mediaRef: mediaRef,
     chapterRef: chapterRef,
     chapterIndex: chapterIndex,
     // `null` is a real value here — clearing the failure is what a retry
@@ -233,7 +245,8 @@ class DownloadItem {
   );
 
   /// The same download under another source's identity, with its folder moved
-  /// to match. Used when a title is re-linked to a different source.
+  /// to match. Used when a title is re-linked to a different source, which
+  /// [mediaRef] means nothing to.
   DownloadItem rekeyed({
     required String id,
     required String contentUrl,

@@ -1652,6 +1652,7 @@ class _DetailViewState extends State<_DetailView>
         type: selection.type,
         thumbnailUrl: widget.detail.thumbnail,
         headers: selection.headers,
+        mediaRef: ref,
         subtitles: subtitles,
       ),
     );

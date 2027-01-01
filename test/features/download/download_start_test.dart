@@ -1,0 +1,262 @@
+// What happens between "it is this one's turn" and the first byte: a link that
+// has expired is asked for again. The repository is the real one, against a
+// real socket.
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:soplay/core/constants/app_constants.dart';
+import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/detail/domain/entities/media_resolve_entity.dart';
+import 'package:soplay/features/detail/domain/entities/video_source_entity.dart';
+import 'package:soplay/features/detail/domain/usecases/get_pages_usecase.dart';
+import 'package:soplay/features/detail/domain/usecases/resolve_media_usecase.dart';
+import 'package:soplay/features/download/data/datasources/download_local_data_source.dart';
+import 'package:soplay/features/download/data/datasources/download_native_data_source.dart';
+import 'package:soplay/features/download/data/datasources/download_transfer_data_source.dart';
+import 'package:soplay/features/download/data/repositories/download_repository_impl.dart';
+import 'package:soplay/features/download/data/storage/download_storage.dart';
+import 'package:soplay/features/download/domain/entities/download_failure.dart';
+import 'package:soplay/features/download/domain/entities/download_request.dart';
+import 'package:soplay/features/download/domain/entities/download_status.dart';
+import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
+
+TestDefaultBinaryMessenger get _messenger =>
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+class _Source implements ResolveMediaUseCase {
+  final asked = <String>[];
+  late MediaResolveEntity answer;
+
+  @override
+  Future<Result<MediaResolveEntity>> call({
+    required String ref,
+    required String provider,
+    String? lang,
+  }) async {
+    asked.add('$provider $ref');
+    return Success(answer);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoPages implements GetPagesUseCase {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory dir;
+  late HttpServer server;
+  late String site;
+  late DownloadRepositoryImpl repo;
+  late _Source source;
+  final hits = <String>[];
+
+  /// What each path and query answers with; anything else is refused.
+  final files = <String, Uint8List>{};
+
+  Uint8List film(int seed) => Uint8List.fromList(
+    List.generate(60000, (i) => (i * seed + (i >> 7)) & 255),
+  );
+
+  setUp(() async {
+    HttpOverrides.global = null;
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    dir = await Directory.systemTemp.createTemp('sozo-start-');
+    Hive.init('${dir.path}/hive');
+    await Hive.openBox<dynamic>(AppConstants.authBox);
+    await Hive.openBox<dynamic>(AppConstants.settingsBox);
+    await Hive.openBox<dynamic>(AppConstants.downloadBox);
+    final hive = HiveService();
+    await hive.setDownloadLocation(dir.path);
+
+    hits.clear();
+    files.clear();
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    site = 'http://127.0.0.1:${server.port}';
+    server.listen((request) async {
+      final range = request.headers.value('range');
+      hits.add('${request.uri} ${range ?? ''}'.trim());
+      final bytes = files['${request.uri}'];
+      final response = request.response;
+      if (bytes == null) {
+        response.statusCode = 403;
+      } else {
+        final from = range == null
+            ? 0
+            : int.parse(RegExp(r'bytes=(\d+)-').firstMatch(range)!.group(1)!);
+        if (range != null) {
+          response.statusCode = 206;
+          response.headers.set(
+            'content-range',
+            'bytes $from-${bytes.length - 1}/${bytes.length}',
+          );
+        }
+        response.contentLength = bytes.length - from;
+        response.add(Uint8List.sublistView(bytes, from));
+      }
+      await response.close();
+    });
+
+    _messenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+      (_) async => ['wifi'],
+    );
+    _messenger.setMockStreamHandler(
+      const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
+
+    await getIt.reset();
+    source = _Source();
+    getIt.registerSingleton(
+      DownloadRequestBuilder(resolve: source, getPages: _NoPages()),
+    );
+    repo = DownloadRepositoryImpl(
+      local: DownloadLocalDataSource(),
+      storage: DownloadStorage(),
+      native: const DownloadNativeDataSource(),
+      transfer: DownloadTransferDataSource(dio: Dio()),
+      hive: hive,
+    );
+  });
+
+  Future<void> until(bool Function() met, String what) async {
+    final waited = Stopwatch()..start();
+    while (!met()) {
+      if (waited.elapsed.inSeconds > 20) fail('never happened: $what');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+  }
+
+  tearDown(() async {
+    await repo.clearAll();
+    await until(() => repo.isIdle, 'the queue at rest');
+    repo.dispose();
+    await server.close(force: true);
+    await getIt.reset();
+    await Hive.close();
+    await dir.delete(recursive: true);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  VideoSourceEntity mirror(String path, {int? height}) => VideoSourceEntity(
+    quality: '${height ?? ''}',
+    videoUrl: '$site$path',
+    isDefault: false,
+    accessible: true,
+    height: height,
+  );
+
+  MediaResolveEntity answer(List<VideoSourceEntity> mirrors) =>
+      MediaResolveEntity(
+        videoUrl: mirrors.first.videoUrl,
+        headers: const {'Referer': 'https://site.test/'},
+        videoSources: mirrors,
+      );
+
+  Future<String> queue(String path, {String? ref, int? height}) async {
+    final request = DownloadRequest.video(
+      contentUrl: 'https://site.test/show',
+      provider: 'p',
+      title: 'Show',
+      sourceUrl: '$site$path',
+      videoHeight: height,
+      isSerial: true,
+      episodeNumber: 10,
+      mediaRef: ref,
+    );
+    await repo.enqueue(request);
+    return request.id;
+  }
+
+  Future<void> settles(String id, DownloadStatus status) => until(
+    () => repo.byId(id)?.status == status && repo.isIdle,
+    '$status, but ${repo.byId(id)?.status} ${repo.byId(id)?.failureDetail}',
+  );
+
+  List<int> saved(String id) =>
+      File('${dir.path}/downloads/$id/video.mp4').readAsBytesSync();
+
+  group('a link that has expired', () {
+    test('is asked for again, and the download finishes by itself', () async {
+      files['/ep10.mp4?sign=new'] = film(3);
+      source.answer = answer([mirror('/ep10.mp4?sign=new')]);
+
+      final id = await queue('/ep10.mp4?sign=old', ref: 'ep-10');
+      await settles(id, DownloadStatus.failed);
+      expect(repo.byId(id)!.failure, DownloadFailureKind.refused);
+
+      await settles(id, DownloadStatus.completed);
+      expect(source.asked, ['p ep-10']);
+      expect(hits, ['/ep10.mp4?sign=old', '/ep10.mp4?sign=new']);
+      expect(saved(id), files['/ep10.mp4?sign=new']);
+    });
+
+    test('goes on from the bytes it has when it is the same file', () async {
+      final bytes = files['/ep10.mp4?sign=new'] = film(3);
+      source.answer = answer([mirror('/ep10.mp4?sign=new')]);
+      final id = await queue('/ep10.mp4?sign=old', ref: 'ep-10');
+      await settles(id, DownloadStatus.failed);
+      File('${dir.path}/downloads/$id/video.mp4.part')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(Uint8List.sublistView(bytes, 0, 20000));
+
+      await repo.retry(id);
+      await settles(id, DownloadStatus.completed);
+      expect(hits.last, '/ep10.mp4?sign=new bytes=20000-');
+      expect(saved(id), bytes);
+    });
+
+    test('starts over on another mirror, of the height picked', () async {
+      files['/b/480.mp4'] = film(5);
+      files['/b/1080.mp4'] = film(7);
+      source.answer = answer([
+        mirror('/b/1080.mp4', height: 1080),
+        mirror('/b/480.mp4', height: 480),
+      ]);
+      final id = await queue('/a/480.mp4', ref: 'ep-10', height: 480);
+      await settles(id, DownloadStatus.failed);
+      File('${dir.path}/downloads/$id/video.mp4.part')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(Uint8List.sublistView(film(3), 0, 20000));
+
+      await repo.retry(id);
+      await settles(id, DownloadStatus.completed);
+      expect(hits.last, '/b/480.mp4');
+      expect(saved(id), files['/b/480.mp4']);
+    });
+
+    test('is not asked for without end', () async {
+      source.answer = answer([mirror('/ep10.mp4?sign=new')]);
+      final id = await queue('/ep10.mp4?sign=old', ref: 'ep-10');
+      await settles(id, DownloadStatus.failed);
+      for (var i = 0; i < 2; i++) {
+        expect(repo.byId(id)!.canAutoRetry, isTrue);
+        await repo.resume(id);
+        await settles(id, DownloadStatus.failed);
+      }
+      expect(repo.byId(id)!.canAutoRetry, isFalse);
+      expect(source.asked, hasLength(2));
+    });
+
+    test('waits for the viewer when nobody knows how to ask', () async {
+      final id = await queue('/ep10.mp4?sign=old');
+      await settles(id, DownloadStatus.failed);
+      expect(repo.byId(id)!.canAutoRetry, isFalse);
+      await repo.retry(id);
+      await settles(id, DownloadStatus.failed);
+      expect(source.asked, isEmpty);
+    });
+  });
+}

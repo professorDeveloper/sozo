@@ -26,6 +26,7 @@ class DownloadRequest {
     this.episodeLabel,
     this.pageUrls = const [],
     this.imageHeaders = const [],
+    this.mediaRef,
     this.chapterRef,
     this.chapterIndex,
     this.subtitles = const [],
@@ -50,6 +51,7 @@ class DownloadRequest {
     bool isSerial = false,
     int? episodeNumber,
     String? episodeLabel,
+    String? mediaRef,
     List<SubtitleEntity> subtitles = const [],
     int activeSubtitle = -1,
   }) => DownloadRequest(
@@ -67,6 +69,7 @@ class DownloadRequest {
     isSerial: isSerial,
     episodeNumber: episodeNumber,
     episodeLabel: episodeLabel,
+    mediaRef: mediaRef,
     subtitles: subtitles,
     activeSubtitle: activeSubtitle,
   );
@@ -131,6 +134,10 @@ class DownloadRequest {
   final String? episodeLabel;
   final List<String> pageUrls;
   final List<Map<String, String>> imageHeaders;
+
+  /// What the source is asked with for a new link once [sourceUrl] has
+  /// expired. Null when the caller does not know it.
+  final String? mediaRef;
   final String? chapterRef;
   final int? chapterIndex;
 

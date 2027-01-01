@@ -294,6 +294,41 @@ class DownloadRequestBuilder {
     );
   }
 
+  /// The mirror that stands in for [url] once it is refused: the same one
+  /// under a new signature if the source still lists it, else one of the same
+  /// [height], else what nobody would be asked about.
+  static DownloadSelection replacementFor(
+    MediaResolveEntity media, {
+    required String url,
+    int? height,
+  }) {
+    final others = [
+      for (final s in media.videoSources)
+        if (s.videoUrl != url) s,
+    ];
+    if (others.isEmpty) return quietPick(media);
+    final same =
+        others.where((s) => sameFile(s.videoUrl, url)).firstOrNull ??
+        (height == null
+            ? null
+            : others.where((s) => s.height == height).firstOrNull);
+    return quietPick(
+      MediaResolveEntity(
+        videoUrl: media.videoUrl,
+        headers: media.headers,
+        type: media.type,
+        videoSources: same == null ? others : [same],
+      ),
+    );
+  }
+
+  /// Whether two links differ in nothing but their query, where a signature
+  /// lives.
+  static bool sameFile(String a, String b) {
+    final x = Uri.tryParse(a), y = Uri.tryParse(b);
+    return x != null && y != null && x.host == y.host && x.path == y.path;
+  }
+
   static DownloadRequest videoRequest(
     DownloadTitle title,
     EpisodeEntity ep,
@@ -311,6 +346,7 @@ class DownloadRequestBuilder {
     isSerial: true,
     episodeNumber: ep.episode,
     episodeLabel: ep.label,
+    mediaRef: ep.mediaRef,
     subtitles: subtitles,
   );
 
