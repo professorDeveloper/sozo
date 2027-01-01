@@ -175,7 +175,18 @@ class _WatchServicesPageState extends State<WatchServicesPage> {
                 state.region,
               ),
             ],
-            const SliverToBoxAdapter(child: SizedBox(height: 28)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+                child: Text(
+                  'edition.justwatch'.tr(),
+                  style: const TextStyle(
+                    color: AppColors.textHint,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ),
           ],
         );
       },

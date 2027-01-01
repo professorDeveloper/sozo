@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:equatable/equatable.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/request_error_text.dart';
 
 /// What a source failure says, and what it says underneath.
@@ -86,7 +87,23 @@ class SourceFailure extends Equatable {
     return requestErrorText(error);
   }
 
+  /// The store build has no extensions, so nothing here says it has one.
   static SourceFailure of(String? raw) {
+    final failure = _of(raw);
+    if (!kStoreEdition) return failure;
+    return switch (failure.kind) {
+      SourceFailureKind.gone ||
+      SourceFailureKind.incompatible ||
+      SourceFailureKind.outdated ||
+      SourceFailureKind.broken => SourceFailure(
+        headline: 'edition.load_failed'.tr(),
+        detail: failure.detail,
+      ),
+      _ => failure,
+    };
+  }
+
+  static SourceFailure _of(String? raw) {
     // "Exception: " is Dart's own toString talking, not the source. It was
     // reaching the screen twice — once in the headline and once in the line
     // under it.

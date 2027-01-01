@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/constants/legal_links.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -62,6 +63,7 @@ class _TermsNoteState extends State<TermsNote> {
       at = m.end;
     }
     if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+    if (kStoreEdition) spans.add(TextSpan(text: '\n${'edition.conduct'.tr()}'));
     return Text.rich(
       TextSpan(children: spans),
       textAlign: TextAlign.center,

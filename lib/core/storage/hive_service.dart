@@ -1160,6 +1160,13 @@ class HiveService {
         true;
   }
 
+  bool get hasAgreedToConduct =>
+      _settingsBox.get(AppConstants.conductAgreedKey, defaultValue: false) ==
+      true;
+
+  Future<void> agreeToConduct() =>
+      _settingsBox.put(AppConstants.conductAgreedKey, true);
+
   Future<void> markOnboardingSeen() async {
     await _settingsBox.put(AppConstants.onboardingSeenKey, true);
   }

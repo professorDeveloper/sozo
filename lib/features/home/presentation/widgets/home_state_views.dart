@@ -1,5 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/navigation/app_tab.dart';
+import 'package:soplay/core/navigation/nav_controller.dart';
+import 'package:soplay/features/jellyfin/presentation/pages/jellyfin_servers_page.dart';
 import 'package:soplay/features/search/presentation/widgets/genre_tile.dart';
 import 'package:soplay/features/home/presentation/widgets/genre_card.dart';
 import 'package:soplay/features/home/presentation/widgets/home_section_header.dart';
@@ -378,7 +381,8 @@ class HomeEmptyView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'home.empty_subtitle'.tr(),
+              (kStoreEdition ? 'edition.home_empty' : 'home.empty_subtitle')
+                  .tr(),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textSecondary,
@@ -387,6 +391,19 @@ class HomeEmptyView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
+            if (kStoreEdition) ...[
+              FilledButton.icon(
+                onPressed: () => getIt<NavController>().goToId(TabId.search),
+                icon: const Icon(Icons.search_rounded),
+                label: Text('edition.search_catalogue'.tr()),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => JellyfinServersPage.open(context),
+                child: Text('jellyfin.connect_server'.tr()),
+              ),
+              const SizedBox(height: 8),
+            ],
             ConstrainedBox(
               // Minimum, not fixed: "Retry" is five characters in English
               // and fourteen in Portuguese, and a hard width clips the

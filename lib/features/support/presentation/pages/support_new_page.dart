@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -190,7 +191,7 @@ class _SupportNewPageState extends State<SupportNewPage> {
           SettingsLabel('support.contact_label'.tr()),
           _Field(
             controller: _contact,
-            hint: 'support.contact_hint'.tr(),
+            hint: (kStoreEdition ? 'edition.contact_hint' : 'support.contact_hint').tr(),
             maxLength: 120,
             enabled: !_sending,
           ),

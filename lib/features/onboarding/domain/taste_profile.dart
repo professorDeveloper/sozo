@@ -1,5 +1,6 @@
 import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/content/content_mode.dart';
+import 'package:soplay/core/edition/edition.dart';
 
 /// The four things a person can say they came for.
 ///
@@ -18,8 +19,15 @@ enum TasteKind {
   final ContentMode mode;
   final Catalogue catalogue;
 
+  /// What the setup asks about. The store build has nothing to read.
+  static const List<TasteKind> offered = kStoreEdition
+      ? [movies, anime]
+      : values;
+
   String get labelKey => 'onboarding.kind_$id';
-  String get hintKey => 'onboarding.kind_${id}_hint';
+  String get hintKey => kStoreEdition && this == movies
+      ? 'edition.kind_movies_hint'
+      : 'onboarding.kind_${id}_hint';
 
   static TasteKind? fromId(String? id) {
     for (final k in values) {

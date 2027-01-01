@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
 import 'package:soplay/features/trakt/presentation/trakt_brand.dart';
@@ -261,7 +262,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
             avatarUrl: viewer?.avatarUrl,
             placeholder: const AnilistLogo(size: 30),
             explainer: connected
-                ? 'anilist.connected_explainer'.tr()
+                ? (kStoreEdition ? 'edition.anilist_connected' : 'anilist.connected_explainer').tr()
                 : 'anilist.connect_explainer'.tr(),
             connectLabel: 'anilist.connect'.tr(),
             onConnect: _connectAnilist,
@@ -320,7 +321,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
             avatarUrl: malViewer?.avatarUrl,
             placeholder: const MalLogo(size: 30),
             explainer: malConnected
-                ? 'mal.connected_explainer'.tr()
+                ? (kStoreEdition ? 'edition.mal_connected' : 'mal.connected_explainer').tr()
                 : 'mal.connect_explainer'.tr(),
             connectLabel: 'mal.connect'.tr(),
             onConnect: _connectMal,
