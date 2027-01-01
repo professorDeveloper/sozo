@@ -179,6 +179,7 @@ if ((!dry)); then
     lang=$(basename "$(dirname "$strings")" .lproj)
     [[ -f $app/$lang.lproj/InfoPlist.strings ]] || fail "the archive has no permission texts for $lang"
   done
+  ! ls "$app/Frameworks" | grep -iE 'amplitude|mlkit|mlimage|mobile_scanner' || fail "a library this edition leaves out is in the archive"
 fi
 
 # The Google Play package is in the same folder: only what this script made goes.
