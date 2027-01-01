@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
-import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
@@ -115,12 +114,7 @@ class _ShortsViewState extends State<_ShortsView>
       _loadingContent = true;
     });
 
-    final provider = short.provider.trim();
-    if (provider.isNotEmpty) {
-      await getIt<HiveService>().saveCurrentProvider(provider);
-    }
-    if (!mounted) return;
-
+    var provider = short.provider.trim();
     var contentUrl = short.contentUrl.trim();
 
     if (contentUrl.isEmpty && short.id.isNotEmpty) {
@@ -129,17 +123,18 @@ class _ShortsViewState extends State<_ShortsView>
       if (result case Success<ShortEntity>(:final value)) {
         contentUrl = value.contentUrl.trim();
         final p = value.provider.trim();
-        if (p.isNotEmpty) {
-          await getIt<HiveService>().saveCurrentProvider(p);
-        }
+        if (p.isNotEmpty) provider = p;
       }
-      if (!mounted) return;
     }
+    final source = provider.isEmpty ? null : provider;
 
     if (mounted) setState(() => _loadingContent = false);
 
     if (contentUrl.isNotEmpty) {
-      await context.push('/detail', extra: DetailArgs(contentUrl: contentUrl));
+      await context.push(
+        '/detail',
+        extra: DetailArgs(contentUrl: contentUrl, provider: source),
+      );
       if (mounted) setState(() => _detailOpen = false);
       return;
     }
@@ -148,7 +143,7 @@ class _ShortsViewState extends State<_ShortsView>
     if (slug.isNotEmpty) {
       await context.push(
         '/view-all',
-        extra: ViewAllEntity(slug: slug, type: 'movies'),
+        extra: ViewAllEntity(slug: slug, type: 'movies', provider: source),
       );
       if (mounted) setState(() => _detailOpen = false);
       return;
@@ -258,13 +253,9 @@ class _ShortsViewState extends State<_ShortsView>
                               scrollDirection: Axis.vertical,
                               itemCount:
                                   items.length + (state.loadingMore ? 1 : 0),
-                              onPageChanged: (index) {
-                                if (index < items.length) {
-                                  context.read<ShortsBloc>().add(
-                                    ShortsPageChanged(index),
-                                  );
-                                }
-                              },
+                              onPageChanged: (index) => context
+                                  .read<ShortsBloc>()
+                                  .add(ShortsPageChanged(index)),
                               itemBuilder: (context, index) {
                                 if (index >= items.length) {
                                   return const ColoredBox(

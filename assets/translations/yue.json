@@ -99,6 +99,7 @@
     "error_code": "呢個驗證碼唔啱或者已經過期。",
     "error_code_tries": "試得太多次。等一陣，然後攞過個新嘅驗證碼。",
     "error_signup_gone": "呢次註冊已經過期，請重新註冊。",
+    "session_ended": "你嘅登入已經失效。請重新登入。",
     "code_sent_to": "我哋已經寄咗 6 位數驗證碼去",
     "code_not_received": "收唔到驗證碼？",
     "sending": "傳送緊…"
@@ -271,6 +272,7 @@
     "untitled": "冇標題",
     "empty_title": "呢度仲未有嘢",
     "empty_subtitle": "揀第二個來源，或者拉一拉重新整理。",
+    "refresh_failed": "更新唔到",
     "list_empty_title": "呢個清單係空嘅",
     "list_empty_subtitle": "呢個部分而家冇嘢顯示。",
     "suggest_add": "加入",
@@ -455,7 +457,10 @@
     "lines": "行",
     "sleep_timer": "睡眠定時",
     "sleep_minutes": "{} 分鐘",
-    "sleep_hours": "{} 小時",
+    "sleep_hours": {
+      "one": "{} 小時",
+      "other": "{} 小時"
+    },
     "sleep_minutes_short": "{}分",
     "sleep_episode_end": "呢集播完",
     "sleep_fired": "睡眠定時 — 已經暫停咗播放",
@@ -542,10 +547,16 @@
     "logs_empty": "仲未有日誌",
     "alt_unavailable": "連唔到來源清單。檢查下你嘅連線再試過。",
     "alt_all_failed": "全部來源都冇回應。通常係連線問題，唔關套嘢事。",
-    "alt_some_failed": "搵唔到夾到嘅結果，另外有 {} 個來源冇回應。",
+    "alt_some_failed": {
+      "one": "搵唔到夾到嘅結果，另外有 {} 個來源冇回應。",
+      "other": "搵唔到夾到嘅結果，另外有 {} 個來源冇回應。"
+    },
     "alt_no_answer": "搜尋冇結果就完咗。再試多次，或者自己逐個來源搵。",
     "alt_none_asked": "你其他來源都唔處理呢類標題，所以一個都冇搵過。加返一個支援嘅來源啦。",
-    "alt_no_match": "有 {} 個來源回應咗，但係冇一個有呢個標題 — 最接近嘅結果都係其他作品。如果你知邊個有，就喺下面自己搵。",
+    "alt_no_match": {
+      "one": "有 {} 個來源回應咗，但係冇一個有呢個標題 — 最接近嘅結果都係其他作品。如果你知邊個有，就喺下面自己搵。",
+      "other": "有 {} 個來源回應咗，但係冇一個有呢個標題 — 最接近嘅結果都係其他作品。如果你知邊個有，就喺下面自己搵。"
+    },
     "alt_guess": "估計",
     "alt_guess_spoken": "唔肯定係咪同一套 — 播之前睇清楚個標題",
     "alt_your_pick": "你揀嘅",
@@ -648,7 +659,10 @@
     "providers": "來源",
     "providers_error": "載入唔到來源。",
     "offline_title": "連唔到伺服器",
-    "offline_local_available": "裝咗喺呢部機嘅 {} 個來源仲用得。雲端來源要等伺服器返嚟先用得。",
+    "offline_local_available": {
+      "one": "裝咗喺呢部機嘅 {} 個來源仲用得。雲端來源要等伺服器返嚟先用得。",
+      "other": "裝咗喺呢部機嘅 {} 個來源仲用得。雲端來源要等伺服器返嚟先用得。"
+    },
     "offline_no_local": "伺服器冇回應，而呢部機又未裝任何來源。裝個 CloudStream 外掛就可以離線繼續睇。",
     "offline_cached_at": "雲端清單嚟自 {}",
     "offline_install_plugins": "安裝外掛",
@@ -686,17 +700,6 @@
     "section_about": "關於",
     "developer": "開發者",
     "website": "網站",
-    "server": "伺服器",
-    "expired": "已過期",
-    "support_title": "撐住 Sozo 繼續運作",
-    "server_expired": "伺服器已過期",
-    "days": "日",
-    "hours": "時",
-    "min": "分",
-    "sec": "秒",
-    "support_body_expired": "伺服器已經過期，載入唔到內容。你嘅支持可以幫佢盡快返返上線。",
-    "support_body": "Sozo 靠一部要定期續期嘅伺服器運作。如果你鍾意用呢個 app，你嘅支持可以幫手令一切順暢運作。",
-    "support_developer": "支持開發者",
     "section_appearance": "外觀",
     "native_window_bar": "原生視窗列",
     "native_window_bar_subtitle": "用 Windows 標準標題列，唔用 app 自訂嗰個。",
@@ -913,7 +916,10 @@
     "clear_filter": "清除",
     "clear_genre": "清除類型篩選",
     "sources": "來源",
-    "sources_n": "{} 個來源",
+    "sources_n": {
+      "one": "{} 個來源",
+      "other": "{} 個來源"
+    },
     "all_sources": "全選",
     "this_server": "呢個伺服器",
     "local_group": "本機",
@@ -926,10 +932,22 @@
     "choose_sources": "揀來源",
     "no_sources_selected": "未揀來源 — 撳一下嚟揀",
     "sources_selected": "已揀 {} 個 — 撳一下嚟改",
-    "type_to_search_n": "打字就可以一次過搵 {} 個來源。",
-    "found_in": "{} / {} 個來源搵到",
-    "results_n": "{} 個結果",
-    "results_so_far": "暫時 {} 個結果",
+    "type_to_search_n": {
+      "one": "打字就可以搵 {} 個來源。",
+      "other": "打字就可以一次過搵 {} 個來源。"
+    },
+    "found_in": {
+      "one": "{} / {} 個來源搵到",
+      "other": "{} / {} 個來源搵到"
+    },
+    "results_n": {
+      "one": "{} 個結果",
+      "other": "{} 個結果"
+    },
+    "results_so_far": {
+      "one": "暫時 {} 個結果",
+      "other": "暫時 {} 個結果"
+    },
     "waiting_for": "搜尋緊 {}…",
     "no_results_any": "所有已揀嘅來源都冇結果。",
     "offline_note": "離線 — 淨係可以搵裝置上面嘅來源。",
@@ -946,13 +964,19 @@
     "filter_providers": "篩選來源…",
     "selected_n": "已揀 {} 個",
     "apply_n": "套用（{}）",
-    "many_sources_warning": "一次過搵 {} 個來源可能會慢。App 仍然用得，不過少啲來源會快啲。",
+    "many_sources_warning": {
+      "one": "一次過搵 {} 個來源可能會慢。App 仍然用得，不過少啲來源會快啲。",
+      "other": "一次過搵 {} 個來源可能會慢。App 仍然用得，不過少啲來源會快啲。"
+    },
     "all_sources_n": "所有來源（{}）",
     "more_sources": "更多…",
     "select_all_sources": "全選",
     "search_all_sources": "搜尋所有來源",
     "apply_all": "搜尋所有來源",
-    "selected_n_of_m": "{} / {} 個來源",
+    "selected_n_of_m": {
+      "one": "{} / {} 個來源",
+      "other": "{} / {} 個來源"
+    },
     "loading_sources": "載入緊你嘅來源…",
     "no_sources_available": "冇來源可以用。加入或者啟用一個來源先可以搜尋。",
     "min_query_n": "最少要打 {} 個字。",
@@ -1225,7 +1249,10 @@
     "section_label": "連續紀錄",
     "empty_title": "開始連續紀錄",
     "empty_subtitle": "今日睇一集，就可以開始你嘅每日連續紀錄。",
-    "current_n_days": "{} 日",
+    "current_n_days": {
+      "one": "{} 日",
+      "other": "{} 日"
+    },
     "locked_today": "今日已經搞掂。聽日再嚟啦！",
     "keep_going": "保住你嘅連續紀錄 — 記住今日要睇吓嘢。",
     "risk_subtitle": "你嘅連續紀錄午夜就會歸零。而家睇啲嘢救返佢。",
@@ -1238,9 +1265,15 @@
     "weekday_fri": "五",
     "weekday_sat": "六",
     "weekday_sun": "日",
-    "milestone_title": "連續 {} 日！",
+    "milestone_title": {
+      "one": "連續 {} 日！",
+      "other": "連續 {} 日！"
+    },
     "milestone_subtitle": "堅持得好犀利。繼續睇落去，創個人新紀錄。",
-    "share_text": "我喺 Sozo 連續睇咗 {} 日！🔥",
+    "share_text": {
+      "one": "我喺 Sozo 連續睇咗 {} 日！🔥",
+      "other": "我喺 Sozo 連續睇咗 {} 日！🔥"
+    },
     "cta_continue": "繼續",
     "cta_share": "分享",
     "freeze_label": "凍結",
@@ -1248,7 +1281,10 @@
     "total_days_label": "總日數",
     "this_week_label": "今個星期",
     "calendar_label": "最近 35 日",
-    "days_to_milestone": "仲差 {} 日就到下個里程碑",
+    "days_to_milestone": {
+      "one": "仲差 {} 日就到下個里程碑",
+      "other": "仲差 {} 日就到下個里程碑"
+    },
     "freeze_saved_title": "連續紀錄保住咗！",
     "freeze_saved_subtitle": "有個凍結幫你頂咗漏低嘅一日 — 你嘅連續紀錄繼續落去。",
     "freeze_awarded_title": "你賺到咗一個凍結！",
@@ -1340,8 +1376,7 @@
     "empty_subtitle": "有新嘢嘅時候，你會喺呢度見到。",
     "time_now": "而家",
     "time_minutes": "{} 分鐘",
-    "time_hours": "{} 小時",
-    "time_days": "{} 日"
+    "time_hours": "{} 小時"
   },
   "manga": {
     "sources_title": "漫畫來源",
@@ -1386,7 +1421,10 @@
     "no_pages": "搵唔到頁面",
     "tap_to_reload": "撳一下重新載入",
     "download_started": "開始下載",
-    "downloaded_pages": "{} / {} 頁",
+    "downloaded_pages": {
+      "one": "{} / {} 頁",
+      "other": "{} / {} 頁"
+    },
     "check_updates": "檢查更新",
     "checking_updates": "檢查緊擴充功能更新…",
     "up_to_date": "所有擴充功能都係最新㗎喇。",
@@ -1540,7 +1578,10 @@
     "removed_from_my_list": "已喺我嘅清單移除",
     "failed_resolve_pages": "解析頁面失敗",
     "episodes_count": "{} 集",
-    "episodes_count_of": "{} / {} 集",
+    "episodes_count_of": {
+      "one": "{} / {} 集",
+      "other": "{} / {} 集"
+    },
     "episode_n": "第 {} 集",
     "no_films": "搵唔到電影",
     "filmography": "演出作品",
@@ -1789,7 +1830,10 @@
     "mark_read_up_to": "呢話同之前嘅全部標為已讀",
     "chapter_n": "第 {} 章",
     "chapter_count": "{} 章",
-    "chapter_count_of": "{} / {} 章",
+    "chapter_count_of": {
+      "one": "{} / {} 章",
+      "other": "{} / {} 章"
+    },
     "chapter_range_of": "第 {from}–{to} 章，共 {total} 章",
     "chapter_filter_hint": "章數或者標題",
     "chapter_jump_to": "去第 {n} 章",
@@ -1822,8 +1866,10 @@
     "like": "讚",
     "reply": "回覆",
     "hide": "隱藏",
-    "replies_one": "1 則回覆",
-    "replies_other": "{} 則回覆",
+    "replies": {
+      "one": "{} 則回覆",
+      "other": "{} 則回覆"
+    },
     "report": "舉報",
     "edit_hint": "編輯你嘅留言...",
     "reply_hint": "寫個回覆...",
@@ -1834,8 +1880,10 @@
     "empty_title": "仲未有留言",
     "empty_subtitle": "第一個分享你嘅諗法啦",
     "load_failed": "載入唔到留言。",
-    "count_one": "1 則留言",
-    "count_other": "{} 則留言",
+    "count": {
+      "one": "{} 則留言",
+      "other": "{} 則留言"
+    },
     "show_more": "顯示更多",
     "delete_confirm_title": "刪除呢則留言？",
     "delete_confirm_body": "呢個動作冇得還原。",
@@ -1878,7 +1926,10 @@
     "clear_all": "全部清除",
     "segments_progress": "{} / {} 段",
     "downloaded_amount": "已下載 {}",
-    "pages_count": "{} 頁",
+    "pages_count": {
+      "one": "{} 頁",
+      "other": "{} 頁"
+    },
     "downloaded": "已下載",
     "failed": "失敗",
     "pending": "等緊",
@@ -1994,13 +2045,19 @@
     "no_results_hint": "試下第個名",
     "something_wrong": "出咗啲問題",
     "filmography": "演出作品",
-    "n_titles": "{count} 部作品",
+    "n_titles": {
+      "one": "{count} 部作品",
+      "other": "{count} 部作品"
+    },
     "start_fan_test": "開始粉絲測試",
     "challenge_friend": "挑戰朋友",
     "top_fans": "頭號粉絲",
     "no_fans_yet": "仲未有粉絲",
     "be_first_fan": "做第一個粉絲",
-    "fans_meta": "{rounds} 回合 · 平均粉絲度 {fandom}%",
+    "fans_meta": {
+      "one": "{rounds} 回合 · 平均粉絲度 {fandom}%",
+      "other": "{rounds} 回合 · 平均粉絲度 {fandom}%"
+    },
     "you": "你",
     "you_rank": "你 · 第{rank}名",
     "best_score": "最佳 {score}",
@@ -2013,7 +2070,10 @@
     "leaderboard": "排行榜",
     "no_friends_board": "排行榜上仲未有朋友",
     "no_scores_yet": "仲未有分數",
-    "correct_of": "答啱 {count} 題",
+    "correct_of": {
+      "one": "答啱 {count} 題",
+      "other": "答啱 {count} 題"
+    },
     "forfeit_title": "離開遊戲？",
     "forfeit_body": "你今回合嘅進度會冇晒。",
     "keep_playing": "繼續玩",
@@ -2042,7 +2102,10 @@
     "no_actors_yet_body": "Buff 仲喺度入緊貨。片段要逐條審核 — 演員嘅片段一經批准就會喺呢度出現。",
     "actor_not_ready": "呢位演員仲未準備好",
     "actor_not_ready_body": "呢位演員獲批准嘅片段仲未夠開一個回合。試下第個演員啦。",
-    "round_short_note": "呢個回合有 {count} 條片段 — 已經係呢位演員到目前為止所有獲批准嘅片段。",
+    "round_short_note": {
+      "one": "呢個回合有 {count} 條片段 — 已經係呢位演員到目前為止所有獲批准嘅片段。",
+      "other": "呢個回合有 {count} 條片段 — 已經係呢位演員到目前為止所有獲批准嘅片段。"
+    },
     "todays_top": "今日之最",
     "how_it_works": "Buff 點玩",
     "how_step_1": "揀個演員",
@@ -2050,7 +2113,10 @@
     "how_step_3": "講出套戲個名"
   },
   "outage": {
-    "body_with_local": "連唔到 Sozo 伺服器。你嗰 {} 個本機來源仲用得。",
+    "body_with_local": {
+      "one": "連唔到 Sozo 伺服器。你嗰 {} 個本機來源仲用得。",
+      "other": "連唔到 Sozo 伺服器。你嗰 {} 個本機來源仲用得。"
+    },
     "body_no_local": "連唔到 Sozo 伺服器。加個 CloudStream、Aniyomi 或者漫畫來源，唔靠我哋個 API 都可以繼續瀏覽。",
     "pick_source": "揀來源"
   },
@@ -2097,7 +2163,10 @@
     "browser_failed": "開唔到瀏覽器",
     "open_library": "我嘅 AniList 書架",
     "linked_titles": "已連結作品",
-    "linked_titles_count": "已連結 {} 個作品",
+    "linked_titles_count": {
+      "one": "已連結 {} 個作品",
+      "other": "已連結 {} 個作品"
+    },
     "linked_titles_none": "仲未連結任何作品",
     "unlink": "解除連結",
     "unlinked": "已解除連結 {}",
@@ -2125,8 +2194,14 @@
     "tomorrow": "聽日",
     "episode_n": "第 {} 集",
     "aired": "已播出",
-    "in_days": "{} 日後",
-    "in_hours": "{} 小時後",
+    "in_days": {
+      "one": "{} 日後",
+      "other": "{} 日後"
+    },
+    "in_hours": {
+      "one": "{} 小時後",
+      "other": "{} 小時後"
+    },
     "in_minutes": "{} 分鐘後",
     "link_title": "連結到 AniList",
     "link_hint": "揀返呢個作品喺 AniList 上面係邊套動畫。",
@@ -2151,7 +2226,10 @@
     "calendar_rate_limited": "AniList 而家好繁忙，過陣再試吓。",
     "calendar_list_error": "載入唔到你嘅 AniList 清單。",
     "calendar_now": "而家",
-    "calendar_count": "{count} 套播出",
+    "calendar_count": {
+      "one": "{count} 套播出",
+      "other": "{count} 套播出"
+    },
     "calendar_count_mine": "{total} 套之中有 {mine} 套喺你清單",
     "calendar_episode_range": "第 {from}-{to} 集",
     "calendar_add_planning": "加入「打算睇」",
@@ -2165,7 +2243,10 @@
     "browse_upcoming": "即將推出",
     "browse_empty": "呢度冇嘢顯示。",
     "browse_failed": "連唔到 AniList。",
-    "episodes_count": "{count} 集",
+    "episodes_count": {
+      "one": "{count} 集",
+      "other": "{count} 集"
+    },
     "reminder_body": "第 {episode} 集 10 分鐘後播出",
     "reminders_on": "已開提醒 — 播出之前同播出時都會通知你",
     "reminders_off": "已關閉集數提醒",
@@ -2183,7 +2264,10 @@
     "kind_manga": "漫畫",
     "kind_novel": "輕小說",
     "chapters_read": "話睇咗",
-    "pending_updates": "有 {} 個進度更新等緊發送",
+    "pending_updates": {
+      "one": "有 {} 個進度更新等緊發送",
+      "other": "有 {} 個進度更新等緊發送"
+    },
     "pending_updates_note": "網絡返嚟就會自動發送，撳一下即刻發。",
     "pending_sending": "發送緊…",
     "pending_all_sent": "已發送 {} 個，冇嘢等緊。",
@@ -2223,9 +2307,16 @@
     "tab_following": "追蹤緊",
     "tab_upcoming": "即將播出",
     "following_empty": "追蹤一套作品，有新一集就會通知你。",
-    "new_episodes_found": "{} 套作品有新一集",
+    "ios_following_empty": "你追蹤嘅作品會喺度出現。",
+    "new_episodes_found": {
+      "one": "{} 套作品有新一集",
+      "other": "{} 套作品有新一集"
+    },
     "no_new_episodes": "冇新一集",
-    "n_episodes": "{} 集",
+    "n_episodes": {
+      "one": "{} 集",
+      "other": "{} 集"
+    },
     "not_checked": "仲未檢查過",
     "unfollow": "取消追蹤",
     "unfollowed": "已取消追蹤 {}",
@@ -2311,7 +2402,10 @@
     "searching": "搜尋緊各個追蹤器…",
     "no_results": "喺已啟用嘅追蹤器度搵唔到嘢",
     "no_results_hint": "試下用短啲嘅標題，或者放寬啲篩選。",
-    "results_n": "{} 個結果",
+    "results_n": {
+      "one": "{} 個結果",
+      "other": "{} 個結果"
+    },
     "seeders": "種子",
     "leechers": "下載者",
     "unknown_swarm": "唔知有幾多人分享緊",
@@ -2354,15 +2448,24 @@
     "engine_failed": "啟動唔到 torrent 引擎。",
     "unsupported": "Torrent 串流淨係喺 Android 先用到。",
     "pick_file": "揀一個檔案",
-    "pick_file_hint": "呢個 torrent 入面有 {} 個影片。",
+    "pick_file_hint": {
+      "one": "呢個 torrent 入面有 {} 個影片。",
+      "other": "呢個 torrent 入面有 {} 個影片。"
+    },
     "play": "播放",
     "copy_magnet": "複製磁力連結",
     "magnet_copied": "已複製磁力連結",
     "open_external": "用 torrent app 開啟",
     "open_page": "喺追蹤器度開啟",
-    "stats_peers": "{} 個節點",
+    "stats_peers": {
+      "one": "{} 個節點",
+      "other": "{} 個節點"
+    },
     "buffering": "緩衝緊 {}%",
-    "still_searching": "仲有 {} 個追蹤器回應緊",
+    "still_searching": {
+      "one": "仲有 {} 個追蹤器回應緊",
+      "other": "仲有 {} 個追蹤器回應緊"
+    },
     "buffering_title": "緩衝緊…",
     "no_video_in_torrent": "呢個 torrent 冇播得嘅影片。",
     "tracker_failed": "{} 搜尋唔到 — 結果可能唔齊全。"
@@ -2780,11 +2883,28 @@
     "weak_results": "呢度啲結果唔似係「{query}」。",
     "party_not_here": "呢個派對睇緊 Sozo 喺呢度播唔到嘅嘢。",
     "backup_note": "睇片紀錄、清單同設定。唔包括登入資料。",
-    "slide_1_title": "電影同劇集，一個地方搞掂",
-    "slide_1_body": "搵作品、睇演員、睇預告片，仲知道喺邊度有得睇。",
+    "slide_1_title": "免費經典電影",
+    "slide_1_body": "免費睇 Internet Archive 嘅電影。想睇其他作品，搵一搵就知喺邊度有得睇。",
     "slide_2_title": "你嘅清單同媒體庫",
     "slide_2_body": "記低你睇過嘅嘢，連接 AniList、MyAnimeList 或者 Trakt，再由你自己嘅 Jellyfin 伺服器播放。",
-    "credits": "電影同劇集嘅資料同圖片：TMDB。喺邊度睇：JustWatch，經 TMDB 提供。動畫同漫畫：AniList。"
+    "credits": "電影同劇集嘅資料同圖片：TMDB。喺邊度睇：JustWatch，經 TMDB 提供。動畫同漫畫：AniList。",
+    "kinds_subtitle": "鍾意幾多就揀幾多，主頁會多啲推介呢類作品。",
+    "kind_movies_hint": "新舊電影同劇集",
+    "kids_desc": "成人作品會一直隱藏，亦唔可以喺呢度管理個人檔案。",
+    "contact_hint": "你嘅電郵",
+    "guest_streak": "你嘅連續日數同睇片統計",
+    "share_on_body": "由而家開始，朋友會見到你睇緊咩、加入最愛、打算睇同睇完嘅作品。無痕模式同你嘅私人清單永遠唔會分享。",
+    "anilist_connected": "睇過嘅集數會寫入你嘅 AniList 清單。連結儲存喺你嘅帳戶，所以喺第二部裝置唔使再登入。",
+    "mal_connected": "睇過嘅集數會寫入你嘅 MyAnimeList。連結儲存喺你嘅帳戶，所以喺第二部裝置唔使再登入。",
+    "home_empty": "而家未有嘢可以顯示。搵套作品，或者連接你自己嘅媒體庫。",
+    "load_failed": "載入唔到，等陣再試過。",
+    "conduct_title": "發佈之前",
+    "conduct": "呢度唔容許侮辱、恐嚇、仇恨同色情內容。呢類內容會被移除，帳戶亦可能會被關閉。你可以舉報或者封鎖任何人。",
+    "conduct_agree": "我同意",
+    "justwatch": "喺邊度睇：JustWatch",
+    "notify_body": "你追蹤嘅作品有新一集，就即刻通知你。",
+    "badges_body": "每日睇少少，連續紀錄就唔會斷。連續同里程碑會解鎖徽章，可以喺個人檔案度展示。",
+    "winter_snow_desc": "睇片嗰陣會收埋"
   },
   "watch": {
     "services_title": "串流服務",
@@ -2839,7 +2959,10 @@
     "empty_recs": "暫時未有推介，評幾套作品之後再返嚟睇睇。",
     "empty_trending": "而家 Trakt 冇熱門嘢。",
     "empty_watchlist": "你嘅 Trakt 想睇清單係空嘅。",
-    "episodes_progress": "{} / {} 集",
+    "episodes_progress": {
+      "one": "{} / {} 集",
+      "other": "{} / {} 集"
+    },
     "filter_all": "全部",
     "filter_movies": "電影",
     "filter_shows": "劇集",
@@ -2938,7 +3061,10 @@
     "limit": "一個帳戶最多可以有 {} 個個人檔案。",
     "switch": "轉個人檔案",
     "switch_short": "轉",
-    "count": "{} 個個人檔案",
+    "count": {
+      "one": "{} 個個人檔案",
+      "other": "{} 個個人檔案"
+    },
     "card_single": "幫同你共用呢個帳戶嘅人加個人檔案",
     "load_failed": "載入唔到個人檔案",
     "offline": "檢查吓網絡連線再試。",
@@ -3107,7 +3233,10 @@
     "hold_wifi": "等緊 Wi-Fi",
     "hold_cap": "已到儲存上限",
     "hold_busy": "等緊其他下載開始",
-    "skipped_n": "有 {} 集要播一次先可以下載",
+    "skipped_n": {
+      "one": "有 {} 集要播一次先可以下載",
+      "other": "有 {} 集要播一次先可以下載"
+    },
     "library_off": "「檢查新集數」已關，所以乜都唔會檢查。去設定開返佢。",
     "section_cleanup": "清理",
     "delete_watched": "刪除睇完嘅下載",
@@ -3124,7 +3253,10 @@
     "play_now": "即刻播",
     "episode_n": "第 {} 集",
     "notify_title": "幫你下載咗",
-    "notify_body": "正在下載 {} 集新集數",
+    "notify_body": {
+      "one": "正在下載 {} 集新集數",
+      "other": "正在下載 {} 集新集數"
+    },
     "follow_auto_on": "{} 嘅新集數會自動下載",
     "follow_auto_off": "已關閉 {} 嘅自動下載",
     "follow_auto_tooltip": "自動下載新集數",
@@ -3286,6 +3418,10 @@
     "priming_title": "唔好再錯過新一集",
     "priming_body": "你追緊嘅作品一出新一集或者新一話，Sozo 就即刻話你知 — 你冇要求嘅就唔會煩你。",
     "priming_body_title": "「{}」一出新一集就即刻知 — 你冇要求嘅就唔會煩你。",
+    "ios_title": "有新一集，話你知",
+    "ios_body": "Sozo 開住嗰陣，會幫你搵追緊嘅作品有冇新一集或者新一話。你 AniList 名單入面嘅作品播出之前，佢都可以提你。",
+    "ios_body_title": "Sozo 開住嗰陣，會幫你搵「{}」有冇新一集，搵到就話你知。",
+    "ios_body_reminders": "你 AniList 名單入面嘅作品播出之前，Sozo 可以提你。",
     "priming_download_title": "下載完成即刻知",
     "priming_download_body": "Sozo 會喺通知度顯示下載進度，可以離線睇嘅時候話你知。亦都可以通知你追緊嘅劇有新一集。",
     "priming_point_releases": "新一集連海報",
@@ -3295,6 +3431,7 @@
     "priming_not_now": "遲啲先",
     "priming_blocked_title": "Sozo 嘅通知已經閂咗",
     "priming_blocked_body": "Android 唔會再問。去系統設定開返，再返嚟 — 我哋會知。",
+    "ios_blocked_body": "iOS 唔會再問。去「設定」開返，再返嚟 — 我哋會知。",
     "priming_open_settings": "打開設定",
     "priming_enabled": "搞掂",
     "priming_sample_show": "你下一套至愛劇集",
@@ -3323,6 +3460,7 @@
     "feed_earlier": "更早",
     "feed_empty_title": "暫時未有新嘢",
     "feed_empty_body": "追蹤一套劇集或者漫畫，佢嘅新一集同新一話一出就會喺度出現。",
+    "ios_feed_empty_body": "追蹤一套劇集或者漫畫。Sozo 開住嗰陣搵到嘅新一集同新一話會喺度出現。",
     "feed_check": "即刻檢查",
     "feed_mark_all": "全部標做睇咗",
     "feed_remove": "移除",
@@ -3366,6 +3504,7 @@
     "quiet_to": "到",
     "section_checks": "檢查新一集",
     "check_background_note": "喺 Android，Sozo 會喺你上網而且電量唔低嘅時候，每幾個鐘喺背景檢查一次。外掛來源會喺 app 開住嗰陣檢查。",
+    "ios_check_note": "Sozo 淨係開住嗰陣先會搵新一集，而且檢查唔到 AniList 同 TMDB 嘅作品。AniList 嘅播出提醒就算 Sozo 閂咗都會收到。",
     "permission": "系統權限",
     "permission_on": "已允許通知",
     "permission_off": "通知已閂",
@@ -3394,10 +3533,19 @@
     "next_at": "下一級：{} — {}",
     "next_tiers": "下一級進度",
     "singles": "獨有成就",
-    "streak_days": "連續 {} 日",
-    "streak_best": "最長：{} 日",
+    "streak_days": {
+      "one": "連續 {} 日",
+      "other": "連續 {} 日"
+    },
+    "streak_best": {
+      "one": "最長：{} 日",
+      "other": "最長：{} 日"
+    },
     "days_short": "{} 日",
-    "streak_to_go": "再 {} 日就到{}",
+    "streak_to_go": {
+      "one": "再 {} 日就到{}",
+      "other": "再 {} 日就到{}"
+    },
     "streak_maxed": "所有火焰徽章都歸你",
     "unlocked_n": "已解鎖 {} / {}",
     "showcase": "展示櫃",
@@ -3428,14 +3576,38 @@
     "name_party_host": "派對主人",
     "name_explorer": "探險家",
     "name_friendly": "好友滿滿",
-    "unit_streak": "連續 {} 日",
-    "unit_episodes": "{} 集",
-    "unit_series_done": "追完 {} 套劇",
-    "unit_movies": "{} 套電影",
-    "unit_chapters": "{} 話漫畫",
-    "unit_manga_done": "讀完 {} 套漫畫",
-    "unit_novel_chapters": "{} 章小說",
-    "unit_active_days": "{} 個活躍日",
+    "unit_streak": {
+      "one": "連續 {} 日",
+      "other": "連續 {} 日"
+    },
+    "unit_episodes": {
+      "one": "{} 集",
+      "other": "{} 集"
+    },
+    "unit_series_done": {
+      "one": "追完 {} 套劇",
+      "other": "追完 {} 套劇"
+    },
+    "unit_movies": {
+      "one": "{} 套電影",
+      "other": "{} 套電影"
+    },
+    "unit_chapters": {
+      "one": "{} 話漫畫",
+      "other": "{} 話漫畫"
+    },
+    "unit_manga_done": {
+      "one": "讀完 {} 套漫畫",
+      "other": "讀完 {} 套漫畫"
+    },
+    "unit_novel_chapters": {
+      "one": "{} 章小說",
+      "other": "{} 章小說"
+    },
+    "unit_active_days": {
+      "one": "{} 個活躍日",
+      "other": "{} 個活躍日"
+    },
     "rule_iron_will": "連續 100 日，一次凍結都冇用過",
     "rule_binge": "一日內睇同一套劇 10 集",
     "rule_night_owl": "喺半夜至凌晨 4 點之間睇完一集",
@@ -3498,6 +3670,7 @@
     "close_confirm_title": "要關閉呢個查詢？",
     "close_confirm_body": "你隨時可以再寫 —— 咁樣會重新開返。",
     "waiting_note": "我哋收到你嘅訊息，會喺度回覆。如果你已經登入，仲會收到通知。",
+    "ios_waiting_note": "我哋收到你嘅訊息，會喺度回覆。",
     "closed_note": "呢個查詢已經關閉。再寫會重新開返。",
     "contact_support": "搵支援",
     "error_generic": "出咗啲問題，請再試一次。",

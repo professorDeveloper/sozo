@@ -248,6 +248,8 @@ void main(List<String> args) async {
     // on the key check, so this should never fire; it is here because the day
     // it does, English is a far better answer than raw dot-notation.
     useFallbackTranslations: true,
+    // Left at its default, Russian and Arabic counts never get their own forms.
+    ignorePluralRules: false,
     child: const MyApp(),
   );
   if (usesFlutterGlass) {

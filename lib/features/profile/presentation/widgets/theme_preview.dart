@@ -5,6 +5,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_palette.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/core/widgets/app_chip.dart';
+import 'package:soplay/features/onboarding/data/onboarding_posters.dart';
 
 /// A compact media surface using the app's shared controls and current palette.
 /// Artwork is bundled: changing colours never starts a request or a decoder.
@@ -40,7 +41,7 @@ class _ThemePreviewState extends State<ThemePreview> {
               fit: StackFit.expand,
               children: [
                 Image.asset(
-                  'assets/onboarding/anime_01.webp',
+                  kAnimePosters.first,
                   fit: BoxFit.cover,
                   alignment: const Alignment(0, -0.65),
                   cacheWidth: 720,

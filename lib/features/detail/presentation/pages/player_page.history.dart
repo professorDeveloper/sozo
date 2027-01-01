@@ -94,7 +94,12 @@ extension _PlayerHistory on _PlayerPageState {
     // end returns below — so the rows the quiet ticks wrote are announced
     // first, or the screens under the player keep their old progress.
     if (notify && flush) _history.flushQuiet();
-    if (!WatchProgress.countsAsAViewing(_playbackWatch.elapsed)) return;
+    // The clock stands still while the picture is in the floating window or on
+    // the television, which only tell of a place they have played to.
+    if (_awayAt == null &&
+        !WatchProgress.countsAsAViewing(_playbackWatch.elapsed)) {
+      return;
+    }
 
     // Time watched since the last save, banked before anything can return
     // early. History skips a finished episode and a title with no url; the
@@ -104,16 +109,7 @@ extension _PlayerHistory on _PlayerPageState {
     _bankWatchTime();
 
     final contentUrl = widget.args.contentUrl;
-    if (contentUrl == null || contentUrl.isEmpty) return;
-    final c = _controller;
-    final posMs = c != null && c.value.isInitialized
-        ? (_iosPipAt ?? c.value.position).inMilliseconds
-        : 0;
-    final durMs = c != null && c.value.isInitialized
-        ? c.value.duration.inMilliseconds
-        : 0;
-
-    if (durMs > 0 && posMs >= durMs - 2000) return;
+    if (contentUrl == null || contentUrl.isEmpty || _partyElsewhere) return;
 
     EpisodeEntity? ep;
     if (widget.args.isSerial &&
@@ -121,6 +117,16 @@ extension _PlayerHistory on _PlayerPageState {
         _episodeIndex < _episodes.length) {
       ep = _episodes[_episodeIndex];
     }
+    final v = _controller?.value;
+    final place = KeptPlace.toWrite(
+      at: _placeNow,
+      of: v != null && v.isInitialized && v.duration > Duration.zero
+          ? v.duration
+          : _knownDuration,
+      stored: _storedRow(ep),
+      startedOver: _startedOver,
+    );
+    if (place == null) return;
     final next = ep == null ? null : _episodeAfter(ep);
     // A downloaded episode has no list, but it is still an episode — see
     // PlayerArgs.offlineEpisodeNumber.
@@ -135,8 +141,8 @@ extension _PlayerHistory on _PlayerPageState {
       episodeIndex: widget.args.isSerial ? _episodeIndex : null,
       episodeNumber: ep?.episode ?? offlineEp,
       episodeLabel: ep?.label ?? widget.args.offlineEpisodeLabel,
-      positionMs: posMs,
-      durationMs: durMs,
+      positionMs: place.at.inMilliseconds,
+      durationMs: place.of.inMilliseconds,
       watchedAt: DateTime.now().millisecondsSinceEpoch,
       // The last episode on offer: finishing it finishes the series.
       isFinale:
@@ -153,6 +159,33 @@ extension _PlayerHistory on _PlayerPageState {
     } else {
       _historyWrite = _history.saveQuietly(item);
     }
+  }
+
+  /// Where the viewer is, whatever the engine says of it.
+  Duration get _placeNow {
+    if (!_isLive) return _retryPosition;
+    final v = _controller?.value;
+    return v != null && v.isInitialized ? v.position : Duration.zero;
+  }
+
+  /// The row history holds for [ep], or for the film when there is no episode.
+  HistoryItem? _storedRow(EpisodeEntity? ep) {
+    final contentUrl = widget.args.contentUrl;
+    if (contentUrl == null || contentUrl.isEmpty) return null;
+    final number = ep?.episode ?? widget.args.offlineEpisodeNumber;
+    // Asked for one episode, history may answer with the title's own row.
+    final row = _history.get(contentUrl, episodeNumber: number);
+    if (row == null || row.episodeNumber != number) return null;
+    // A row from when the run was numbered differently is another episode's.
+    return ep == null || HistoryEpisodes(_episodes).of(row)?.episode == number
+        ? row
+        : null;
+  }
+
+  /// The viewer went to [at], or the picture came back from elsewhere there.
+  void _noteMoved(Duration at) {
+    _lastPlayedPosition = at;
+    _pendingResume = Duration.zero;
   }
 
   /// The loaded episode that follows [ep], whichever way the list is sorted.
@@ -201,6 +234,13 @@ extension _PlayerHistory on _PlayerPageState {
     if (nextIdx >= _episodes.length) return;
 
     final nextEp = _episodes[nextIdx];
+    final place = KeptPlace.toWrite(
+      at: Duration.zero,
+      of: Duration.zero,
+      stored: _storedRow(nextEp),
+      movedOn: true,
+    );
+    if (place == null) return;
     _history.save(
       HistoryItem(
         contentUrl: contentUrl,
@@ -212,8 +252,8 @@ extension _PlayerHistory on _PlayerPageState {
         episodeNumber: nextEp.episode,
         episodeLabel: nextEp.label,
         place: _placeOf(nextEp),
-        positionMs: 0,
-        durationMs: 0,
+        positionMs: place.at.inMilliseconds,
+        durationMs: place.of.inMilliseconds,
         watchedAt: DateTime.now().millisecondsSinceEpoch,
       ),
     );
@@ -240,7 +280,7 @@ extension _PlayerHistory on _PlayerPageState {
     if (_hive.isIncognito) return;
 
     final contentUrl = widget.args.contentUrl;
-    if (contentUrl == null || contentUrl.isEmpty) return;
+    if (contentUrl == null || contentUrl.isEmpty || _partyElsewhere) return;
     // Trackers file specials as titles of their own.
     if (_window.current?.season == 0) return;
 
@@ -295,6 +335,7 @@ extension _PlayerHistory on _PlayerPageState {
   /// Trakt is for films and series: not live channels, not trailers.
   bool get _traktApplies =>
       !_isLive &&
+      !_partyElsewhere &&
       widget.args.provider != 'trailer' &&
       widget.args.contentUrl != null;
 
@@ -550,6 +591,7 @@ extension _PlayerHistory on _PlayerPageState {
         isSerial: widget.args.isSerial,
         episodeNumber: widget.args.isSerial && ep != null ? ep.episode : null,
         episodeLabel: ep?.label,
+        mediaRef: ep?.mediaRef ?? widget.args.mediaRef,
         // The episode's subtitles go with it, the one on screen switched on
         // offline.
         subtitles: List.of(_subtitles),

@@ -117,4 +117,37 @@ void main() {
     expect(text().length, lessThanOrEqualTo(250));
     expect(text().endsWith('👩‍👩‍👧'), isTrue);
   });
+
+  testWidgets('the comment box buttons can be hit and heard', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var cancelled = false;
+    String? sent;
+    final spoiler = ValueNotifier(false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CommentCompose(
+            enabled: true,
+            submitting: false,
+            replyTarget: 'sam',
+            spoiler: spoiler,
+            onCancel: () => cancelled = true,
+            onSubmit: (text) async => sent = text,
+          ),
+        ),
+      ),
+    );
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+    await tester.tap(find.byTooltip('general.cancel'));
+    expect(cancelled, isTrue);
+    await tester.tap(find.text('comments.spoiler'));
+    expect(spoiler.value, isTrue);
+    await tester.enterText(find.byType(TextField), 'nice');
+    await tester.tap(find.byTooltip('support.send'));
+    await tester.pumpAndSettle();
+    expect(sent, 'nice');
+    semantics.dispose();
+  });
 }

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/home/presentation/widgets/title_actions.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/extensions/provider_media_kind.dart';
@@ -269,7 +270,10 @@ class _TopShade extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.center,
-        colors: [Color(0xBB000000), Color(0x00000000)],
+        // Even down to the bar under the clock: a poster's own title may run
+        // behind the logo.
+        colors: [Color(0xCC000000), Color(0xB3000000), Color(0x00000000)],
+        stops: [0, 0.4, 1],
       ),
     ),
   );
@@ -614,6 +618,9 @@ class _HeroActions extends StatelessWidget {
     final provider = movie.provider.isNotEmpty ? movie.provider : null;
     final reader =
         (provider ?? getIt<HiveService>().getCurrentProvider()).opensReader;
+    final plays = Edition.app.plays(
+      provider ?? getIt<HiveService>().getCurrentProvider(),
+    );
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 12,
@@ -629,16 +636,25 @@ class _HeroActions extends StatelessWidget {
                   contentUrl: movie.url,
                   preview: movie,
                   provider: provider,
-                  autoPlay: true,
+                  autoPlay: plays,
                 ),
               );
             },
             icon: Icon(
-              reader ? Icons.menu_book_rounded : Icons.play_arrow_rounded,
-              size: reader ? 20 : 24,
+              !plays
+                  ? Icons.info_outline_rounded
+                  : reader
+                  ? Icons.menu_book_rounded
+                  : Icons.play_arrow_rounded,
+              size: plays && !reader ? 24 : 20,
             ),
             label: Text(
-              (reader ? 'detail.read' : 'detail.play').tr(),
+              (!plays
+                      ? 'home.more_info'
+                      : reader
+                      ? 'detail.read'
+                      : 'detail.play')
+                  .tr(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

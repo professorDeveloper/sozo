@@ -416,7 +416,7 @@ Future<void> configureDependencies() async {
       dio: dio,
       onSessionExpired: () {
         if (getIt.isRegistered<AuthBloc>()) {
-          getIt<AuthBloc>().add(AuthSessionExpired());
+          getIt<AuthBloc>().add(const AuthSessionExpired());
         }
       },
     ),
@@ -1191,7 +1191,7 @@ Future<void> configureDependencies() async {
       notify: (queued) => getIt<NotificationService>().showLocalNotification(
         id: 0x5a0d,
         title: 'automation.notify_title'.tr(),
-        body: 'automation.notify_body'.tr(args: ['$queued']),
+        body: 'automation.notify_body'.plural(queued),
         data: const {'type': 'auto_download'},
       ),
     )..start(),
@@ -1205,6 +1205,7 @@ Future<void> configureDependencies() async {
       isSignedIn: () => getIt<HiveService>().isLoggedIn,
       intervalHours: () => getIt<LibraryUpdateScheduler>().intervalHours,
       adult: () => getIt<HiveService>().showAdultContent,
+      pushReaches: NotificationService.pushReaches,
       namespaceOf: (id) => getIt<ProfileSession>().byId(id)?.namespace,
     ),
   );

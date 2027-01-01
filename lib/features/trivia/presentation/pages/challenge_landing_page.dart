@@ -15,7 +15,7 @@ import 'package:soplay/features/trivia/presentation/bloc/challenge/challenge_eve
 import 'package:soplay/features/trivia/presentation/bloc/challenge/challenge_state.dart';
 import 'package:soplay/features/trivia/presentation/trivia_args.dart';
 
-/// Deep-link target for `soplay://trivia/challenge/<code>`: shows the challenger
+/// Deep-link target for `/trivia/challenge/<code>`: shows the challenger
 /// and the score to beat, then materializes a round from the frozen 10 clips and
 /// hands it to the game.
 class ChallengeLandingPage extends StatelessWidget {

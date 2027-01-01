@@ -2876,7 +2876,7 @@ class _CountHeader extends StatelessWidget {
           )
         : showOf
         ? (isManga ? 'episodes.chapter_count_of' : 'detail.episodes_count_of')
-              .tr(args: ['$loaded', '$total'])
+              .plural(total, args: ['$loaded', '$total'])
         : (isManga ? 'episodes.chapter_count' : 'detail.episodes_count').tr(
             args: ['$total'],
           );

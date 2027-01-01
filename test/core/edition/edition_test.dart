@@ -49,6 +49,13 @@ void main() {
     expect(Edition.app.store, const bool.fromEnvironment('SOZO_STORE'));
   });
 
+  test('a catalogue title offers no Play in the store build', () {
+    expect(_store.plays('cat:tmdb'), isFalse);
+    expect(_store.plays(Edition.archiveId), isTrue);
+    expect(_store.plays('jf:home'), isTrue);
+    expect(_full.plays('cat:tmdb'), isTrue);
+  });
+
   test('sources', () {
     for (final id in _lawful) {
       expect(_store.allowsProvider(id), isTrue, reason: id);
@@ -195,6 +202,13 @@ void main() {
           m.group(1),
       };
       expect(named, containsAll(['Base', ...languages]), reason: use);
+    }
+    // A file the project does not name is not in the app.
+    final project = File(
+      'ios/Runner.xcodeproj/project.pbxproj',
+    ).readAsStringSync();
+    for (final language in languages) {
+      expect(project, contains('$language.lproj/InfoPlist.strings'));
     }
   });
 

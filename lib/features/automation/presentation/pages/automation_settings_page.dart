@@ -59,8 +59,7 @@ class _AutomationBodyState extends State<_AutomationBody> {
         AutoDownloadHold.busy => 'automation.hold_busy'.tr(),
         AutoDownloadHold.none => '',
       },
-      if (status.skipped > 0)
-        'automation.skipped_n'.tr(args: ['${status.skipped}']),
+      if (status.skipped > 0) 'automation.skipped_n'.plural(status.skipped),
     ].where((l) => l.isNotEmpty);
     return lines.join('\n');
   }

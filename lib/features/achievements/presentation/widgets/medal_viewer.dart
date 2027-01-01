@@ -173,11 +173,9 @@ class _MedalViewerState extends State<_MedalViewer>
     final family = _family;
     if (family != null && family.tiers.isNotEmpty) {
       final need = family.tiers[_shown - 1];
-      return _def.unitKey.tr(
-        args: [NumberFormat.decimalPattern().format(need)],
-      );
+      return _def.words(need, NumberFormat.decimalPattern());
     }
-    return _def.unitKey.tr();
+    return _def.words();
   }
 
   DateTime? get _earnedAt {
@@ -490,10 +488,9 @@ class _TierList extends StatelessWidget {
               tier: MedalTier.ofLevel(i),
               earned: i <= family.tier,
               selected: i == shown,
-              requirement: def.unitKey.tr(
-                args: [
-                  NumberFormat.decimalPattern().format(family.tiers[i - 1]),
-                ],
+              requirement: def.words(
+                family.tiers[i - 1],
+                NumberFormat.decimalPattern(),
               ),
               at: i - 1 < family.unlockedAt.length
                   ? family.unlockedAt[i - 1]

@@ -276,14 +276,14 @@ class HiveService {
   /// the title's id there. Local on purpose: what somebody looks up stays on
   /// their phone.
   String? getCatalogueLink(String key) {
-    final raw = _settingsBox.get('catalogue_links');
+    final raw = _settingsBox.get(AppConstants.catalogueLinksKey);
     if (raw is! Map) return null;
     final v = raw[key];
     return v is String && v.isNotEmpty ? v : null;
   }
 
   Map<String, String> get catalogueLinks {
-    final raw = _settingsBox.get('catalogue_links');
+    final raw = _settingsBox.get(AppConstants.catalogueLinksKey);
     return {
       if (raw is Map)
         for (final e in raw.entries) e.key.toString(): e.value.toString(),
@@ -297,7 +297,7 @@ class HiveService {
     } else {
       map[key] = value;
     }
-    await _settingsBox.put('catalogue_links', map);
+    await _settingsBox.put(AppConstants.catalogueLinksKey, map);
   }
 
   List<Map<String, dynamic>> getFollowedRaw() {
@@ -1159,6 +1159,13 @@ class HiveService {
         ) ==
         true;
   }
+
+  bool get hasAgreedToConduct =>
+      _settingsBox.get(AppConstants.conductAgreedKey, defaultValue: false) ==
+      true;
+
+  Future<void> agreeToConduct() =>
+      _settingsBox.put(AppConstants.conductAgreedKey, true);
 
   Future<void> markOnboardingSeen() async {
     await _settingsBox.put(AppConstants.onboardingSeenKey, true);

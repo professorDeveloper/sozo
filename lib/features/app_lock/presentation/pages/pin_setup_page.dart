@@ -9,8 +9,7 @@ import 'package:soplay/features/app_lock/domain/repositories/app_lock_repository
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_bloc.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_event.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_state.dart';
-import 'package:soplay/features/app_lock/presentation/widgets/pin_dots.dart';
-import 'package:soplay/features/app_lock/presentation/widgets/pin_keypad.dart';
+import 'package:soplay/features/app_lock/presentation/widgets/pin_entry_layout.dart';
 
 class PinSetupPage extends StatelessWidget {
   const PinSetupPage({super.key, this.changeMode = false});
@@ -181,66 +180,19 @@ class _EnterNew extends StatelessWidget {
   Widget build(BuildContext context) {
     final bloc = context.read<AppLockBloc>();
     final isConfirm = state.stage == AppLockStage.confirmNew;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              isConfirm
-                  ? 'app_lock.confirm_pin_title'.tr()
-                  : 'app_lock.create_pin_title'.tr(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Text(
-              isConfirm
-                  ? 'app_lock.confirm_pin_subtitle'.tr()
-                  : 'app_lock.create_pin_subtitle'.tr(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          const SizedBox(height: 36),
-          PinDots(
-            length: state.pinLength,
-            filled: state.entered.length,
-            errorTick: state.errorTick,
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 22,
-            child: state.errorMessage != null
-                ? Text(
-                    state.errorMessage!.tr(args: state.errorArgs),
-                    style: const TextStyle(
-                      color: AppColors.error,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  )
-                : null,
-          ),
-          const Spacer(),
-          PinKeypad(
-            onDigit: (d) => bloc.add(AppLockPinDigitPressed(d)),
-            onBackspace: () => bloc.add(const AppLockPinBackspacePressed()),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+    return PinEntryLayout(
+      title: isConfirm
+          ? 'app_lock.confirm_pin_title'.tr()
+          : 'app_lock.create_pin_title'.tr(),
+      subtitle: isConfirm
+          ? 'app_lock.confirm_pin_subtitle'.tr()
+          : 'app_lock.create_pin_subtitle'.tr(),
+      length: state.pinLength,
+      filled: state.entered.length,
+      errorTick: state.errorTick,
+      error: state.errorMessage?.tr(args: state.errorArgs),
+      onDigit: (d) => bloc.add(AppLockPinDigitPressed(d)),
+      onBackspace: () => bloc.add(const AppLockPinBackspacePressed()),
     );
   }
 }
@@ -252,50 +204,14 @@ class _VerifyForChange extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<AppLockBloc>();
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              'app_lock.verify_current_pin'.tr(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(height: 32),
-          PinDots(
-            length: state.pinLength,
-            filled: state.entered.length,
-            errorTick: state.errorTick,
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 22,
-            child: state.errorMessage != null
-                ? Text(
-                    state.errorMessage!.tr(args: state.errorArgs),
-                    style: const TextStyle(
-                      color: AppColors.error,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  )
-                : null,
-          ),
-          const Spacer(),
-          PinKeypad(
-            onDigit: (d) => bloc.add(AppLockPinDigitPressed(d)),
-            onBackspace: () => bloc.add(const AppLockPinBackspacePressed()),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+    return PinEntryLayout(
+      title: 'app_lock.verify_current_pin'.tr(),
+      length: state.pinLength,
+      filled: state.entered.length,
+      errorTick: state.errorTick,
+      error: state.errorMessage?.tr(args: state.errorArgs),
+      onDigit: (d) => bloc.add(AppLockPinDigitPressed(d)),
+      onBackspace: () => bloc.add(const AppLockPinBackspacePressed()),
     );
   }
 }

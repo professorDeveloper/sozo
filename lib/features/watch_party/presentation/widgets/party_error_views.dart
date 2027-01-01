@@ -115,6 +115,27 @@ class PartyStateView extends StatelessWidget {
   }
 }
 
+(IconData, String) _look(String code) => switch (code) {
+  'not_found' ||
+  'bad_code' => (Icons.search_off_rounded, 'watch_party.error_not_found'),
+  'full' => (Icons.group_off_rounded, 'watch_party.error_full'),
+  'locked' => (Icons.lock_rounded, 'watch_party.error_locked'),
+  'banned' => (Icons.block_rounded, 'watch_party.error_banned'),
+  'forbidden' => (Icons.lock_outline_rounded, 'watch_party.error_forbidden'),
+  'rate' => (Icons.timer_outlined, 'watch_party.error_rate'),
+  'unauthorized' => (
+    Icons.lock_person_rounded,
+    'watch_party.error_unauthorized',
+  ),
+  _ => (Icons.error_outline_rounded, 'watch_party.error_generic'),
+};
+
+/// The words for a `party:error` [code] that reached somebody already in the
+/// room, where "forbidden" means only the host may do that.
+String partyErrorText(String code) => code == 'forbidden'
+    ? 'watch_party.only_host_controls'.tr()
+    : _look(code).$2.tr();
+
 /// Maps a `party:error` code to a full-screen state view.
 class PartyErrorView extends StatelessWidget {
   const PartyErrorView({
@@ -130,20 +151,7 @@ class PartyErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, titleKey) = switch (code) {
-      'not_found' ||
-      'bad_code' => (Icons.search_off_rounded, 'watch_party.error_not_found'),
-      'full' => (Icons.group_off_rounded, 'watch_party.error_full'),
-      'locked' => (Icons.lock_rounded, 'watch_party.error_locked'),
-      'banned' => (Icons.block_rounded, 'watch_party.error_banned'),
-      'forbidden' => (Icons.lock_outline_rounded, 'watch_party.error_forbidden'),
-      'rate' => (Icons.timer_outlined, 'watch_party.error_rate'),
-      'unauthorized' => (
-        Icons.lock_person_rounded,
-        'watch_party.error_unauthorized',
-      ),
-      _ => (Icons.error_outline_rounded, 'watch_party.error_generic'),
-    };
+    final (icon, titleKey) = _look(code);
     return PartyStateView(
       icon: icon,
       title: titleKey.tr(),

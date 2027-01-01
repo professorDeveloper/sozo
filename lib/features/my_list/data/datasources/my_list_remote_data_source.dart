@@ -6,11 +6,16 @@ class MyListRemoteDataSource {
 
   final Dio dio;
 
+  /// The most titles an account keeps.
+  static const int capacity = 200;
+
+  /// Throws on an answer that is not a list: taken for an empty one, it would
+  /// empty the device.
   Future<List<FavoriteModel>> getFavorites() async {
     final response = await dio.get('/auth/favorites');
     final data = response.data;
     final items = data is Map ? data['items'] : null;
-    if (items is! List) return const [];
+    if (items is! List) throw const FormatException('not a list');
     return items
         .whereType<Map>()
         .map((e) => FavoriteModel.fromJson(e.cast<String, dynamic>()))

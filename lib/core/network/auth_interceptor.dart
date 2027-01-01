@@ -13,16 +13,80 @@ import 'package:soplay/core/storage/hive_service.dart';
 /// That is the right answer to "the server says this refresh token is dead"
 /// and a catastrophic one to "we could not reach the server", and a bare
 /// `catch (_) { return null; }` could not tell them apart.
-enum _RefreshOutcome {
+enum RefreshOutcome {
   /// A new access token is saved and the request can be retried.
   refreshed,
 
   /// The server answered, and the answer was no. The session is over.
   rejected,
 
-  /// Nobody answered: no connection, a timeout, a 5xx, a proxy. Says nothing
-  /// about whether the session is still good.
+  /// Nobody answered: no connection, a timeout, a 5xx, a proxy, or a server
+  /// too busy to look (429). Says nothing about whether the session is still
+  /// good.
   unreachable,
+}
+
+/// Rotates the session's refresh token, one request at a time for the whole
+/// app: the server takes each token once, so of two requests with the same
+/// one the slower is told its session is dead.
+class SessionRefresh {
+  SessionRefresh._();
+
+  static Future<(String?, RefreshOutcome)>? _running;
+
+  static Future<(String?, RefreshOutcome)> run({
+    required HiveService hive,
+    required Dio dio,
+    required String refreshToken,
+  }) => _running ??= _perform(
+    hive,
+    dio,
+    refreshToken,
+  ).whenComplete(() => _running = null);
+
+  static Future<(String?, RefreshOutcome)> _perform(
+    HiveService hive,
+    Dio dio,
+    String refreshToken,
+  ) async {
+    const unreachable = (null, RefreshOutcome.unreachable);
+    try {
+      final response = await dio.post(
+        refreshPathFor(refreshToken),
+        data: {'refreshToken': refreshToken},
+        options: Options(extra: const {AuthInterceptor._skipKey: true}),
+      );
+      // Signed out, or in as somebody else, while this was on its way.
+      if (hive.getRefreshToken() != refreshToken) return unreachable;
+      final data = response.data as Map<String, dynamic>;
+      final newAccess = data['accessToken'] as String? ?? '';
+      if (newAccess.isEmpty) return unreachable;
+      await hive.saveTokens(
+        accessToken: newAccess,
+        refreshToken: data['refreshToken'] as String? ?? refreshToken,
+      );
+      return (newAccess, RefreshOutcome.refreshed);
+    } on DioException catch (e) {
+      final over =
+          refusesSession(e.response) && hive.getRefreshToken() == refreshToken;
+      return over ? (null, RefreshOutcome.rejected) : unreachable;
+    } catch (_) {
+      return unreachable;
+    }
+  }
+
+  /// Whether [answer] to a refresh is the server turning the token down. A 403
+  /// is also what Cloudflare blocks an address with; the server's own, a ban,
+  /// is JSON with a message.
+  @visibleForTesting
+  static bool refusesSession(Response<dynamic>? answer) {
+    final data = answer?.data;
+    return switch (answer?.statusCode) {
+      401 => true,
+      400 || 403 => data is Map && data['message'] is String,
+      _ => false,
+    };
+  }
 }
 
 class AuthInterceptor extends Interceptor {
@@ -33,7 +97,7 @@ class AuthInterceptor extends Interceptor {
   final Dio dio;
   final VoidCallback? onSessionExpired;
 
-  Future<(String?, _RefreshOutcome)>? _refreshFuture;
+  Future<void>? _expiring;
 
   AuthInterceptor({
     required this.hiveService,
@@ -79,12 +143,15 @@ class AuthInterceptor extends Interceptor {
     }
 
     final staleAuth = request.headers['Authorization'];
-    final (newAccess, outcome) = await _refresh(refreshToken);
+    final (newAccess, outcome) = await SessionRefresh.run(
+      hive: hiveService,
+      dio: dio,
+      refreshToken: refreshToken,
+    );
     if (newAccess == null) {
-      // Our refresh may have failed only because a concurrent refresher (e.g.
-      // the watch-party socket's TokenRefresher) already rotated the refresh
-      // token and saved a fresh access token. Don't wipe auth / log out in that
-      // case — retry the request with the current token instead.
+      // Our refresh may have failed only because another one already rotated
+      // the refresh token and saved a fresh access token. Retry the request
+      // with that instead.
       final current = hiveService.getToken();
       if (current != null &&
           current.isNotEmpty &&
@@ -105,7 +172,7 @@ class AuthInterceptor extends Interceptor {
       // hold may be perfectly good and the network simply is not there — so
       // the original 401 goes back to the caller and everything on the device
       // stays where it is, to be tried again on the next request.
-      if (outcome == _RefreshOutcome.rejected) await _expireSession();
+      if (outcome == RefreshOutcome.rejected) await _expireSession();
       handler.next(err);
       return;
     }
@@ -123,50 +190,14 @@ class AuthInterceptor extends Interceptor {
     }
   }
 
-  Future<(String?, _RefreshOutcome)> _refresh(String refreshToken) {
-    _refreshFuture ??= _performRefresh(refreshToken).whenComplete(() {
-      _refreshFuture = null;
-    });
-    return _refreshFuture!;
-  }
+  Future<void> _expireSession() =>
+      _expiring ??= _endSession().whenComplete(() => _expiring = null);
 
-  Future<(String?, _RefreshOutcome)> _performRefresh(
-    String refreshToken,
-  ) async {
-    try {
-      final response = await dio.post(
-        refreshPathFor(refreshToken),
-        data: {'refreshToken': refreshToken},
-        options: Options(extra: const {_skipKey: true}),
-      );
-      final data = response.data as Map<String, dynamic>;
-      final newAccess = data['accessToken'] as String? ?? '';
-      final newRefresh = data['refreshToken'] as String? ?? refreshToken;
-      // A 200 with no token in it is the server refusing in a roundabout way.
-      if (newAccess.isEmpty) return (null, _RefreshOutcome.rejected);
-      await hiveService.saveTokens(
-        accessToken: newAccess,
-        refreshToken: newRefresh,
-      );
-      return (newAccess, _RefreshOutcome.refreshed);
-    } on DioException catch (e) {
-      final code = e.response?.statusCode;
-      // Only the server turning the token down ends the session. A 5xx is the
-      // server being broken, and a DioException with no response at all never
-      // reached it — neither is evidence about the token, and treating them as
-      // if they were is how a tunnel signs somebody out and wipes their
-      // history on the way.
-      final rejected = code != null && code >= 400 && code < 500;
-      return (
-        null,
-        rejected ? _RefreshOutcome.rejected : _RefreshOutcome.unreachable,
-      );
-    } catch (_) {
-      return (null, _RefreshOutcome.unreachable);
-    }
-  }
-
-  Future<void> _expireSession() async {
+  /// Only where there was one: a guest's wrong password is a 401 too, and
+  /// ending a session wipes what is on the device.
+  Future<void> _endSession() async {
+    final had = [hiveService.getToken(), hiveService.getRefreshToken()];
+    if (had.every((token) => token == null || token.isEmpty)) return;
     await hiveService.clearAuth();
     onSessionExpired?.call();
   }

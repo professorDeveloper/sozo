@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/edition/edition.dart';
+import 'package:soplay/core/network/external_dio.dart';
 
 class OnlineSubtitle {
   const OnlineSubtitle({
@@ -32,13 +33,6 @@ class OnlineSubtitle {
 class OnlineSubtitlesService {
   OnlineSubtitlesService._();
 
-  static final Dio _public = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      validateStatus: (s) => s != null && s < 500,
-    ),
-  );
-
   static Future<String?> resolveImdbId({
     required String title,
     required bool series,
@@ -47,7 +41,7 @@ class OnlineSubtitlesService {
     final cat = series ? 'series' : 'movie';
     final q = Uri.encodeComponent(title);
     try {
-      final res = await _public.get(
+      final res = await ExternalDio.instance.get(
         'https://v3-cinemeta.strem.io/catalog/$cat/top/search=$q.json',
       );
       final metas =

@@ -363,11 +363,11 @@ class _AlternateSourceSheetState extends State<AlternateSourceSheet> {
     if (outcome.asked == 0) return 'player.alt_none_asked'.tr();
     if (outcome.failed >= outcome.asked) return 'player.alt_all_failed'.tr();
     if (outcome.failed > 0) {
-      return 'player.alt_some_failed'.tr(args: ['${outcome.failed}']);
+      return 'player.alt_some_failed'.plural(outcome.failed);
     }
     // Asked, answered, and every answer was about a different show. This is the
     // only branch the old single message actually described.
-    return 'player.alt_no_match'.tr(args: ['${outcome.asked}']);
+    return 'player.alt_no_match'.plural(outcome.asked);
   }
 
   @override

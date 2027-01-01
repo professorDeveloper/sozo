@@ -1246,9 +1246,7 @@ class _ProvidersOfflineBanner extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   usableCount > 0
-                      ? 'profile.offline_local_available'.tr(
-                          args: ['$usableCount'],
-                        )
+                      ? 'profile.offline_local_available'.plural(usableCount)
                       : 'profile.offline_no_local'.tr(),
                   style: const TextStyle(
                     color: AppColors.textSecondary,

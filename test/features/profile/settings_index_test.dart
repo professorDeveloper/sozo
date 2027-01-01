@@ -42,8 +42,8 @@ const _notSettings = {
 
 /// Rows of an indexed page that are not worth finding by name.
 const _notSearchable = {
-  // Facts and links on the About page.
-  'profile.developer', 'profile.server',
+  // A fact on the About page.
+  'profile.developer',
   // There only while a newer version is out.
   'update.new_version',
   // Makes a new profile; "Manage profiles" is the result for it.
@@ -242,6 +242,11 @@ void main() {
       expect(_find('picture in picture', _android), ['profile.auto_pip']);
       expect(_find('picture in picture'), isEmpty);
       expect(_find('picture in picture', _tv), isEmpty);
+    });
+
+    test('what only a push brings is not offered on an iPhone', () {
+      expect(_find('streak', _android), contains('release_notify.type_streak'));
+      expect(_find('streak'), isNot(contains('release_notify.type_streak')));
     });
 
     test('the iOS control styles, the Android engines', () {

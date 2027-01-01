@@ -21,9 +21,17 @@ class FavoriteModel extends FavoriteEntity {
     title: json['title'] as String? ?? '',
     thumbnail: json['thumbnail'] as String? ?? '',
     description: json['description'] as String? ?? '',
-    addedAt: (json['addedAt'] as num?)?.toInt() ?? 0,
+    addedAt: _when(json['addedAt']),
     synced: json['synced'] == true,
   );
+
+  /// Milliseconds in what the device keeps, a date in what the account's
+  /// lists answer with.
+  static int _when(Object? raw) => switch (raw) {
+    num ms => ms.toInt(),
+    String date => DateTime.tryParse(date)?.millisecondsSinceEpoch ?? 0,
+    _ => 0,
+  };
 
   Map<String, dynamic> toJson() => {
     'provider': provider,

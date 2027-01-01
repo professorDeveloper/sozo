@@ -64,7 +64,7 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
   @override
   void initState() {
     super.initState();
-    _errorSub = _service.errors.listen(_toast);
+    _errorSub = _service.errors.listen(_onError);
     _service.state.addListener(_onServiceState);
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
   }
@@ -132,7 +132,7 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
 
     // Signed out (often a fresh install opened from an invite link): keep the
     // code through sign-in or sign-up. A successful sign-in re-opens the room
-    // from the pending code; this page is replaced by then.
+    // from the pending code, over Home; this page is replaced by then.
     if (!getIt<HiveService>().isLoggedIn) {
       final pending = getIt<PendingPartyCode>();
       await pending.remember(code);
@@ -159,6 +159,11 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
     } finally {
       if (mounted) setState(() => _joining = false);
     }
+  }
+
+  /// Before the room is entered the same code has the whole page.
+  void _onError(String code) {
+    if (_service.state.value.inParty) _toast(partyErrorText(code));
   }
 
   void _toast(String message) {
@@ -284,6 +289,8 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
               videoSources: sources,
               thumbnails: value.thumbnails,
               mediaRef: ref,
+              // Without it history would file the episode as a film.
+              offlineEpisodeNumber: content.episode,
               lang: content.lang ?? value.activeLang,
               partyCode: _service.state.value.code,
               showDownloadAction: false,
@@ -412,6 +419,7 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: PartyMemberBar(
                     room: room,
+                    service: _service,
                     myUserId: s.myUserId,
                     isHost: s.isHost,
                     onAction: _onMemberAction,

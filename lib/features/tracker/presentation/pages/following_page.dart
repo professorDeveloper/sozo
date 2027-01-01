@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -26,6 +27,8 @@ import 'package:soplay/features/notifications/presentation/widgets/animated_bell
 import 'package:soplay/features/notifications/presentation/widgets/notification_priming.dart';
 import 'package:soplay/features/tracker/data/release_feed_store.dart';
 import 'package:soplay/features/tracker/data/release_watch.dart';
+import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart'
+    show canAnnounce;
 import 'package:soplay/features/tracker/presentation/widgets/release_labels.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_widgets.dart';
 
@@ -182,7 +185,7 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
           SnackBar(
             content: Text(
               grown > 0
-                  ? 'tracker.new_episodes_found'.tr(args: ['$grown'])
+                  ? 'tracker.new_episodes_found'.plural(grown)
                   : 'tracker.no_new_episodes'.tr(),
             ),
             behavior: SnackBarBehavior.floating,
@@ -266,7 +269,9 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'tracker.following_empty'.tr(),
+                      defaultTargetPlatform == TargetPlatform.iOS
+                          ? 'tracker.ios_following_empty'.tr()
+                          : 'tracker.following_empty'.tr(),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.textHint,
@@ -417,9 +422,7 @@ class _FollowTile extends StatelessWidget {
                       children: [
                         AnilistChip(
                           label: title.lastEpisodeCount > 0
-                              ? 'tracker.n_episodes'.tr(
-                                  args: ['${title.lastEpisodeCount}'],
-                                )
+                              ? 'tracker.n_episodes'.plural(title.lastEpisodeCount)
                               : 'tracker.not_checked'.tr(),
                           color: AppColors.textSecondary,
                         ),
@@ -438,7 +441,7 @@ class _FollowTile extends StatelessWidget {
                             label: 'automation.auto_chip'.tr(),
                             color: AppColors.primary,
                           ),
-                        if (!title.notify)
+                        if (!title.notify && canAnnounce(title))
                           AnilistChip(
                             label: 'release_notify.muted'.tr(),
                             color: AppColors.textHint,
@@ -473,25 +476,26 @@ class _FollowTile extends StatelessWidget {
                   _TileAction.unfollow => onUnfollow(),
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: _TileAction.notify,
-                    child: Row(
-                      children: [
-                        Icon(
-                          title.notify
-                              ? Icons.notifications_off_outlined
-                              : Icons.notifications_active_outlined,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          title.notify
-                              ? 'release_notify.mute'.tr()
-                              : 'release_notify.unmute'.tr(),
-                        ),
-                      ],
+                  if (canAnnounce(title))
+                    PopupMenuItem(
+                      value: _TileAction.notify,
+                      child: Row(
+                        children: [
+                          Icon(
+                            title.notify
+                                ? Icons.notifications_off_outlined
+                                : Icons.notifications_active_outlined,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            title.notify
+                                ? 'release_notify.mute'.tr()
+                                : 'release_notify.unmute'.tr(),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                   PopupMenuItem(
                     value: _TileAction.unfollow,
                     child: Row(
@@ -507,11 +511,19 @@ class _FollowTile extends StatelessWidget {
                     ),
                   ),
                 ],
-                icon: AnimatedBell(
-                  state: title.notify ? BellState.on : BellState.muted,
-                  color: title.notify ? AppColors.primary : AppColors.textHint,
-                  size: 20,
-                ),
+                icon: canAnnounce(title)
+                    ? AnimatedBell(
+                        state: title.notify ? BellState.on : BellState.muted,
+                        color: title.notify
+                            ? AppColors.primary
+                            : AppColors.textHint,
+                        size: 20,
+                      )
+                    : const Icon(
+                        Icons.more_vert_rounded,
+                        color: AppColors.textHint,
+                        size: 20,
+                      ),
               ),
             ],
           ),

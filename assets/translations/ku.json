@@ -99,6 +99,7 @@
     "error_code": "Ev kod şaş e an dema wê derbas bûye.",
     "error_code_tries": "Pir hewldan. Hinekî bisekine, paşê kodeke nû bixwaze.",
     "error_signup_gone": "Dema vê qeydkirinê derbas bû. Ji nû ve qeyd bibe.",
+    "session_ended": "Danişîna te qediya. Ji kerema xwe dîsa têkeve.",
     "code_sent_to": "Me kodeke 6 reqemî şand bo",
     "code_not_received": "Kod negihîşt te?",
     "sending": "Tê şandin…"
@@ -274,6 +275,7 @@
     "untitled": "Bê sernav",
     "empty_title": "Hîn tiştek li vir tune",
     "empty_subtitle": "Çavkaniyeke din hilbijêre, an ji bo nûkirinê bikişîne.",
+    "refresh_failed": "Nehat nûkirin",
     "list_empty_title": "Ev lîste vala ye",
     "list_empty_subtitle": "Niha ji bo vê beşê tiştek tune ku were nîşandan.",
     "suggest_add": "Li Serûpelê zêde bike",
@@ -455,7 +457,10 @@
     "lines": "rêz",
     "sleep_timer": "Demjimêra xewê",
     "sleep_minutes": "{} deqe",
-    "sleep_hours": "{} saet",
+    "sleep_hours": {
+      "one": "{} saet",
+      "other": "{} saet"
+    },
     "sleep_minutes_short": "{}d",
     "sleep_episode_end": "Dawiya beşê",
     "sleep_fired": "Demjimêra xewê — lêdan hat rawestandin",
@@ -542,10 +547,16 @@
     "logs_empty": "Hîn tomar tune",
     "alt_unavailable": "Negihîşt lîsteya çavkaniyan. Girêdana xwe kontrol bike û dîsa biceribîne.",
     "alt_all_failed": "Tu çavkaniyê bersiv neda. Ev bi gelemperî ji girêdanê ye, ne ji sernavê.",
-    "alt_some_failed": "Tu lihevhatin nehat dîtin, lê {} çavkaniyan bersiv nedan.",
+    "alt_some_failed": {
+      "one": "Tu lihevhatin nehat dîtin, lê {} çavkaniyê bersiv neda.",
+      "other": "Tu lihevhatin nehat dîtin, lê {} çavkaniyan bersiv nedan."
+    },
     "alt_no_answer": "Lêgerîn bê bersiv qediya. Dîsa biceribîne, an bi destan li çavkaniyekê bigere.",
     "alt_none_asked": "Tu çavkaniyeke te ya din bi vî cureyê sernavê re naxebite, ji ber vê li tu yekê nehat gerîn. Yekê ku dixebite zêde bike.",
-    "alt_no_match": "{} çavkaniyan bersiv dan û di tu yekê de ev sernav tune — encamên herî nêzîk pêşandanên din bûn. Ger tu dizanî yek wê heye, li jêr bi destan lê bigere.",
+    "alt_no_match": {
+      "one": "{} çavkaniyan bersiv dan û di tu yekê de ev sernav tune — encamên herî nêzîk pêşandanên din bûn. Ger tu dizanî yek wê heye, li jêr bi destan lê bigere.",
+      "other": "{} çavkaniyan bersiv dan û di tu yekê de ev sernav tune — encamên herî nêzîk pêşandanên din bûn. Ger tu dizanî yek wê heye, li jêr bi destan lê bigere."
+    },
     "alt_guess": "Texmîn",
     "alt_guess_spoken": "Lihevhatina ne bawer — berî lêdanê sernavê kontrol bike",
     "alt_your_pick": "Hilbijartina te",
@@ -648,7 +659,10 @@
     "providers": "Çavkanî",
     "providers_error": "Çavkanî nehatin barkirin.",
     "offline_title": "Server nayê gihîştin",
-    "offline_local_available": "{} çavkaniyên li ser vê cîhazê sazkirî hîn dixebitin. Çavkaniyên ewrê heta server vegere tune ne.",
+    "offline_local_available": {
+      "one": "{} çavkaniya li ser vê cîhazê sazkirî hîn dixebite. Çavkaniyên ewrê heta server vegere tune ne.",
+      "other": "{} çavkaniyên li ser vê cîhazê sazkirî hîn dixebitin. Çavkaniyên ewrê heta server vegere tune ne."
+    },
     "offline_no_local": "Server bersiv nade û li ser vê cîhazê tu çavkanî sazkirî nîne. Pêvekeke CloudStream saz bike da ku offline temaşe bidomînî.",
     "offline_cached_at": "Lîsteya ewrê ji {}",
     "offline_install_plugins": "Pêvekan saz bike",
@@ -686,17 +700,6 @@
     "section_about": "DERBARÊ",
     "developer": "Pêşdebir",
     "website": "Malper",
-    "server": "Server",
-    "expired": "Dema wê derbas bû",
-    "support_title": "Sozo bixebitîne",
-    "server_expired": "Dema serverê derbas bû",
-    "days": "Roj",
-    "hours": "Saet",
-    "min": "Deq",
-    "sec": "Çirk",
-    "support_body_expired": "Dema serverê derbas bûye û naverok êdî nayê barkirin. Piştgiriya te dikare alîkariyê bike ku ew dîsa bixebite.",
-    "support_body": "Sozo bi serverekî ve girêdayî ye ku divê carina were nûkirin. Ger tu ji sepanê hez dikî, piştgiriya te dibe alîkar ku her tişt bi rêkûpêk bixebite.",
-    "support_developer": "Piştgiriya pêşdebir bike",
     "section_appearance": "XUYANG",
     "native_window_bar": "Darika pencereyê ya xwecihî",
     "native_window_bar_subtitle": "Li şûna ya taybet a sepanê darika sernavê ya standard a Windows bi kar bîne.",
@@ -913,7 +916,10 @@
     "clear_filter": "Paqij bike",
     "clear_genre": "Parzûna janrê paqij bike",
     "sources": "Çavkanî",
-    "sources_n": "{} çavkanî",
+    "sources_n": {
+      "one": "{} çavkanî",
+      "other": "{} çavkanî"
+    },
     "all_sources": "Hemûyan hilbijêre",
     "this_server": "Ev server",
     "local_group": "Herêmî",
@@ -926,10 +932,22 @@
     "choose_sources": "Çavkaniyan hilbijêre",
     "no_sources_selected": "Tu çavkanî nehatiye hilbijartin — ji bo hilbijartinê bitikîne",
     "sources_selected": "{} hatin hilbijartin — ji bo guhertinê bitikîne",
-    "type_to_search_n": "Binivîse da ku di yek carê de li {} çavkaniyan bigerî.",
-    "found_in": "Di {} ji {} çavkaniyan de hat dîtin",
-    "results_n": "{} encam",
-    "results_so_far": "Heta niha {} encam",
+    "type_to_search_n": {
+      "one": "Binivîse da ku li {} çavkaniyê bigerî.",
+      "other": "Binivîse da ku di yek carê de li {} çavkaniyan bigerî."
+    },
+    "found_in": {
+      "one": "Di {} ji {} çavkaniyan de hat dîtin",
+      "other": "Di {} ji {} çavkaniyan de hat dîtin"
+    },
+    "results_n": {
+      "one": "{} encam",
+      "other": "{} encam"
+    },
+    "results_so_far": {
+      "one": "Heta niha {} encam",
+      "other": "Heta niha {} encam"
+    },
     "waiting_for": "Li {} tê gerîn…",
     "no_results_any": "Di tu çavkaniya hilbijartî de encam tune.",
     "offline_note": "Offline — tenê li çavkaniyên li ser cîhazê dikare were gerîn.",
@@ -946,13 +964,19 @@
     "filter_providers": "Çavkaniyan parzûn bike…",
     "selected_n": "{} hatin hilbijartin",
     "apply_n": "Bisepîne ({})",
-    "many_sources_warning": "Lêgerîna li {} çavkaniyan dibe ku hêdî be. Sepan bersivdar dimîne, lê kêmtir zûtir e.",
+    "many_sources_warning": {
+      "one": "Lêgerîna li {} çavkaniyan dibe ku hêdî be. Sepan bersivdar dimîne, lê kêmtir zûtir e.",
+      "other": "Lêgerîna li {} çavkaniyan dibe ku hêdî be. Sepan bersivdar dimîne, lê kêmtir zûtir e."
+    },
     "all_sources_n": "Hemû çavkanî ({})",
     "more_sources": "Bêtir…",
     "select_all_sources": "Hemûyan hilbijêre",
     "search_all_sources": "Li hemû çavkaniyan bigere",
     "apply_all": "Li hemû çavkaniyan bigere",
-    "selected_n_of_m": "{} ji {} çavkaniyan",
+    "selected_n_of_m": {
+      "one": "{} ji {} çavkaniyan",
+      "other": "{} ji {} çavkaniyan"
+    },
     "loading_sources": "Çavkaniyên te tên barkirin…",
     "no_sources_available": "Tu çavkanî tune. Ji bo lêgerînê çavkaniyekê zêde bike an çalak bike.",
     "min_query_n": "Herî kêm {} tîpan binivîse.",
@@ -1225,7 +1249,10 @@
     "section_label": "ZINCÎR",
     "empty_title": "Zincîrekê dest pê bike",
     "empty_subtitle": "Îro beşekê temaşe bike da ku zincîra xwe ya rojane dest pê bikî.",
-    "current_n_days": "{} roj",
+    "current_n_days": {
+      "one": "{} roj",
+      "other": "{} roj"
+    },
     "locked_today": "Îro temam e. Sibê dîsa were!",
     "keep_going": "Zincîra xwe zindî bihêle — ji bîr neke ku îro temaşe bikî.",
     "risk_subtitle": "Zincîra te nîvê şevê ji nû ve dest pê dike. Niha tiştekî temaşe bike da ku wê xilas bikî.",
@@ -1238,9 +1265,15 @@
     "weekday_fri": "În",
     "weekday_sat": "Şem",
     "weekday_sun": "Yek",
-    "milestone_title": "Zincîra {} rojan!",
+    "milestone_title": {
+      "one": "Zincîra {} rojan!",
+      "other": "Zincîra {} rojan!"
+    },
     "milestone_subtitle": "Berdewamiyeke ecêb. Her roj were û rekoreke nû ya xwe deyne.",
-    "share_text": "Li ser Sozo gihîştim zincîra {} rojan! 🔥",
+    "share_text": {
+      "one": "Li ser Sozo gihîştim zincîra {} rojan! 🔥",
+      "other": "Li ser Sozo gihîştim zincîra {} rojan! 🔥"
+    },
     "cta_continue": "Bidomîne",
     "cta_share": "Parve bike",
     "freeze_label": "Cemidandin",
@@ -1248,7 +1281,10 @@
     "total_days_label": "Hemû roj",
     "this_week_label": "Vê hefteyê",
     "calendar_label": "35 rojên dawî",
-    "days_to_milestone": "{} roj heta qonaxa din",
+    "days_to_milestone": {
+      "one": "{} roj heta qonaxa din",
+      "other": "{} roj heta qonaxa din"
+    },
     "freeze_saved_title": "Zincîr hat xilaskirin!",
     "freeze_saved_subtitle": "Cemidandinekê roja ku te ji dest da girt — zincîra te dijî.",
     "freeze_awarded_title": "Te cemidandinek qezenc kir!",
@@ -1340,8 +1376,7 @@
     "empty_subtitle": "Dema tiştekî nû bê, tu yê li vir bibînî.",
     "time_now": "niha",
     "time_minutes": "{} deq",
-    "time_hours": "{} s",
-    "time_days": "{} r"
+    "time_hours": "{} s"
   },
   "manga": {
     "sources_title": "Çavkaniyên mangayê",
@@ -1386,7 +1421,10 @@
     "no_pages": "Tu rûpel nehat dîtin",
     "tap_to_reload": "Ji bo ji nû ve barkirinê bitikîne",
     "download_started": "Daxistin dest pê kir",
-    "downloaded_pages": "{} / {} rûpel",
+    "downloaded_pages": {
+      "one": "{} / {} rûpel",
+      "other": "{} / {} rûpel"
+    },
     "check_updates": "Li nûkirinan kontrol bike",
     "checking_updates": "Li nûkirinên pêvekan tê kontrolkirin…",
     "up_to_date": "Hemû pêvek nû ne.",
@@ -1540,7 +1578,10 @@
     "removed_from_my_list": "Ji Lîsteya min hat rakirin",
     "failed_resolve_pages": "Rûpel nehatin amadekirin",
     "episodes_count": "{} beş",
-    "episodes_count_of": "{} ji {} beşan",
+    "episodes_count_of": {
+      "one": "{} ji {} beşan",
+      "other": "{} ji {} beşan"
+    },
     "episode_n": "Beş {}",
     "no_films": "Tu fîlm nehat dîtin",
     "filmography": "Fîlmografî",
@@ -1789,7 +1830,10 @@
     "mark_read_up_to": "Vê û hemûyên berê wek xwendî nîşan bide",
     "chapter_n": "Fesl {}",
     "chapter_count": "{} fesl",
-    "chapter_count_of": "{} ji {} feslan",
+    "chapter_count_of": {
+      "one": "{} ji {} feslan",
+      "other": "{} ji {} feslan"
+    },
     "chapter_range_of": "Feslên {from}–{to} ji {total}",
     "chapter_filter_hint": "Hejmar an sernavê feslê",
     "chapter_jump_to": "Biçe fesla {n}",
@@ -1822,8 +1866,10 @@
     "like": "Biecibîne",
     "reply": "Bersiv bide",
     "hide": "Veşêre",
-    "replies_one": "1 bersiv",
-    "replies_other": "{} bersiv",
+    "replies": {
+      "one": "{} bersiv",
+      "other": "{} bersiv"
+    },
     "report": "Ragihîne",
     "edit_hint": "Şîroveya xwe biguherîne...",
     "reply_hint": "Bersivekê binivîse...",
@@ -1834,8 +1880,10 @@
     "empty_title": "Hîn şîrove tune",
     "empty_subtitle": "Bibe yê yekem ku ramanên xwe parve dike",
     "load_failed": "Şîrove nehatin barkirin.",
-    "count_one": "1 şîrove",
-    "count_other": "{} şîrove",
+    "count": {
+      "one": "{} şîrove",
+      "other": "{} şîrove"
+    },
     "show_more": "Bêtir nîşan bide",
     "delete_confirm_title": "Vê şîroveyê jê bibî?",
     "delete_confirm_body": "Ev çalakî nayê vegerandin.",
@@ -1878,7 +1926,10 @@
     "clear_all": "Hemûyan paqij bike",
     "segments_progress": "{} / {} parçe",
     "downloaded_amount": "{} hat daxistin",
-    "pages_count": "{} rûpel",
+    "pages_count": {
+      "one": "{} rûpel",
+      "other": "{} rûpel"
+    },
     "downloaded": "Daxistî",
     "failed": "Têk çû",
     "pending": "Li bendê",
@@ -1994,13 +2045,19 @@
     "no_results_hint": "Navekî din biceribîne",
     "something_wrong": "Tiştek xelet çû",
     "filmography": "Fîlmografî",
-    "n_titles": "{count} sernav",
+    "n_titles": {
+      "one": "{count} sernav",
+      "other": "{count} sernav"
+    },
     "start_fan_test": "Testa Fanan dest pê bike",
     "challenge_friend": "Hevalekî bangî pêşbirkê bike",
     "top_fans": "Fanên herî mezin",
     "no_fans_yet": "Hîn fan tune",
     "be_first_fan": "Bibe fanê yekem",
-    "fans_meta": "{rounds} gerr · navînî {fandom}% fanbûn",
+    "fans_meta": {
+      "one": "{rounds} gerr · navînî {fandom}% fanbûn",
+      "other": "{rounds} gerr · navînî {fandom}% fanbûn"
+    },
     "you": "Tu",
     "you_rank": "Tu · #{rank}",
     "best_score": "Herî baş {score}",
@@ -2013,7 +2070,10 @@
     "leaderboard": "Tabloya pêşengan",
     "no_friends_board": "Hîn tu heval li ser tabloyê tune",
     "no_scores_yet": "Hîn puan tune",
-    "correct_of": "{count} rast",
+    "correct_of": {
+      "one": "{count} rast",
+      "other": "{count} rast"
+    },
     "forfeit_title": "Ji lîstikê derkevî?",
     "forfeit_body": "Pêşveçûna te di vê gerrê de dê winda bibe.",
     "keep_playing": "Lîstinê bidomîne",
@@ -2042,7 +2102,10 @@
     "no_actors_yet_body": "Buff tê tijekirin. Klîp yek bi yek tên kontrolkirin — lîstikvan gava klîpên wan werin pejirandin li vir xuya dibin.",
     "actor_not_ready": "Ev lîstikvan hîn ne amade ye",
     "actor_not_ready_body": "Hîn ji bo gerrekê têra xwe klîpên pejirandî tune. Lîstikvanekî din biceribîne.",
-    "round_short_note": "Di vê gerrê de {count} klîp hebûn — hemû klîpên pejirandî yên vî lîstikvanî heta niha.",
+    "round_short_note": {
+      "one": "Di vê gerrê de {count} klîp hebûn — hemû klîpên pejirandî yên vî lîstikvanî heta niha.",
+      "other": "Di vê gerrê de {count} klîp hebûn — hemû klîpên pejirandî yên vî lîstikvanî heta niha."
+    },
     "todays_top": "Pêşengên îro",
     "how_it_works": "Buff çawa dixebite",
     "how_step_1": "Lîstikvanekî hilbijêre",
@@ -2050,7 +2113,10 @@
     "how_step_3": "Navê fîlmê bibêje"
   },
   "outage": {
-    "body_with_local": "Serverên Sozo nayên gihîştin. {} çavkaniyên te yên li ser cîhazê hîn dixebitin.",
+    "body_with_local": {
+      "one": "Serverên Sozo nayên gihîştin. {} çavkaniya te ya li ser cîhazê hîn dixebite.",
+      "other": "Serverên Sozo nayên gihîştin. {} çavkaniyên te yên li ser cîhazê hîn dixebitin."
+    },
     "body_no_local": "Serverên Sozo nayên gihîştin. Çavkaniyeke CloudStream, Aniyomi an Manga zêde bike da ku bêyî API-ya me gerandinê bidomînî.",
     "pick_source": "Çavkaniyê hilbijêre"
   },
@@ -2097,7 +2163,10 @@
     "browser_failed": "Gerok venebû",
     "open_library": "Pirtûkxaneya min a AniList",
     "linked_titles": "Sernavên girêdayî",
-    "linked_titles_count": "{} sernav girêdayî ne",
+    "linked_titles_count": {
+      "one": "{} sernav girêdayî ye",
+      "other": "{} sernav girêdayî ne"
+    },
     "linked_titles_none": "Hîn tiştek girêdayî nîne",
     "unlink": "Girêdanê rake",
     "unlinked": "Girêdana {} hat rakirin",
@@ -2127,8 +2196,14 @@
     "tomorrow": "Sibê",
     "episode_n": "Beş {}",
     "aired": "Hat weşandin",
-    "in_days": "di {} rojan de",
-    "in_hours": "di {} saetan de",
+    "in_days": {
+      "one": "di {} rojê de",
+      "other": "di {} rojan de"
+    },
+    "in_hours": {
+      "one": "di {} saetê de",
+      "other": "di {} saetan de"
+    },
     "in_minutes": "di {} deqeyan de",
     "link_title": "Bi AniList ve girê bide",
     "link_hint": "Hilbijêre ka ev sernav kîjan animeya AniList e.",
@@ -2153,7 +2228,10 @@
     "calendar_rate_limited": "AniList niha mijûl e. Kêliyekê şûnda dîsa biceribîne.",
     "calendar_list_error": "Lîsteya te ya AniList nehat barkirin.",
     "calendar_now": "niha",
-    "calendar_count": "{count} weşan",
+    "calendar_count": {
+      "one": "{count} weşan",
+      "other": "{count} weşan"
+    },
     "calendar_count_mine": "{mine} ji {total} yên te ne",
     "calendar_episode_range": "Beşên {from}-{to}",
     "calendar_add_planning": "Li Plankirî zêde bike",
@@ -2167,7 +2245,10 @@
     "browse_upcoming": "Di demeke nêz de",
     "browse_empty": "Li vir tiştek tune ku were nîşandan.",
     "browse_failed": "Negihîşt AniList.",
-    "episodes_count": "{count} beş",
+    "episodes_count": {
+      "one": "{count} beş",
+      "other": "{count} beş"
+    },
     "reminder_body": "Beşa {episode} di 10 deqeyan de tê weşandin",
     "reminders_on": "Bîrxistin vekirî ne — berî û dema ku beşek tê weşandin",
     "reminders_off": "Bîrxistinên beşan girtî ne",
@@ -2183,7 +2264,10 @@
     "kind_anime": "Anime",
     "kind_manga": "Manga",
     "kind_novel": "Roman",
-    "pending_updates": "{} nûkirinên pêşveçûnê li benda şandinê ne",
+    "pending_updates": {
+      "one": "{} nûkirina pêşveçûnê li benda şandinê ye",
+      "other": "{} nûkirinên pêşveçûnê li benda şandinê ne"
+    },
     "pending_updates_note": "Dema girêdan vegere bixweber tên şandin. Ji bo niha şandinê bitikîne.",
     "pending_sending": "Tê şandin…",
     "pending_all_sent": "{} hatin şandin. Tiştek li bendê nîne.",
@@ -2223,9 +2307,16 @@
     "tab_following": "Dişopînim",
     "tab_upcoming": "Tên",
     "following_empty": "Rêzefîlmekê bişopîne da ku dema beşên nû derkevin agahdar bibî.",
-    "new_episodes_found": "{} sernavan beşên nû hene",
+    "ios_following_empty": "Rêzefîlmên ku tu dişopînî li vir in.",
+    "new_episodes_found": {
+      "one": "{} sernavan beşên nû hene",
+      "other": "{} sernavan beşên nû hene"
+    },
     "no_new_episodes": "Beşên nû tune",
-    "n_episodes": "{} beş",
+    "n_episodes": {
+      "one": "{} beş",
+      "other": "{} beş"
+    },
     "not_checked": "Hîn nehatiye kontrolkirin",
     "unfollow": "Neşopîne",
     "unfollowed": "{} êdî nayê şopandin",
@@ -2311,7 +2402,10 @@
     "searching": "Li trackeran tê gerîn…",
     "no_results": "Li ser trackerên çalak tiştek nehat dîtin",
     "no_results_hint": "Sernavekî kurttir biceribîne, an parzûnan sist bike.",
-    "results_n": "{} encam",
+    "results_n": {
+      "one": "{} encam",
+      "other": "{} encam"
+    },
     "seeders": "seeder",
     "leechers": "leecher",
     "unknown_swarm": "Mezinahiya swarmê nenas e",
@@ -2354,15 +2448,24 @@
     "engine_failed": "Motora torrentê dest pê nekir.",
     "unsupported": "Weşana torrentê tenê li ser Android heye.",
     "pick_file": "Pelekê hilbijêre",
-    "pick_file_hint": "Di vî torrentî de {} vîdyo hene.",
+    "pick_file_hint": {
+      "one": "Di vî torrentî de {} vîdyo heye.",
+      "other": "Di vî torrentî de {} vîdyo hene."
+    },
     "play": "Lê bide",
     "copy_magnet": "Girêdana magnetê kopî bike",
     "magnet_copied": "Girêdana magnetê hat kopîkirin",
     "open_external": "Di sepana torrentê de veke",
     "open_page": "Li ser trackerê veke",
-    "stats_peers": "{} peer",
+    "stats_peers": {
+      "one": "{} peer",
+      "other": "{} peer"
+    },
     "buffering": "Tê barkirin {}%",
-    "still_searching": "{} tracker hîn bersiv didin",
+    "still_searching": {
+      "one": "{} tracker hîn bersivê dide",
+      "other": "{} tracker hîn bersiv didin"
+    },
     "buffering_title": "Tê barkirin…",
     "no_video_in_torrent": "Di vî torrentî de vîdyoyeke lêdanbar tune.",
     "tracker_failed": "Li {} nehat gerîn — dibe ku encam ne temam bin."
@@ -2780,11 +2883,28 @@
     "weak_results": "Tiştek li vir wek “{query}” naxuye.",
     "party_not_here": "Ev partî li tiştekî temaşe dike ku Sozo li vir nikare lê bide.",
     "backup_note": "Dîroka temaşekirinê, lîste û mîheng. Têketin tê de nînin.",
-    "slide_1_title": "Fîlm û rêzefîlm li yek cihî",
-    "slide_1_body": "Li sernavekî bigere, lîstikvanan bibîne, trailerê temaşe bike û fêr bibe li ku tê weşandin.",
+    "slide_1_title": "Fîlmên klasîk ên belaş",
+    "slide_1_body": "Fîlmên Internet Archive belaş temaşe bike. Li her navekî din bigere û bizane li ku tê weşandin.",
     "slide_2_title": "Lîsteyên te û pirtûkxaneya te",
     "slide_2_body": "Tiştên ku tu temaşe dikî bişopîne, AniList, MyAnimeList an Trakt girê bide, û ji serverê xwe yê Jellyfin lê bide.",
-    "credits": "Agahî û wêneyên fîlm û rêzefîlman: TMDB. Li ku tê temaşekirin: JustWatch, bi rêya TMDB. Anîme û manga: AniList."
+    "credits": "Agahî û wêneyên fîlm û rêzefîlman: TMDB. Li ku tê temaşekirin: JustWatch, bi rêya TMDB. Anîme û manga: AniList.",
+    "kinds_subtitle": "Çiqas dixwazî hilbijêre. Destpêk dê bêtir ji wan nîşan bide.",
+    "kind_movies_hint": "Fîlm û rêzefîlm, kevn û nû",
+    "kids_desc": "Navên ji bo mezinan veşartî dimînin û profîl ji vir nayên birêvebirin.",
+    "contact_hint": "E-nameya te",
+    "guest_streak": "Rêza rojên te û amarên temaşekirinê",
+    "share_on_body": "Ji niha ve hevalên te dê bibînin tu çi temaşe dikî, li bijareyan zêde dikî, plan dikî an diqedînî. Danişînên veşartî û lîsteya te ya taybet qet nayên parvekirin.",
+    "anilist_connected": "Beşên temaşekirî li lîsteya te ya AniList tên nivîsandin. Girêdan di hesabê te de tê hilanîn, lewma li ser amûreke din dîsa têketin nayê xwestin.",
+    "mal_connected": "Beşên temaşekirî li MyAnimeList a te tên nivîsandin. Girêdan di hesabê te de tê hilanîn, lewma li ser amûreke din dîsa têketin nayê xwestin.",
+    "home_empty": "Niha tiştek tune ku were nîşandan. Li navekî bigere an pirtûkxaneya xwe girê bide.",
+    "load_failed": "Ev nehat barkirin. Piştî demekê dîsa biceribîne.",
+    "conduct_title": "Berî ku tu binivîsî",
+    "conduct": "Li vir heqaret, gef, nefret û naveroka zayendî nayên qebûlkirin. Nivîsên wisa tên jêbirin û dibe ku hesab were girtin. Tu dikarî her kesî gilî bikî an asteng bikî.",
+    "conduct_agree": "Ez razî me",
+    "justwatch": "Li ku temaşe bike: JustWatch",
+    "notify_body": "Dema tiştekî ku tu dişopînî beşeke nû hebe, agahdar bibe.",
+    "badges_body": "Her roj hinekî temaşe bike da ku zincîra te zindî bimîne. Zincîr û qonax nîşanan qezenc dikin ku tu dikarî li ser profîla xwe nîşan bidî.",
+    "winter_snow_desc": "Dema temaşekirinê tê veşartin"
   },
   "watch": {
     "services_title": "Xizmetên streamingê",
@@ -2839,7 +2959,10 @@
     "empty_recs": "Hîn pêşniyar tune — puan bide çend sernavan û paşê dîsa binêre.",
     "empty_trending": "Trakt niha tiştekî di rojevê de tune.",
     "empty_watchlist": "Lîsteya te ya temaşekirinê ya Trakt vala ye.",
-    "episodes_progress": "{} ji {} beşan",
+    "episodes_progress": {
+      "one": "{} ji {} beşan",
+      "other": "{} ji {} beşan"
+    },
     "filter_all": "Hemû",
     "filter_movies": "Fîlm",
     "filter_shows": "Pêşandan",
@@ -2938,7 +3061,10 @@
     "limit": "Hesabek dikare heta {} profîlan hebe.",
     "switch": "Profîlê biguherîne",
     "switch_short": "Biguherîne",
-    "count": "{} profîl",
+    "count": {
+      "one": "{} profîl",
+      "other": "{} profîl"
+    },
     "card_single": "Ji bo kesên ku tu vî hesabî bi wan re parve dikî profîlan zêde bike",
     "load_failed": "Profîl nehatin barkirin",
     "offline": "Girêdana xwe kontrol bike û dîsa biceribîne.",
@@ -3107,7 +3233,10 @@
     "hold_wifi": "Li benda Wi-Fi",
     "hold_cap": "Sînorê bîrê hat gihîştin",
     "hold_busy": "Li benda destpêkirina daxistinên din",
-    "skipped_n": "Divê {} beş berî daxistinê carekê werin lêdan",
+    "skipped_n": {
+      "one": "Divê {} beş berî daxistinê carekê were lêdan",
+      "other": "Divê {} beş berî daxistinê carekê werin lêdan"
+    },
     "library_off": "Nûkirinên pirtûkxaneyê girtî ne, ji ber vê tiştek nayê kontrolkirin. Di Mîhengan de wan veke.",
     "section_cleanup": "Paqijkirin",
     "delete_watched": "Daxistinên temaşekirî jê bibe",
@@ -3124,7 +3253,10 @@
     "play_now": "Niha lê bide",
     "episode_n": "Beş {}",
     "notify_title": "Ji bo te hat daxistin",
-    "notify_body": "{} beşên nû tên daxistin",
+    "notify_body": {
+      "one": "{} beşa nû tê daxistin",
+      "other": "{} beşên nû tên daxistin"
+    },
     "follow_auto_on": "Beşên nû yên {} dê bixweber werin daxistin",
     "follow_auto_off": "Daxistinên otomatîk ji bo {} girtî ne",
     "follow_auto_tooltip": "Beşên nû bixweber daxîne",
@@ -3286,6 +3418,10 @@
     "priming_title": "Tu carî beşeke nû ji dest nede",
     "priming_body": "Sozo di kêliya ku tiştekî ku tu dişopînî beşeke an fesleke nû distîne de ji te re dibêje — û tiştekî ku te nexwestiye na.",
     "priming_body_title": "Di kêliya ku {} beşeke nû distîne de agahdar bibe — û tiştekî ku te nexwestiye na.",
+    "ios_title": "Ji beşên nû agahdar bibe",
+    "ios_body": "Dema Sozo vekirî be, li beş û feslên nû yên tiştên ku tu dişopînî digere. Her wiha dikare berî weşana beşeke ji lîsteya te ya AniList bîne bîra te.",
+    "ios_body_title": "Dema Sozo vekirî be, li beşên nû yên {} digere û gava yekê bibîne ji te re dibêje.",
+    "ios_body_reminders": "Sozo dikare berî weşana beşeke ji lîsteya te ya AniList bîne bîra te.",
     "priming_download_title": "Bizane kengê daxistina te diqede",
     "priming_download_body": "Sozo pêşketina daxistinê di agahdariyan de nîşan dide û dema ku ji bo temaşekirina bê înternet amade be ji te re dibêje. Ew dikare li ser beşên nû yên tiştên ku tu dişopînî jî te agahdar bike.",
     "priming_point_releases": "Beşên nû, bi posterê",
@@ -3295,6 +3431,7 @@
     "priming_not_now": "Ne niha",
     "priming_blocked_title": "Agahdarî ji bo Sozo girtî ne",
     "priming_blocked_body": "Android dê dîsa nepirse. Wan di mîhengên sîstemê de veke û vegere — em ê pê bihesin.",
+    "ios_blocked_body": "iOS dê dîsa nepirse. Wan di Mîhengan de veke û vegere — em ê pê bihesin.",
     "priming_open_settings": "Mîhengan veke",
     "priming_enabled": "Her tişt amade ye",
     "priming_sample_show": "Pêşandana te ya bijare ya din",
@@ -3323,6 +3460,7 @@
     "feed_earlier": "Berê",
     "feed_empty_title": "Hîn tiştekî nû tune",
     "feed_empty_body": "Rêzefîlmek an mangayekê bişopîne û beş û feslên wê yên nû di kêliya derketinê de li vir tên.",
+    "ios_feed_empty_body": "Rêzefîlmek an mangayekê bişopîne. Beş û feslên nû yên ku Sozo dema vekirî be dibîne li vir tên.",
     "feed_check": "Niha kontrol bike",
     "feed_mark_all": "Hemûyan wek dîtî nîşan bide",
     "feed_remove": "Rake",
@@ -3366,6 +3504,7 @@
     "quiet_to": "Heta",
     "section_checks": "Kontrolkirina beşên nû",
     "check_background_note": "Li ser Android, dema tu online yî û baterî ne kêm e, Sozo her çend saetan carekê di paşxaneyê de jî kontrol dike. Çavkaniyên pêvekan dema sepan vekirî be tên kontrolkirin.",
+    "ios_check_note": "Sozo tenê dema vekirî be li beşên nû digere û nikare sernavên ji AniList û TMDB kontrol bike. Bîrxistinên weşanê yên AniList dema Sozo girtî be jî tên.",
     "permission": "Destûra sîstemê",
     "permission_on": "Destûr ji agahdariyan re heye",
     "permission_off": "Agahdarî girtî ne",
@@ -3394,10 +3533,19 @@
     "next_at": "Ya din: {} li {}",
     "next_tiers": "Astên din",
     "singles": "Yekane",
-    "streak_days": "{} roj li pey hev",
-    "streak_best": "Rekor: {} roj",
+    "streak_days": {
+      "one": "{} roj li pey hev",
+      "other": "{} roj li pey hev"
+    },
+    "streak_best": {
+      "one": "Rekor: {} roj",
+      "other": "Rekor: {} roj"
+    },
     "days_short": "{} r",
-    "streak_to_go": "{} rojên din heta {}",
+    "streak_to_go": {
+      "one": "{} roja din heta {}",
+      "other": "{} rojên din heta {}"
+    },
     "streak_maxed": "Hemû nîşanên pêtê yên te ne",
     "unlocked_n": "{} ji {} vebûn",
     "showcase": "Vitrîn",
@@ -3428,14 +3576,38 @@
     "name_party_host": "Mazûvanê şahiyê",
     "name_explorer": "Keşifvan",
     "name_friendly": "Dostane",
-    "unit_streak": "{} roj li pey hev",
-    "unit_episodes": "{} beş",
-    "unit_series_done": "{} rêzefîlm qediyan",
-    "unit_movies": "{} fîlm",
-    "unit_chapters": "{} feslên mangayê",
-    "unit_manga_done": "{} manga qediyan",
-    "unit_novel_chapters": "{} feslên romanê",
-    "unit_active_days": "{} rojên çalak",
+    "unit_streak": {
+      "one": "{} roj li pey hev",
+      "other": "{} roj li pey hev"
+    },
+    "unit_episodes": {
+      "one": "{} beş",
+      "other": "{} beş"
+    },
+    "unit_series_done": {
+      "one": "{} rêzefîlm qediya",
+      "other": "{} rêzefîlm qediyan"
+    },
+    "unit_movies": {
+      "one": "{} fîlm",
+      "other": "{} fîlm"
+    },
+    "unit_chapters": {
+      "one": "{} fesla mangayê",
+      "other": "{} feslên mangayê"
+    },
+    "unit_manga_done": {
+      "one": "{} manga qediya",
+      "other": "{} manga qediyan"
+    },
+    "unit_novel_chapters": {
+      "one": "{} fesla romanê",
+      "other": "{} feslên romanê"
+    },
+    "unit_active_days": {
+      "one": "{} roja çalak",
+      "other": "{} rojên çalak"
+    },
     "rule_iron_will": "Zincîreke 100 rojan ku qet cemidandin nexwest",
     "rule_binge": "Di rojekê de 10 beşên rêzefîlmekê",
     "rule_night_owl": "Beşekê di navbera nîvê şevê û saet 4ê sibê de biqedîne",
@@ -3498,6 +3670,7 @@
     "close_confirm_title": "Ev daxwaz were girtin?",
     "close_confirm_body": "Tu dikarî her dem dîsa binivîsî — ev wê ji nû ve vedike.",
     "waiting_note": "Me peyama te stand û em ê li vir bersiv bidin. Heke tu ketibî hesabê xwe, agahdariyek jî dê were.",
+    "ios_waiting_note": "Me peyama te stand û em ê li vir bersiv bidin.",
     "closed_note": "Ev daxwaz girtî ye. Dîsa nivîsandin wê ji nû ve vedike.",
     "contact_support": "Ji piştgiriyê re binivîse",
     "error_generic": "Tiştek xelet çû. Dîsa biceribîne.",

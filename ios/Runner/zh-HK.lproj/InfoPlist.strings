@@ -1,6 +1,6 @@
 /* Permission prompts for zh-HK. iOS reads these instead of the values in
    Info.plist when the device is set to this language; Info.plist keeps the
-   Uzbek fallback for every other one. */
+   English ones for every other language. */
 
 "NSLocalNetworkUsageDescription" = "Sozo 會喺你嘅 Wi-Fi 上面搵 Chromecast 裝置，等你可以喺電視睇，亦都會連去網絡上嘅媒體伺服器例如 Jellyfin。";
 

@@ -99,6 +99,7 @@
     "error_code": "Kode ini salah atau sudah kedaluwarsa.",
     "error_code_tries": "Terlalu banyak percobaan. Tunggu sebentar, lalu minta kode baru.",
     "error_signup_gone": "Pendaftaran ini sudah kedaluwarsa. Daftar lagi.",
+    "session_ended": "Sesi kamu telah berakhir. Silakan masuk lagi.",
     "code_sent_to": "Kami mengirim kode 6 digit ke",
     "code_not_received": "Tidak menerima kode?",
     "sending": "Mengirim…"
@@ -271,6 +272,7 @@
     "untitled": "Tanpa judul",
     "empty_title": "Belum ada apa-apa di sini",
     "empty_subtitle": "Pilih sumber lain, atau tarik ke bawah untuk menyegarkan.",
+    "refresh_failed": "Tidak dapat menyegarkan",
     "list_empty_title": "Daftar ini kosong",
     "list_empty_subtitle": "Belum ada yang bisa ditampilkan di bagian ini.",
     "suggest_add": "Tambahkan",
@@ -441,7 +443,10 @@
     "lines": "baris",
     "sleep_timer": "Timer tidur",
     "sleep_minutes": "{} menit",
-    "sleep_hours": "{} jam",
+    "sleep_hours": {
+      "one": "{} jam",
+      "other": "{} jam"
+    },
     "sleep_minutes_short": "{} mnt",
     "sleep_episode_end": "Akhir episode",
     "sleep_fired": "Timer tidur — pemutaran dijeda",
@@ -528,7 +533,10 @@
     "logs_empty": "Belum ada log",
     "alt_unavailable": "Tidak bisa memuat daftar sumber. Periksa koneksi lalu coba lagi.",
     "alt_all_failed": "Tidak ada sumber yang menjawab. Biasanya ini koneksi, bukan judulnya.",
-    "alt_some_failed": "Tidak ada yang cocok, tetapi {} sumber tidak menjawab.",
+    "alt_some_failed": {
+      "one": "Tidak ada yang cocok, tetapi {} sumber tidak menjawab.",
+      "other": "Tidak ada yang cocok, tetapi {} sumber tidak menjawab."
+    },
     "resolve_timeout": "Sumber tidak menjawab tepat waktu. Coba server atau sumber lain.",
     "layout_center": "Di sekitar putar",
     "layout_center_full": "Tidak ada ruang lagi di sekitar putar",
@@ -574,7 +582,10 @@
     "alt_search_by_hand": "Cari manual",
     "alt_no_answer": "Pencarian berakhir tanpa jawaban. Coba lagi, atau cari di sumber secara manual.",
     "alt_none_asked": "Tidak ada sumber lain Anda yang menangani jenis judul ini, jadi tidak ada yang dicari. Tambahkan yang menanganinya.",
-    "alt_no_match": "{} sumber menjawab dan tidak satu pun memuat judul ini — hasil terdekat adalah karya lain. Jika Anda tahu ada yang memuatnya, cari manual di bawah.",
+    "alt_no_match": {
+      "one": "{} sumber menjawab dan tidak satu pun memuat judul ini — hasil terdekat adalah karya lain. Jika Anda tahu ada yang memuatnya, cari manual di bawah.",
+      "other": "{} sumber menjawab dan tidak satu pun memuat judul ini — hasil terdekat adalah karya lain. Jika Anda tahu ada yang memuatnya, cari manual di bawah."
+    },
     "src_search_title": "Cari di {}",
     "src_search_hint": "Judul yang dicari",
     "src_search_go": "Cari",
@@ -648,7 +659,10 @@
     "providers": "Sumber",
     "providers_error": "Sumber tidak bisa dimuat.",
     "offline_title": "Server tidak terjangkau",
-    "offline_local_available": "{} sumber yang terpasang di perangkat ini masih berfungsi. Sumber awan tidak tersedia sampai server kembali.",
+    "offline_local_available": {
+      "one": "{} sumber yang terpasang di perangkat ini masih berfungsi. Sumber awan tidak tersedia sampai server kembali.",
+      "other": "{} sumber yang terpasang di perangkat ini masih berfungsi. Sumber awan tidak tersedia sampai server kembali."
+    },
     "offline_no_local": "Server tidak merespons dan tidak ada sumber terpasang di perangkat ini. Pasang plugin CloudStream agar bisa terus menonton secara luring.",
     "offline_cached_at": "Daftar awan dari {}",
     "offline_install_plugins": "Pasang plugin",
@@ -686,17 +700,6 @@
     "section_about": "TENTANG",
     "developer": "Pengembang",
     "website": "Situs web",
-    "server": "Server",
-    "expired": "Kedaluwarsa",
-    "support_title": "Bantu Sozo tetap jalan",
-    "server_expired": "Server kedaluwarsa",
-    "days": "Hari",
-    "hours": "Jam",
-    "min": "Mnt",
-    "sec": "Dtk",
-    "support_body_expired": "Server sudah kedaluwarsa dan konten tidak bisa dimuat lagi. Dukunganmu bisa membantu menghidupkannya kembali.",
-    "support_body": "Sozo bergantung pada server yang harus diperpanjang berkala. Kalau kamu suka aplikasinya, dukunganmu membantu semuanya tetap berjalan lancar.",
-    "support_developer": "Dukung pengembang",
     "section_appearance": "TAMPILAN",
     "native_window_bar": "Bilah jendela bawaan",
     "native_window_bar_subtitle": "Pakai bilah judul standar Windows, bukan milik aplikasi.",
@@ -913,7 +916,10 @@
     "clear_filter": "Bersihkan",
     "clear_genre": "Hapus filter genre",
     "sources": "Sumber",
-    "sources_n": "{} sumber",
+    "sources_n": {
+      "one": "{} sumber",
+      "other": "{} sumber"
+    },
     "all_sources": "Pilih semua",
     "this_server": "Server ini",
     "local_group": "Lokal",
@@ -926,10 +932,22 @@
     "choose_sources": "Pilih sumber",
     "no_sources_selected": "Belum ada sumber dipilih — ketuk untuk memilih",
     "sources_selected": "{} dipilih — ketuk untuk mengubah",
-    "type_to_search_n": "Ketik untuk mencari di {} sumber sekaligus.",
-    "found_in": "Ditemukan di {} dari {} sumber",
-    "results_n": "{} hasil",
-    "results_so_far": "{} hasil sejauh ini",
+    "type_to_search_n": {
+      "one": "Ketik untuk mencari di {} sumber.",
+      "other": "Ketik untuk mencari di {} sumber sekaligus."
+    },
+    "found_in": {
+      "one": "Ditemukan di {} dari {} sumber",
+      "other": "Ditemukan di {} dari {} sumber"
+    },
+    "results_n": {
+      "one": "{} hasil",
+      "other": "{} hasil"
+    },
+    "results_so_far": {
+      "one": "{} hasil sejauh ini",
+      "other": "{} hasil sejauh ini"
+    },
     "waiting_for": "Mencari di {}…",
     "no_results_any": "Tidak ada hasil di sumber mana pun yang dipilih.",
     "offline_note": "Luring — hanya sumber di perangkat yang bisa dicari.",
@@ -946,13 +964,19 @@
     "filter_providers": "Saring sumber…",
     "selected_n": "{} dipilih",
     "apply_n": "Terapkan ({})",
-    "many_sources_warning": "Mencari di {} sumber bisa lambat. Aplikasi tetap responsif, tapi lebih sedikit lebih gesit.",
+    "many_sources_warning": {
+      "one": "Mencari di {} sumber bisa lambat. Aplikasi tetap responsif, tapi lebih sedikit lebih gesit.",
+      "other": "Mencari di {} sumber bisa lambat. Aplikasi tetap responsif, tapi lebih sedikit lebih gesit."
+    },
     "all_sources_n": "Semua sumber ({})",
     "more_sources": "Lainnya…",
     "select_all_sources": "Pilih semua",
     "search_all_sources": "Cari di semua sumber",
     "apply_all": "Cari di semua sumber",
-    "selected_n_of_m": "{} dari {} sumber",
+    "selected_n_of_m": {
+      "one": "{} dari {} sumber",
+      "other": "{} dari {} sumber"
+    },
     "loading_sources": "Memuat sumber-sumbermu…",
     "no_sources_available": "Tidak ada sumber tersedia. Tambahkan atau aktifkan sebuah sumber untuk mencari.",
     "min_query_n": "Ketik minimal {} karakter.",
@@ -1225,7 +1249,10 @@
     "section_label": "RENTETAN",
     "empty_title": "Mulai rentetan",
     "empty_subtitle": "Tonton satu episode hari ini untuk memulai rentetan harianmu.",
-    "current_n_days": "{} hari",
+    "current_n_days": {
+      "one": "{} hari",
+      "other": "{} hari"
+    },
     "locked_today": "Hari ini sudah aman. Datang lagi besok!",
     "keep_going": "Jaga rentetanmu tetap hidup — jangan lupa menonton hari ini.",
     "risk_subtitle": "Rentetanmu diatur ulang tengah malam. Tonton sesuatu sekarang untuk menyelamatkannya.",
@@ -1238,9 +1265,15 @@
     "weekday_fri": "Jum",
     "weekday_sat": "Sab",
     "weekday_sun": "Min",
-    "milestone_title": "Rentetan {} hari!",
+    "milestone_title": {
+      "one": "Rentetan {} hari!",
+      "other": "Rentetan {} hari!"
+    },
     "milestone_subtitle": "Konsistensi yang luar biasa. Terus muncul dan pecahkan rekor pribadimu.",
-    "share_text": "Berhasil mencapai rentetan {} hari di Sozo! 🔥",
+    "share_text": {
+      "one": "Berhasil mencapai rentetan {} hari di Sozo! 🔥",
+      "other": "Berhasil mencapai rentetan {} hari di Sozo! 🔥"
+    },
     "cta_continue": "Lanjutkan",
     "cta_share": "Bagikan",
     "freeze_label": "Pembeku",
@@ -1248,7 +1281,10 @@
     "total_days_label": "Total hari",
     "this_week_label": "Minggu ini",
     "calendar_label": "35 hari terakhir",
-    "days_to_milestone": "{} hari lagi menuju tonggak berikutnya",
+    "days_to_milestone": {
+      "one": "{} hari lagi menuju tonggak berikutnya",
+      "other": "{} hari lagi menuju tonggak berikutnya"
+    },
     "freeze_saved_title": "Rentetan terselamatkan!",
     "freeze_saved_subtitle": "Sebuah pembeku menutup hari yang kamu lewatkan — rentetanmu tetap jalan.",
     "freeze_awarded_title": "Kamu dapat satu pembeku!",
@@ -1340,8 +1376,7 @@
     "empty_subtitle": "Begitu ada yang baru, kamu akan melihatnya di sini.",
     "time_now": "sekarang",
     "time_minutes": "{} mnt",
-    "time_hours": "{} jam",
-    "time_days": "{} hr"
+    "time_hours": "{} jam"
   },
   "manga": {
     "sources_title": "Sumber manga",
@@ -1386,7 +1421,10 @@
     "no_pages": "Halaman tidak ditemukan",
     "tap_to_reload": "Ketuk untuk memuat ulang",
     "download_started": "Unduhan dimulai",
-    "downloaded_pages": "{} / {} halaman",
+    "downloaded_pages": {
+      "one": "{} / {} halaman",
+      "other": "{} / {} halaman"
+    },
     "check_updates": "Periksa pembaruan",
     "checking_updates": "Memeriksa pembaruan ekstensi…",
     "up_to_date": "Semua ekstensi sudah versi terbaru.",
@@ -1540,7 +1578,10 @@
     "removed_from_my_list": "Dihapus dari Daftar saya",
     "failed_resolve_pages": "Halaman gagal ditelusuri",
     "episodes_count": "{} ep.",
-    "episodes_count_of": "{} dari {} episode",
+    "episodes_count_of": {
+      "one": "{} dari {} episode",
+      "other": "{} dari {} episode"
+    },
     "episode_n": "Episode {}",
     "no_films": "Film tidak ditemukan",
     "filmography": "Filmografi",
@@ -1789,7 +1830,10 @@
     "mark_read_up_to": "Tandai ini dan semua sebelumnya sudah dibaca",
     "chapter_n": "Bab {}",
     "chapter_count": "{} bab",
-    "chapter_count_of": "{} dari {} bab",
+    "chapter_count_of": {
+      "one": "{} dari {} bab",
+      "other": "{} dari {} bab"
+    },
     "chapter_range_of": "Bab {from}–{to} dari {total}",
     "chapter_filter_hint": "Nomor atau judul bab",
     "chapter_jump_to": "Ke bab {n}",
@@ -1822,8 +1866,10 @@
     "like": "Suka",
     "reply": "Balas",
     "hide": "Sembunyikan",
-    "replies_one": "1 balasan",
-    "replies_other": "{} balasan",
+    "replies": {
+      "one": "{} balasan",
+      "other": "{} balasan"
+    },
     "report": "Laporkan",
     "edit_hint": "Edit komentarmu…",
     "reply_hint": "Tulis balasan…",
@@ -1834,8 +1880,10 @@
     "empty_title": "Belum ada komentar",
     "empty_subtitle": "Jadilah yang pertama menyampaikan pendapat",
     "load_failed": "Komentar tidak bisa dimuat.",
-    "count_one": "1 komentar",
-    "count_other": "{} komentar",
+    "count": {
+      "one": "{} komentar",
+      "other": "{} komentar"
+    },
     "show_more": "Tampilkan lebih banyak",
     "delete_confirm_title": "Hapus komentar ini?",
     "delete_confirm_body": "Tindakan ini tidak bisa dibatalkan.",
@@ -1878,7 +1926,10 @@
     "clear_all": "Bersihkan semua",
     "segments_progress": "{} / {} segmen",
     "downloaded_amount": "{} terunduh",
-    "pages_count": "{} halaman",
+    "pages_count": {
+      "one": "{} halaman",
+      "other": "{} halaman"
+    },
     "downloaded": "Terunduh",
     "failed": "Gagal",
     "pending": "Menunggu",
@@ -1994,13 +2045,19 @@
     "no_results_hint": "Coba nama lain",
     "something_wrong": "Ada yang tidak beres",
     "filmography": "Filmografi",
-    "n_titles": "{count} judul",
+    "n_titles": {
+      "one": "{count} judul",
+      "other": "{count} judul"
+    },
     "start_fan_test": "Mulai tes penggemar",
     "challenge_friend": "Tantang teman",
     "top_fans": "Penggemar teratas",
     "no_fans_yet": "Belum ada penggemar",
     "be_first_fan": "Jadilah penggemar pertama",
-    "fans_meta": "{rounds} ronde · rata-rata {fandom}% fandom",
+    "fans_meta": {
+      "one": "{rounds} ronde · rata-rata {fandom}% fandom",
+      "other": "{rounds} ronde · rata-rata {fandom}% fandom"
+    },
     "you": "Kamu",
     "you_rank": "Kamu · #{rank}",
     "best_score": "Terbaik {score}",
@@ -2013,7 +2070,10 @@
     "leaderboard": "Papan peringkat",
     "no_friends_board": "Belum ada teman di papan peringkat",
     "no_scores_yet": "Belum ada skor",
-    "correct_of": "{count} benar",
+    "correct_of": {
+      "one": "{count} benar",
+      "other": "{count} benar"
+    },
     "forfeit_title": "Keluar dari permainan?",
     "forfeit_body": "Kemajuanmu di ronde ini akan hilang.",
     "keep_playing": "Lanjut main",
@@ -2042,7 +2102,10 @@
     "no_actors_yet_body": "Buff sedang diisi. Klip ditinjau satu per satu — pemeran muncul di sini begitu klipnya disetujui.",
     "actor_not_ready": "Pemeran ini belum siap",
     "actor_not_ready_body": "Klip yang disetujui belum cukup untuk satu ronde. Coba pemeran lain.",
-    "round_short_note": "Ronde ini berisi {count} klip — semua klip pemeran ini yang sudah disetujui sejauh ini.",
+    "round_short_note": {
+      "one": "Ronde ini berisi {count} klip — semua klip pemeran ini yang sudah disetujui sejauh ini.",
+      "other": "Ronde ini berisi {count} klip — semua klip pemeran ini yang sudah disetujui sejauh ini."
+    },
     "todays_top": "Teratas hari ini",
     "how_it_works": "Cara kerja Buff",
     "how_step_1": "Pilih seorang pemeran",
@@ -2050,7 +2113,10 @@
     "how_step_3": "Sebutkan judul filmnya"
   },
   "outage": {
-    "body_with_local": "Server Sozo tidak bisa dijangkau. {} sumber di perangkatmu masih berfungsi.",
+    "body_with_local": {
+      "one": "Server Sozo tidak bisa dijangkau. {} sumber di perangkatmu masih berfungsi.",
+      "other": "Server Sozo tidak bisa dijangkau. {} sumber di perangkatmu masih berfungsi."
+    },
     "body_no_local": "Server Sozo tidak bisa dijangkau. Tambahkan sumber CloudStream, Aniyomi, atau manga agar tetap bisa menjelajah tanpa API kami.",
     "pick_source": "Pilih sumber"
   },
@@ -2097,7 +2163,10 @@
     "browser_failed": "Peramban tidak bisa dibuka",
     "open_library": "Perpustakaan AniList saya",
     "linked_titles": "Judul yang tertaut",
-    "linked_titles_count": "{} judul tertaut",
+    "linked_titles_count": {
+      "one": "{} judul tertaut",
+      "other": "{} judul tertaut"
+    },
     "linked_titles_none": "Belum ada yang tertaut",
     "unlink": "Lepas tautan",
     "unlinked": "Tautan {} dilepas",
@@ -2125,8 +2194,14 @@
     "tomorrow": "Besok",
     "episode_n": "Episode {}",
     "aired": "Sudah tayang",
-    "in_days": "dalam {} hari",
-    "in_hours": "dalam {} jam",
+    "in_days": {
+      "one": "dalam {} hari",
+      "other": "dalam {} hari"
+    },
+    "in_hours": {
+      "one": "dalam {} jam",
+      "other": "dalam {} jam"
+    },
     "in_minutes": "dalam {} mnt",
     "link_title": "Tautkan ke AniList",
     "link_hint": "Pilih anime AniList mana yang cocok dengan judul ini.",
@@ -2150,7 +2225,10 @@
     "calendar_rate_limited": "AniList sedang sibuk. Coba lagi sebentar.",
     "calendar_list_error": "Daftar AniList-mu tidak bisa dimuat.",
     "calendar_now": "sekarang",
-    "calendar_count": "{count} tayangan",
+    "calendar_count": {
+      "one": "{count} tayangan",
+      "other": "{count} tayangan"
+    },
     "calendar_count_mine": "{mine} dari {total} milikmu",
     "calendar_episode_range": "Episode {from}-{to}",
     "calendar_add_planning": "Tambahkan ke Direncanakan",
@@ -2164,7 +2242,10 @@
     "browse_upcoming": "Segera hadir",
     "browse_empty": "Tidak ada yang bisa ditampilkan di sini.",
     "browse_failed": "AniList tidak bisa dijangkau.",
-    "episodes_count": "{count} ep",
+    "episodes_count": {
+      "one": "{count} ep",
+      "other": "{count} ep"
+    },
     "reminder_body": "Episode {episode} tayang 10 menit lagi",
     "reminders_on": "Pengingat aktif — sebelum dan saat episode tayang",
     "reminders_off": "Pengingat episode mati",
@@ -2183,7 +2264,10 @@
     "kind_manga": "Manga",
     "kind_novel": "Novel",
     "chapters_read": "bab dibaca",
-    "pending_updates": "{} pembaruan progres menunggu dikirim",
+    "pending_updates": {
+      "one": "{} pembaruan progres menunggu dikirim",
+      "other": "{} pembaruan progres menunggu dikirim"
+    },
     "pending_updates_note": "Dikirim otomatis saat koneksi kembali. Ketuk untuk kirim sekarang.",
     "pending_sending": "Mengirim…",
     "pending_all_sent": "{} terkirim. Tidak ada yang menunggu.",
@@ -2223,9 +2307,16 @@
     "tab_following": "Diikuti",
     "tab_upcoming": "Akan datang",
     "following_empty": "Ikuti sebuah serial untuk diberi tahu saat episode baru rilis.",
-    "new_episodes_found": "{} judul punya episode baru",
+    "ios_following_empty": "Serial yang kamu ikuti ada di sini.",
+    "new_episodes_found": {
+      "one": "{} judul punya episode baru",
+      "other": "{} judul punya episode baru"
+    },
     "no_new_episodes": "Tidak ada episode baru",
-    "n_episodes": "{} episode",
+    "n_episodes": {
+      "one": "{} episode",
+      "other": "{} episode"
+    },
     "not_checked": "Belum diperiksa",
     "unfollow": "Berhenti mengikuti",
     "unfollowed": "{} tidak diikuti lagi",
@@ -2311,7 +2402,10 @@
     "searching": "Mencari di tracker…",
     "no_results": "Tidak ada yang ditemukan di tracker yang aktif",
     "no_results_hint": "Coba judul yang lebih pendek, atau longgarkan filternya.",
-    "results_n": "{} hasil",
+    "results_n": {
+      "one": "{} hasil",
+      "other": "{} hasil"
+    },
     "seeders": "seeder",
     "leechers": "leecher",
     "unknown_swarm": "Ukuran swarm tidak diketahui",
@@ -2354,15 +2448,24 @@
     "engine_failed": "Mesin torrent tidak bisa dijalankan.",
     "unsupported": "Streaming torrent hanya tersedia di Android.",
     "pick_file": "Pilih sebuah berkas",
-    "pick_file_hint": "Torrent ini berisi {} video.",
+    "pick_file_hint": {
+      "one": "Torrent ini berisi {} video.",
+      "other": "Torrent ini berisi {} video."
+    },
     "play": "Putar",
     "copy_magnet": "Salin tautan magnet",
     "magnet_copied": "Tautan magnet disalin",
     "open_external": "Buka di aplikasi torrent",
     "open_page": "Buka di tracker",
-    "stats_peers": "{} peer",
+    "stats_peers": {
+      "one": "{} peer",
+      "other": "{} peer"
+    },
     "buffering": "Menyangga {}%",
-    "still_searching": "{} tracker masih menjawab",
+    "still_searching": {
+      "one": "{} tracker masih menjawab",
+      "other": "{} tracker masih menjawab"
+    },
     "buffering_title": "Menyangga…",
     "no_video_in_torrent": "Torrent ini tidak berisi video yang bisa diputar.",
     "tracker_failed": "{} tidak bisa dicari — hasilnya mungkin tidak lengkap."
@@ -2780,11 +2883,28 @@
     "weak_results": "Tidak ada yang mirip “{query}” di sini.",
     "party_not_here": "Pesta ini menonton sesuatu yang tidak bisa diputar Sozo di sini.",
     "backup_note": "Riwayat tontonan, daftar, dan pengaturan. Sesi login tidak termasuk.",
-    "slide_1_title": "Film dan serial di satu tempat",
-    "slide_1_body": "Cari judul, lihat pemerannya, tonton trailernya, dan cari tahu di mana ditayangkan.",
+    "slide_1_title": "Film klasik gratis",
+    "slide_1_body": "Film dari Internet Archive, gratis ditonton. Cari judul lain apa pun dan lihat di mana tayangnya.",
     "slide_2_title": "Daftar dan pustakamu",
     "slide_2_body": "Catat yang kamu tonton, hubungkan AniList, MyAnimeList, atau Trakt, dan putar dari server Jellyfin milikmu.",
-    "credits": "Detail dan gambar film serta serial: TMDB. Tempat menonton: JustWatch, melalui TMDB. Anime dan manga: AniList."
+    "credits": "Detail dan gambar film serta serial: TMDB. Tempat menonton: JustWatch, melalui TMDB. Anime dan manga: AniList.",
+    "kinds_subtitle": "Pilih sebanyak yang kamu mau. Beranda akan menampilkan lebih banyak.",
+    "kind_movies_hint": "Film dan serial, lama dan baru",
+    "kids_desc": "Judul dewasa tetap disembunyikan, dan profil tidak bisa dikelola dari sini.",
+    "contact_hint": "Email kamu",
+    "guest_streak": "Rentetan hari dan statistik tontonanmu",
+    "share_on_body": "Mulai sekarang, teman akan melihat apa yang kamu tonton, tambahkan ke favorit, rencanakan, atau selesaikan. Sesi penyamaran dan daftar pribadimu tidak pernah dibagikan.",
+    "anilist_connected": "Episode yang ditonton dicatat di daftar AniList kamu. Koneksinya disimpan di akunmu, jadi kamu tidak perlu masuk lagi di perangkat lain.",
+    "mal_connected": "Episode yang ditonton dicatat di MyAnimeList kamu. Koneksinya disimpan di akunmu, jadi kamu tidak perlu masuk lagi di perangkat lain.",
+    "home_empty": "Belum ada yang bisa ditampilkan. Cari judul atau hubungkan pustakamu sendiri.",
+    "load_failed": "Ini gagal dimuat. Coba lagi sebentar lagi.",
+    "conduct_title": "Sebelum kamu memposting",
+    "conduct": "Hinaan, ancaman, kebencian, dan konten seksual tidak ditoleransi di sini. Kiriman seperti itu dihapus dan akunnya bisa ditutup. Kamu bisa melaporkan atau memblokir siapa pun.",
+    "conduct_agree": "Saya setuju",
+    "justwatch": "Tempat menonton: JustWatch",
+    "notify_body": "Dapatkan kabar saat yang kamu ikuti punya episode baru.",
+    "badges_body": "Tonton sedikit setiap hari agar runtutanmu tetap menyala. Runtutan dan pencapaian memberimu lencana yang bisa dipajang di profil.",
+    "winter_snow_desc": "Disembunyikan saat menonton"
   },
   "watch": {
     "services_title": "Layanan streaming",
@@ -2839,7 +2959,10 @@
     "empty_recs": "Belum ada saran — beri rating beberapa judul lalu kembali lagi.",
     "empty_trending": "Tidak ada yang sedang tren di Trakt saat ini.",
     "empty_watchlist": "Watchlist Trakt Anda kosong.",
-    "episodes_progress": "{} dari {} episode",
+    "episodes_progress": {
+      "one": "{} dari {} episode",
+      "other": "{} dari {} episode"
+    },
     "filter_all": "Semua",
     "filter_movies": "Film",
     "filter_shows": "Serial",
@@ -2938,7 +3061,10 @@
     "limit": "Satu akun bisa memiliki hingga {} profil.",
     "switch": "Ganti profil",
     "switch_short": "Ganti",
-    "count": "{} profil",
+    "count": {
+      "one": "{} profil",
+      "other": "{} profil"
+    },
     "card_single": "Tambahkan profil untuk orang yang berbagi akun ini denganmu",
     "load_failed": "Gagal memuat profil",
     "offline": "Periksa koneksimu lalu coba lagi.",
@@ -3107,7 +3233,10 @@
     "hold_wifi": "Menunggu Wi-Fi",
     "hold_cap": "Batas penyimpanan tercapai",
     "hold_busy": "Menunggu unduhan lain dimulai",
-    "skipped_n": "{} episode harus diputar sekali sebelum bisa diunduh",
+    "skipped_n": {
+      "one": "{} episode harus diputar sekali sebelum bisa diunduh",
+      "other": "{} episode harus diputar sekali sebelum bisa diunduh"
+    },
     "library_off": "Pembaruan pustaka mati, jadi tidak ada yang diperiksa. Aktifkan di Pengaturan.",
     "section_cleanup": "Pembersihan",
     "delete_watched": "Hapus unduhan yang sudah ditonton",
@@ -3124,7 +3253,10 @@
     "play_now": "Putar sekarang",
     "episode_n": "Episode {}",
     "notify_title": "Diunduh untukmu",
-    "notify_body": "{} episode baru sedang diunduh",
+    "notify_body": {
+      "one": "{} episode baru sedang diunduh",
+      "other": "{} episode baru sedang diunduh"
+    },
     "follow_auto_on": "Episode baru {} akan diunduh otomatis",
     "follow_auto_off": "Unduhan otomatis untuk {} dimatikan",
     "follow_auto_tooltip": "Unduh episode baru secara otomatis",
@@ -3286,6 +3418,10 @@
     "priming_title": "Jangan lewatkan episode baru",
     "priming_body": "Sozo memberi tahu begitu judul yang kamu ikuti punya episode atau bab baru — tanpa hal lain yang tidak kamu minta.",
     "priming_body_title": "Langsung tahu begitu “{}” punya episode baru — tanpa hal lain yang tidak kamu minta.",
+    "ios_title": "Tahu saat ada episode baru",
+    "ios_body": "Saat terbuka, Sozo mencari episode dan bab baru dari yang kamu ikuti. Sozo juga bisa mengingatkanmu sebelum episode di daftar AniList kamu tayang.",
+    "ios_body_title": "Saat terbuka, Sozo mencari episode baru “{}” dan memberi tahu kalau ada.",
+    "ios_body_reminders": "Sozo bisa mengingatkanmu sebelum episode di daftar AniList kamu tayang.",
     "priming_download_title": "Ketahui saat unduhanmu selesai",
     "priming_download_body": "Sozo menampilkan progres unduhan di notifikasi dan memberi tahu saat siap ditonton offline. Sozo juga bisa memberi tahu episode baru dari yang kamu ikuti.",
     "priming_point_releases": "Episode baru, lengkap dengan poster",
@@ -3295,6 +3431,7 @@
     "priming_not_now": "Nanti saja",
     "priming_blocked_title": "Notifikasi Sozo mati",
     "priming_blocked_body": "Android tidak akan bertanya lagi. Nyalakan di pengaturan sistem lalu kembali — kami akan tahu.",
+    "ios_blocked_body": "iOS tidak akan bertanya lagi. Nyalakan di Pengaturan lalu kembali — kami akan tahu.",
     "priming_open_settings": "Buka pengaturan",
     "priming_enabled": "Siap",
     "priming_sample_show": "Serial favoritmu berikutnya",
@@ -3323,6 +3460,7 @@
     "feed_earlier": "Sebelumnya",
     "feed_empty_title": "Belum ada yang baru",
     "feed_empty_body": "Ikuti serial atau manga, dan episode serta bab barunya muncul di sini begitu rilis.",
+    "ios_feed_empty_body": "Ikuti serial atau manga. Episode dan bab baru yang ditemukan Sozo saat terbuka muncul di sini.",
     "feed_check": "Periksa sekarang",
     "feed_mark_all": "Tandai semua dilihat",
     "feed_remove": "Hapus",
@@ -3366,6 +3504,7 @@
     "quiet_to": "Sampai",
     "section_checks": "Memeriksa episode baru",
     "check_background_note": "Di Android, Sozo juga memeriksa di latar belakang setiap beberapa jam saat kamu online dan baterai tidak lemah. Sumber ekstensi diperiksa saat aplikasi terbuka.",
+    "ios_check_note": "Sozo mencari episode baru hanya saat terbuka, dan tidak bisa memeriksa judul dari AniList dan TMDB. Pengingat tayang dari AniList tetap datang meski Sozo ditutup.",
     "permission": "Izin sistem",
     "permission_on": "Notifikasi diizinkan",
     "permission_off": "Notifikasi mati",
@@ -3394,10 +3533,19 @@
     "next_at": "Berikutnya: {} — {}",
     "next_tiers": "Tingkat berikutnya",
     "singles": "Sekali saja",
-    "streak_days": "{} hari berturut-turut",
-    "streak_best": "Terbaik: {} hari",
+    "streak_days": {
+      "one": "{} hari berturut-turut",
+      "other": "{} hari berturut-turut"
+    },
+    "streak_best": {
+      "one": "Terbaik: {} hari",
+      "other": "Terbaik: {} hari"
+    },
     "days_short": "{} h",
-    "streak_to_go": "{} hari lagi menuju {}",
+    "streak_to_go": {
+      "one": "{} hari lagi menuju {}",
+      "other": "{} hari lagi menuju {}"
+    },
     "streak_maxed": "Semua lencana api milikmu",
     "unlocked_n": "{} dari {} terbuka",
     "showcase": "Etalase",
@@ -3428,14 +3576,38 @@
     "name_party_host": "Tuan Rumah Pesta",
     "name_explorer": "Penjelajah",
     "name_friendly": "Ramah",
-    "unit_streak": "{} hari berturut-turut",
-    "unit_episodes": "{} episode",
-    "unit_series_done": "{} serial tamat",
-    "unit_movies": "{} film",
-    "unit_chapters": "{} bab manga",
-    "unit_manga_done": "{} manga tamat",
-    "unit_novel_chapters": "{} bab novel",
-    "unit_active_days": "{} hari aktif",
+    "unit_streak": {
+      "one": "{} hari berturut-turut",
+      "other": "{} hari berturut-turut"
+    },
+    "unit_episodes": {
+      "one": "{} episode",
+      "other": "{} episode"
+    },
+    "unit_series_done": {
+      "one": "{} serial tamat",
+      "other": "{} serial tamat"
+    },
+    "unit_movies": {
+      "one": "{} film",
+      "other": "{} film"
+    },
+    "unit_chapters": {
+      "one": "{} bab manga",
+      "other": "{} bab manga"
+    },
+    "unit_manga_done": {
+      "one": "{} manga tamat",
+      "other": "{} manga tamat"
+    },
+    "unit_novel_chapters": {
+      "one": "{} bab novel",
+      "other": "{} bab novel"
+    },
+    "unit_active_days": {
+      "one": "{} hari aktif",
+      "other": "{} hari aktif"
+    },
     "rule_iron_will": "Rentetan 100 hari tanpa satu pun pembeku",
     "rule_binge": "10 episode dari satu serial dalam sehari",
     "rule_night_owl": "Selesaikan episode antara tengah malam dan pukul 4",
@@ -3498,6 +3670,7 @@
     "close_confirm_title": "Tutup permintaan ini?",
     "close_confirm_body": "Kamu bisa menulis lagi kapan saja — itu akan membukanya kembali.",
     "waiting_note": "Pesanmu sudah kami terima dan akan kami jawab di sini. Kalau kamu sudah masuk, kamu juga akan dapat notifikasi.",
+    "ios_waiting_note": "Pesanmu sudah kami terima dan akan kami jawab di sini.",
     "closed_note": "Permintaan ini ditutup. Menulis lagi akan membukanya kembali.",
     "contact_support": "Hubungi dukungan",
     "error_generic": "Terjadi kesalahan. Coba lagi.",

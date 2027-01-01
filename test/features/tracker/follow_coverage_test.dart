@@ -106,6 +106,20 @@ void main() {
       );
     });
 
+    test('where no push arrives, the server cannot be relied on', () {
+      for (final notify in [true, false]) {
+        expect(
+          FollowCoverage.deviceNotifies(
+            _t('animego', notify: notify),
+            signedIn: true,
+            serverLive: true,
+            pushReaches: false,
+          ),
+          notify,
+        );
+      }
+    });
+
     test('a muted title is announced by nobody', () {
       expect(
         FollowCoverage.deviceNotifies(

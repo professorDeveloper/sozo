@@ -126,12 +126,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     // The last two stops are the page background arriving — a
                     // literal grey there showed as a band under AMOLED.
                     colors: [
-                      const Color(0xB3000000),
+                      const Color(0xE6000000),
+                      const Color(0xCC000000),
                       const Color(0x33000000),
                       AppColors.background.withValues(alpha: 0.949),
                       AppColors.background,
                     ],
-                    stops: const [0, 0.28, 0.62, 0.8],
+                    stops: const [0, 0.12, 0.28, 0.62, 0.8],
                   ),
                 ),
               ),

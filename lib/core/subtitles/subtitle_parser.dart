@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:video_player/video_player.dart';
 
@@ -83,6 +84,21 @@ SubtitleParseResult parseSubtitleBytes(
 
   final text = decodeSubtitleBytes(bytes, charset: charset);
   return parseSubtitleText(text, url: url, declaredFormat: declaredFormat);
+}
+
+/// Above this many bytes a file is read beside the picture, not in the same
+/// breath as it: a styled track of a few megabytes froze the player.
+const int kSubtitleIsolateBytes = 64 * 1024;
+
+/// [parseSubtitleBytes], without holding up the screen over a large file.
+Future<SubtitleParseResult> parseSubtitleFile(
+  List<int> bytes, {
+  String url = '',
+  String declaredFormat = '',
+}) async {
+  SubtitleParseResult parse() =>
+      parseSubtitleBytes(bytes, url: url, declaredFormat: declaredFormat);
+  return bytes.length < kSubtitleIsolateBytes ? parse() : Isolate.run(parse);
 }
 
 /// Same as [parseSubtitleBytes] once the bytes are already text.

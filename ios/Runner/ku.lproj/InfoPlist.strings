@@ -1,6 +1,6 @@
 /* Permission prompts for ku. iOS reads these instead of the values in
    Info.plist when the device is set to this language; Info.plist keeps the
-   Uzbek fallback for every other one. */
+   English ones for every other language. */
 
 "NSLocalNetworkUsageDescription" = "Sozo li ser Wi-Fiya te amûrên Chromecast digere da ku tu li ser televîzyonê temaşe bikî, û bi serwerên medyayê yên torê re, wek Jellyfin, girêdide.";
 

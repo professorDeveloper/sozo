@@ -45,14 +45,17 @@ class WatchPartyArgs {
 }
 
 /// Opens the "create a watch party" bottom sheet / dialog. The sheet creates the
-/// room (REST + socket) and lets the host copy / share the invite before opening
-/// the lobby.
+/// room (REST + socket) and lets the host copy / share the invite; however it
+/// closes, the host lands in the lobby. Only the player, which shows the room
+/// itself, passes [fromPlayer] to stay where it is.
 Future<void> showCreatePartySheet(
   BuildContext context, {
   PartyContent? content,
+  bool fromPlayer = false,
 }) async {
   if (!await _ensurePartyLogin(context) || !context.mounted) return;
-  await showAdaptiveModal<void>(
+  String? code;
+  final open = await showAdaptiveModal<bool>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,
@@ -60,8 +63,15 @@ Future<void> showCreatePartySheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => PartyCreateSheet(content: content),
+    builder: (_) => PartyCreateSheet(
+      content: content,
+      onCreated: (room) => code = room.code,
+    ),
   );
+  if (code == null || !context.mounted) return;
+  if (open == true || !fromPlayer) {
+    unawaited(context.push('/watch-party', extra: WatchPartyArgs(code: code)));
+  }
 }
 
 /// Opens the "join a watch party" bottom sheet / dialog (code entry).

@@ -287,7 +287,7 @@ void main() {
         ),
       );
 
-      expect(find.text('search.results_n'.tr(args: ['4'])), findsOneWidget);
+      expect(find.text('search.results_n'.plural(4)), findsOneWidget);
       expect(find.text('Genre 2'), findsOneWidget);
 
       await tester.tap(find.text('Genre 2'));
@@ -310,7 +310,7 @@ void main() {
       );
 
       expect(
-        find.text('search.results_so_far'.tr(args: ['4'])),
+        find.text('search.results_so_far'.plural(4)),
         findsOneWidget,
       );
       // No filter is on, so there is no pill to remove.

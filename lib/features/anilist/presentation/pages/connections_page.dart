@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
 import 'package:soplay/features/trakt/presentation/trakt_brand.dart';
@@ -87,7 +88,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
       _Row(
         icon: Icons.cloud_upload_outlined,
         accent: accent,
-        title: 'anilist.pending_updates'.tr(args: ['$count']),
+        title: 'anilist.pending_updates'.plural(count),
         subtitle: _sending
             ? 'anilist.pending_sending'.tr()
             : 'anilist.pending_updates_note'.tr(),
@@ -261,7 +262,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
             avatarUrl: viewer?.avatarUrl,
             placeholder: const AnilistLogo(size: 30),
             explainer: connected
-                ? 'anilist.connected_explainer'.tr()
+                ? (kStoreEdition ? 'edition.anilist_connected' : 'anilist.connected_explainer').tr()
                 : 'anilist.connect_explainer'.tr(),
             connectLabel: 'anilist.connect'.tr(),
             onConnect: _connectAnilist,
@@ -298,7 +299,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
               title: 'anilist.linked_titles'.tr(),
               accent: kAnilistBlue,
               subtitle: linkCount > 0
-                  ? 'anilist.linked_titles_count'.tr(args: ['$linkCount'])
+                  ? 'anilist.linked_titles_count'.plural(linkCount)
                   : 'anilist.linked_titles_none'.tr(),
               onTap: linkCount == 0
                   ? null
@@ -320,7 +321,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
             avatarUrl: malViewer?.avatarUrl,
             placeholder: const MalLogo(size: 30),
             explainer: malConnected
-                ? 'mal.connected_explainer'.tr()
+                ? (kStoreEdition ? 'edition.mal_connected' : 'mal.connected_explainer').tr()
                 : 'mal.connect_explainer'.tr(),
             connectLabel: 'mal.connect'.tr(),
             onConnect: _connectMal,
@@ -348,7 +349,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
               accent: kMalBlue,
               title: 'mal.linked_titles'.tr(),
               subtitle: malLinkCount > 0
-                  ? 'anilist.linked_titles_count'.tr(args: ['$malLinkCount'])
+                  ? 'anilist.linked_titles_count'.plural(malLinkCount)
                   : 'anilist.linked_titles_none'.tr(),
               onTap: malLinkCount == 0
                   ? null

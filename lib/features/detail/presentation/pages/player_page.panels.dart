@@ -390,7 +390,7 @@ extension _PlayerPanels on _PlayerPageState {
                       value: sourceName(widget.args.provider),
                       onTap: () {
                         Navigator.of(sheetContext).pop();
-                        _openAlternateSources(keepPosition: true);
+                        _openAlternateSources();
                       },
                     ),
                   // Speed, server, quality and subtitles used to sit here as well

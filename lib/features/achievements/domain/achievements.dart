@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
 
@@ -65,12 +66,14 @@ class AchievementDef {
   String get nameKey =>
       _all.containsKey(id) ? 'achievements.name_$id' : 'achievements.new_badge';
 
-  /// A family: "{} episodes" and the like. A single: what earns it.
-  String get unitKey => !_all.containsKey(id)
-      ? 'achievements.not_yet'
-      : isSingle
-      ? 'achievements.rule_$id'
-      : 'achievements.unit_$id';
+  /// A family: "12 episodes" and the like, nothing without a [count].
+  /// A single: what earns it.
+  String words([int? count, NumberFormat? format]) {
+    if (!_all.containsKey(id)) return 'achievements.not_yet'.tr();
+    if (isSingle) return 'achievements.rule_$id'.tr();
+    if (count == null) return '';
+    return 'achievements.unit_$id'.plural(count, format: format);
+  }
 
   static const Map<String, AchievementDef> _all = {
     'streak': AchievementDef(

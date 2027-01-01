@@ -94,7 +94,7 @@ String downloadProgressLabel(DownloadItem item) {
           .tr(args: ['${item.completedUnits}', '${item.totalUnits}']);
     case DownloadUnit.pages:
       return 'manga.downloaded_pages'
-          .tr(args: ['${item.completedUnits}', '${item.totalUnits}']);
+          .plural(item.totalUnits, args: ['${item.completedUnits}', '${item.totalUnits}']);
     case DownloadUnit.bytes:
       if (item.totalUnits > 0) {
         return '${formatBytes(item.completedUnits)} / '
@@ -108,7 +108,7 @@ String downloadProgressLabel(DownloadItem item) {
 /// What a finished row shows on its second line.
 String downloadSizeLabel(DownloadItem item) {
   if (item.isManga) {
-    return 'downloads.pages_count'.tr(args: ['${item.totalUnits}']);
+    return 'downloads.pages_count'.plural(item.totalUnits);
   }
   return item.sizeBytes > 0
       ? formatBytes(item.sizeBytes)

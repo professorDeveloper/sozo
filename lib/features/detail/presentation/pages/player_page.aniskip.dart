@@ -226,22 +226,13 @@ extension _PlayerAlternateSources on _PlayerPageState {
 
   /// Offers the same title on another provider.
   ///
-  /// Reached two ways, and the difference is [keepPosition]. From the error
-  /// view there is nothing to resume to. From the settings sheet the viewer is
-  /// part-way through and switching *because* this source is struggling — so
-  /// the position travels with them and the episode picks up where it was,
-  /// which is what makes switching worth doing instead of going back.
-  Future<void> _openAlternateSources({
-    bool keepPosition = false,
-    bool auto = false,
-  }) async {
+  /// From the error view or the settings sheet, the viewer is part-way through
+  /// and switching *because* this source is struggling — so the position
+  /// travels with them and the episode picks up where it was, which is what
+  /// makes switching worth doing instead of going back.
+  Future<void> _openAlternateSources({bool auto = false}) async {
     if (kStoreEdition) return;
-    final controller = _controller;
-    final resumeAt = auto
-        ? _reachedPosition
-        : keepPosition && controller != null && controller.value.isInitialized
-        ? controller.value.position
-        : Duration.zero;
+    final resumeAt = _retryPosition;
     final failover = SourceFailover.instance;
     final title = widget.args.title;
 
@@ -268,14 +259,6 @@ extension _PlayerAlternateSources on _PlayerPageState {
     context.pushReplacement('/player', extra: args);
   }
 
-  /// How far this got, or where it was meant to start when it never did.
-  Duration get _reachedPosition {
-    final value = _controller?.value;
-    final start = widget.args.resumePosition;
-    if (value == null || !value.isInitialized) return start;
-    return value.position > start ? value.position : start;
-  }
-
   bool get _failoverOffered {
     final key = '$_episodeIndex|$_mediaGeneration|$_errorMessage';
     if (key != _failoverKey) {
@@ -297,7 +280,7 @@ extension _PlayerAlternateSources on _PlayerPageState {
     if (_errorMessage == 'player.auto_switch_stopped'.tr()) return false;
     final failover = SourceFailover.instance;
     final title = widget.args.title;
-    if (_reachedPosition - widget.args.resumePosition >
+    if (_retryPosition - widget.args.resumePosition >
         const Duration(minutes: 1)) {
       failover.played(title, _currentEpisodeNumber);
     }

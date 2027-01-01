@@ -98,4 +98,33 @@ void main() {
     expect(Hive.box(AppConstants.favoritesBox).get('p::fav'), isNotNull);
     expect(Hive.box('favorites_box__p_kid1').isEmpty, isTrue);
   });
+
+  // Both are taken over from the account, which may have dropped since what an
+  // old file still holds.
+  test('restored titles and statuses count as not sent yet', () async {
+    final lists = Hive.box(AppConstants.userListsBox);
+    await lists.put('__account__', 'u1');
+    await BackupService().import(
+      await backupFile({
+        AppConstants.favoritesBox: {
+          'p::fav': '{"title":"Fav","synced":true}',
+          '__changes__': [
+            {'saved': false, 'contentUrl': 'other'},
+          ],
+        },
+        AppConstants.userListsBox: {
+          'watching': '[{"contentUrl":"a"}]',
+          '__account__': 'u1',
+          '__pending_ops__': '[]',
+        },
+      }),
+    );
+    final favorites = Hive.box(AppConstants.favoritesBox);
+    expect(favorites.keys, ['p::fav']);
+    expect(jsonDecode(favorites.get('p::fav') as String), {
+      'title': 'Fav',
+      'synced': false,
+    });
+    expect(lists.keys, ['watching']);
+  });
 }

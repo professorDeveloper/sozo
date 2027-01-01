@@ -90,6 +90,11 @@ DeeplinkTarget? _parse(Uri uri) {
       final code = segments.length > 1 ? segments[1].trim() : '';
       if (code.isEmpty) return null;
       return DeeplinkTarget('/watch-party', extra: WatchPartyArgs(code: code));
+    case 'trivia':
+      if (segments.length < 3 || segments[1] != 'challenge') return null;
+      final code = segments[2].trim();
+      if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(code)) return null;
+      return DeeplinkTarget('/trivia/challenge/$code');
     default:
       return null;
   }
@@ -139,6 +144,10 @@ String buildShareLink({
   final path = ep != null || t > 0 ? '/play' : '/detail';
   return Uri.https(kDeeplinkHost, path, params).toString();
 }
+
+/// The public link to a Fan Test challenge.
+String challengeLink(String code) =>
+    Uri.https(kDeeplinkHost, '/trivia/challenge/$code').toString();
 
 String? _nonEmpty(String? s) {
   final t = s?.trim();

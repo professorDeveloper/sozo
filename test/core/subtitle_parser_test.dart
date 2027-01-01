@@ -5,6 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/subtitles/subtitle_parser.dart';
 
 void main() {
+  test('a large file reads the same beside the picture', () async {
+    final cue = StringBuffer();
+    for (var i = 0; i < 4000; i++) {
+      final s = (i % 60).toString().padLeft(2, '0');
+      final m = ((i ~/ 60) % 60).toString().padLeft(2, '0');
+      final h = (i ~/ 3600).toString().padLeft(2, '0');
+      cue.write('${i + 1}\n$h:$m:$s,000 --> $h:$m:$s,900\nLine $i\n\n');
+    }
+    final bytes = utf8.encode('$cue');
+    expect(bytes.length, greaterThan(kSubtitleIsolateBytes));
+    final beside = await parseSubtitleFile(bytes);
+    final here = parseSubtitleBytes(bytes);
+    expect(beside.isSuccess, isTrue);
+    expect(beside.captions, hasLength(4000));
+    expect(beside.captions.last.text, here.captions.last.text);
+    expect(beside.captions.last.start, here.captions.last.start);
+  });
+
   test('empty-bodied cue mid-file no longer truncates the rest', () {
     const srt =
         '1\n00:00:01,000 --> 00:00:02,000\nOne\n\n'

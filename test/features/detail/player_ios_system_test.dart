@@ -94,6 +94,14 @@ void main() {
     expect(jump, contains('guard finished else { return }'));
   });
 
+  test('the window opens a download, whose address is a bare path', () {
+    final start = pip.substring(pip.indexOf('private func start('));
+    expect(
+      start.substring(0, start.indexOf('AVURLAsset(')),
+      contains('raw.hasPrefix("/") ? URL(fileURLWithPath: raw)'),
+    );
+  });
+
   test('every Swift file is in the Xcode project', () {
     final project = read('ios/Runner.xcodeproj/project.pbxproj');
     for (final file in Directory('ios/Runner').listSync()) {

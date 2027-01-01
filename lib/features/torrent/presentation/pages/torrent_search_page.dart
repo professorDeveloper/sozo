@@ -491,9 +491,9 @@ class _TorrentSearchPageState extends State<TorrentSearchPage> {
               // total, not a final one. Saying so stops "12 results" from
               // reading as "that is all there is" a second before it becomes 80.
               _controller.pendingIndexers > 0
-                  ? '${'torrent.results_n'.tr(args: ['${_controller.results.length}'])}'
-                      ' · ${'torrent.still_searching'.tr(args: ['${_controller.pendingIndexers}'])}'
-                  : 'torrent.results_n'.tr(args: ['${_controller.results.length}']),
+                  ? '${'torrent.results_n'.plural(_controller.results.length)}'
+                      ' · ${'torrent.still_searching'.plural(_controller.pendingIndexers)}'
+                  : 'torrent.results_n'.plural(_controller.results.length),
               style: TextStyle(color: AppColors.textHint, fontSize: 12),
             ),
           ),

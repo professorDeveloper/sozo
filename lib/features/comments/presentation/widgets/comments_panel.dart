@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
+import 'package:soplay/features/auth/presentation/widgets/on_signed_in.dart';
 import 'package:soplay/features/comments/data/social_playback_prefs.dart';
 import 'package:soplay/features/comments/domain/comment_thread.dart';
 import 'package:soplay/features/comments/domain/entities/comment_entity.dart';
@@ -53,12 +54,18 @@ class CommentsPanel extends StatelessWidget {
           episodeKey: episodeKey,
           also: also,
         )),
-      child: _CommentsView(
-        provider: provider,
-        contentUrl: contentUrl,
-        also: also,
-        episodeKey: episodeKey,
-        playheadSec: playheadSec,
+      child: Builder(
+        builder: (context) => OnSignedIn(
+          then: () =>
+              context.read<CommentsBloc>().add(const CommentsRefresh()),
+          child: _CommentsView(
+            provider: provider,
+            contentUrl: contentUrl,
+            also: also,
+            episodeKey: episodeKey,
+            playheadSec: playheadSec,
+          ),
+        ),
       ),
     );
   }
@@ -290,9 +297,7 @@ class _CommentsViewState extends State<_CommentsView> {
             child: Row(
               children: [
                 Text(
-                  state.total == 1
-                      ? 'comments.count_one'.tr()
-                      : 'comments.count_other'.tr(args: ['${state.total}']),
+                  'comments.count'.plural(state.total),
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 13,

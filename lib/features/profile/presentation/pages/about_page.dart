@@ -1,7 +1,6 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:soplay/core/constants/legal_links.dart';
 import 'package:soplay/core/edition/edition.dart';
@@ -13,7 +12,7 @@ import 'package:soplay/features/profile/presentation/widgets/contributors_sectio
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Build, developer, server status and the support sheet.
+/// Build, developer and the legal pages.
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
 
@@ -212,13 +211,9 @@ class AboutSection extends StatelessWidget {
               title: 'profile.terms'.tr(),
               onTap: () => _open(LegalLinks.terms),
             ),
-            if (!kStoreEdition) ...[
-              const SettingsDivider(),
-              const _ServerCountdownTile(),
-            ],
           ],
         ),
-        if (kStoreEdition) const _DataCredits(),
+        const _DataCredits(),
         if (!kStoreEdition) ...[
           const SizedBox(height: 16),
           Row(
@@ -258,17 +253,36 @@ class _DataCredits extends StatelessWidget {
   static const _tmdbNotice =
       'This product uses the TMDB API but is not endorsed or certified by TMDB.';
 
+  /// Names and licences, as the licences ask: assets/posters/CREDITS.md.
+  static const _posterNotice =
+      'Classic film posters: Wikimedia Commons. Big Buck Bunny, Cosmos '
+      'Laundromat, Elephants Dream, Sintel, Tears of Steel: © Blender '
+      'Foundation, CC BY. Sita Sings the Blues: Nina Paley, CC BY-SA 3.0.';
+
   @override
   Widget build(BuildContext context) {
+    const style = TextStyle(
+      color: AppColors.textHint,
+      fontSize: 12,
+      height: 1.45,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-      child: Text(
-        '${'edition.credits'.tr()}\n$_tmdbNotice',
-        style: const TextStyle(
-          color: AppColors.textHint,
-          fontSize: 12,
-          height: 1.45,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (kStoreEdition) ...[
+            SvgPicture.asset(
+              'assets/icons/tmdb_logo.svg',
+              height: 14,
+              semanticsLabel: 'TMDB',
+            ),
+            const SizedBox(height: 10),
+            Text('${'edition.credits'.tr()}\n$_tmdbNotice', style: style),
+            const SizedBox(height: 10),
+          ],
+          const Text(_posterNotice, style: style),
+        ],
       ),
     );
   }
@@ -331,264 +345,6 @@ class _SocialIcon extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ServerCountdownTile extends StatefulWidget {
-  const _ServerCountdownTile();
-
-  @override
-  State<_ServerCountdownTile> createState() => _ServerCountdownTileState();
-}
-
-class _ServerCountdownTileState extends State<_ServerCountdownTile> {
-  static final DateTime _deadline = DateTime.utc(2026, 10, 1);
-  late final Timer _timer;
-  final _remaining = ValueNotifier<Duration>(Duration.zero);
-
-  @override
-  void initState() {
-    super.initState();
-    _updateRemaining();
-    _timer = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => _updateRemaining(),
-    );
-  }
-
-  void _updateRemaining() {
-    final diff = _deadline.difference(DateTime.now().toUtc());
-    _remaining.value = diff.isNegative ? Duration.zero : diff;
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    _remaining.dispose();
-    super.dispose();
-  }
-
-  void _showSupportSheet(BuildContext context) {
-    showAdaptiveModal<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _ServerSupportSheet(remaining: _remaining),
-    );
-  }
-
-  static String _fmt(Duration rem) {
-    final d = rem.inDays;
-    final h = rem.inHours.remainder(24);
-    final m = rem.inMinutes.remainder(60);
-    final s = rem.inSeconds.remainder(60);
-    final hm = 'time.hm'.tr(args: ['$h', '$m']);
-    return d > 0
-        ? '${'notifications.time_days'.tr(args: ['$d'])} $hm'
-        : '$hm ${'profile.seconds_short'.tr(args: ['$s'])}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsNavTile(
-      icon: Icons.dns_outlined,
-      title: 'profile.server'.tr(),
-      onTap: () => _showSupportSheet(context),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: ValueListenableBuilder<Duration>(
-              valueListenable: _remaining,
-              builder: (_, rem, _) {
-                return Text(
-                  rem == Duration.zero ? 'profile.expired'.tr() : _fmt(rem),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    // "Expired" means nothing will load: an error, not a
-                    // place to show the theme.
-                    color: rem == Duration.zero
-                        ? AppColors.error
-                        : AppColors.textSecondary,
-                    fontSize: 13,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 4),
-          const SettingsChevron(),
-        ],
-      ),
-    );
-  }
-}
-
-class _ServerSupportSheet extends StatelessWidget {
-  const _ServerSupportSheet({required this.remaining});
-
-  final ValueNotifier<Duration> remaining;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _SheetHandle(),
-          const SizedBox(height: 24),
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.dns_rounded,
-              color: AppColors.textSecondary,
-              size: 24,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'profile.support_title'.tr(),
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ValueListenableBuilder<Duration>(
-            valueListenable: remaining,
-            builder: (_, rem, _) {
-              if (rem == Duration.zero) {
-                return Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.error.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    'profile.server_expired'.tr(),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.error,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                );
-              }
-              return Row(
-                children: [
-                  _SheetCountdownCell(
-                    value: rem.inDays,
-                    label: 'profile.days'.tr(),
-                  ),
-                  const SizedBox(width: 8),
-                  _SheetCountdownCell(
-                    value: rem.inHours.remainder(24),
-                    label: 'profile.hours'.tr(),
-                  ),
-                  const SizedBox(width: 8),
-                  _SheetCountdownCell(
-                    value: rem.inMinutes.remainder(60),
-                    label: 'profile.min'.tr(),
-                  ),
-                  const SizedBox(width: 8),
-                  _SheetCountdownCell(
-                    value: rem.inSeconds.remainder(60),
-                    label: 'profile.sec'.tr(),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          ValueListenableBuilder<Duration>(
-            valueListenable: remaining,
-            builder: (_, rem, _) => Text(
-              rem == Duration.zero
-                  ? 'profile.support_body_expired'.tr()
-                  : 'profile.support_body'.tr(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-                height: 1.5,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.of(context).pop();
-                launchUrl(
-                  Uri.parse('https://t.me/ackles'),
-                  mode: LaunchMode.externalApplication,
-                );
-              },
-              icon: const Icon(Icons.favorite_rounded, size: 18),
-              label: Text('profile.support_developer'.tr()),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SheetCountdownCell extends StatelessWidget {
-  const _SheetCountdownCell({required this.value, required this.label});
-
-  final int value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value.toString().padLeft(2, '0'),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                height: 1,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.textHint,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -50,7 +50,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   }
 
   Future<void> _pickPhoto() async {
-    final source = await showSheet<ImageSource>(
+    // Null when dismissed, a pick without a source when the picture is to go.
+    final pick = await showSheet<({ImageSource? source})>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -76,7 +77,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 color: AppColors.textSecondary,
               ),
               title: Text('profile.pick_from_gallery'.tr()),
-              onTap: () => Navigator.of(sheet).pop(ImageSource.gallery),
+              onTap: () =>
+                  Navigator.of(sheet).pop((source: ImageSource.gallery)),
             ),
             ListTile(
               leading: const Icon(
@@ -84,7 +86,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 color: AppColors.textSecondary,
               ),
               title: Text('profile.take_photo'.tr()),
-              onTap: () => Navigator.of(sheet).pop(ImageSource.camera),
+              onTap: () =>
+                  Navigator.of(sheet).pop((source: ImageSource.camera)),
             ),
             if (_photoUrl != null && _photoUrl!.isNotEmpty)
               ListTile(
@@ -96,7 +99,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   'profile.remove_photo'.tr(),
                   style: const TextStyle(color: AppColors.error),
                 ),
-                onTap: () => Navigator.of(sheet).pop(null),
+                onTap: () => Navigator.of(sheet).pop((source: null)),
               ),
             const SizedBox(height: 8),
           ],
@@ -104,10 +107,13 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       ),
     );
 
-    if (!mounted) return;
+    if (!mounted || pick == null) return;
+    final source = pick.source;
     if (source == null) {
-      // Either the sheet was dismissed or "remove" was chosen; only the second
-      // should clear the picture, and a dismiss returns before this runs.
+      setState(() {
+        _photoUrl = null;
+        _error = null;
+      });
       return;
     }
 

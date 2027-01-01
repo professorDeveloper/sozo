@@ -103,6 +103,8 @@ class AppConstants {
   /// drawn as spreads and wrong for a webtoon, and the app cannot tell which
   /// it is holding.
   static const String readerSpreadKey = 'reader_spread';
+
+  static const String catalogueLinksKey = 'catalogue_links';
   static const String liveTvFavouritesKey = 'live_tv_favourites';
   static const String liveTvRecentKey = 'live_tv_recent';
   static const String liveTvCardsKey = 'live_tv_cards';
@@ -233,6 +235,7 @@ class AppConstants {
   /// original white pill back.
   static const String tintNavKey = 'tint_nav';
   static const String onboardingSeenKey = 'onboarding_seen';
+  static const String conductAgreedKey = 'conduct_agreed';
 
   /// The setup in progress, so a killed app reopens on the same step.
   static const String onboardingFlowKey = 'onboarding_flow';

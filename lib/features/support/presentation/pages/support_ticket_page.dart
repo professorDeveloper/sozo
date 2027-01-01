@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/notifications/data/services/notification_service.dart';
 import 'package:soplay/features/support/data/support_diagnostics.dart';
 import 'package:soplay/features/support/data/support_models.dart';
 import 'package:soplay/features/support/data/support_repository.dart';
@@ -210,7 +211,11 @@ class _SupportTicketPageState extends State<SupportTicketPage> {
                         for (final m in t.messages) _Bubble(message: m),
                         if (t.status == SupportStatus.open &&
                             !t.messages.any((m) => m.fromSupport))
-                          _Note(text: 'support.waiting_note'.tr()),
+                          _Note(
+                            text: NotificationService.pushReaches
+                                ? 'support.waiting_note'.tr()
+                                : 'support.ios_waiting_note'.tr(),
+                          ),
                         if (t.status == SupportStatus.closed)
                           _Note(text: 'support.closed_note'.tr()),
                       ],

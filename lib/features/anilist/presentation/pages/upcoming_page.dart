@@ -275,9 +275,9 @@ class _UpcomingCard extends StatelessWidget {
   /// Coarse on purpose: "3 kun" is more useful than "3d 4h 12m", and the
   /// precise time is already shown to the right.
   static String _countdown(Duration left) {
-    if (left.inDays >= 1) return 'anilist.in_days'.tr(args: ['${left.inDays}']);
+    if (left.inDays >= 1) return 'anilist.in_days'.plural(left.inDays);
     if (left.inHours >= 1) {
-      return 'anilist.in_hours'.tr(args: ['${left.inHours}']);
+      return 'anilist.in_hours'.plural(left.inHours);
     }
     final minutes = left.inMinutes < 1 ? 1 : left.inMinutes;
     return 'anilist.in_minutes'.tr(args: ['$minutes']);

@@ -9,7 +9,9 @@ import 'package:soplay/features/reports/domain/repositories/reports_repository.d
 import 'package:soplay/features/social/data/social_service.dart';
 import 'package:soplay/features/watch_party/data/watch_party_service.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_chat_message.dart';
+import 'package:soplay/features/watch_party/domain/entities/party_room.dart';
 import 'package:soplay/features/watch_party/presentation/widgets/party_chat_panel.dart';
+import 'package:soplay/features/watch_party/presentation/widgets/party_member_bar.dart';
 
 class _Service implements WatchPartyService {
   @override
@@ -104,5 +106,79 @@ void main() {
     await tester.tap(find.text('reports.submit'));
     await tester.pumpAndSettle();
     expect(reports.sent!.message!.length, 500);
+  });
+
+  group('the member strip', () {
+    Future<void> open(
+      WidgetTester tester,
+      String name, {
+      bool isHost = false,
+      void Function(String, PartyMemberAction)? onAction,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PartyMemberBar(
+              service: service,
+              myUserId: 'me',
+              isHost: isHost,
+              onAction: (m, a) => onAction?.call(m.userId, a),
+              room: PartyRoom.fromRest(const {
+                'code': 'AB12CD',
+                'members': [
+                  {'userId': 'me', 'username': 'me', 'online': true},
+                  {'userId': 'u1', 'username': 'h', 'role': 'host'},
+                  {'userId': 'u2', 'username': 'rude', 'online': true},
+                ],
+              }),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a guest reports somebody who wrote nothing', (tester) async {
+      await open(tester, 'rude');
+      expect(find.text('watch_party.make_host'), findsNothing);
+      expect(find.text('watch_party.remove_member'), findsNothing);
+      await tester.tap(find.text('comments.report'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('reports.submit'));
+      await tester.tap(find.text('reports.submit'));
+      await tester.pumpAndSettle();
+      final sent = reports.sent!;
+      expect((sent.targetType, sent.targetId), (ReportTargetType.user, 'u2'));
+    });
+
+    testWidgets('a guest blocks the host', (tester) async {
+      await open(tester, 'h');
+      await tester.tap(find.text('social.action_block'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('social.action_block').last);
+      await tester.pumpAndSettle();
+      expect((social.blocked, service.hidden), ('u1', 'u1'));
+    });
+
+    testWidgets('the host has both menus in one', (tester) async {
+      final done = <(String, PartyMemberAction)>[];
+      await open(
+        tester,
+        'rude',
+        isHost: true,
+        onAction: (id, a) => done.add((id, a)),
+      );
+      expect(find.text('comments.report'), findsOneWidget);
+      await tester.tap(find.text('watch_party.remove_member'));
+      await tester.pumpAndSettle();
+      expect(done, [('u2', PartyMemberAction.remove)]);
+    });
+
+    testWidgets('nobody reports themselves', (tester) async {
+      await open(tester, 'watch_party.you');
+      expect(find.text('comments.report'), findsNothing);
+    });
   });
 }

@@ -199,9 +199,7 @@ class _EntryRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'trivia.correct_of'.tr(
-                    namedArgs: {'count': '${entry.correctCount}'},
-                  ),
+                  'trivia.correct_of'.plural(entry.correctCount, name: 'count'),
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,
