@@ -225,7 +225,7 @@ class JsRuntimeService {
       // Once only: if the host challenges the replay too, that is a refusal to
       // report, not a loop to spin in.
       final challenged = dartFetch.cfHostsSince(mark);
-      if (challenged.isNotEmpty) {
+      if (challenged.isNotEmpty && !_plays(fn, result)) {
         if (await dartFetch.solveCfHosts(challenged)) {
           JsLog.info(tag, 'retrying $fn with a fresh clearance');
           result = await _controller!
@@ -282,6 +282,14 @@ class JsRuntimeService {
       JsLog.err(tag, '$fn — $e');
       rethrow;
     }
+  }
+
+  /// A stream in hand is not held back for a server that refused meanwhile.
+  static bool _plays(String fn, CallAsyncJavaScriptResult? result) {
+    if (fn != 'resolveMedia' || result == null || result.error != null) {
+      return false;
+    }
+    return hasDirectStream(jsObjectFrom(result.value));
   }
 
   String _summarizeArgs(List<Object?> args) {

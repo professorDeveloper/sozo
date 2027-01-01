@@ -92,6 +92,27 @@ void main() {
     fetch.dio.close(force: true);
   });
 
+  test('a site that refuses in JSON is not a check', () async {
+    final solver = _Solver('cf_clearance=ok');
+    final fetch = DartFetch.create(cfService: solver);
+    fetch.dio.httpClientAdapter = _Adapter(
+      (_) => ResponseBody.fromString(
+        '{"error":"link doesnt exist"}',
+        403,
+        headers: {
+          'server': ['cloudflare'],
+          'content-type': ['application/json; charset=utf-8'],
+        },
+      ),
+    );
+    final result = await fetch.retryAfterCloudflare(
+      () => fetch.call({'url': site}),
+    );
+    expect(result['status'], 403);
+    expect(solver.solved, isEmpty);
+    fetch.dio.close(force: true);
+  });
+
   test(
     'a failed solve keeps the first answer and names the challenge',
     () async {

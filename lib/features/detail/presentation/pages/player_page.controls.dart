@@ -135,6 +135,7 @@ extension _PlayerControls on _PlayerPageState {
     final c = _controller;
     if (c == null || !c.value.isInitialized) return;
     final wasPlaying = c.value.isPlaying;
+    _stayPaused = wasPlaying;
     if (wasPlaying) {
       c.pause();
       if (isDesktopPlatform) _revealControlsForHover();

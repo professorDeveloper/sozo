@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import 'package:soplay/core/edition/edition.dart';
@@ -21,12 +22,17 @@ class CfBypassService {
     if (kStoreEdition) return Future.value();
     final existing = _inflight[host];
     if (existing != null) return existing;
-    final future = _runSolve(
-      host: host,
-      url: url,
-      userAgent: userAgent,
-      timeout: timeout,
-    ).whenComplete(() => _inflight.remove(host));
+    final future =
+        runSolve(
+          host: host,
+          url: url,
+          userAgent: userAgent,
+          timeout: timeout,
+        ).whenComplete(() {
+          // Braces, not an arrow: `remove` hands back this very future, and a
+          // whenComplete that returns a future waits for it, so for itself.
+          _inflight.remove(host);
+        });
     _inflight[host] = future;
     return future;
   }
@@ -64,29 +70,9 @@ class CfBypassService {
 
   /// Drive a headless WebView until Cloudflare hands out a clearance.
   ///
-  /// Written as a plain loop that returns its answer directly. It used to hang
-  /// the result off a Completer that timer callbacks filled in, and the value
-  /// never reached the caller: the log read `solved animepahe.pw (613ms)` and
-  /// then nothing at all — not the replay, not even the caller's own 60s
-  /// timeout. It behaved like a Heisenbug too, since an extra log statement
-  /// near the completion was enough to let the call through. There is nothing
-  /// here a Completer buys: the poll is the only producer, so it can simply be
-  /// the thing that returns.
-  /// One real turn of the event loop.
-  ///
-  /// Every exit from [_runSolve] goes through this. Without it the caller's
-  /// continuation never ran: the log read `solved animepahe.pw (7889ms)` — or
-  /// the watchdog's `no cf_clearance after 30s` — and then nothing at all, not
-  /// even the caller's own 60s timeout. It presented as a Heisenbug, because a
-  /// print or log placed between the solve and the return was enough to let the
-  /// call through and removing it brought the hang straight back. The WebView
-  /// work leaves the platform channel busy; this is what lets it drain before
-  /// the value is delivered, and it costs one tick against a solve measured in
-  /// seconds.
-  static Future<void> _yield() =>
-      Future<void>.delayed(const Duration(milliseconds: 16));
-
-  Future<String?> _runSolve({
+  /// A plain loop that returns its answer: the poll is the only producer.
+  @visibleForTesting
+  Future<String?> runSolve({
     required String host,
     required String url,
     required String userAgent,
@@ -140,7 +126,6 @@ class CfBypassService {
       while (sw.elapsed < timeout) {
         await Future<void>.delayed(_pollInterval);
         if (!started) {
-          await _yield();
           return null;
         }
 
@@ -183,25 +168,11 @@ class CfBypassService {
         if (stillChallenged == true) continue;
 
         JsLog.res('cf', 'solved $host', ms: sw.elapsedMilliseconds);
-        // Give the loop a real turn before handing the answer back.
-        //
-        // Without it the caller's continuation simply never ran: the log read
-        // `solved animepahe.pw (7889ms)` and then nothing — no replay, not even
-        // the caller's own 60s timeout. It presented as a Heisenbug, since any
-        // print or log placed between the solve and the return was enough to
-        // let the call through, and removing it brought the hang straight back.
-        // The WebView work above leaves the platform channel busy, and this
-        // yield is what lets it drain before the value is delivered. One tick
-        // against a solve that already took seconds.
-        await _yield();
         return _cookieHeader(cookies);
       }
       JsLog.err('cf', 'no cf_clearance for $host after ${timeout.inSeconds}s');
-      await _yield();
       return null;
     } finally {
-      // Tear down well clear of the return. Disposing in the same breath as
-      // answering starved the caller's continuation.
       unawaited(
         Future<void>.delayed(const Duration(seconds: 2)).then((_) async {
           try {

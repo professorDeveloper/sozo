@@ -102,6 +102,7 @@ extension _PlayerSleepTimer on _PlayerPageState {
         _sleepAtEpisodeEnd = false;
       });
     }
+    _stayPaused = true;
     try {
       await _controller?.pause();
     } catch (_) {

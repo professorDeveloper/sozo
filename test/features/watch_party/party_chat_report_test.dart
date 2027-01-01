@@ -19,9 +19,10 @@ class _Service implements WatchPartyService {
     PartyChatMessage(userId: 'me', username: 'me', text: 'hello', ts: 1),
     PartyChatMessage(userId: 'u2', username: 'rude', text: 'bad words', ts: 2),
   ]);
-  String? hidden;
   @override
-  void hideMessagesOf(String userId) => hidden = userId;
+  final hidden = ValueNotifier<Set<String>>(const {});
+  @override
+  void hidePerson(String userId) => hidden.value = {...hidden.value, userId};
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -91,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('social.action_block').last);
     await tester.pumpAndSettle();
-    expect((social.blocked, service.hidden), ('u2', 'u2'));
+    expect((social.blocked, service.hidden.value.single), ('u2', 'u2'));
   });
 
   testWidgets('a long message leaves room for a note', (tester) async {
@@ -159,7 +160,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('social.action_block').last);
       await tester.pumpAndSettle();
-      expect((social.blocked, service.hidden), ('u1', 'u1'));
+      expect((social.blocked, service.hidden.value.single), ('u1', 'u1'));
+      expect(find.text('h'), findsNothing, reason: 'nor is their name left');
+      expect(find.text('—'), findsOneWidget);
+      expect(find.text('rude'), findsOneWidget);
     });
 
     testWidgets('the host has both menus in one', (tester) async {

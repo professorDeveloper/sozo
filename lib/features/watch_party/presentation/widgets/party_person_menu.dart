@@ -64,7 +64,7 @@ Future<void> _block(
   if (!await confirmBlock(context, person)) return;
   try {
     await getIt<SocialService>().block(person.id);
-    service.hideMessagesOf(person.id);
+    service.hidePerson(person.id);
     if (context.mounted) {
       showSocialSnack(context, 'social.blocked_snack'.tr(args: [person.name]));
     }

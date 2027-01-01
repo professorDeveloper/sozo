@@ -163,15 +163,16 @@ class SourceLadder {
   static bool isPlayable(VideoSourceEntity s, {required bool hasDirective}) {
     if (!s.accessible) return false;
     if (s.videoUrl.isEmpty) return false;
-    if ((s.type == 'iframe' || s.type == 'webview-extract') && !hasDirective) {
-      return false;
-    }
+    if (isPage(s) && !hasDirective) return false;
     // A container this device's player cannot demux is a black screen and a
     // codec error, not a slow start. Asked of the url as well as the declared
     // type, because several providers label a Matroska file 'mp4'.
     if (!PlayableContainer.canOpen(type: s.type, url: s.videoUrl)) return false;
     return true;
   }
+
+  static bool isPage(VideoSourceEntity s) =>
+      s.type == 'iframe' || s.type == 'webview-extract';
 
   /// Every candidate still worth trying, best first, as indices into [sources].
   ///
@@ -180,8 +181,10 @@ class SourceLadder {
   ///      everything below it;
   ///   2. the height [preferredHeight] picks out of what is on offer;
   ///   3. the source's own default;
-  ///   4. the higher resolution;
-  ///   5. the order the backend returned.
+  ///   4. a stream before a page that only may hold one: a page is waited on
+  ///      for up to 25 seconds, whatever height its label promises;
+  ///   5. the higher resolution;
+  ///   6. the order the backend returned.
   /// A codec being avoided sinks below all of them without leaving the list.
   ///
   /// Rule 3 used not to exist, on the assumption recorded here that the backend
@@ -229,6 +232,9 @@ class SourceLadder {
     int compare(int a, int b) {
       final byRank = rank(a).compareTo(rank(b));
       if (byRank != 0) return byRank;
+      if (isPage(sources[a]) != isPage(sources[b])) {
+        return isPage(sources[a]) ? 1 : -1;
+      }
       final byHeight = height(b).compareTo(height(a));
       // Stable at the end: equal rank and equal resolution keep backend order.
       return byHeight != 0 ? byHeight : a.compareTo(b);
