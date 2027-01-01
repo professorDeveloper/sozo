@@ -1,6 +1,6 @@
 /* Permission prompts for vi. iOS reads these instead of the values in
    Info.plist when the device is set to this language; Info.plist keeps the
-   Uzbek fallback for every other one. */
+   English ones for every other language. */
 
 "NSLocalNetworkUsageDescription" = "Sozo tìm thiết bị Chromecast trong Wi-Fi của bạn để xem trên TV, và kết nối tới máy chủ media trong mạng như Jellyfin.";
 

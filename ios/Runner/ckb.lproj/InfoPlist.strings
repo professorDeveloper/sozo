@@ -1,6 +1,6 @@
 /* Permission prompts for ckb. iOS reads these instead of the values in
    Info.plist when the device is set to this language; Info.plist keeps the
-   Uzbek fallback for every other one. */
+   English ones for every other language. */
 
 "NSLocalNetworkUsageDescription" = "Sozo لەسەر Wi-Fi ـیەکەت بەدوای ئامێرەکانی Chromecast دەگەڕێت تا لە تەلەڤیزیۆن سەیر بکەیت، و بە ڕاژەکانی میدیای تۆڕەکەت وەک Jellyfin دەبەسترێتەوە.";
 

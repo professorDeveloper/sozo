@@ -1,6 +1,6 @@
 /* Permission prompts for ar. iOS reads these instead of the values in
    Info.plist when the device is set to this language; Info.plist keeps the
-   Uzbek fallback for every other one. */
+   English ones for every other language. */
 
 "NSLocalNetworkUsageDescription" = "يبحث Sozo عن أجهزة Chromecast على شبكة Wi-Fi لتشاهد على التلفاز، ويتصل بخوادم الوسائط على شبكتك مثل Jellyfin.";
 
