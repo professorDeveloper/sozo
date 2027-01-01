@@ -270,7 +270,10 @@ class _TopShade extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.center,
-        colors: [Color(0xBB000000), Color(0x00000000)],
+        // Even down to the bar under the clock: a poster's own title may run
+        // behind the logo.
+        colors: [Color(0xCC000000), Color(0xB3000000), Color(0x00000000)],
+        stops: [0, 0.4, 1],
       ),
     ),
   );
