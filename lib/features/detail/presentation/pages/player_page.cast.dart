@@ -119,12 +119,12 @@ extension _PlayerCast on _PlayerPageState {
 
   /// The television is the one playing now, so the place is the one it reports.
   void _followCast() {
-    _awayUrl = _videoUrl;
+    _awayUrl = _publicUrl;
     unawaited(_castPlace?.cancel());
     var saved = _now;
     _castPlace = _cast.positionStream?.listen((at) {
       // A receiver that is done says 0:00.
-      if (_isLive || at <= Duration.zero || _awayUrl != _videoUrl) return;
+      if (_isLive || at <= Duration.zero || _awayUrl != _publicUrl) return;
       _noteMoved(at);
       _awayAt = at;
       if (_now - saved < const Duration(seconds: 5)) return;
@@ -177,7 +177,7 @@ extension _PlayerCast on _PlayerPageState {
     await _cast.stopCasting();
     if (!mounted) return;
     setState(() {});
-    if (reached != null && reached > Duration.zero && _awayUrl == _videoUrl) {
+    if (reached != null && reached > Duration.zero && _awayUrl == _publicUrl) {
       _awayAt = reached;
     }
     await _bringBackFromCast();
