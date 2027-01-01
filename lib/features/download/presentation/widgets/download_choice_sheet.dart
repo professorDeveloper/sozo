@@ -218,12 +218,17 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
     final size = DownloadChoices.formatSize(source.sizeBytes);
     return SafeArea(
       top: false,
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.75,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
+            Flexible(
               child: ListView(
+                shrinkWrap: true,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
                   Text(
@@ -233,11 +238,13 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'ux.download_options_note'.tr(),
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
+                  if (_sources.length > 1 || _variants.length > 1) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'ux.download_options_note'.tr(),
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ],
                   if (_sources.length > 1) ...[
                     const SizedBox(height: 12),
                     for (var i = 0; i < _sources.length; i++)
@@ -303,6 +310,9 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
                 onPressed: _loading
                     ? null
                     : () async {

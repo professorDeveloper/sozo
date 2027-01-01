@@ -15,6 +15,7 @@ import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/history/data/chapter_read.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/history/presentation/history_picture.dart';
 import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
@@ -274,7 +275,7 @@ class _UpNextCard extends StatelessWidget with _ContinueActions {
           width: 76,
           height: 108,
           child: HomeNetworkImage(
-            url: item.thumbnail,
+            url: historyPicture(item),
             borderRadius: BorderRadius.circular(12),
             placeholderIcon: Icons.movie_outlined,
           ),
@@ -401,7 +402,7 @@ class _HistoryCard extends StatelessWidget with _ContinueActions {
                     fit: StackFit.expand,
                     children: [
                       HomeNetworkImage(
-                        url: item.thumbnail,
+                        url: historyPicture(item),
                         borderRadius: BorderRadius.zero,
                         placeholderIcon: Icons.movie_outlined,
                       ),

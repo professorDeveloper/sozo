@@ -31,7 +31,9 @@ PlayerArgs? downloadPlayerArgs(DownloadItem item) {
     provider: item.provider,
     headers: const {},
     contentUrl: item.contentUrl,
-    thumbnail: downloads.thumbnailOf(item) ?? item.thumbnailUrl,
+    // The address, never the file: the player hands it to the history of every
+    // device, to a cast and to a party.
+    thumbnail: item.thumbnailUrl,
     episodes: [
       if (!alone)
         for (final d in run)

@@ -8,7 +8,9 @@ import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/download/presentation/download_player_args.dart';
 import 'package:soplay/features/history/data/history_service.dart';
+import 'package:soplay/features/history/data/history_sync_remote_data_source.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/history/presentation/history_picture.dart';
 
 import 'offline_fakes.dart';
 
@@ -98,6 +100,38 @@ void main() {
     // Filed under the series url by the versions before.
     await history.save(_watched(episode(1), 15, asFilm: true));
     expect(downloadPlayerArgs(episode(2))!.resumePosition, Duration.zero);
+  });
+
+  test('the history gets an address any device can open', () {
+    final film = movie(picture: 'https://img.test/film.jpg');
+    onDisk([film]);
+    downloads.pictures[film.id] = '/saved/${film.id}/thumbnail.jpg';
+    expect(downloadPlayerArgs(film)!.thumbnail, 'https://img.test/film.jpg');
+  });
+
+  test('this device draws the picture saved with the film', () {
+    final film = movie();
+    onDisk([film]);
+    final row = _watched(film, 40, of: 120);
+    expect(historyPicture(row), isNull);
+    downloads.pictures[film.id] = '/saved/${film.id}/thumbnail.jpg';
+    expect(historyPicture(row), '/saved/${film.id}/thumbnail.jpg');
+  });
+
+  test('a file path never leaves for the account', () {
+    HistorySyncItem row(String picture) =>
+        HistorySyncItem(provider: 'old', thumbnail: picture);
+    for (final path in [
+      '/data/user/0/app/thumbnail.jpg',
+      'file:///var/mobile/thumbnail.jpg',
+      r'C:\Users\me\thumbnail.jpg',
+    ]) {
+      expect(row(path).toJson(), isNot(contains('thumbnail')));
+    }
+    expect(
+      row('https://img.test/film.jpg').toJson()['thumbnail'],
+      'https://img.test/film.jpg',
+    );
   });
 
   test('a file that is gone opens nothing', () {
