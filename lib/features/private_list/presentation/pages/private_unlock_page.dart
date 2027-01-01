@@ -7,8 +7,7 @@ import 'package:soplay/features/app_lock/domain/repositories/app_lock_repository
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_bloc.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_event.dart';
 import 'package:soplay/features/app_lock/presentation/bloc/app_lock_state.dart';
-import 'package:soplay/features/app_lock/presentation/widgets/pin_dots.dart';
-import 'package:soplay/features/app_lock/presentation/widgets/pin_keypad.dart';
+import 'package:soplay/features/app_lock/presentation/widgets/pin_entry_layout.dart';
 
 class PrivateUnlockPage extends StatelessWidget {
   const PrivateUnlockPage({super.key});
@@ -40,8 +39,8 @@ class _PrivateUnlockViewState extends State<_PrivateUnlockView> {
     if (!state.biometricAvailable || !state.biometricPreferred) return;
     _biometricTried = true;
     context.read<AppLockBloc>().add(
-          AppLockBiometricRequested('app_lock.biometric_unlock_reason'.tr()),
-        );
+      AppLockBiometricRequested('app_lock.biometric_unlock_reason'.tr()),
+    );
   }
 
   @override
@@ -63,89 +62,47 @@ class _PrivateUnlockViewState extends State<_PrivateUnlockView> {
         return Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Column(
-                children: [
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 8),
-                      child: IconButton(
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: AppColors.textPrimary,
-                        ),
-                        onPressed: () => Navigator.of(context).pop(false),
+            child: Column(
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textPrimary,
                       ),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      onPressed: () => Navigator.of(context).pop(false),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.lock_rounded,
-                      color: AppColors.primary,
-                      size: 30,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'app_lock.verify_title'.tr(),
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'app_lock.verify_subtitle'.tr(),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                  PinDots(
+                ),
+                Expanded(
+                  child: PinEntryLayout(
+                    icon: Icons.lock_rounded,
+                    title: 'app_lock.verify_title'.tr(),
+                    subtitle: 'app_lock.verify_subtitle'.tr(),
                     length: state.pinLength,
                     filled: state.entered.length,
                     errorTick: state.errorTick,
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 22,
-                    child: state.errorMessage != null
-                        ? Text(
-                            state.errorMessage!.tr(args: state.errorArgs),
-                            style: const TextStyle(
-                              color: AppColors.error,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          )
-                        : null,
-                  ),
-                  const Spacer(),
-                  PinKeypad(
+                    error: state.errorMessage?.tr(args: state.errorArgs),
                     onDigit: (d) => bloc.add(AppLockPinDigitPressed(d)),
                     onBackspace: () =>
                         bloc.add(const AppLockPinBackspacePressed()),
                     onBiometric:
                         state.biometricAvailable && state.biometricPreferred
-                            ? () => bloc.add(AppLockBiometricRequested(
-                                  'app_lock.biometric_unlock_reason'.tr(),
-                                ))
-                            : null,
+                        ? () => bloc.add(
+                            AppLockBiometricRequested(
+                              'app_lock.biometric_unlock_reason'.tr(),
+                            ),
+                          )
+                        : null,
                   ),
-                  const SizedBox(height: 16),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );

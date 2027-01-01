@@ -185,7 +185,7 @@ class _FollowedTitlesViewState extends State<FollowedTitlesView>
           SnackBar(
             content: Text(
               grown > 0
-                  ? 'tracker.new_episodes_found'.tr(args: ['$grown'])
+                  ? 'tracker.new_episodes_found'.plural(grown)
                   : 'tracker.no_new_episodes'.tr(),
             ),
             behavior: SnackBarBehavior.floating,
@@ -422,9 +422,7 @@ class _FollowTile extends StatelessWidget {
                       children: [
                         AnilistChip(
                           label: title.lastEpisodeCount > 0
-                              ? 'tracker.n_episodes'.tr(
-                                  args: ['${title.lastEpisodeCount}'],
-                                )
+                              ? 'tracker.n_episodes'.plural(title.lastEpisodeCount)
                               : 'tracker.not_checked'.tr(),
                           color: AppColors.textSecondary,
                         ),

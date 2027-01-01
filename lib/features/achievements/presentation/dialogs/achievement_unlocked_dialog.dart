@@ -120,14 +120,14 @@ class _AchievementUnlockedDialogState extends State<AchievementUnlockedDialog>
   /// What was done to earn it, in words: "500 episodes watched".
   String _body(AchievementUnlock u) {
     final def = AchievementDef.of(u.id);
-    if (u.isSingle) return def.unitKey.tr();
+    if (u.isSingle) return def.words();
     final family = widget.view?.family(u.id);
     final tiers = family?.tiers ?? const <int>[];
     final reached = u.tier - 1 < tiers.length && u.tier > 0
         ? tiers[u.tier - 1]
         : null;
     if (reached == null) return '';
-    return def.unitKey.tr(args: ['$reached']);
+    return def.words(reached);
   }
 
   Future<void> _share() async {
@@ -396,7 +396,7 @@ class _NextTier extends StatelessWidget {
           'achievements.next_at'.tr(
             args: [
               next.labelKey.tr(),
-              AchievementDef.of(family.id).unitKey.tr(args: ['$target']),
+              AchievementDef.of(family.id).words(target),
             ],
           ),
           style: TextStyle(color: AppColors.textHint, fontSize: 12),

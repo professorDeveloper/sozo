@@ -533,11 +533,11 @@ void main() {
       ),
       'some answered, some fell over': (
         AlternateSearchOutcome(asked: 3, failed: 1),
-        'player.alt_some_failed',
+        'player.alt_some_failed.other',
       ),
       'everything answered and none of it was this show': (
         AlternateSearchOutcome(asked: 3),
-        'player.alt_no_match',
+        'player.alt_no_match.other',
       ),
     };
 

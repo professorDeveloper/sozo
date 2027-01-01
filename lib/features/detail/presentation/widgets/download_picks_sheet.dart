@@ -36,8 +36,7 @@ Future<List<EpisodeEntity>?> showDownloadPicks(
     label: label,
     hint: [
       episodeRangeText(episodes),
-      if (episodes.length > 1)
-        'tracker.n_episodes'.tr(args: ['${episodes.length}']),
+      if (episodes.length > 1) 'tracker.n_episodes'.plural(episodes.length),
     ].join(' · '),
   );
   return showActionSheet<List<EpisodeEntity>>(

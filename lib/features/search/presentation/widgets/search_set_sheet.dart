@@ -132,7 +132,8 @@ class _SearchSetSheetState extends State<SearchSetSheet> {
                                           ? 'ux.quick_search'
                                           : 'search.all_sources_n')
                                       .tr(args: ['$effective'])
-                                : 'search.selected_n_of_m'.tr(
+                                : 'search.selected_n_of_m'.plural(
+                                    widget.providers.length,
                                     args: [
                                       '${_selected.length}',
                                       '${widget.providers.length}',
@@ -196,9 +197,7 @@ class _SearchSetSheetState extends State<SearchSetSheet> {
                         ? 'ux.quick_search_note'.tr(
                             args: ['$effective', '${widget.providers.length}'],
                           )
-                        : 'search.many_sources_warning'.tr(
-                            args: ['$effective'],
-                          ),
+                        : 'search.many_sources_warning'.plural(effective),
                     style: const TextStyle(
                       color: Colors.orange,
                       fontSize: 11.5,

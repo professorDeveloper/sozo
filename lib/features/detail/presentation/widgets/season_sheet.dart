@@ -81,10 +81,11 @@ class _SeasonRow extends StatelessWidget {
     final begun = season.watched > 0;
     final facts = [
       begun
-          ? 'detail.episodes_count_of'.tr(
+          ? 'detail.episodes_count_of'.plural(
+              season.count,
               args: ['${season.watched}', '${season.count}'],
             )
-          : 'tracker.n_episodes'.tr(args: ['${season.count}']),
+          : 'tracker.n_episodes'.plural(season.count),
       if (season.info?.year case final int year) '$year',
     ].join(' · ');
 

@@ -149,7 +149,7 @@ extension _PlayerParty on _PlayerPageState {
       _partyToast('watch_party.not_available');
       return;
     }
-    await showCreatePartySheet(context, content: content);
+    await showCreatePartySheet(context, content: content, fromPlayer: true);
   }
 
   // ---------------------------------------------------------------------------

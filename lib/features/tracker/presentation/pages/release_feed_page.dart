@@ -63,7 +63,7 @@ class _ReleaseFeedPageState extends State<ReleaseFeedPage> {
             behavior: SnackBarBehavior.floating,
             content: Text(
               grown > 0
-                  ? 'tracker.new_episodes_found'.tr(args: ['$grown'])
+                  ? 'tracker.new_episodes_found'.plural(grown)
                   : 'release_notify.feed_none_found'.tr(),
             ),
           ),

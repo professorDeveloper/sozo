@@ -49,7 +49,7 @@ class _ActiveProfileCardState extends State<ActiveProfileCard> {
       title = active.name;
       subtitle = active.isKids
           ? 'profiles.kids'.tr()
-          : 'profiles.count'.tr(args: ['$count']);
+          : 'profiles.count'.plural(count);
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),

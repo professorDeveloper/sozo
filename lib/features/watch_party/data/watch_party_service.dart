@@ -717,15 +717,12 @@ class WatchPartyService with WidgetsBindingObserver {
 
   void _onErrorEvent(dynamic d) {
     final j = _asMap(d);
-    final code = j?['code'] as String?;
-    final message = j?['message'] as String?;
+    final code = j?['code'] as String? ?? 'generic';
     state.value = state.value.copyWith(
       errorCode: code,
-      errorMessage: message,
+      errorMessage: j?['message'] as String?,
     );
-    if (!_errorCtrl.isClosed) {
-      _errorCtrl.add(code ?? message ?? 'error_generic');
-    }
+    if (!_errorCtrl.isClosed) _errorCtrl.add(code);
   }
 
   // ---------------------------------------------------------------------------

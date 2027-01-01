@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:soplay/core/error/result.dart';
@@ -71,16 +73,27 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
     emit(current.copyWith(loadingMore: true));
 
     final result = await _getShorts(cursor: current.nextCursor);
+    // Swipes and likes went on meanwhile; a refresh made this page stale.
+    final now = state;
+    if (now is! ShortsLoaded || now.nextCursor != current.nextCursor) return;
+    final items = switch (result) {
+      Success<ShortsFeedResult>(:final value) => [...now.items, ...value.items],
+      Failure<ShortsFeedResult>() => now.items,
+    };
+    final waiting = now.activeIndex >= now.items.length;
+    final active = now.activeIndex.clamp(0, max(0, items.length - 1)).toInt();
     switch (result) {
       case Success<ShortsFeedResult>(:final value):
-        emit(current.copyWith(
-          items: [...current.items, ...value.items],
+        emit(now.copyWith(
+          items: items,
+          activeIndex: active,
           nextCursor: value.nextCursor,
           hasMore: value.hasMore,
           loadingMore: false,
         ));
+        if (waiting && active < items.length) add(ShortsViewed(items[active].id));
       case Failure<ShortsFeedResult>():
-        emit(current.copyWith(loadingMore: false));
+        emit(now.copyWith(activeIndex: active, loadingMore: false));
     }
   }
 
@@ -113,10 +126,14 @@ class ShortsBloc extends Bloc<ShortsEvent, ShortsState> {
   ) {
     final current = state;
     if (current is! ShortsLoaded) return;
-    if (event.index < 0 || event.index >= current.items.length) return;
+    // The page after the last is the spinner; what loads there is then the
+    // active one.
+    if (event.index < 0 || event.index > current.items.length) return;
 
     emit(current.copyWith(activeIndex: event.index));
-    add(ShortsViewed(current.items[event.index].id));
+    if (event.index < current.items.length) {
+      add(ShortsViewed(current.items[event.index].id));
+    }
 
     if (current.hasMore &&
         !current.loadingMore &&

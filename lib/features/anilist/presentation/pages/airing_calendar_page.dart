@@ -568,7 +568,7 @@ class _DayHeader extends StatelessWidget {
         ? date
         : controller.mineOnly
         ? '$date  ·  ${'anilist.calendar_count_mine'.tr(namedArgs: {'mine': '$count', 'total': '$total'})}'
-        : '$date  ·  ${'anilist.calendar_count'.tr(namedArgs: {'count': '$count'})}';
+        : '$date  ·  ${'anilist.calendar_count'.plural(count, name: 'count')}';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),

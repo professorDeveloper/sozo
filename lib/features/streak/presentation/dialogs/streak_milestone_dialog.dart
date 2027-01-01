@@ -81,7 +81,7 @@ class _StreakMilestoneDialogState extends State<StreakMilestoneDialog>
   }
 
   Future<void> _share() async {
-    final text = 'streak.share_text'.tr(args: ['${widget.days}']);
+    final text = 'streak.share_text'.plural(widget.days);
     await ShareSheet.of(context).text(text);
   }
 
@@ -135,7 +135,7 @@ class _StreakMilestoneDialogState extends State<StreakMilestoneDialog>
                     const SizedBox(height: 18),
                     Text(
                       'streak.milestone_title'
-                          .tr(args: ['${widget.days}']),
+                          .plural(widget.days),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.textPrimary,

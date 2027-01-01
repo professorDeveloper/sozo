@@ -593,7 +593,8 @@ class _UpNextTab extends StatelessWidget {
                 return TraktEntryRow(
                   entry: e,
                   showProgress: true,
-                  caption: 'trakt.episodes_progress'.tr(
+                  caption: 'trakt.episodes_progress'.plural(
+                    e.aired ?? 0,
                     args: ['${e.completed ?? 0}', '${e.aired ?? 0}'],
                   ),
                   onTap: () =>

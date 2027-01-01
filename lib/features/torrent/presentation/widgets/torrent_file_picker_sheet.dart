@@ -103,7 +103,7 @@ class TorrentFilePickerSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Text(
-              'torrent.pick_file_hint'.tr(args: ['${sorted.length}']),
+              'torrent.pick_file_hint'.plural(sorted.length),
               style: TextStyle(color: AppColors.textHint, fontSize: 13),
             ),
           ),

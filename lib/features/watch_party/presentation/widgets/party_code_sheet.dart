@@ -16,11 +16,12 @@ import 'package:soplay/features/watch_party/presentation/party_entry.dart';
 String partyInviteLink(String code) => 'https://sozo.azamov.me/party/$code';
 
 /// Bottom-sheet content that creates a room, then shows the code with copy /
-/// share affordances and a button to open the lobby.
+/// share affordances. Pops with true when the lobby was asked for.
 class PartyCreateSheet extends StatefulWidget {
-  const PartyCreateSheet({super.key, this.content});
+  const PartyCreateSheet({super.key, this.content, required this.onCreated});
 
   final PartyContent? content;
+  final ValueChanged<PartyRoom> onCreated;
 
   @override
   State<PartyCreateSheet> createState() => _PartyCreateSheetState();
@@ -46,7 +47,12 @@ class _PartyCreateSheetState extends State<PartyCreateSheet> {
     });
     try {
       final room = await _service.createParty(content: widget.content);
-      if (!mounted) return;
+      if (!mounted || ModalRoute.of(context)?.isActive == false) {
+        // Put away before there was a code to share: nobody will come.
+        if (_service.state.value.code == room.code) await _service.closeParty();
+        return;
+      }
+      widget.onCreated(room);
       setState(() {
         _room = room;
         _loading = false;
@@ -73,11 +79,6 @@ class _PartyCreateSheetState extends State<PartyCreateSheet> {
 
   void _share(String code) {
     ShareSheet.of(context).text(partyInviteLink(code));
-  }
-
-  void _openLobby(String code) {
-    Navigator.of(context).pop();
-    context.push('/watch-party', extra: WatchPartyArgs(code: code));
   }
 
   @override
@@ -124,7 +125,7 @@ class _PartyCreateSheetState extends State<PartyCreateSheet> {
               code: _room!.code,
               onCopy: () => _copy(_room!.code),
               onShare: () => _share(_room!.code),
-              onOpen: () => _openLobby(_room!.code),
+              onOpen: () => Navigator.of(context).pop(true),
             ),
         ],
       ),

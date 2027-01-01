@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/core/deeplink/deeplink_links.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/watch_party/presentation/party_entry.dart';
 
@@ -70,6 +71,31 @@ void main() {
         '/link-tv?code=XY12',
       );
       expect(parseDeeplink(Uri.parse('sozo://pair'))!.location, '/link-tv');
+    });
+
+    test('a challenge link opens the challenge', () {
+      final link = challengeLink('K7M2QPX');
+      expect(link, 'https://sozo.azamov.me/trivia/challenge/K7M2QPX');
+      for (final l in [link, 'sozo://trivia/challenge/K7M2QPX']) {
+        expect(
+          parseDeeplink(Uri.parse(l))!.location,
+          '/trivia/challenge/K7M2QPX',
+        );
+        expect(
+          parseDeeplink(
+            Uri.parse(l),
+            edition: const Edition(store: true),
+          )!.location,
+          Edition.unavailablePath,
+        );
+      }
+      for (final l in [
+        'sozo://trivia',
+        'sozo://trivia/challenge',
+        'sozo://trivia/x/1',
+      ]) {
+        expect(parseDeeplink(Uri.parse(l)), isNull, reason: l);
+      }
     });
 
     test('ignores other hosts, missing urls and unknown paths', () {

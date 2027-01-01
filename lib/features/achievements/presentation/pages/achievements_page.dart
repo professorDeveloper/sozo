@@ -186,9 +186,7 @@ class _StreakHero extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'achievements.streak_days'.tr(
-                              args: ['${streak.current}'],
-                            ),
+                            'achievements.streak_days'.plural(streak.current),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 24,
@@ -196,9 +194,7 @@ class _StreakHero extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'achievements.streak_best'.tr(
-                              args: ['${streak.longest}'],
-                            ),
+                            'achievements.streak_best'.plural(streak.longest),
                             style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 12.5,
@@ -255,7 +251,8 @@ class _StreakHero extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'achievements.streak_to_go'.tr(
+                    'achievements.streak_to_go'.plural(
+                      toGo,
                       args: [
                         '$toGo',
                         MedalTier.ofLevel(nextAt + 1).labelKey.tr(),
@@ -601,7 +598,7 @@ class _FamilyRow extends StatelessWidget {
                         : 'achievements.to_next'.tr(
                             args: [
                               MedalTier.ofLevel(family.tier + 1).labelKey.tr(),
-                              def.unitKey.tr(args: ['${next - value}']),
+                              def.words(next - value),
                             ],
                           ),
                     style: TextStyle(color: AppColors.textHint, fontSize: 11.5),

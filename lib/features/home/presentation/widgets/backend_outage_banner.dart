@@ -60,7 +60,7 @@ class _BackendOutageBannerState extends State<BackendOutageBanner> {
                 Expanded(
                   child: Text(
                     localCount > 0
-                        ? 'outage.body_with_local'.tr(args: ['$localCount'])
+                        ? 'outage.body_with_local'.plural(localCount)
                         : 'outage.body_no_local'.tr(),
                     style: const TextStyle(
                       color: Colors.orange,

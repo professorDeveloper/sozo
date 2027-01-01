@@ -165,9 +165,7 @@ class _TorrentStatsOverlayState extends State<TorrentStatsOverlay> {
                     ),
                     const SizedBox(width: 3),
                     Text(
-                      'torrent.stats_peers'.tr(
-                        args: ['${status.activePeers ?? status.totalPeers ?? 0}'],
-                      ),
+                      'torrent.stats_peers'.plural(status.activePeers ?? status.totalPeers ?? 0),
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 11.5,

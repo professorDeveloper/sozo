@@ -793,8 +793,8 @@ class _SearchCriteriaStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = hasMore
-        ? 'search.results_so_far'.tr(args: ['$count'])
-        : 'search.results_n'.tr(args: ['$count']);
+        ? 'search.results_so_far'.plural(count)
+        : 'search.results_n'.plural(count);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 12, 10),

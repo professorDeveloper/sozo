@@ -657,7 +657,11 @@ class AppRouter {
             // card with an actor-less replay.
             final extra = state.extra;
             if (extra is ResultArgs) {
-              return ResultPage(result: extra.result, actor: extra.actor);
+              return ResultPage(
+                result: extra.result,
+                actor: extra.actor,
+                roundId: extra.roundId,
+              );
             }
             return ResultPage(result: extra as TriviaResultEntity);
           },
