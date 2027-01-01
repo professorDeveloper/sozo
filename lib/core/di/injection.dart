@@ -535,6 +535,7 @@ Future<void> configureDependencies() async {
       engine: getIt<CrossSearchEngine>(),
       providers: getIt<GetProvidersUseCase>(),
       episodes: getIt<GetEpisodesUseCase>(),
+      hidden: getIt<HiveService>().getHiddenProviders,
       // A Stremio stream addon borrows Cinemeta's list, so it "has" every
       // title there is until it is asked for a stream.
       confirm: (s, at) =>

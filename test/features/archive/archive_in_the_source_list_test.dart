@@ -40,6 +40,8 @@ class _Hive implements HiveService {
   @override
   Future<void> rememberProviderForMode(String modeId, String id) async {}
   @override
+  Set<String> getHiddenProviders() => {};
+  @override
   bool get showAdultContent => false;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

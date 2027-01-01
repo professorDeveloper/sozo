@@ -61,6 +61,7 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
       transformer: (events, mapper) => events.asyncExpand(mapper),
     );
     on<ProviderSelect>(_onSelect);
+    on<ProviderHide>(_onHide);
   }
 
   Future<void> _onLoad(ProviderLoad event, Emitter<ProviderState> emit) async {
@@ -98,7 +99,7 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
         ? Future.value(
             Success(
               ProvidersSnapshot(
-                providers: previous.providers
+                providers: (_all ?? previous.providers)
                     .where(
                       (p) =>
                           !p.isServerIndependent &&
@@ -186,12 +187,49 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     providerManager.updateProviders(providers, offline: offline);
     providerRegistry.invalidate();
 
+    emit(_loaded(providers, resolvedId, offline: offline, cachedAt: cachedAt));
+  }
+
+  /// Every source of the last load, in its order, put away or not.
+  List<ProviderEntity>? _all;
+
+  /// [all] split into what the lists show and what the viewer put away. The
+  /// source in use is never put away.
+  ProviderLoaded _loaded(
+    List<ProviderEntity> all,
+    String currentId, {
+    required bool offline,
+    required DateTime? cachedAt,
+  }) {
+    _all = all;
+    final ids = hiveService.getHiddenProviders()..remove(currentId);
+    return ProviderLoaded(
+      providers: ids.isEmpty
+          ? all
+          : [
+              for (final p in all)
+                if (!ids.contains(p.id)) p,
+            ],
+      hidden: [
+        for (final p in all)
+          if (ids.contains(p.id)) p,
+      ],
+      currentProviderId: currentId,
+      offline: offline,
+      cachedAt: cachedAt,
+    );
+  }
+
+  Future<void> _onHide(ProviderHide event, Emitter<ProviderState> emit) async {
+    await hiveService.setProviderHidden(event.providerId, event.hidden);
+    final loaded = state;
+    if (loaded is! ProviderLoaded) return;
     emit(
-      ProviderLoaded(
-        providers: providers,
-        currentProviderId: resolvedId,
-        offline: offline,
-        cachedAt: cachedAt,
+      _loaded(
+        _all ?? loaded.providers,
+        loaded.currentProviderId,
+        offline: loaded.offline,
+        cachedAt: loaded.cachedAt,
       ),
     );
   }
@@ -220,10 +258,12 @@ class ProviderBloc extends Bloc<ProviderEvent, ProviderState> {
     }
     if (state is ProviderLoaded) {
       final loaded = state as ProviderLoaded;
+      // Picking a source that was put away brings it back.
+      await hiveService.setProviderHidden(event.providerId, false);
       emit(
-        ProviderLoaded(
-          providers: loaded.providers,
-          currentProviderId: event.providerId,
+        _loaded(
+          _all ?? loaded.providers,
+          event.providerId,
           offline: loaded.offline,
           cachedAt: loaded.cachedAt,
         ),

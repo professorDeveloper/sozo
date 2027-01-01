@@ -5,9 +5,17 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:soplay/core/content/catalogue.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/features/profile/domain/entities/provider_entity.dart';
+import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
+import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
+import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
+import 'package:soplay/features/profile/presentation/widgets/provider_quick_switch.dart'
+    show ProviderLogo;
 import 'package:soplay/features/sources/data/source_check_store.dart';
 import 'package:soplay/features/sources/domain/source_check_service.dart';
 
@@ -433,20 +441,33 @@ class _CheckNowButtonState extends State<CheckNowButton> {
   }
 }
 
-/// What this phone knows about one source, and a way to ask again.
+/// What this phone knows about one source, a way to ask again, and a way to
+/// put it away. The source in use cannot be put away.
+///
+/// [overSheet]: opened from another sheet, which would cover the notice; that
+/// sheet shows the row going and the count under its list instead.
 Future<void> showSourceCheckSheet(
   BuildContext context, {
   required String id,
   required String name,
   String? note,
+  bool overSheet = false,
 }) {
+  final bloc = context.read<ProviderBloc?>();
+  final state = bloc?.state;
+  final canHide =
+      bloc != null &&
+      state is ProviderLoaded &&
+      state.currentProviderId != id &&
+      !Catalogue.isId(id);
+  final messenger = overSheet ? null : ScaffoldMessenger.maybeOf(context);
   return showSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => SafeArea(
+    builder: (sheet) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
         child: Column(
@@ -479,6 +500,29 @@ Future<void> showSourceCheckSheet(
             ],
             const SizedBox(height: 10),
             CheckNowButton(id: id),
+            if (canHide) ...[
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.of(sheet).pop();
+                    hideSource(bloc, messenger, id: id, name: name);
+                  },
+                  icon: const Icon(Icons.visibility_off_outlined, size: 18),
+                  label: Text('sources.hide_source'.tr()),
+                ),
+              ),
+              Text(
+                'sources.hide_source_hint'.tr(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -486,3 +530,117 @@ Future<void> showSourceCheckSheet(
   );
 }
 
+/// Puts a source away and says so, with the way back in the same breath.
+void hideSource(
+  ProviderBloc bloc,
+  ScaffoldMessengerState? messenger, {
+  required String id,
+  required String name,
+}) {
+  bloc.add(ProviderHide(id));
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('sources.hidden_toast'.tr(args: [name])),
+        action: SnackBarAction(
+          label: 'tracker.undo'.tr(),
+          onPressed: () => bloc.add(ProviderHide(id, hidden: false)),
+        ),
+      ),
+    );
+}
+
+/// "Hidden · 3" under a list of sources; nothing at all when none is.
+class HiddenSourcesRow extends StatelessWidget {
+  const HiddenSourcesRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<ProviderBloc?>();
+    if (bloc == null) return const SizedBox.shrink();
+    return BlocSelector<ProviderBloc, ProviderState, int>(
+      bloc: bloc,
+      selector: (s) => s is ProviderLoaded ? s.hidden.length : 0,
+      builder: (context, count) => count == 0
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+              child: TextButton.icon(
+                onPressed: () => showHiddenSourcesSheet(context),
+                icon: const Icon(Icons.visibility_off_outlined, size: 18),
+                label: Text('sources.hidden_count'.tr(args: ['$count'])),
+              ),
+            ),
+    );
+  }
+}
+
+/// The sources that were put away, each with a button that brings it back.
+Future<void> showHiddenSourcesSheet(BuildContext context) {
+  final bloc = context.read<ProviderBloc>();
+  return showSheet<void>(
+    context: context,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheet) => BlocConsumer<ProviderBloc, ProviderState>(
+      bloc: bloc,
+      listener: (_, state) {
+        if (state is ProviderLoaded && state.hidden.isEmpty) {
+          Navigator.of(sheet).maybePop();
+        }
+      },
+      builder: (context, state) {
+        final hidden = state is ProviderLoaded
+            ? state.hidden
+            : const <ProviderEntity>[];
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+                  child: Text(
+                    'sources.hidden_title'.tr(),
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: 12),
+                    itemCount: hidden.length,
+                    itemBuilder: (_, i) => ListTile(
+                      leading: ProviderLogo(image: hidden[i].image, size: 36),
+                      title: Text(
+                        hidden[i].name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: TextButton(
+                        onPressed: () =>
+                            bloc.add(ProviderHide(hidden[i].id, hidden: false)),
+                        child: Text('sources.show_again'.tr()),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}

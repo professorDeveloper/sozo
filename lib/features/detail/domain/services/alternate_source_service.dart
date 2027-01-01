@@ -94,10 +94,12 @@ class AlternateSourceService {
     required GetProvidersUseCase providers,
     required GetEpisodesUseCase episodes,
     ConfirmAlternate? confirm,
+    Set<String> Function()? hidden,
   }) : _engine = engine,
        _providers = providers,
        _episodes = episodes,
-       _confirm = confirm;
+       _confirm = confirm,
+       _hidden = hidden;
 
   static const String _tag = '[alt-source]';
 
@@ -113,6 +115,9 @@ class AlternateSourceService {
   final SearchFanOut _engine;
   final GetProvidersUseCase _providers;
   final GetEpisodesUseCase _episodes;
+
+  /// Sources the viewer put away, which are not looked through either.
+  final Set<String> Function()? _hidden;
 
   /// Null when a title found is a title that plays, which is every kind of
   /// source except one that lists from somebody else's catalogue.
@@ -236,8 +241,10 @@ class AlternateSourceService {
       all = snapshot.providers;
     }
 
+    final hidden = _hidden?.call() ?? const <String>{};
     final targets = all
         .where((p) {
+          if (hidden.contains(p.id)) return false;
           if (p.id == excludeProvider) return false;
           if (p.browseOnly) return false;
           if (!kindAllows(titleProvider, p.id)) return false;
