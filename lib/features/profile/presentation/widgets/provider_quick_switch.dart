@@ -15,6 +15,8 @@ import 'package:soplay/features/sources/domain/source_verdict_policy.dart';
 import 'package:soplay/features/search/data/source_health_store.dart';
 import 'package:soplay/features/sources/presentation/widgets/source_health_badge.dart';
 import 'package:soplay/features/sources/presentation/widgets/source_scope_menu.dart';
+import 'package:soplay/features/sources/presentation/widgets/source_verdict.dart'
+    show HiddenSourcesRow, showSourceCheckSheet;
 import 'package:soplay/core/extensions/source_language.dart';
 import 'package:soplay/core/network/image_headers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -444,7 +446,19 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
   /// Used on TV and desktop, where there is no sheet to supply one.
   final ScrollController _flat = ScrollController();
 
-  bool get _hasFilter => widget.all.length >= _filterThreshold;
+  bool get _hasFilter => _all.length >= _filterThreshold;
+
+  /// The list this sheet was opened with, less what was put away since.
+  List<ProviderEntity> get _all => _without(widget.all);
+  Set<String> _hidden = const {};
+  StreamSubscription<ProviderState>? _hiding;
+
+  List<ProviderEntity> _without(List<ProviderEntity> rows) => _hidden.isEmpty
+      ? rows
+      : [
+          for (final p in rows)
+            if (!_hidden.contains(p.id)) p,
+        ];
 
   /// Where a chip is on screen. Zero when it has not been laid out, which the
   /// cover reads as "no visible cause" and opens from the middle instead.
@@ -483,6 +497,10 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
     super.initState();
     _health.changes.addListener(_onHealth);
     unawaited(_health.refreshRemote());
+    _hiding = context.read<ProviderBloc?>()?.stream.listen((state) {
+      if (!mounted || state is! ProviderLoaded) return;
+      setState(() => _hidden = {for (final p in state.hidden) p.id});
+    });
   }
 
   final SourceHealthStore _health = sourceHealth();
@@ -532,6 +550,7 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
   @override
   void dispose() {
     _health.changes.removeListener(_onHealth);
+    unawaited(_hiding?.cancel());
     _filter.dispose();
     _flat.dispose();
     super.dispose();
@@ -567,7 +586,7 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
     final q = _query.trim().toLowerCase();
     final scope = _liveScope;
     return [
-      for (final p in widget.all)
+      for (final p in _all)
         if (!favIds.contains(p.id) &&
             scope.matches(p) &&
             _speaks(p) &&
@@ -585,7 +604,7 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
     final q = _query.trim().toLowerCase();
     final scope = _liveScope;
     return [
-      for (final p in widget.favorites)
+      for (final p in _without(widget.favorites))
         if (scope.matches(p) &&
             _speaks(p) &&
             (q.isEmpty || p.name.toLowerCase().contains(q)))
@@ -845,7 +864,7 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
                                 children: [
                                   _SectionLabel(
                                     '${'sources.section'.tr()} · '
-                                    '${widget.all.length}',
+                                    '${_all.length}',
                                   ),
                                 ],
                               ),
@@ -890,6 +909,7 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
                                 );
                               }, childCount: items.length),
                             ),
+                          const SliverToBoxAdapter(child: HiddenSourcesRow()),
                           const SliverToBoxAdapter(child: SizedBox(height: 8)),
                         ],
                       ),
@@ -1585,6 +1605,12 @@ Widget _favoriteProviderTile(
             : favorite
             ? const Icon(Icons.star_rounded, color: Colors.amber, size: 20)
             : null,
+        onLongPress: () => showSourceCheckSheet(
+          context,
+          id: p.id,
+          name: p.name,
+          overSheet: true,
+        ),
         onTap: !available
             ? null
             : () {

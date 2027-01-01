@@ -18,3 +18,11 @@ class ProviderSelect extends ProviderEvent {
   final bool remember;
   const ProviderSelect(this.providerId, {this.remember = true});
 }
+
+/// Puts a source away, or brings it back.
+class ProviderHide extends ProviderEvent {
+  const ProviderHide(this.providerId, {this.hidden = true});
+
+  final String providerId;
+  final bool hidden;
+}

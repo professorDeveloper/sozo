@@ -261,6 +261,19 @@ class HiveService {
     await _settingsBox.put('favorite_providers', list);
   }
 
+  /// Sources the viewer put away: installed, but in no list and asked by no
+  /// search. Titles saved from one still open.
+  Set<String> getHiddenProviders() {
+    final raw = _settingsBox.get(ProfileScope.key('hidden_providers'));
+    return {if (raw is List) ...raw.map((e) => e.toString())};
+  }
+
+  Future<void> setProviderHidden(String id, bool hidden) async {
+    final ids = getHiddenProviders();
+    if (!(hidden ? ids.add(id) : ids.remove(id))) return;
+    await _settingsBox.put(ProfileScope.key('hidden_providers'), ids.toList());
+  }
+
   List<String> getCrossSearchProviders() {
     return (_settingsBox.get('cross_search_providers') as List?)
             ?.map((e) => e.toString())

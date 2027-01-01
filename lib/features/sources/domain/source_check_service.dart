@@ -171,9 +171,14 @@ class SourceCheckService {
   /// A few of [ids] that need it most, checked quietly — for keeping a large
   /// collection's verdicts fresh a handful at a time rather than all at once.
   /// Does nothing while another run is going.
+  ///
+  /// Only sources that run on this phone. The server checks its own and hands
+  /// out the result, and every phone asking it for a dozen home pages after
+  /// each launch was a large part of what it had to serve.
   Future<void> sweep(Iterable<String> ids, {int limit = 12}) async {
     if (_running) return;
-    final picked = plan(staleOf(ids)).take(limit).toList();
+    final own = ids.where((id) => _familyOf(id).isNotEmpty);
+    final picked = plan(staleOf(own)).take(limit).toList();
     if (picked.isEmpty) return;
     await checkAll(picked).drain<void>();
   }
@@ -244,7 +249,8 @@ class SourceCheckService {
       // two fresh failures to spend before anything was said about it again.
       // The verdict stays [SourceVerdict.empty] rather than escalating,
       // because some sources really do open onto an empty home.
-      final streak = previous != null &&
+      final streak =
+          previous != null &&
               previous.fails > 0 &&
               previous.verdict != SourceVerdict.alive
           ? previous

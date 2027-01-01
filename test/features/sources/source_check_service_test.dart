@@ -240,12 +240,30 @@ void main() {
         },
       );
       await store.put(
-        'fresh',
+        'cs:fresh',
         SourceCheck(verdict: SourceVerdict.alive, at: clock),
       );
-      await s.sweep(['fresh', for (var i = 0; i < 30; i++) 'x$i'], limit: 5);
+      await s.sweep([
+        'cs:fresh',
+        for (var i = 0; i < 30; i++) 'cs:x$i',
+      ], limit: 5);
       expect(asked, hasLength(5));
-      expect(asked, isNot(contains('fresh')));
+      expect(asked, isNot(contains('cs:fresh')));
+    });
+
+    test('a sweep leaves the server\'s own sources to the server', () async {
+      final asked = <String>[];
+      final s = SourceCheckService(
+        browse: SourceBrowseRepository(dio: Dio(), bridge: _Bridge()),
+        store: store,
+        now: () => clock,
+        attempt: (id) async {
+          asked.add(id);
+          return ok();
+        },
+      );
+      await s.sweep(['vidapi', 'rezka', 'an:1', 'kisskh', 'mn:2']);
+      expect(asked, unorderedEquals(['an:1', 'mn:2']));
     });
   });
 

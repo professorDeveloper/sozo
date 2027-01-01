@@ -61,6 +61,7 @@ class ProfileScope {
     AppConstants.titlePrefsKey,
     AppConstants.tasteProfileKey,
     'source_choices',
+    'hidden_providers',
     'search_recent_queries',
     'followed_titles',
     'release_feed',
