@@ -218,12 +218,17 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
     final size = DownloadChoices.formatSize(source.sizeBytes);
     return SafeArea(
       top: false,
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.75,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
+            Flexible(
               child: ListView(
+                shrinkWrap: true,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
                   Text(
@@ -233,11 +238,13 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'ux.download_options_note'.tr(),
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
+                  if (_sources.length > 1 || _variants.length > 1) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'ux.download_options_note'.tr(),
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ],
                   if (_sources.length > 1) ...[
                     const SizedBox(height: 12),
                     for (var i = 0; i < _sources.length; i++)
@@ -279,7 +286,9 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
                             : null,
                         onTap: () => setState(() => _variant = i),
                       )
-                  else
+                  // Among several, the chosen row has said it, unless it could not.
+                  else if (_sources.length == 1 ||
+                      (source.quality.isEmpty && source.height == null))
                     // One rendition, not an unknown one.
                     //
                     // A playlist with segments rather than #EXT-X-STREAM-INF
@@ -289,20 +298,28 @@ class _DownloadChoiceSheetState extends State<DownloadChoiceSheet> {
                     // something out. It had nothing to work out. The height is
                     // still shown whenever it can be derived at all.
                     Text(_noVariantLabel(source)),
-                  const SizedBox(height: 12),
                   // A master size cannot describe a selected rendition; never reuse it.
-                  Text(
-                    size != null && _variants.isEmpty
-                        ? size
-                        : 'ux.size_unknown'.tr(),
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
+                  if (size == null ||
+                      _variants.isNotEmpty ||
+                      _sources.length == 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        size != null && _variants.isEmpty
+                            ? size
+                            : 'ux.size_unknown'.tr(),
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
                 onPressed: _loading
                     ? null
                     : () async {

@@ -64,13 +64,19 @@ class HistorySyncItem {
     return t is String && t.isNotEmpty ? t : null;
   }
 
+  /// A file's path, which means nothing to another device.
+  static bool _onThisDevice(String url) =>
+      url.startsWith('file:') ||
+      (url.startsWith('/') && !url.startsWith('//')) ||
+      RegExp(r'^[A-Za-z]:[\\/]').hasMatch(url);
+
   Map<String, dynamic> toJson() => {
     'provider': provider,
     if (key != null) 'key': key,
     if (contentUrl != null) 'contentUrl': contentUrl,
     if (contentId != null) 'contentId': contentId,
     if (title != null) 'title': title,
-    if (thumbnail != null) 'thumbnail': thumbnail,
+    if (thumbnail != null && !_onThisDevice(thumbnail!)) 'thumbnail': thumbnail,
     'isSerial': isSerial,
     if (episodeIndex != null) 'episodeIndex': episodeIndex,
     if (episodeNumber != null) 'episodeNumber': episodeNumber,
@@ -150,9 +156,7 @@ class HistorySyncRemoteDataSource {
       items: raw is List
           ? raw
                 .whereType<Map>()
-                .map(
-                  (e) => HistorySyncItem.fromJson(e.cast<String, dynamic>()),
-                )
+                .map((e) => HistorySyncItem.fromJson(e.cast<String, dynamic>()))
                 .toList(growable: false)
           : const [],
       serverTime: data is Map ? data['serverTime'] as String? : null,

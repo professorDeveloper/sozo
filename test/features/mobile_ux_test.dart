@@ -518,6 +518,52 @@ void main() {
     },
   );
 
+  testWidgets('a film with one file asks nothing and leaves no empty sheet', (
+    tester,
+  ) async {
+    Widget sheet(List<VideoSourceEntity> sources) => MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: DownloadChoiceSheet(
+            key: ValueKey(sources.length),
+            url: sources.first.videoUrl,
+            headers: const {},
+            sources: sources,
+          ),
+        ),
+      ),
+    );
+    VideoSourceEntity file(int height, int bytes) => VideoSourceEntity(
+      quality: '${height}p',
+      videoUrl: 'https://example.test/$height.mp4',
+      type: 'mp4',
+      isDefault: false,
+      accessible: true,
+      height: height,
+      sizeBytes: bytes,
+    );
+
+    await tester.pumpWidget(sheet([file(360, 59 * 1024 * 1024)]));
+    await tester.pumpAndSettle();
+    expect(find.text('ux.download_options_note'.tr()), findsNothing);
+    expect(find.text('360p'), findsOneWidget);
+    expect(find.text('59 MB'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(DownloadChoiceSheet)).height,
+      lessThan(260),
+    );
+
+    await tester.pumpWidget(
+      sheet([file(480, 404 * 1024 * 1024), file(240, 281 * 1024 * 1024)]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('ux.download_options_note'.tr()), findsOneWidget);
+    expect(find.text('480p'), findsOneWidget);
+    expect(find.text('404 MB'), findsOneWidget);
+    expect(find.text('240p'), findsOneWidget);
+  });
+
   test('secondary copy clears 4.5:1 on every shipped dark surface', () {
     for (final background in [
       AppColors.background,

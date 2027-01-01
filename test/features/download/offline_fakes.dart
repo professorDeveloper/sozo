@@ -74,6 +74,7 @@ DownloadItem chapter(
 DownloadItem movie({
   String contentUrl = 'https://old.test/film',
   String provider = 'old',
+  String? picture,
 }) {
   final id = DownloadRequest.videoId(contentUrl: contentUrl);
   return DownloadItem(
@@ -83,6 +84,7 @@ DownloadItem movie({
     title: 'Film',
     sourceUrl: 'https://cdn.test/film.mp4',
     relativePath: DownloadLayout.artefactFor(id, kind: DownloadKind.video),
+    thumbnailUrl: picture,
     createdAt: 1,
     status: DownloadStatus.completed,
   );
@@ -100,6 +102,9 @@ class MemoryDownloads implements DownloadRepository {
 
   /// Paths [absolutePathOf] answers with, by id. Absent means not on disk.
   final Map<String, String> paths = {};
+
+  /// The saved pictures, by id.
+  final Map<String, String> pictures = {};
 
   void put(DownloadItem item) {
     rows[item.id] = item;
@@ -124,7 +129,7 @@ class MemoryDownloads implements DownloadRepository {
   String? absolutePathOf(DownloadItem item) => paths[item.id];
 
   @override
-  String? thumbnailPathOf(DownloadItem item) => null;
+  String? thumbnailPathOf(DownloadItem item) => pictures[item.id];
 
   @override
   Future<int> relink(List<RelinkMove> moves) async {

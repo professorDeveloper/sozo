@@ -14,6 +14,7 @@ import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/data/history_sync_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/history/presentation/history_picture.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 
 class HistoryPage extends StatefulWidget {
@@ -333,7 +334,7 @@ class _HistoryRow extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     HomeNetworkImage(
-                      url: item.thumbnail,
+                      url: historyPicture(item),
                       borderRadius: BorderRadius.zero,
                       placeholderIcon: Icons.movie_outlined,
                     ),
