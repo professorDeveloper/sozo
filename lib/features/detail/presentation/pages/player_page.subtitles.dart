@@ -23,10 +23,11 @@ extension _PlayerSubtitles on _PlayerPageState {
       return false;
     }
     final sub = _subtitles[index];
+    final round = _subtitleRound;
     // The download, the charset handling and every failure toast live in
     // [_fetchCaptions]; this used to carry a second, line-for-line copy of it.
     final cues = await _fetchCaptions(sub, declaredFormat: declaredFormat);
-    if (!mounted || cues == null) return false;
+    if (!mounted || cues == null || round != _subtitleRound) return false;
     if (!sub.file.startsWith('ai:')) {
       _plog('subtitle loaded: ${cues.length} cues from ${sub.label}');
     }
@@ -92,6 +93,9 @@ extension _PlayerSubtitles on _PlayerPageState {
       final cues = _aiCaptions[sub.file];
       return (cues == null || cues.isEmpty) ? null : cues;
     }
+    final round = _subtitleRound;
+    // Nobody is waiting for it any more, nor for what went wrong with it.
+    bool stale() => !mounted || round != _subtitleRound;
 
     // A file off this device. Read rather than fetched, and then handed to
     // exactly the same parser — the charset guessing, the archive handling and
@@ -100,12 +104,13 @@ extension _PlayerSubtitles on _PlayerPageState {
     if (!sub.file.startsWith('http')) {
       try {
         final bytes = await File(sub.file).readAsBytes();
-        if (!mounted) return null;
+        if (stale()) return null;
         final local = parseSubtitleBytes(
           bytes,
           url: sub.file,
           declaredFormat: declaredFormat,
         );
+        if (stale()) return null;
         if (!local.isSuccess) {
           _plog(
             'subtitle parse failed: ${local.failure}',
@@ -117,7 +122,7 @@ extension _PlayerSubtitles on _PlayerPageState {
         return local.captions;
       } catch (e) {
         _plog('subtitle read error: $e', level: LogLevel.warn);
-        if (!mounted) return null;
+        if (stale()) return null;
         _toast('player.subtitle_failed_download'.tr());
         return null;
       }
@@ -152,7 +157,7 @@ extension _PlayerSubtitles on _PlayerPageState {
           ..._refererOf(fallback),
         });
       }
-      if (!mounted) return null;
+      if (stale()) return null;
       final status = response.statusCode ?? 0;
       if (status < 200 || status >= 300) {
         _plog('subtitle http $status for ${sub.file}', level: LogLevel.warn);
@@ -162,7 +167,7 @@ extension _PlayerSubtitles on _PlayerPageState {
       var bytes = response.data ?? const <int>[];
       final cipher = sub.cipher;
       if (cipher != null) bytes = await cipher.decryptBytes(bytes);
-      if (!mounted) return null;
+      if (stale()) return null;
       result = parseSubtitleBytes(
         bytes,
         url: sub.file,
@@ -170,12 +175,12 @@ extension _PlayerSubtitles on _PlayerPageState {
       );
     } catch (e) {
       _plog('subtitle load error: $e', level: LogLevel.warn);
-      if (!mounted) return null;
+      if (stale()) return null;
       _toast('player.subtitle_failed_download'.tr());
       return null;
     }
 
-    if (!mounted) return null;
+    if (stale()) return null;
     if (!result.isSuccess) {
       _plog('subtitle parse failed: ${result.failure}', level: LogLevel.warn);
       _toast(_subtitleFailureMessage(result.failure));
@@ -573,13 +578,22 @@ extension _PlayerSubtitles on _PlayerPageState {
     if (path == null || path.isEmpty || !mounted) return;
 
     final name = path.split(Platform.pathSeparator).last;
-    final entity = SubtitleEntity(label: name, file: path);
-    setState(() => _subtitles = [..._subtitles, entity]);
+    await _addSubtitle(SubtitleEntity(label: name, file: path));
+  }
+
+  /// Puts [track] on the list and turns it on.
+  Future<void> _addSubtitle(
+    SubtitleEntity track, {
+    String declaredFormat = '',
+    IconData icon = Icons.info_outline_rounded,
+  }) async {
+    final round = _subtitleRound;
+    setState(() => _subtitles = [..._subtitles, track]);
     final added = _subtitles.length - 1;
-    final ok = await _loadSubtitle(added);
-    if (!mounted) return;
+    final ok = await _loadSubtitle(added, declaredFormat: declaredFormat);
+    if (!mounted || round != _subtitleRound) return;
     if (ok) {
-      _toast('player.subtitle_loaded'.tr());
+      _toast('player.subtitle_loaded'.tr(), icon: icon);
     } else if (added < _subtitles.length && _activeSubtitleIndex != added) {
       // A file that would not parse must not be left in the list: a row that
       // fails every time it is tapped is worse than no row.
@@ -592,6 +606,7 @@ extension _PlayerSubtitles on _PlayerPageState {
       text: widget.args.title.replaceAll(RegExp(r'\(.*?\)'), '').trim(),
     );
 
+    final round = _subtitleRound;
     await _showSheet<void>(
       desktopMaxWidth: 520,
       builder: (sheetCtx) {
@@ -759,7 +774,8 @@ extension _PlayerSubtitles on _PlayerPageState {
                     ),
                     const SizedBox(height: 10),
                     _aiTranslateBanner(quota),
-                    if (ready.isNotEmpty) _readyTranslations(sheetCtx, ready),
+                    if (ready.isNotEmpty)
+                      _readyTranslations(sheetCtx, ready, round),
                     const SizedBox(height: 8),
                     ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: listMaxHeight),
@@ -769,6 +785,7 @@ extension _PlayerSubtitles on _PlayerPageState {
                         searched,
                         error,
                         results,
+                        round,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -788,6 +805,7 @@ extension _PlayerSubtitles on _PlayerPageState {
     bool searched,
     String? error,
     List<OnlineSubtitle> results,
+    int round,
   ) {
     if (loading) {
       return const Padding(
@@ -855,12 +873,12 @@ extension _PlayerSubtitles on _PlayerPageState {
               lang: _hive.getSubtitleTranslateLang().toUpperCase(),
               onTap: () {
                 Navigator.of(sheetCtx).pop();
-                _translateAndApply(r);
+                _applyFound(round, () => _translateAndApply(r));
               },
             ),
             onTap: () {
               Navigator.of(sheetCtx).pop();
-              _applyOnlineSubtitle(r);
+              _applyFound(round, () => _applyOnlineSubtitle(r));
             },
           ),
       ],
@@ -872,7 +890,11 @@ extension _PlayerSubtitles on _PlayerPageState {
   /// One tap loads a ready file straight from the cache — no waiting, no quota
   /// spent — which is the fast path once a popular title has been translated
   /// once.
-  Widget _readyTranslations(BuildContext sheetCtx, List<ReadySubtitle> ready) {
+  Widget _readyTranslations(
+    BuildContext sheetCtx,
+    List<ReadySubtitle> ready,
+    int round,
+  ) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -925,7 +947,7 @@ extension _PlayerSubtitles on _PlayerPageState {
               ),
               onTap: () {
                 Navigator.of(sheetCtx).pop();
-                _applyReadyTranslation(r);
+                _applyFound(round, () => _applyReadyTranslation(r));
               },
             ),
         ],
@@ -950,21 +972,15 @@ extension _PlayerSubtitles on _PlayerPageState {
   }
 
   /// Loads a ready translation straight from its url.
-  Future<void> _applyReadyTranslation(ReadySubtitle r) async {
-    final entity = SubtitleEntity(
-      label: 'AI · ${r.targetLang.toUpperCase()}',
-      file: r.url,
-    );
-    setState(() => _subtitles = [..._subtitles, entity]);
-    final added = _subtitles.length - 1;
-    final ok = await _loadSubtitle(added);
-    if (!mounted) return;
-    if (ok) {
-      _toast('player.subtitle_loaded'.tr(), icon: Icons.check_circle_rounded);
-    } else if (added < _subtitles.length && _activeSubtitleIndex != added) {
-      setState(() => _subtitles = [..._subtitles]..removeAt(added));
-    }
-  }
+  Future<void> _applyReadyTranslation(ReadySubtitle r) => _addSubtitle(
+    SubtitleEntity(label: 'AI · ${r.targetLang.toUpperCase()}', file: r.url),
+    icon: Icons.check_circle_rounded,
+  );
+
+  /// A row of the search picked. Found for the episode that was on when the
+  /// sheet opened; under it the player may have gone on to the next one.
+  void _applyFound(int round, VoidCallback apply) =>
+      round == _subtitleRound ? apply() : _searchOnlineSubtitles();
 
   /// The prominent AI-translate explainer at the top of the search sheet.
   ///
@@ -1092,6 +1108,7 @@ extension _PlayerSubtitles on _PlayerPageState {
     // Latched before the await, so a second episode-load landing while this is
     // in flight cannot start a second attempt.
     _autoTranslateDone = true;
+    final round = _subtitleRound;
 
     ReadySubtitle? ready;
     final ref = _tmdbRef();
@@ -1102,7 +1119,7 @@ extension _PlayerSubtitles on _PlayerPageState {
         season: _subtitleEpisode.season,
         episode: _subtitleEpisode.episode,
       );
-      if (!mounted) return;
+      if (!mounted || round != _subtitleRound) return;
       for (final r in all) {
         if (r.targetLang.toLowerCase() == target.toLowerCase()) {
           ready = r;
@@ -1133,6 +1150,7 @@ extension _PlayerSubtitles on _PlayerPageState {
   /// search, read the list and find the small chip — the common case ("give me
   /// this in my language") is a single tap.
   Future<void> _autoTranslateBestSubtitle() async {
+    final round = _subtitleRound;
     _toast('player.translating_subtitle'.tr());
     List<OnlineSubtitle> results;
     try {
@@ -1144,10 +1162,12 @@ extension _PlayerSubtitles on _PlayerPageState {
         want: _hive.getSubtitleTranslateLang(),
       );
     } catch (_) {
-      if (mounted) _toast('player.translate_failed'.tr());
+      if (mounted && round == _subtitleRound) {
+        _toast('player.translate_failed'.tr());
+      }
       return;
     }
-    if (!mounted) return;
+    if (!mounted || round != _subtitleRound) return;
     if (results.isEmpty) {
       _toast('player.no_subtitles_found'.tr());
       return;
@@ -1179,16 +1199,10 @@ extension _PlayerSubtitles on _PlayerPageState {
     if (sub.url.isEmpty) return;
     _toast('player.loading_subtitle'.tr());
     final name = sub.fileName.isNotEmpty ? sub.fileName : sub.display;
-    final entity = SubtitleEntity(label: name, file: sub.url);
-    setState(() => _subtitles = [..._subtitles, entity]);
-    final added = _subtitles.length - 1;
-    final ok = await _loadSubtitle(added, declaredFormat: sub.format);
-    if (!mounted) return;
-    if (ok) {
-      _toast('player.subtitle_loaded'.tr());
-    } else if (added < _subtitles.length && _activeSubtitleIndex != added) {
-      setState(() => _subtitles = [..._subtitles]..removeAt(added));
-    }
+    await _addSubtitle(
+      SubtitleEntity(label: name, file: sub.url),
+      declaredFormat: sub.format,
+    );
   }
 
   /// Translates an online subtitle progressively and shows it as it arrives.
@@ -1200,6 +1214,9 @@ extension _PlayerSubtitles on _PlayerPageState {
   Future<void> _translateAndApply(OnlineSubtitle sub) async {
     if (sub.url.isEmpty) return;
     final targetLang = _hive.getSubtitleTranslateLang();
+    final episode = _subtitleEpisode;
+    final round = _subtitleRound;
+    bool stale() => !mounted || round != _subtitleRound;
 
     // 1. Fetch and parse the source subtitle into cues.
     _toast('player.translating_subtitle'.tr());
@@ -1217,17 +1234,17 @@ extension _PlayerSubtitles on _PlayerPageState {
         url: sub.url,
         declaredFormat: sub.format,
       );
+      if (stale()) return;
       if (!parsed.isSuccess) {
-        if (mounted) _toast(_subtitleFailureMessage(parsed.failure));
+        _toast(_subtitleFailureMessage(parsed.failure));
         return;
       }
       source = parsed.captions;
     } catch (e) {
       _plog('subtitle translate download error: $e', level: LogLevel.warn);
-      if (mounted) _toast('player.translate_failed'.tr());
+      if (!stale()) _toast('player.translate_failed'.tr());
       return;
     }
-    if (!mounted) return;
 
     // 2. A fresh AI track the cues fill into as slices arrive.
     final marker = 'ai:${_aiTrackCounter++}';
@@ -1262,7 +1279,7 @@ extension _PlayerSubtitles on _PlayerPageState {
           from: from,
           count: start == 0,
         );
-        if (!mounted) return;
+        if (stale()) return;
         for (var i = 0; i < slice.length; i++) {
           final c = slice[i];
           translated[start + i] = Caption(
@@ -1281,9 +1298,7 @@ extension _PlayerSubtitles on _PlayerPageState {
           setState(() => _captionFile = List<Caption>.from(translated));
         }
       }
-      if (mounted) {
-        _toast('player.subtitle_loaded'.tr(), icon: Icons.check_circle_rounded);
-      }
+      _toast('player.subtitle_loaded'.tr(), icon: Icons.check_circle_rounded);
       // Publish it so the next viewer of this episode loads it in one tap.
       final ref = _tmdbRef();
       if (ref != null && applied == source.length) {
@@ -1291,25 +1306,25 @@ extension _PlayerSubtitles on _PlayerPageState {
           service.publishReady(
             tmdbId: ref.id,
             type: ref.type,
-            season: _subtitleEpisode.season,
-            episode: _subtitleEpisode.episode,
+            season: episode.season,
+            episode: episode.episode,
             targetLang: targetLang,
             srt: _buildSrt(translated),
           ),
         );
       }
     } on SubtitleDailyLimitReached catch (e) {
-      if (mounted) {
-        _toast(e.message);
-        // A partial translation is better than none — keep what arrived.
-        if (applied == 0) _discardAiTrack(marker);
-      }
+      if (stale()) return;
+      _toast(e.message);
+      // A partial translation is better than none — keep what arrived.
+      if (applied == 0) _discardAiTrack(marker);
     } catch (e) {
       _plog('subtitle translate error: $e', level: LogLevel.warn);
+      if (stale()) return;
       // Past the first slice the track stays, and the rest of the file is still
       // in the source language, which the viewer should not have to discover.
-      if (mounted) _toast('player.translate_failed'.tr());
-      if (mounted && applied == 0) {
+      _toast('player.translate_failed'.tr());
+      if (applied == 0) {
         // The same cleanup the limit branch does, which this one did not.
         //
         // The track is seeded with a COPY OF THE SOURCE so cues can be filled
@@ -1913,8 +1928,9 @@ extension _PlayerSubtitles on _PlayerPageState {
       return;
     }
 
+    final round = _subtitleRound;
     final cues = await _fetchCaptions(_subtitles[index]);
-    if (!mounted) return;
+    if (!mounted || round != _subtitleRound) return;
     if (cues == null || cues.isEmpty) {
       _toast('player.subtitle_failed_empty'.tr());
       return;

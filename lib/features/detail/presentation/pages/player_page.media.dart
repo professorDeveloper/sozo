@@ -325,6 +325,7 @@ extension _PlayerMedia on _PlayerPageState {
   }) {
     _offSubtitleIndex = null;
     _offSubtitleTrack = null;
+    _dropLateSubtitles();
     if (!keepRetryCount) {
       _retryAttempts = 0;
       _lifetimeRetries = 0;
@@ -367,6 +368,11 @@ extension _PlayerMedia on _PlayerPageState {
       _window = _window.at(index);
       _panel = _SidePanel.none;
     });
+  }
+
+  void _dropLateSubtitles() {
+    _subtitleRound++;
+    _aiCaptions.clear();
   }
 
   /// Nothing known of the last episode's place says anything about this one's.
@@ -3249,7 +3255,7 @@ extension _PlayerMedia on _PlayerPageState {
           headers: thumbnails.headers.isEmpty ? null : thumbnails.headers,
         ),
       );
-      if (!mounted) return;
+      if (!mounted || key != _thumbnailsKey) return;
       final body = response.data;
       if (body != null && body.isNotEmpty) {
         _vttThumbnails = parseVttThumbnails(body, url);
@@ -3258,7 +3264,7 @@ extension _PlayerMedia on _PlayerPageState {
       }
     } catch (e) {
       _plog('VTT thumbnails load error: $e', level: LogLevel.warn);
-      _vttThumbnails = const [];
+      if (key == _thumbnailsKey) _vttThumbnails = const [];
     }
   }
 

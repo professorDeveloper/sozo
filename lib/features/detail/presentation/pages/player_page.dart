@@ -643,6 +643,10 @@ class _PlayerPageState extends State<PlayerPage>
   // keyed by the entity's 'ai:<n>' marker, so re-selecting one restores the
   // cues instead of trying to download an empty url.
   final Map<String, List<Caption>> _aiCaptions = {};
+
+  /// Goes up when another episode takes the place of this one's subtitles:
+  /// what was still on its way for the last is not for this one.
+  int _subtitleRound = 0;
   int _aiTrackCounter = 0;
   final ValueNotifier<int> _subtitleOffsetMs = ValueNotifier<int>(0);
 

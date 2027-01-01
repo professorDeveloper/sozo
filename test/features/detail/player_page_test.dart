@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/localization.dart';
 // ignore: implementation_imports
@@ -14,6 +15,7 @@ import 'package:soplay/core/analytics/analytics.dart';
 import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
+import 'package:soplay/core/network/external_dio.dart';
 import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/anilist/data/anilist_tracker.dart';
@@ -169,6 +171,71 @@ class _Video extends VideoPlayerPlatform {
   @override
   Widget buildViewWithOptions(VideoViewOptions options) =>
       const ColoredBox(color: Colors.blueGrey);
+}
+
+/// Everything the subtitle services ask for, app and outside alike.
+class _Web implements HttpClientAdapter {
+  final List<String> searched = [];
+  final List<String> published = [];
+  int slices = 0;
+
+  /// Holds the answer to each slice of a translation back.
+  Completer<void>? gate;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final path = options.uri.path;
+    final asked = options.queryParameters;
+    final Object? answer;
+    if (path.startsWith('/catalog/')) {
+      answer = {
+        'metas': [
+          {'id': 'tt0000001'},
+        ],
+      };
+    } else if (path.endsWith('/translate/lines')) {
+      slices++;
+      await gate?.future;
+      answer = {'lines': (options.data as Map)['lines']};
+    } else if (path.endsWith('/ready')) {
+      if (options.method == 'POST') {
+        final data = options.data as Map;
+        published.add('S${data['season']}E${data['episode']}');
+      }
+      answer = {'items': <Object>[]};
+    } else if (path.endsWith('/contents/subtitles')) {
+      searched.add('S${asked['season']}E${asked['episode']}');
+      answer = {
+        'items': [
+          {'url': 'https://example.com/made-up.srt', 'language': 'en'},
+        ],
+      };
+    } else if (path.endsWith('.srt')) {
+      final lines = StringBuffer();
+      for (var i = 0; i < 300; i++) {
+        final at =
+            '00:${'${i ~/ 60}'.padLeft(2, '0')}:${'${i % 60}'.padLeft(2, '0')}';
+        lines.write('${i + 1}\n$at,000 --> $at,900\nLine $i\n\n');
+      }
+      return ResponseBody.fromString('$lines', 200);
+    } else {
+      answer = <String, Object>{};
+    }
+    return ResponseBody.fromString(
+      jsonEncode(answer),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 /// The whole player page over a video that plays nothing, and the real history.
@@ -383,6 +450,64 @@ void main() {
     expect(video.log.first, contains('channel-4'));
     expect(video.log, contains('play'));
     expect(find.text('Try again'), findsNothing);
+    await leave(tester);
+  });
+
+  testWidgets('a translation stays with the episode it was made for', (
+    tester,
+  ) async {
+    final web = _Web()..gate = Completer<void>();
+    final outside = ExternalDio.instance.httpClientAdapter;
+    ExternalDio.instance.httpClientAdapter = web;
+    addTearDown(() => ExternalDio.instance.httpClientAdapter = outside);
+    getIt.registerSingleton<Dio>(
+      Dio(BaseOptions(baseUrl: 'https://example.com'))..httpClientAdapter = web,
+    );
+    final hive = getIt<HiveService>();
+    // Not awaited: the box may still be busy with a write of the test before,
+    // whose clock has stopped. It reads back at once all the same.
+    unawaited(hive.setSubtitleAutoTranslate(true));
+    unawaited(hive.setSubtitleTranslateLang('uz'));
+    await open(
+      tester,
+      const PlayerArgs(
+        title: 'Made-up series',
+        provider: 'sample',
+        contentUrl: 'https://www.themoviedb.org/tv/1',
+        headers: {},
+        totalEpisodes: 2,
+        episodes: [
+          EpisodeEntity(
+            episode: 11,
+            label: 'One',
+            mediaRef: 'two-one',
+            season: 2,
+            numberInSeason: 1,
+          ),
+          EpisodeEntity(
+            episode: 12,
+            label: 'Two',
+            mediaRef: 'two-two',
+            season: 2,
+            numberInSeason: 2,
+          ),
+        ],
+      ),
+    );
+    expect(web.searched, ['S2E1']);
+    expect(web.slices, 1);
+
+    // On to the next one with the first slice still out.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+    await tester.pump();
+    web.gate!.complete();
+    web.gate = null;
+    await settle(tester, turns: 80);
+    expect(web.searched, ['S2E1', 'S2E2']);
+    expect(web.slices, 1 + 3, reason: 'the first one is asked no further');
+    expect(web.published, ['S2E2']);
+
+    unawaited(hive.setSubtitleAutoTranslate(false));
     await leave(tester);
   });
 }

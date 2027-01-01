@@ -382,6 +382,7 @@ extension _PlayerParty on _PlayerPageState {
     if (!mounted) return;
     _leaveEpisode();
     _followPartyTo(content);
+    _dropLateSubtitles();
     if (!cap.ok) {
       // This device cannot resolve the provider (missing plugin/extension).
       // Stop the old stream (otherwise its audio keeps playing behind the
