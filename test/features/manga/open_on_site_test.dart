@@ -44,8 +44,8 @@ void main() {
     // Read from the Kotlin rather than reimplemented here: the rule has to be
     // the same on both hosts, and the only way to check that is to look.
     String host(String path) => File(path).readAsStringSync();
-    final manga = host('android/app/src/main/kotlin/com/soplay/sozo/manga/MangaHost.kt');
-    final aniyomi = host('android/app/src/main/kotlin/com/soplay/sozo/aniyomi/AniyomiHost.kt');
+    final manga = host('android/app/src/full/kotlin/com/soplay/sozo/manga/MangaHost.kt');
+    final aniyomi = host('android/app/src/full/kotlin/com/soplay/sozo/aniyomi/AniyomiHost.kt');
 
     test('both have the helper and both send the field', () {
       for (final src in [manga, aniyomi]) {

@@ -230,7 +230,7 @@ class _PrimingSheetState extends State<_PrimingSheet>
         ? 'release_notify.priming_title'.tr()
         : 'release_notify.ios_title'.tr();
     final body = blocked
-        ? push
+        ? defaultTargetPlatform != TargetPlatform.iOS
               ? 'release_notify.priming_blocked_body'.tr()
               : 'release_notify.ios_blocked_body'.tr()
         : widget.forDownloads

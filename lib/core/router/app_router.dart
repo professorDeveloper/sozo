@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
@@ -17,6 +15,7 @@ import 'package:soplay/features/profile/presentation/pages/discord_web_login_pag
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soplay/core/player/player_dock.dart';
+import 'package:soplay/core/system/platform_utils.dart' show hasFirebase;
 import 'package:soplay/core/widgets/bloom_page_transition.dart';
 import 'package:soplay/features/link_tv/presentation/pages/link_tv_page.dart';
 import 'package:soplay/features/app_lock/presentation/pages/app_lock_settings_page.dart';
@@ -200,7 +199,7 @@ class AppRouter {
         ? (_, state) => editionRedirect(Edition.app, state.uri, state.extra)
         : null,
     observers: [
-      if (Platform.isAndroid)
+      if (hasFirebase)
         FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
       PlayerDock.popups,
     ],

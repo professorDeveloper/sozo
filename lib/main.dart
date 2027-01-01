@@ -516,7 +516,7 @@ void _fireAndForget(Future<void> future, String tag) {
 }
 
 Future<void> _initFirebaseSafely() async {
-  if (!Platform.isAndroid) return;
+  if (!hasFirebase) return;
   try {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp();

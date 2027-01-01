@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -6,13 +7,28 @@ plugins {
     id("kotlin-android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
+    id("com.google.gms.google-services") apply false
+    id("com.google.firebase.crashlytics") apply false
+}
+
+// The store edition, chosen by the one switch the Dart code has too
+// (--dart-define=SOZO_STORE=true), so the two halves cannot disagree. It compiles
+// src/store in place of src/full, and leaves out what only src/full uses.
+val storeEdition = (findProperty("dart-defines") as String?).orEmpty()
+    .split(",")
+    .filter { it.isNotEmpty() }
+    .any { String(Base64.getDecoder().decode(it)) == "SOZO_STORE=true" }
+val storeAppId = findProperty("sozo.storeAppId") as String?
+
+if (!storeEdition) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 // 1. Keystore ma'lumotlarini yuklash
 val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("app/key.properties")
+val keystorePropertiesFile =
+    rootProject.file(if (storeEdition) "app/upload-key.properties" else "app/key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
@@ -42,11 +58,20 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.soplay.sozo"
+        applicationId = if (storeEdition) storeAppId ?: "com.soplay.sozo.store" else "com.soplay.sozo"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    val edition = if (storeEdition) "store" else "full"
+    sourceSets.getByName("main") {
+        kotlin.srcDir("src/$edition/kotlin")
+        res.srcDir("src/$edition/res")
+    }
+    for (type in listOf("debug", "profile", "release")) {
+        sourceSets.getByName(type).manifest.srcFile("src/$edition/AndroidManifest.xml")
     }
 
     // Undo Flutter's per-ABI versionCode offset.
@@ -173,6 +198,11 @@ val extensionJsoup = "1.22.2"
 //   ./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep media3
 val media3 = "1.9.2"
 
+/** What only src/full uses: extensions, torrents, DRM channels. */
+fun DependencyHandler.fullOnly(what: Any) {
+    if (!storeEdition) add("implementation", what)
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 
@@ -189,7 +219,7 @@ dependencies {
     // DRM mirror sometimes falls back to one and a missing extractor there
     // presents as an unplayable stream rather than a missing feature.
     implementation("androidx.media3:media3-exoplayer:$media3")
-    implementation("androidx.media3:media3-exoplayer-dash:$media3")
+    fullOnly("androidx.media3:media3-exoplayer-dash:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     // FrameExtractor: seek-bar frames for HLS (preview/HlsFramePreview.kt).
     implementation("androidx.media3:media3-inspector:$media3")
@@ -207,15 +237,17 @@ dependencies {
     // calls fail with NoSuchMethodError on an older library. 4.9.1 needs
     // compileSdk 37 and a newer Android Gradle plugin; checked against 121
     // plugins on 2026-12-20, it fixes two over 4.8.0 and breaks none.
-    implementation("com.github.recloudstream.cloudstream:library:v4.8.0")
+    fullOnly("com.github.recloudstream.cloudstream:library:v4.8.0")
     // Plugins show their own settings and Cloudflare check on our activity.
     implementation("androidx.appcompat:appcompat:1.7.1")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.recyclerview:recyclerview:1.4.0")
+    fullOnly("com.google.android.material:material:1.12.0")
+    fullOnly("androidx.recyclerview:recyclerview:1.4.0")
     // Newer plugins draw those screens in Compose. Runtime only: nothing here uses it.
-    runtimeOnly(platform("androidx.compose:compose-bom:2025.09.01"))
-    runtimeOnly("androidx.compose.material3:material3")
-    runtimeOnly("androidx.activity:activity-compose:1.10.1")
+    if (!storeEdition) {
+        runtimeOnly(platform("androidx.compose:compose-bom:2025.09.01"))
+        runtimeOnly("androidx.compose.material3:material3")
+        runtimeOnly("androidx.activity:activity-compose:1.10.1")
+    }
     // CloudStream plugins/extractors use coroutines on the IO dispatcher.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:$extensionCoroutines")
     // compileOnly: lets our clean-room CloudflareKiller implement okhttp3.Interceptor.
@@ -238,21 +270,21 @@ dependencies {
     //
     // Pinned to what okhttp core actually resolves to here (4.12.0 -> 5.3.2,
     // dragged in transitively); these must move together with it.
-    implementation("com.squareup.okhttp3:okhttp-brotli:5.3.2")
-    implementation("com.squareup.okhttp3:okhttp-zstd:5.3.2")
+    fullOnly("com.squareup.okhttp3:okhttp-brotli:5.3.2")
+    fullOnly("com.squareup.okhttp3:okhttp-zstd:5.3.2")
     // DNS over HTTPS, for the setting of the same name. Same version pin, same
     // reason. See ExtensionDns.
-    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.3.2")
+    fullOnly("com.squareup.okhttp3:okhttp-dnsoverhttps:5.3.2")
 
     // Aniyomi extension runtime (Android-only). Extension APKs compile against the
     // stub `extensions-lib` as compileOnly, so the host app must supply the real
     // runtime + these libraries at DexClassLoader time. See docs/ANIYOMI_INTEGRATION.md.
-    implementation("org.jetbrains.kotlin:kotlin-reflect:2.2.20")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$extensionSerialization")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json-okio:$extensionSerialization")
-    implementation("org.jsoup:jsoup:$extensionJsoup")
-    implementation("io.reactivex:rxjava:1.3.8")
-    implementation("androidx.preference:preference-ktx:1.2.1")
+    fullOnly("org.jetbrains.kotlin:kotlin-reflect:2.2.20")
+    fullOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:$extensionSerialization")
+    fullOnly("org.jetbrains.kotlinx:kotlinx-serialization-json-okio:$extensionSerialization")
+    fullOnly("org.jsoup:jsoup:$extensionJsoup")
+    fullOnly("io.reactivex:rxjava:1.3.8")
+    fullOnly("androidx.preference:preference-ktx:1.2.1")
     // JS engine for Aniyomi extractors that deobfuscate links (QuickJS).
     //
     // The published app.cash.quickjs:quickjs-android:0.9.2 with its native
@@ -264,14 +296,14 @@ dependencies {
     // -Wl,-z,max-page-size=16384. Extensions compile against the
     // app.cash.quickjs API, so it has to stay this library and this version.
     // The upstream artifact is excluded below so nothing brings it back.
-    implementation(files("libs/quickjs-android-0.9.2-16k.aar"))
+    fullOnly(files("libs/quickjs-android-0.9.2-16k.aar"))
     implementation("androidx.annotation:annotation:1.9.1")
 
     // Local HTTP bridge: lets a desktop soplay client reach the on-device
     // extension hosts when this app runs on a local emulator/device. The server
     // is started only in debug builds (BuildConfig.DEBUG gate in MainActivity).
     // See BridgeServer.kt + docs/DESKTOP_EXTENSIONS_PLAN.md.
-    implementation("org.nanohttpd:nanohttpd:2.3.1")
+    fullOnly("org.nanohttpd:nanohttpd:2.3.1")
 
     // Embedded torrent streaming server (Go, via gomobile). Same artifact
     // CloudStream ships; it descends from YouROK/TorrServer through
@@ -290,7 +322,7 @@ dependencies {
     // golang/mobile cd096645 (its last commit before that release) and NDK
     // r28. Its eleven JNI entry points match the original's, and every class
     // signature it calls back into matches, apart from the upstream patches.
-    implementation(files("libs/torrentserver-7861970-16k.aar"))
+    fullOnly(files("libs/torrentserver-7861970-16k.aar"))
 }
 
 // See the quickjs and torrentserver entries in dependencies: the 16 KB-aligned

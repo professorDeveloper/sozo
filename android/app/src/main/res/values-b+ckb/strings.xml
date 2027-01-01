@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="open_repo_file">دامەزراندنی کۆگای پێوەکراو لە Sozo</string>
     <string name="widget_small_label">بەردەوامبوون لە سەیرکردن</string>
     <string name="widget_small_description">ئەوەی سەیرت دەکرد، لە کوێ وەستایت، و بەردەوامییەکەت.</string>
     <string name="widget_medium_label">بەردەوامبوون و ئەڵقەی دواتر</string>

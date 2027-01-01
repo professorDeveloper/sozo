@@ -10,15 +10,17 @@
 #   --terms-url URL, --privacy-url URL
 #               the legal pages of this edition (SOZO_TERMS_URL, SOZO_PRIVACY_URL);
 #               a build needs both, a dry run or --prepare does not
+#   --build-number N
+#               in place of the one in pubspec.yaml; Apple takes each number once
 #   --dry-run   print the commands and files, run nothing
 #   --prepare   make and check the build copy, then stop before building
 #
-# The build runs on a temporary copy of the committed HEAD, so this checkout is
-# never edited and there is nothing to restore if the build fails.
+# The build runs on a temporary copy of the committed HEAD.
 set -euo pipefail
 
 usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
-fail() { echo "error: $*" >&2; exit 1; }
+# shellcheck source=tool/store/common.sh
+source "$(dirname "$0")/store/common.sh"
 
 team=${SOZO_TEAM_ID:-}
 bundle=${SOZO_BUNDLE_ID:-}
@@ -26,6 +28,7 @@ terms=${SOZO_TERMS_URL:-}
 privacy=${SOZO_PRIVACY_URL:-}
 dry=0
 prepare=0
+number=
 
 while (($#)); do
   case $1 in
@@ -33,6 +36,7 @@ while (($#)); do
     --bundle-id) bundle=${2:-}; shift 2 || fail "--bundle-id needs a value" ;;
     --terms-url) terms=${2:-}; shift 2 || fail "--terms-url needs a value" ;;
     --privacy-url) privacy=${2:-}; shift 2 || fail "--privacy-url needs a value" ;;
+    --build-number) number=${2:-}; shift 2 || fail "--build-number needs a value" ;;
     --dry-run) dry=1; shift ;;
     --prepare) prepare=1; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -46,9 +50,9 @@ if [[ -z $team || -z $bundle ]]; then
 fi
 [[ $team =~ ^[A-Z0-9]{10}$ ]] || fail "'$team' is not an Apple team id (10 letters and digits)"
 [[ $bundle =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || fail "'$bundle' is not a bundle id"
-for url in "$terms" "$privacy"; do
-  [[ -z $url || $url =~ ^https://[A-Za-z0-9./_-]+$ ]] || fail "'$url' is not an https address"
-done
+check_url "$terms"
+check_url "$privacy"
+[[ -z $number || $number =~ ^[1-9][0-9]*$ ]] || fail "'$number' is not a build number"
 
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 out="$root/build/store"
@@ -63,47 +67,10 @@ fi
 src="$work/src"
 plist="$src/ios/Runner/Info.plist"
 
-quoted() {
-  if [[ $1 =~ ^[A-Za-z0-9_./:=@%+,-]+$ ]]; then
-    printf ' %s' "$1"
-  else
-    printf " '%s'" "${1//\'/\'\\\'\'}"
-  fi
-}
+((dry || prepare)) || need_legal_pages
 
-run() {
-  local word
-  printf '+'
-  for word in "$@"; do quoted "$word"; done
-  printf '\n'
-  ((dry)) || "$@"
-}
-
-write() {
-  local path=$1 text
-  text=$(cat)
-  printf '+ write %s\n%s\n' "$path" "$(sed 's/^/    /' <<<"$text")"
-  ((dry)) || printf '%s\n' "$text" >"$path"
-}
-
-if [[ -n $(git -C "$root" status --porcelain --untracked-files=no) ]]; then
-  echo "note: uncommitted changes are not part of this build, only HEAD is" >&2
-fi
-# Without them the app would open the public legal pages, which link to the
-# other Sozo downloads.
-if [[ -z $terms || -z $privacy ]] && ((!dry && !prepare)); then
-  fail "--terms-url and --privacy-url are required: the pages of this edition"
-fi
-
-# --- The copy -----------------------------------------------------------------
-
-run git -C "$root" archive --format=tar --output="$work/src.tar" HEAD
-run mkdir -p "$src"
-run tar -xf "$work/src.tar" -C "$src"
-# Declared as an asset, so it ships readable inside the app. This edition needs
-# none of its keys: analytics stays off without one, and the privacy answers
-# given to Apple say so.
-run touch "$src/.env"
+copy_head
+strip_assets
 
 # --- What this edition does not declare ----------------------------------------
 
@@ -136,12 +103,6 @@ run plutil -replace NSPhotoLibraryAddUsageDescription \
 for strings in "$root"/ios/Runner/*.lproj/InfoPlist.strings; do
   lang=$(basename "$(dirname "$strings")" .lproj)
   run plutil -remove NSPhotoLibraryAddUsageDescription "$src/ios/Runner/$lang.lproj/InfoPlist.strings"
-done
-
-# Extension runtimes, their site patches, the TV channel logos, and posters this
-# edition has no right to show: it has its own in assets/posters.
-for asset in assets/js/ assets/lnreader/patches/ assets/onboarding/ assets/onboarding/channels/; do
-  run sed -i '' "\\#^ *- $asset\$#d" "$src/pubspec.yaml"
 done
 
 # --- Signing and the compile-time switch ----------------------------------------
@@ -178,9 +139,7 @@ if ((!dry)); then
   for key in UTImportedTypeDeclarations CFBundleDocumentTypes LSSupportsOpeningDocumentsInPlace; do
     ! plutil -extract "$key" raw "$plist" >/dev/null 2>&1 || fail "$key is still in Info.plist"
   done
-  ! grep -Eq 'assets/(js|lnreader|onboarding)' "$src/pubspec.yaml" || fail "an extension asset is still in pubspec.yaml"
   ! grep -rq 'QR' "$plist" "$src"/ios/Runner/*.lproj/InfoPlist.strings || fail "a permission text still mentions the TV QR code"
-  [[ ! -s $src/.env ]] || fail "the .env copy is not empty"
   plutil -lint "$plist" "$work/ExportOptions.plist" "$src"/ios/Runner/*.lproj/InfoPlist.strings >/dev/null
 fi
 if ((prepare)); then
@@ -196,9 +155,7 @@ else
   cd "$src"
 fi
 run flutter pub get --enforce-lockfile
-defines=(--dart-define=SOZO_STORE=true)
-[[ -z $terms ]] || defines+=(--dart-define=SOZO_TERMS_URL="$terms")
-[[ -z $privacy ]] || defines+=(--dart-define=SOZO_PRIVACY_URL="$privacy")
+store_defines
 run env XCODE_XCCONFIG_FILE="$work/store.xcconfig" \
   flutter build ipa --release "${defines[@]}" \
   --export-options-plist="$work/ExportOptions.plist"

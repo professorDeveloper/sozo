@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sample content for the widget picker's preview: free films only. -->
+    <string name="widget_preview_title">His Girl Friday</string>
+    <string name="widget_preview_sub">48 min</string>
+    <string name="widget_preview_title_0">His Girl Friday</string>
+    <string name="widget_preview_sub_0">48 min</string>
+    <string name="widget_preview_title_1">Charade</string>
+    <string name="widget_preview_sub_1">1 h 12 min</string>
+    <string name="widget_preview_title_2">The General</string>
+    <string name="widget_preview_sub_2">20 min</string>
+    <string name="widget_preview_next">Night of the Living Dead</string>
+</resources>

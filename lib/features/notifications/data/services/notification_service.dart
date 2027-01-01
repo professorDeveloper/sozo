@@ -11,6 +11,7 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
@@ -38,9 +39,13 @@ class NotificationService {
   static bool get _android => defaultTargetPlatform == TargetPlatform.android;
   static bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
 
-  /// False on iPhone and iPad, where no push arrives yet: all they have is
-  /// what the app finds while it is open and what it scheduled itself.
-  static bool get pushReaches => !_ios;
+  /// The store build has no Firebase project behind it.
+  static bool get _push => _android && !kStoreEdition;
+
+  /// False on iPhone and iPad and in the store edition, where no push arrives:
+  /// all they have is what the app finds while it is open and what it scheduled
+  /// itself.
+  static bool get pushReaches => !_ios && !kStoreEdition;
 
   NotificationPrefsStore? _prefs;
   PrimingCooldown? _cooldown;
@@ -170,7 +175,7 @@ class NotificationService {
     }
     // Push is Android-only here, but the LOCAL plugin is what schedules airing
     // reminders — so iOS initialises it even though it never registers for FCM.
-    if (_android && Firebase.apps.isEmpty) {
+    if (_push && Firebase.apps.isEmpty) {
       await Firebase.initializeApp();
     }
     tz.initializeTimeZones();
@@ -417,7 +422,7 @@ class NotificationService {
     // Every platform initialises: the local plugin is what schedules airing
     // reminders, and this is the only startup call that reaches it.
     await ensureInitialized();
-    if (!_android) return;
+    if (!_push) return;
 
     final token = await FirebaseMessaging.instance.getToken();
     if (token != null) {
@@ -448,7 +453,7 @@ class NotificationService {
   /// in; the server now unlinks the row and keeps it, so broadcasts continue
   /// and only that account's personal notifications stop.
   Future<void> unregister() async {
-    if (!_android) return;
+    if (!_push) return;
     final token = _registeredToken ??
         await FirebaseMessaging.instance.getToken();
     if (token == null || token.isEmpty) return;

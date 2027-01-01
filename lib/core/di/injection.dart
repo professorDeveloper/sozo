@@ -15,7 +15,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
-import 'package:soplay/core/system/platform_utils.dart' show isTvPlatform;
+import 'package:soplay/core/system/platform_utils.dart'
+    show hasFirebase, isTvPlatform;
 import 'package:soplay/features/onboarding/data/genre_catalog.dart';
 import 'package:soplay/features/onboarding/data/onboarding_store.dart';
 import 'package:soplay/features/onboarding/data/picked_for_you.dart';
@@ -928,7 +929,7 @@ Future<void> configureDependencies() async {
       dio: getIt<Dio>(),
       deviceKey: () => getIt<HiveService>().supportDeviceKey,
       // Push is Android-only in this app (NotificationService.setup).
-      pushToken: () async => Platform.isAndroid
+      pushToken: () async => hasFirebase
           ? await FirebaseMessaging.instance.getToken()
           : null,
     ),

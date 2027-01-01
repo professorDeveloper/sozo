@@ -1,17 +1,18 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/theme/app_theme.dart';
 import 'package:soplay/core/widgets/item_appear.dart';
 import 'package:soplay/features/automation/data/auto_download_service.dart';
+import 'package:soplay/features/notifications/data/services/notification_service.dart';
 import 'package:soplay/features/tracker/data/release_feed_store.dart';
 import 'package:soplay/features/tracker/data/release_watch.dart';
 import 'package:soplay/features/tracker/domain/release_entry.dart';
@@ -572,9 +573,11 @@ class _EmptyFeed extends StatelessWidget {
         ItemAppear(
           index: 2,
           child: Text(
-            defaultTargetPlatform == TargetPlatform.iOS
-                ? 'release_notify.ios_feed_empty_body'.tr()
-                : 'release_notify.feed_empty_body'.tr(),
+            kStoreEdition
+                ? 'tracker.ios_following_empty'.tr()
+                : NotificationService.pushReaches
+                ? 'release_notify.feed_empty_body'.tr()
+                : 'release_notify.ios_feed_empty_body'.tr(),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textSecondary,

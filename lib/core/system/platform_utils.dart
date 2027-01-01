@@ -5,6 +5,8 @@ import 'package:adaptive_platform_ui/adaptive_platform_ui.dart'
     show PlatformInfo;
 import 'package:flutter/services.dart';
 
+import 'package:soplay/core/edition/edition.dart';
+
 /// Resolved once at startup by [initTvPlatform]. Never mutated afterwards.
 ///
 /// Defaults to `false` so every read before (or without) resolution takes the
@@ -86,6 +88,10 @@ bool get isDesktopPlatform =>
 /// removed it on purpose (player_page.controls.dart drops PiP, the touch lock
 /// and orientation lock there).
 bool get isAndroidPlatform => !kIsWeb && Platform.isAndroid;
+
+/// Firebase carries push and crash reports, on Android only. The store build has
+/// no Firebase project behind it, and any use of its plugins throws there.
+bool get hasFirebase => !kStoreEdition && isAndroidPlatform;
 
 bool get isIosPlatform => !kIsWeb && Platform.isIOS;
 
