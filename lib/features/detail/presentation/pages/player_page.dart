@@ -14,6 +14,7 @@ import 'package:soplay/core/system/share_sheet.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:soplay/core/player/hls_variants.dart';
 import 'package:soplay/core/player/quality_preference.dart';
+import 'package:soplay/core/player/download_server.dart';
 import 'package:soplay/core/player/range_relay.dart';
 import 'package:soplay/core/player/stream_cloudflare.dart';
 import 'package:soplay/core/player/url_signer.dart';
@@ -348,8 +349,9 @@ class _PlayerPageState extends State<PlayerPage>
   /// signed or transformed CDN refuses it without the proxy.
   ({String url, Map<String, String> headers})? _downloadUpstream;
 
-  /// The film's own address while [_videoUrl] is [RangeRelay]'s, which only
-  /// this device can open and only while the app runs.
+  /// The film's own address while [_videoUrl] is [RangeRelay]'s or
+  /// [DownloadServer]'s, which only this device can open and only while the
+  /// app runs.
   String? _relayedUrl;
   String? get _publicUrl => _relayedUrl ?? _videoUrl;
 

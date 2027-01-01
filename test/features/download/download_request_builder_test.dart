@@ -178,6 +178,44 @@ void main() {
     },
   );
 
+  test('an episode keeps what its source is asked with', () async {
+    final built = await _builder(
+      media: const Success(
+        MediaResolveEntity(videoUrl: 'https://cdn/7.mp4', headers: {}),
+      ),
+    ).quietVideo(_title, _ep);
+    expect(built.request!.mediaRef, 'ref-7');
+  });
+
+  test('a refused mirror is replaced by itself, its height, or any', () {
+    MediaResolveEntity listed(List<VideoSourceEntity> sources) =>
+        MediaResolveEntity(
+          videoUrl: sources.first.videoUrl,
+          headers: const {},
+          videoSources: sources,
+        );
+    const old = 'https://a/480.m3u8?t=1';
+    String pick(List<VideoSourceEntity> sources) =>
+        DownloadRequestBuilder.replacementFor(
+          listed(sources),
+          url: old,
+          height: 480,
+        ).url;
+
+    final full = _source('1080p', 1080, url: 'https://b/1080.m3u8');
+    final other = _source('480p', 480, url: 'https://b/480.m3u8');
+    final signed = _source('480p', 480, url: 'https://a/480.m3u8?t=2');
+    final dead = _source('480p', 480, url: old);
+    expect(pick([full, other, signed]), signed.videoUrl);
+    expect(pick([dead, full, other]), other.videoUrl);
+    expect(pick([dead, full]), full.videoUrl);
+    expect(pick([dead]), old);
+
+    // One path for every quality, told apart by the query.
+    final big = _source('1080p', 1080, url: 'https://a/480.m3u8?t=2&q=1080');
+    expect(pick([big, signed]), signed.videoUrl);
+  });
+
   test('an empty or failed resolve is resolveFailed', () async {
     final failed = await _builder().quietVideo(_title, _ep);
     expect(failed.failure, DownloadBuildFailure.resolveFailed);

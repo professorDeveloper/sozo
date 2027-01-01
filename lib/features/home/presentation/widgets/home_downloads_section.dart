@@ -7,10 +7,10 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
-import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/usecases/get_downloads_usecase.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
+import 'package:soplay/features/download/presentation/download_player_args.dart';
 import 'package:soplay/features/home/presentation/widgets/home_movie_section.dart';
 import 'package:soplay/features/home/presentation/widgets/home_shared_widgets.dart';
 import 'package:soplay/features/manga/domain/entities/reader_args.dart';
@@ -144,8 +144,8 @@ class _DownloadCard extends StatelessWidget {
     // Asked for, not assumed. A row can still say "downloaded" for a file that
     // has gone — an SD card pulled, a cleaner app — and the honest answer is to
     // say so and send the viewer to the screen that can fix it.
-    final path = downloads.pathOf(item);
-    if (path == null) {
+    final args = downloadPlayerArgs(item);
+    if (args == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('downloads.file_missing_retry'.tr()),
@@ -155,21 +155,7 @@ class _DownloadCard extends StatelessWidget {
       context.push('/downloads');
       return;
     }
-    context.push(
-      '/player',
-      extra: PlayerArgs(
-        title: item.isSerial && item.episodeNumber != null
-            ? '${item.title} · ${'home.ep_number'.tr(args: ['${item.episodeNumber}'])}'
-            : item.title,
-        provider: item.provider,
-        headers: const {},
-        contentUrl: item.contentUrl,
-        thumbnail: downloads.thumbnailOf(item) ?? item.thumbnailUrl,
-        movieUrl: item.isHls ? Uri.file(path).toString() : path,
-        type: item.isHls ? 'hls' : null,
-        showDownloadAction: false,
-      ),
-    );
+    context.push('/player', extra: args);
   }
 
   @override

@@ -51,7 +51,7 @@ void main() {
       final from = media.indexOf('void _schedulePreviewWarm(');
       expect(
         media.substring(from, from + 250),
-        contains('if (_relayedUrl != null) return;'),
+        contains('if (_relayedUrl != null && !_playsDownload) return;'),
       );
     });
   });

@@ -162,6 +162,12 @@ class DownloadBackgroundSession with WidgetsBindingObserver {
 
   Future<void> cancelAll() => _invoke<void>('cancelAll');
 
+  /// Free bytes on the iPhone, counting what the system would clear away for a
+  /// download. Null when it does not say.
+  ///
+  /// To decide with, not to show: the privacy manifest declares no more.
+  Future<int?> freeBytes() => _invoke<int>('freeBytes');
+
   Future<T?> _invoke<T>(String method, [Map<String, Object?>? args]) async {
     if (!isSupported) return null;
     try {

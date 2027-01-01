@@ -13,6 +13,7 @@ import 'package:soplay/core/network/external_dio.dart';
 import 'package:soplay/core/network/media_request_headers.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
 import 'package:soplay/features/detail/domain/playback/wakelock_holds.dart';
 import 'package:soplay/features/detail/domain/usecases/get_pages_usecase.dart';
 import 'package:soplay/features/download/data/datasources/download_background_session.dart';
@@ -33,6 +34,7 @@ import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/entities/storage_usage.dart';
 import 'package:soplay/features/download/domain/offline_relink.dart';
 import 'package:soplay/features/download/domain/repositories/download_repository.dart';
+import 'package:soplay/features/download/domain/usecases/download_request_builder.dart';
 import 'package:soplay/features/manga/domain/entities/manga_page_entity.dart';
 import 'package:soplay/features/manga/domain/entities/manga_pages_entity.dart';
 
@@ -114,6 +116,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
   /// [_running] until the transfer lets go of it, and [_requeue] refuses a
   /// running download. [_launch] empties this set when the slot frees.
   final Set<String> _held = <String>{};
+
+  /// Queued again after their link was refused: the source is asked for a new
+  /// one before they start.
+  final Set<String> _deadLinks = <String>{};
 
   /// What the Android service writes in `error` on a transfer it stopped
   /// itself — the phone left Wi-Fi, or Android 15's time cap expired.
@@ -290,18 +296,39 @@ class DownloadRepositoryImpl implements DownloadRepository {
       episodeLabel: request.episodeLabel,
       pageUrls: request.pageUrls,
       imageHeaders: request.imageHeaders,
+      mediaRef: request.mediaRef,
       chapterRef: request.chapterRef,
       chapterIndex: request.chapterIndex,
     );
+
+    if (existing != null && !_goesOn(existing, item)) await _discard(item.id);
 
     // Persisted as pending BEFORE it starts, so it appears in the list the
     // moment it is accepted. A queued download that stays invisible until a
     // slot frees looks like a button that did nothing.
     await _local.put(item);
+    _deadLinks.remove(item.id);
     _queue.add(item.id);
     _pump();
     _keepSubtitles(request);
     return EnqueueOutcome.started;
+  }
+
+  /// Whether [after] can add to what is on disk of [before]: it is the same
+  /// file. The height counts because a master playlist is one link for every
+  /// quality.
+  static bool _goesOn(DownloadItem before, DownloadItem after) =>
+      before.kind == after.kind &&
+      before.videoHeight == after.videoHeight &&
+      DownloadRequestBuilder.sameFile(before.sourceUrl, after.sourceUrl);
+
+  /// Lets go of everything there is of [id], here and with the system. One file
+  /// put together from two does not play.
+  Future<void> _discard(String id) async {
+    _retries.remove(id)?.cancel();
+    await _dropCarried(id);
+    await _native.forget(id);
+    await _storage.deleteItem(id);
   }
 
   /// A `completed` row whose file is gone is not a reason to refuse a new
@@ -348,13 +375,16 @@ class DownloadRepositoryImpl implements DownloadRepository {
     required bool resetAttempts,
     bool first = false,
   }) async {
-    if (_running.contains(item.id) ||
-        _queue.contains(item.id) ||
-        _carried.containsKey(item.id)) {
-      return;
+    if (_queue.contains(item.id) || _carried.containsKey(item.id)) return;
+    final stopping = _running.contains(item.id);
+    if (stopping) {
+      if (item.status.isActive) return;
+      // Stopped a moment ago and not let go of yet: it goes on once it is.
+      _held.add(item.id);
     }
     // Whatever the viewer asked for a moment ago, they are asking for this now.
     _pendingIntent.remove(item.id);
+    if (item.needsNewLink) _deadLinks.add(item.id);
     await _local.put(
       _stamp(
         item.copyWith(
@@ -365,6 +395,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
         ),
       ),
     );
+    if (stopping) return;
     first ? _queue.insert(0, item.id) : _queue.add(item.id);
     _pump();
   }
@@ -875,10 +906,19 @@ class DownloadRepositoryImpl implements DownloadRepository {
   Future<void> _start(DownloadItem item, {bool offline = false}) async {
     var current = _stamp(item.copyWith(status: DownloadStatus.downloading));
     if (!offline) {
+      current = await _renewLink(current);
       current = await _resolveMangaPages(current);
       current = await _cacheThumbnail(current);
+      // All of that can take a while, and the viewer may have stopped it.
+      if (!_isWanted(item.id)) {
+        // The poster may have brought a removed download's folder back.
+        if (_local.get(item.id) == null) await _storage.deleteItem(item.id);
+        return;
+      }
+      _held.remove(item.id);
     }
     await _local.put(current, notify: true);
+    if (!_isWanted(item.id)) return;
 
     // A novel chapter stays in-process even on Android.
     //
@@ -894,6 +934,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
     }
     await _startInProcess(current, offline: offline);
   }
+
+  /// Whether the row still asks to be downloaded: not removed, not stopped.
+  bool _isWanted(String id) => _local.get(id)?.status.isActive ?? false;
 
   /// The headers a video transfer goes out with: the ones the player sends
   /// for the same url (see [mediaRequestHeaders]), the item's own on top.
@@ -921,6 +964,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     unawaited(_native.requestNotificationPermission());
 
     await _storage.ensureDir(item.id);
+    if (!_isWanted(item.id)) return;
     final started = await _native.start(
       id: item.id,
       title: item.title,
@@ -1143,6 +1187,12 @@ class DownloadRepositoryImpl implements DownloadRepository {
     for (final state in states) {
       final item = _local.get(state.id);
       if (item == null) continue;
+      // Not handed over yet: this is about the run before, and as the row it
+      // would stop the next one from starting.
+      if (state.status != 'completed' &&
+          (_queue.contains(state.id) || _running.contains(state.id))) {
+        continue;
+      }
 
       final reported = switch (state.status) {
         'completed' => DownloadStatus.completed,
@@ -1501,7 +1551,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
     // downloads moved to an SD card, asking about internal storage is asking
     // about the wrong disk.
     final free = await _storage.freeBytesOrUnknown(
-      () => _native.freeBytes(path: _storage.base),
+      () async =>
+          await _native.freeBytes(path: _storage.base) ??
+          await _background.freeBytes(),
     );
     if (free != null) {
       // Zero included, and deliberately: `getUsableSpace` answering zero means
@@ -1510,14 +1562,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
       return free > _headroomBytes;
     }
 
-    // Nobody answered, which on iOS is every single time — the free-space probe
-    // goes through the Android-only download channel, so there is no guard on
-    // iPhone at all and a 4 GB film is accepted onto a phone with 700 MB left,
-    // fills the disk and dies with ENOSPC an hour later. What can be said
-    // honestly is this: once a transfer has reported that the disk is full, it
-    // is full until something is removed, so the next download is refused
-    // instead of repeating the hour. Making this a real guard needs the host to
-    // answer `freeSpaceBytes` on iOS as well.
+    // Nobody answered, as on a desktop. What can be said honestly is this: once
+    // a transfer has reported that the disk is full, it is full until something
+    // is removed, so the next download is refused instead of running into the
+    // same wall.
     return !_diskRanOut;
   }
 
@@ -1775,6 +1823,62 @@ class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   // --- helpers -------------------------------------------------------------
+
+  /// Asks the source for the link again when the last one was refused. A
+  /// source that gives none leaves the row as it was, to fail the same way.
+  Future<DownloadItem> _renewLink(DownloadItem item) async {
+    final ref = item.mediaRef;
+    if (!_deadLinks.remove(item.id) || ref == null) return item;
+    try {
+      final resolved = await getIt<DownloadRequestBuilder>().resolveVideo(
+        EpisodeEntity(
+          episode: item.episodeNumber ?? 1,
+          label: item.episodeLabel ?? '',
+          mediaRef: ref,
+        ),
+        provider: item.provider,
+      );
+      final media = resolved.media;
+      if (media == null) return item;
+      final pick = DownloadRequestBuilder.replacementFor(
+        media,
+        url: item.sourceUrl,
+        height: item.videoHeight,
+      );
+      final request = DownloadRequest.video(
+        contentUrl: item.contentUrl,
+        provider: item.provider,
+        title: item.title,
+        sourceUrl: pick.url,
+        type: pick.type,
+      );
+      final kind = request.kind!;
+      // A playlist goes by the height the viewer picked in it, whatever its
+      // source calls the whole of it.
+      final keepsHeight =
+          (kind == DownloadKind.hls || item.videoHeight == null) &&
+          DownloadRequestBuilder.sameFile(item.sourceUrl, pick.url);
+      final renewed = item.copyWith(
+        sourceUrl: pick.url,
+        headers: pick.headers,
+        videoHeight: keepsHeight ? null : pick.height,
+        kind: kind,
+        unit: DownloadUnit.forKind(kind),
+        relativePath: DownloadLayout.artefactFor(
+          item.id,
+          kind: kind,
+          extension: DownloadLayout.videoExtensionFor(pick.url),
+        ),
+      );
+      if (_goesOn(item, renewed)) return renewed;
+      if (!_isWanted(item.id)) return item;
+      await _discard(item.id);
+      return renewed.copyWith(completedUnits: 0, totalUnits: 0, sizeBytes: 0);
+    } catch (e) {
+      debugPrint('[downloads] no new link for ${item.id}: $e');
+      return item;
+    }
+  }
 
   /// Resolves a chapter's pages before the transfer needs them.
   ///

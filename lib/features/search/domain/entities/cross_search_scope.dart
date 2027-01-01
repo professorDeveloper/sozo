@@ -45,8 +45,8 @@ class CrossSearchScope {
 
   /// Drops ids that are no longer installed. Narrowing to nothing widens back
   /// to [all] rather than leaving a search with no legs at all. An explicit set
-  /// stays explicit even if it names every installed source: changing it into
-  /// quick search on the next launch would silently apply the 60-source cap.
+  /// stays explicit even if it names every installed source: one installed
+  /// later was not chosen.
   CrossSearchScope pruned(List<ProviderEntity> providers) {
     if (ids == null) return this;
     final installed = providers.map((p) => p.id).toSet();

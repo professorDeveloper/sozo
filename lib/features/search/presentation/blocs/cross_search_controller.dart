@@ -302,27 +302,36 @@ class CrossSearchController extends ChangeNotifier {
     // field inside the loop meant that a query typed mid-run made the next
     // iteration fetch page 2 of the NEW query and append it to the OLD leg.
     final q = _query;
-    for (final leg in pending) {
-      final next = await engine.searchProvider(
-        leg.provider,
-        q,
-        page: leg.page + 1,
-      );
-      if (token != _token) return;
-      if (next.status != ProviderSearchStatus.ok) continue;
-      final seen = {for (final m in leg.items) '${m.provider}::${m.url}'};
-      _results[leg.provider.id] = leg.copyWith(
-        items: [
-          ...leg.items,
-          for (final m in next.items)
-            if (seen.add('${m.provider}::${m.url}')) m,
-        ],
-        page: next.page,
-        totalPages: next.totalPages,
-      );
-      _remerge();
-      notifyListeners();
-    }
+    final queue = List.of(pending);
+    await Future.wait([
+      for (var i = 0; i < CrossSearchEngine.defaultConcurrency; i++)
+        () async {
+          while (queue.isNotEmpty && token == _token) {
+            await _loadMoreOf(queue.removeAt(0), q, token);
+          }
+        }(),
+    ]);
+    if (token == _token) _flushNow();
+  }
+
+  Future<void> _loadMoreOf(ProviderSearchResult leg, String q, int token) async {
+    final next = await engine.searchProvider(
+      leg.provider,
+      q,
+      page: leg.page + 1,
+    );
+    if (token != _token || next.status != ProviderSearchStatus.ok) return;
+    final seen = {for (final m in leg.items) '${m.provider}::${m.url}'};
+    _results[leg.provider.id] = leg.copyWith(
+      items: [
+        ...leg.items,
+        for (final m in next.items)
+          if (seen.add('${m.provider}::${m.url}')) m,
+      ],
+      page: next.page,
+      totalPages: next.totalPages,
+    );
+    _scheduleFlush();
   }
 
   void _run(String q) {

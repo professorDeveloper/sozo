@@ -11,7 +11,6 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
-import 'package:soplay/features/detail/domain/entities/player_args.dart';
 import 'package:soplay/features/download/data/datasources/download_native_data_source.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
@@ -26,6 +25,7 @@ import 'package:soplay/features/download/domain/usecases/remove_download_usecase
 import 'package:soplay/features/download/domain/usecases/verify_downloads_usecase.dart';
 import 'package:soplay/features/download/presentation/bloc/downloads_bloc.dart';
 import 'package:soplay/features/download/presentation/download_messages.dart';
+import 'package:soplay/features/download/presentation/download_player_args.dart';
 import 'package:soplay/features/download/presentation/widgets/download_group_tile.dart';
 import 'package:soplay/features/download/presentation/widgets/download_location_tile.dart';
 import 'package:soplay/features/download/presentation/widgets/downloads_empty_state.dart';
@@ -34,7 +34,6 @@ import 'package:soplay/features/download/presentation/widgets/downloaded_titles_
 import 'package:soplay/features/download/presentation/widgets/downloads_toolbar.dart';
 import 'package:soplay/features/download/presentation/widgets/downloads_view_switch.dart';
 import 'package:soplay/features/download/presentation/widgets/relink_source_sheet.dart';
-import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/manga/domain/entities/reader_args.dart';
 import 'package:soplay/features/profile/presentation/widgets/settings_tiles.dart';
@@ -337,7 +336,6 @@ class _DownloadsViewState extends State<_DownloadsView> {
   /// to end in "File not found" with nothing to do next.
   void _open(BuildContext context, DownloadItem item) {
     final bloc = context.read<DownloadsBloc>();
-    final downloads = getIt<GetDownloadsUseCase>();
 
     if (item.status == DownloadStatus.missing) {
       bloc.add(DownloadsRetryRequested(item.id));
@@ -351,12 +349,8 @@ class _DownloadsViewState extends State<_DownloadsView> {
       return;
     }
 
-    if (item.isSerial && item.episodeNumber != null) {
-      if (_playSeries(context, item)) return;
-    }
-
-    final path = downloads.pathOf(item);
-    if (path == null) {
+    final args = downloadPlayerArgs(item);
+    if (args == null) {
       // The file went away between the sweep and this tap — an SD card pulled,
       // a cleaner app, a restore mid-session. Fix the row and offer the only
       // thing that can help.
@@ -365,63 +359,7 @@ class _DownloadsViewState extends State<_DownloadsView> {
       _snack(context, 'downloads.file_missing_retry'.tr());
       return;
     }
-
-    context.push(
-      '/player',
-      extra: PlayerArgs(
-        // The series title alone: history and the trackers key on it, and the
-        // player adds the episode itself from offlineEpisodeNumber below.
-        title: item.title,
-        provider: item.provider,
-        headers: const {},
-        contentUrl: item.contentUrl,
-        thumbnail: downloads.thumbnailOf(item) ?? item.thumbnailUrl,
-        movieUrl: item.isHls ? Uri.file(path).toString() : path,
-        type: item.isHls ? 'hls' : null,
-        showDownloadAction: false,
-        // Recorded as the episode it is, not as a film under the series url.
-        offlineEpisodeNumber: item.isSerial ? item.episodeNumber : null,
-        offlineEpisodeLabel: item.isSerial ? item.episodeLabel : null,
-      ),
-    );
-  }
-
-  /// An episode opens with its downloaded siblings as the run, so next and
-  /// previous step through what is on disk.
-  bool _playSeries(BuildContext context, DownloadItem item) {
-    final downloads = getIt<GetDownloadsUseCase>();
-    final siblings = [
-      for (final d in downloads.completedOf(item.groupKey))
-        if (!d.isManga && d.episodeNumber != null) d,
-    ];
-    final index = siblings.indexWhere((d) => d.id == item.id);
-    if (index < 0 || downloads.pathOf(item) == null) return false;
-    final resume = getIt<HistoryService>().get(
-      item.contentUrl,
-      episodeNumber: item.episodeNumber,
-    );
-    context.push(
-      '/player',
-      extra: PlayerArgs(
-        title: item.title,
-        provider: item.provider,
-        headers: const {},
-        contentUrl: item.contentUrl,
-        thumbnail: downloads.thumbnailOf(item) ?? item.thumbnailUrl,
-        episodes: [
-          for (final d in siblings)
-            EpisodeEntity(
-              episode: d.episodeNumber!,
-              label: d.episodeLabel ?? '',
-              mediaRef: '',
-            ),
-        ],
-        initialEpisodeIndex: index,
-        resumePosition: Duration(milliseconds: resume?.positionMs ?? 0),
-        showDownloadAction: false,
-      ),
-    );
-    return true;
+    context.push('/player', extra: args);
   }
 
   void _openTitle(BuildContext context, DownloadedTitle title) {

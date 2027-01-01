@@ -591,6 +591,7 @@ extension _PlayerHistory on _PlayerPageState {
         isSerial: widget.args.isSerial,
         episodeNumber: widget.args.isSerial && ep != null ? ep.episode : null,
         episodeLabel: ep?.label,
+        mediaRef: ep?.mediaRef ?? widget.args.mediaRef,
         // The episode's subtitles go with it, the one on screen switched on
         // offline.
         subtitles: List.of(_subtitles),

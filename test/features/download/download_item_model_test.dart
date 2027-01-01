@@ -198,4 +198,23 @@ void main() {
     expect(restored.attempts, 2);
     expect(restored.relativePath, original.relativePath);
   });
+
+  test('a row keeps what its source is asked with, and may have none', () {
+    const row = DownloadItem(
+      id: 'd1',
+      contentUrl: 'https://example.test/show',
+      provider: 'anilist',
+      title: 'Show',
+      sourceUrl: 'https://example.test/ep1.mp4',
+      relativePath: 'downloads/d1/video.mp4',
+      createdAt: 1,
+      mediaRef: 'ep-1',
+    );
+    final json = DownloadItemModel.toJson(row);
+    expect(DownloadItemModel.fromJson(json).mediaRef, 'ep-1');
+    expect(DownloadItemModel.fromJson(json..remove('mediaRef')).mediaRef, null);
+    // Another source cannot be asked with it.
+    final moved = row.rekeyed(id: 'd2', contentUrl: 'x', provider: 'other');
+    expect(moved.mediaRef, isNull);
+  });
 }

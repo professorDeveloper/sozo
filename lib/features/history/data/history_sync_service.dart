@@ -81,6 +81,21 @@ class HistorySyncService {
     _running = true;
     final done = _idle = Completer<void>();
     try {
+      // A delete made while the request was out finds this run busy and has no
+      // other to go with.
+      final ok = await _exchange();
+      for (var i = 0; ok && i < 2 && _readTombstones().isNotEmpty; i++) {
+        if (!await _exchange()) break;
+      }
+      return ok;
+    } finally {
+      _running = false;
+      done.complete();
+    }
+  }
+
+  Future<bool> _exchange() async {
+    try {
       final since = _state.get(ProfileScope.key(_cursorKey)) as String?;
       final pushedAt = (_state.get(ProfileScope.key(_pushedAtKey)) as num?)?.toInt() ?? 0;
       final tombstones = _readTombstones();
@@ -104,7 +119,7 @@ class HistorySyncService {
       final result = await _remote.sync(items: outgoing, since: since);
       // Signed out meanwhile: these are rows of the account that left.
       if (left != _left) return false;
-      await _applyRemote(result.items);
+      await _applyRemote(result.items, told: tombstones);
       if (result.achievements.isNotEmpty) {
         onAchievements?.call(result.achievements);
       }
@@ -116,17 +131,23 @@ class HistorySyncService {
           .map((e) => DateTime.tryParse(e.watchedAt ?? '')?.millisecondsSinceEpoch ?? 0)
           .fold<int>(pushedAt, (a, b) => b > a ? b : a);
       await _state.put(ProfileScope.key(_pushedAtKey), highest);
-      await _state.delete(ProfileScope.key(_tombstonesKey));
+      final untold = _untold(tombstones);
+      if (untold.isEmpty) {
+        await _state.delete(ProfileScope.key(_tombstonesKey));
+      } else {
+        await _state.put(ProfileScope.key(_tombstonesKey), jsonEncode(untold));
+      }
       return true;
     } catch (_) {
       // Offline or signed out. Tombstones are deliberately kept: they must
       // survive until a sync actually accepts them.
       return false;
-    } finally {
-      _running = false;
-      done.complete();
     }
   }
+
+  /// The deletes recorded since [told] was sent.
+  Map<String, String> _untold(Map<String, String> told) =>
+      _readTombstones()..removeWhere((key, at) => told[key] == at);
 
   int _left = 0;
 
@@ -225,7 +246,10 @@ class HistorySyncService {
 
   // ─── applying the server's answer ──────────────────────────────────────────
 
-  Future<void> _applyRemote(List<HistorySyncItem> items) async {
+  Future<void> _applyRemote(
+    List<HistorySyncItem> items, {
+    required Map<String, String> told,
+  }) async {
     if (items.isEmpty) return;
     final byKey = {
       for (final item in _local.getAll())
@@ -238,12 +262,18 @@ class HistorySyncService {
       final local = byKey[key];
 
       if (remote.isDeleted) {
-        if (local != null) await _local.remove(local.storageKey);
+        if (local != null) await _local.dropDeleted(local.storageKey);
         continue;
       }
 
       final watchedAt =
           DateTime.tryParse(remote.watchedAt ?? '')?.millisecondsSinceEpoch ?? 0;
+
+      // Deleted here while the answer was on its way.
+      final deletedAt = DateTime.tryParse(_untold(told)[key] ?? '');
+      if (deletedAt != null && watchedAt <= deletedAt.millisecondsSinceEpoch) {
+        continue;
+      }
 
       if (local != null) {
         // A row this phone already has: take the newer position only.

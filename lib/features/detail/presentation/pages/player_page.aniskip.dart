@@ -272,10 +272,9 @@ extension _PlayerAlternateSources on _PlayerPageState {
   /// download has no other source, and a Cloudflare page or a codec this
   /// phone can still try another way each have their own button.
   bool _worthMoving() {
-    final url = _videoUrl ?? '';
     if (kStoreEdition) return false;
     if (_isLive || _inParty || widget.args.title.trim().isEmpty) return false;
-    if (url.startsWith('/') || url.startsWith('file:')) return false;
+    if (_playsDownload) return false;
     if (_canTryMpv || _cfWall != null) return false;
     if (isCloudflareError(_errorRaw ?? _errorMessage)) return false;
     if (_errorMessage == 'player.auto_switch_stopped'.tr()) return false;

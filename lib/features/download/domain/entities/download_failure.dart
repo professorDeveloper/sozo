@@ -12,7 +12,8 @@ enum DownloadFailureKind {
   network('network', retryable: true),
 
   /// The host refused: 401/403, or a token that has expired. The link has to
-  /// be resolved again, which means playing the title once.
+  /// be resolved again (see `DownloadItem.needsNewLink`), which means playing
+  /// the title once when the row does not know how.
   refused('refused', retryable: false),
 
   /// 404 / 410 — the file has moved or gone.
@@ -42,6 +43,13 @@ enum DownloadFailureKind {
   /// Whether trying the same thing again can plausibly work.
   final bool retryable;
 
+  /// What a link that has expired is answered with: a refusal, nothing, or
+  /// the site's own page.
+  bool get linkIsDead =>
+      this == DownloadFailureKind.refused ||
+      this == DownloadFailureKind.gone ||
+      this == DownloadFailureKind.notMedia;
+
   String get messageKey => 'downloads.error.$id';
 
   static DownloadFailureKind fromId(String? id) {
@@ -65,19 +73,25 @@ enum DownloadFailureKind {
         l.contains('disk full')) {
       return DownloadFailureKind.noSpace;
     }
-    if (l.contains('403') || l.contains('401') || l.contains('forbidden')) {
-      return DownloadFailureKind.refused;
-    }
-    if (l.contains('404') || l.contains('410') || l.contains('not found')) {
-      return DownloadFailureKind.gone;
-    }
+    // Before the statuses: these quote hosts, addresses and ports, which may
+    // have a 403 in them. The last four are Android's own words.
     if (l.contains('timeout') ||
         l.contains('timed out') ||
         l.contains('connection') ||
         l.contains('socket') ||
         l.contains('unreachable') ||
-        l.contains('network')) {
+        l.contains('network') ||
+        l.contains('resolve host') ||
+        l.contains('no address associated') ||
+        l.contains('failed to connect') ||
+        l.contains('end of stream')) {
       return DownloadFailureKind.network;
+    }
+    if (l.contains('403') || l.contains('401') || l.contains('forbidden')) {
+      return DownloadFailureKind.refused;
+    }
+    if (l.contains('404') || l.contains('410') || l.contains('not found')) {
+      return DownloadFailureKind.gone;
     }
     // The engines say "not media" when they mean it. A bare "html" also
     // matched segment urls inside a network error — vidapi's `page-3.html`,

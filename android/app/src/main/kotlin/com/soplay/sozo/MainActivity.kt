@@ -360,7 +360,8 @@ class MainActivity : FlutterAppCompatActivity() {
                 // write, which is not the same as the partition's free space on
                 // a device with a storage quota.
                 "freeSpaceBytes" -> {
-                    val dir = filesDir ?: cacheDir
+                    val dir = call.argument<String>("path")?.let { java.io.File(it) }?.takeIf { it.exists() }
+                        ?: filesDir ?: cacheDir
                     result.success(dir?.usableSpace ?: 0L)
                 }
                 "cancelDownload" -> {

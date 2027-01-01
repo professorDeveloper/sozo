@@ -40,6 +40,7 @@ abstract final class DownloadItemModel {
     'episodeLabel': item.episodeLabel,
     'pageUrls': item.pageUrls,
     'imageHeaders': item.imageHeaders,
+    'mediaRef': ?item.mediaRef,
     'chapterRef': item.chapterRef,
     'chapterIndex': item.chapterIndex,
     'failure': item.failure?.id,
@@ -157,6 +158,7 @@ abstract final class DownloadItemModel {
               )
               .toList() ??
           const [],
+      mediaRef: _stringOrNull(json['mediaRef']),
       chapterRef: _stringOrNull(json['chapterRef']),
       chapterIndex: _intOrNull(json['chapterIndex']),
       failure: json['failure'] == null

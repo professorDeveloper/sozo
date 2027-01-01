@@ -112,11 +112,12 @@ class HistoryService {
     final box = _box;
     final direct =
         _decode(key, box.get(key)) ?? _decode(contentUrl, box.get(contentUrl));
-    if (direct != null) return direct;
-    if (episodeIndex == null && episodeNumber == null) {
-      return _getLatestForContent(contentUrl);
-    }
-    return null;
+    if (episodeIndex != null || episodeNumber != null) return direct;
+    // A series can have a row under its own url as well: downloaded episodes
+    // were once filed there as films.
+    final episode = _getLatestForContent(contentUrl);
+    if (direct == null || episode == null) return direct ?? episode;
+    return episode.watchedAt > direct.watchedAt ? episode : direct;
   }
 
   /// Every episode NUMBER of [contentUrl] that history holds a row for.
@@ -230,6 +231,14 @@ class HistoryService {
   Future<void> remove(String key) async {
     final item = _read(key);
     if (item != null) await _rememberDeleted([item]);
+    await _box.delete(key);
+    _invalidate(key);
+    revision.value++;
+  }
+
+  /// Removes a row the account has already deleted: [remove] would record it
+  /// as a new delete and send it back.
+  Future<void> dropDeleted(String key) async {
     await _box.delete(key);
     _invalidate(key);
     revision.value++;

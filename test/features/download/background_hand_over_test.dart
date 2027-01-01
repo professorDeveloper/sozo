@@ -25,6 +25,7 @@ import 'package:soplay/features/download/data/storage/download_storage.dart';
 import 'package:soplay/features/download/domain/entities/download_failure.dart';
 import 'package:soplay/features/download/domain/entities/download_request.dart';
 import 'package:soplay/features/download/domain/entities/download_status.dart';
+import 'package:soplay/features/download/domain/repositories/download_repository.dart';
 
 const _site = 'http://cdn.test';
 const _pieceBytes = 16 * 1024 * 1024;
@@ -49,6 +50,7 @@ class _Phone {
   final lost = <String>{};
   bool held = false;
   bool away = false;
+  int? free;
 
   /// What happens before `start` is answered.
   Future<void> Function(String id)? onStart;
@@ -64,6 +66,8 @@ class _Phone {
     switch (call.method) {
       case 'isAway':
         return away;
+      case 'freeBytes':
+        return free;
       case 'start':
         final id = args['id'] as String;
         starts[id] = args.cast<Object?, Object?>();
@@ -282,6 +286,25 @@ void main() {
     await repo.enqueue(request);
     return request.id;
   }
+
+  test('a nearly full iPhone is told so before the download starts', () async {
+    handle = (r) async => r.response.add([1, 2, 3]);
+    Future<EnqueueOutcome> ask() => repo.enqueue(
+      DownloadRequest.video(
+        contentUrl: 'https://site.test/film',
+        provider: 'p',
+        title: 'Film',
+        sourceUrl: '$_site/film.mp4',
+      ),
+    );
+    phone.free = 200 * 1024 * 1024;
+    expect(await ask(), EnqueueOutcome.noSpace);
+    expect(repo.items(), isEmpty);
+    expect(hits, isEmpty);
+
+    phone.free = 900 * 1024 * 1024;
+    expect(await ask(), EnqueueOutcome.started);
+  });
 
   group('one file', () {
     final film = Uint8List.fromList(
@@ -762,6 +785,25 @@ video.m3u8
       );
       whole(id, '/v/index');
       expect(repo.byId(id)!.totalUnits, count);
+    });
+
+    test('in another quality nothing of the first is used, nor what the system '
+        'had got of it', () async {
+      final id = await started('/v/index.m3u8');
+      await leave();
+      await _until(() => phone.files(id).isNotEmpty, 'the hand-over');
+      await goHome();
+      gate.complete();
+      for (final file in phone.files(id).take(3).toList()) {
+        expect(await phone.fetch(file), isTrue);
+      }
+      await repo.pause(id);
+      expect(phone.handed, isEmpty);
+      await comeBack();
+
+      await download('/w/index.m3u8');
+      await completed(id);
+      whole(id, '/w/index');
     });
 
     test('an episode with its own sound and key is finished without the source '

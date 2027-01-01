@@ -316,10 +316,9 @@ class DownloadStorage {
   ///
   /// `statSync` on a directory does not carry free space and Dart has no
   /// portable API for it, so the number has to come from the host. Android
-  /// answers through the platform channel the downloader already uses. **iOS
-  /// answers nothing at all** — `DownloadNativeDataSource` is Android-only —
-  /// so there the answer is null, and a caller that treats null as room is
-  /// claiming a guard it does not have.
+  /// and iOS answer through the platform channels their downloaders already
+  /// use. A desktop answers nothing, so there it is null, and a caller that
+  /// treats null as room is claiming a guard it does not have.
   Future<int?> freeBytesOrUnknown(Future<int?> Function() platformProbe) async {
     try {
       return await platformProbe();
