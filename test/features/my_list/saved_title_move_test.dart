@@ -8,6 +8,7 @@ import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/features/auth/data/models/user_model.dart';
 import 'package:soplay/features/detail/domain/services/saved_title_mover.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_event.dart';
@@ -41,6 +42,8 @@ class _Hive implements HiveService {
   bool signedIn = true;
   @override
   bool get isLoggedIn => signedIn;
+  @override
+  UserModel? getUser() => null;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
