@@ -25,6 +25,8 @@ class _Hive implements HiveService {
 }
 
 class _Service implements WatchPartyService {
+  @override
+  final ValueNotifier<Set<String>> hidden = ValueNotifier(const {});
   final errorCtrl = StreamController<String>.broadcast(sync: true);
   @override
   final state = ValueNotifier(PartyState.empty);

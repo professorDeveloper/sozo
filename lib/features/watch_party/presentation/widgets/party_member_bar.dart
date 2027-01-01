@@ -108,22 +108,29 @@ class PartyMemberBar extends StatelessWidget {
         const SizedBox(height: 12),
         SizedBox(
           height: 76,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: members.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (context, i) {
-              final m = members[i];
-              final isMe = myUserId != null && m.userId == myUserId;
-              final tile = _MemberTile(member: m, isMe: isMe);
-              if (isMe || myUserId == null) return tile;
-              return HoverTap(
-                borderRadius: 12,
-                onTap: () => _openMenu(context, m),
-                onLongPress: () => _openMenu(context, m),
-                child: tile,
-              );
-            },
+          child: ValueListenableBuilder(
+            valueListenable: service.hidden,
+            builder: (context, hidden, _) => ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: members.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) {
+                final m = members[i];
+                final isMe = myUserId != null && m.userId == myUserId;
+                final tile = _MemberTile(
+                  member: m,
+                  isMe: isMe,
+                  hidden: hidden.contains(m.userId),
+                );
+                if (isMe || myUserId == null) return tile;
+                return HoverTap(
+                  borderRadius: 12,
+                  onTap: () => _openMenu(context, m),
+                  onLongPress: () => _openMenu(context, m),
+                  child: tile,
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -132,22 +139,28 @@ class PartyMemberBar extends StatelessWidget {
 }
 
 class _MemberTile extends StatelessWidget {
-  const _MemberTile({required this.member, required this.isMe});
+  const _MemberTile({
+    required this.member,
+    required this.isMe,
+    required this.hidden,
+  });
 
   final PartyMember member;
   final bool isMe;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
+    final name = hidden ? '' : (member.username ?? '').trim();
     final author = CommentAuthor(
       id: member.userId,
-      username: member.username ?? '',
-      photoURL: member.photoURL,
+      username: name,
+      photoURL: hidden ? null : member.photoURL,
     );
     final label = isMe
         ? 'watch_party.you'.tr()
-        : (member.username ?? '').trim().isNotEmpty
-        ? member.username!.trim()
+        : name.isNotEmpty
+        ? name
         : '—';
 
     return SizedBox(

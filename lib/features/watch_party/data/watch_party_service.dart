@@ -44,7 +44,10 @@ class WatchPartyService with WidgetsBindingObserver {
   final ValueNotifier<List<PartyChatMessage>> chatLog =
       ValueNotifier<List<PartyChatMessage>>(const <PartyChatMessage>[]);
   static const int _chatLogMax = 200;
-  final Set<String> _hidden = <String>{};
+
+  /// Whom this viewer blocked while in a party: no messages, name or picture.
+  final ValueNotifier<Set<String>> hidden =
+      ValueNotifier<Set<String>>(const <String>{});
 
   final PartyClock clock = PartyClock();
   final PartyWaitPolicy waitPolicy = PartyWaitPolicy();
@@ -455,15 +458,15 @@ class WatchPartyService with WidgetsBindingObserver {
     });
   }
 
-  /// Takes what [userId] wrote out of the chat, and what they write next.
-  void hideMessagesOf(String userId) {
-    _hidden.add(userId);
+  /// Takes [userId] out of the chat, now and later, and out of the strip.
+  void hidePerson(String userId) {
+    hidden.value = {...hidden.value, userId};
     chatLog.value = _shown(chatLog.value);
   }
 
   List<PartyChatMessage> _shown(List<PartyChatMessage> log) => [
         for (final m in log)
-          if (m.isSystem || !_hidden.contains(m.userId)) m,
+          if (m.isSystem || !hidden.value.contains(m.userId)) m,
       ];
 
   void _appendLog(PartyChatMessage msg) {
@@ -634,7 +637,7 @@ class WatchPartyService with WidgetsBindingObserver {
       // Legacy fallback for a server that doesn't echo the clientId.
       return;
     }
-    if (_hidden.contains(msg.userId)) return;
+    if (hidden.value.contains(msg.userId)) return;
     _appendLog(msg);
     if (!_chatCtrl.isClosed) _chatCtrl.add(msg);
   }
@@ -773,6 +776,7 @@ class WatchPartyService with WidgetsBindingObserver {
     _socket.dispose();
     state.dispose();
     chatLog.dispose();
+    hidden.dispose();
     _chatCtrl.close();
     _reactionCtrl.close();
     _contentCtrl.close();
