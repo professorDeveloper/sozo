@@ -272,6 +272,7 @@
     "untitled": "Başlıksız",
     "empty_title": "Burada henüz bir şey yok",
     "empty_subtitle": "Başka bir kaynak seç ya da yenilemek için aşağı çek.",
+    "refresh_failed": "Yenilenemedi",
     "list_empty_title": "Bu liste boş",
     "list_empty_subtitle": "Şu an bu bölümde gösterilecek bir şey yok.",
     "suggest_add": "Ekle",

@@ -272,6 +272,7 @@
     "untitled": "Sem título",
     "empty_title": "Ainda não há nada aqui",
     "empty_subtitle": "Escolha outra fonte, ou puxe para atualizar.",
+    "refresh_failed": "Não foi possível atualizar",
     "list_empty_title": "Esta lista está vazia",
     "list_empty_subtitle": "Nada para mostrar nesta seção agora.",
     "suggest_add": "Adicionar",

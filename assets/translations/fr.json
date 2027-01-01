@@ -272,6 +272,7 @@
     "untitled": "Sans titre",
     "empty_title": "Rien ici pour l’instant",
     "empty_subtitle": "Choisis une autre source, ou tire vers le bas pour actualiser.",
+    "refresh_failed": "Impossible d’actualiser",
     "list_empty_title": "Cette liste est vide",
     "list_empty_subtitle": "Rien à afficher dans cette section pour le moment.",
     "suggest_add": "Ajouter",

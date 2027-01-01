@@ -272,6 +272,7 @@
     "untitled": "Zonder titel",
     "empty_title": "Hier staat nog niets",
     "empty_subtitle": "Kies een andere bron, of trek omlaag om te verversen.",
+    "refresh_failed": "Kon niet verversen",
     "list_empty_title": "Deze lijst is leeg",
     "list_empty_subtitle": "Voor dit onderdeel valt nu niets te tonen.",
     "suggest_add": "Toevoegen",

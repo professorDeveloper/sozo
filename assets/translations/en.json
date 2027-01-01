@@ -275,6 +275,7 @@
     "untitled": "Untitled",
     "empty_title": "Nothing here yet",
     "empty_subtitle": "Pick another source, or pull to refresh.",
+    "refresh_failed": "Couldn't refresh",
     "list_empty_title": "This list is empty",
     "list_empty_subtitle": "Nothing to show for this section right now.",
     "suggest_add": "Add to Home",

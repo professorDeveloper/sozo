@@ -275,6 +275,7 @@
     "untitled": "Không tiêu đề",
     "empty_title": "Chưa có gì ở đây",
     "empty_subtitle": "Hãy chọn nguồn khác hoặc kéo xuống để làm mới.",
+    "refresh_failed": "Không thể làm mới",
     "list_empty_title": "Danh sách này trống",
     "list_empty_subtitle": "Hiện chưa có gì để hiển thị trong mục này.",
     "suggest_add": "Thêm",

@@ -29,7 +29,10 @@ import 'package:soplay/core/system/startup_prompts.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_bloc.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_event.dart';
 import 'package:soplay/features/home/presentation/bloc/home/home_state.dart';
+import 'package:soplay/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:soplay/features/auth/presentation/bloc/auth_state.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_bloc.dart';
+import 'package:soplay/features/profile/presentation/bloc/provider_event.dart';
 import 'package:soplay/features/profile/presentation/bloc/provider_state.dart';
 import 'package:soplay/features/search/presentation/blocs/search_bloc.dart';
 import 'package:showcaseview/showcaseview.dart';
@@ -78,6 +81,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   /// reads as "every tab is already built".
   final Set<TabId> _shownTabs = <TabId>{};
 
+  StreamSubscription<AuthState>? _authSub;
+
   // ---- Android TV shell state (unused on phone/desktop) ----
   /// Scope owning the rail's buttons. `requestFocus()` on it restores the rail
   /// item the D-pad last sat on, which is how BACK returns from the content.
@@ -115,6 +120,12 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     // old source's rows and Search kept the old source's genre grid, whose
     // tiles then browsed the NEW source with the OLD source's slugs.
     _hiveService.currentProviderChanged.addListener(_onProviderStored);
+    final auth = context.read<AuthBloc?>();
+    var signedIn = auth?.state is AuthLoaded;
+    _authSub = auth?.stream.listen((state) {
+      if (signedIn && state is AuthInitial) _onSignedOut();
+      signedIn = state is AuthLoaded;
+    });
     // Reflect the persisted nav-style preference into the shared notifier the
     // nav listens to (so it renders correctly on first frame).
     NavPrefs.navStyle.value = _hiveService.navStyle;
@@ -208,10 +219,17 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     ShowcaseView.getNamed(_showcaseScope).unregister();
     _tvRailScope.dispose();
     _hiveService.currentProviderChanged.removeListener(_onProviderStored);
+    unawaited(_authSub?.cancel());
     for (final n in _tvTabScopes.values) {
       n.dispose();
     }
     super.dispose();
+  }
+
+  /// 18+ went off with the account, and its rows and sources go with it.
+  void _onSignedOut() {
+    context.read<ProviderBloc>().add(const ProviderLoad());
+    context.read<HomeBloc>().add(HomeLoad(silent: true));
   }
 
   /// The source changed underneath us, outside [ProviderBloc].

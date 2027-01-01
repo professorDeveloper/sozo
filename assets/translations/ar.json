@@ -272,6 +272,7 @@
     "untitled": "بدون عنوان",
     "empty_title": "لا شيء هنا بعد",
     "empty_subtitle": "اختر مصدراً آخر، أو اسحب للتحديث.",
+    "refresh_failed": "تعذّر التحديث",
     "list_empty_title": "هذه القائمة فارغة",
     "list_empty_subtitle": "لا يوجد ما يُعرض في هذا القسم حالياً.",
     "suggest_add": "إضافة",

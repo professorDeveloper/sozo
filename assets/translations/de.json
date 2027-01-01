@@ -272,6 +272,7 @@
     "untitled": "Ohne Titel",
     "empty_title": "Hier ist noch nichts",
     "empty_subtitle": "Wähle eine andere Quelle oder zieh zum Aktualisieren.",
+    "refresh_failed": "Aktualisieren nicht möglich",
     "list_empty_title": "Diese Liste ist leer",
     "list_empty_subtitle": "Für diesen Bereich gibt es gerade nichts zu zeigen.",
     "suggest_add": "Hinzufügen",
