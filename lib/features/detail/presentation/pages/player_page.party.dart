@@ -307,7 +307,9 @@ extension _PlayerParty on _PlayerPageState {
       final expected = pb.expectedPositionAt(DateTime.now());
       final actual = c.value.position.inMilliseconds / 1000.0;
       if (PartyRules.needsSeek(actual, expected)) {
-        await c.seekTo(Duration(milliseconds: (expected * 1000).round()));
+        final to = Duration(milliseconds: (expected * 1000).round());
+        await c.seekTo(to);
+        if (!c.seekRefused.value) _noteMoved(to);
       }
       if (PartyRules.needsRateChange(_playbackSpeed, pb.rate)) {
         // setState, not a bare assignment: the bottom bar prints _playbackSpeed
@@ -337,6 +339,35 @@ extension _PlayerParty on _PlayerPageState {
     }
   }
 
+  /// Moves this page on to what the party watches now, or its place is written
+  /// down as the last episode's. What the page has no episode for goes into no
+  /// row at all.
+  void _followPartyTo(PartyContent content) {
+    final here =
+        content.provider == widget.args.provider &&
+        content.contentUrl == widget.args.contentUrl;
+    var index = here
+        ? _episodes.indexWhere((e) => e.mediaRef == content.mediaRef)
+        : -1;
+    if (index < 0 && here && content.episode != null) {
+      index = _episodes.indexWhere((e) => e.episode == content.episode);
+    }
+    final known =
+        index >= 0 ||
+        (_episodes.isEmpty && content.mediaRef == widget.args.mediaRef);
+    if (known &&
+        !_partyElsewhere &&
+        (_episodes.isEmpty || index == _episodeIndex)) {
+      return;
+    }
+    _forgetPlace();
+    _partyElsewhere = !known;
+    _countedComplete = false;
+    _endHandled = false;
+    _endOfStream.reset();
+    if (index >= 0) setState(() => _window = _window.at(index));
+  }
+
   /// Guest side: a new content identity arrived. Re-resolve the stream ON THIS
   /// DEVICE (never reuse a peer's URL), then start playback aligned to the
   /// party's current position/rate.
@@ -349,6 +380,8 @@ extension _PlayerParty on _PlayerPageState {
 
     final cap = await PartyResolveGate.canResolve(provider);
     if (!mounted) return;
+    _leaveEpisode();
+    _followPartyTo(content);
     if (!cap.ok) {
       // This device cannot resolve the provider (missing plugin/extension).
       // Stop the old stream (otherwise its audio keeps playing behind the
