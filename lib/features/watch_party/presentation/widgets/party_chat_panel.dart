@@ -5,6 +5,7 @@ import 'package:soplay/core/ui/desktop_input.dart';
 import 'package:soplay/features/comments/domain/entities/comment_author.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_avatar.dart';
 import 'package:soplay/features/social/domain/social_models.dart';
+import 'package:soplay/features/social/presentation/conduct.dart';
 import 'package:soplay/features/watch_party/data/watch_party_service.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_chat_message.dart';
 import 'package:soplay/features/watch_party/presentation/widgets/party_person_menu.dart';
@@ -62,9 +63,10 @@ class _PartyChatPanelState extends State<PartyChatPanel> {
     );
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
+    if (!await agreesToConduct(context) || !mounted) return;
     widget.service.sendChat(text);
     _controller.clear();
   }

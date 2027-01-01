@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:soplay/core/constants/legal_links.dart';
 import 'package:soplay/core/edition/edition.dart';
@@ -212,7 +213,7 @@ class AboutSection extends StatelessWidget {
             ),
           ],
         ),
-        if (kStoreEdition) const _DataCredits(),
+        const _DataCredits(),
         if (!kStoreEdition) ...[
           const SizedBox(height: 16),
           Row(
@@ -252,17 +253,36 @@ class _DataCredits extends StatelessWidget {
   static const _tmdbNotice =
       'This product uses the TMDB API but is not endorsed or certified by TMDB.';
 
+  /// Names and licences, as the licences ask: assets/posters/CREDITS.md.
+  static const _posterNotice =
+      'Classic film posters: Wikimedia Commons. Big Buck Bunny, Cosmos '
+      'Laundromat, Elephants Dream, Sintel, Tears of Steel: © Blender '
+      'Foundation, CC BY. Sita Sings the Blues: Nina Paley, CC BY-SA 3.0.';
+
   @override
   Widget build(BuildContext context) {
+    const style = TextStyle(
+      color: AppColors.textHint,
+      fontSize: 12,
+      height: 1.45,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-      child: Text(
-        '${'edition.credits'.tr()}\n$_tmdbNotice',
-        style: const TextStyle(
-          color: AppColors.textHint,
-          fontSize: 12,
-          height: 1.45,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (kStoreEdition) ...[
+            SvgPicture.asset(
+              'assets/icons/tmdb_logo.svg',
+              height: 14,
+              semanticsLabel: 'TMDB',
+            ),
+            const SizedBox(height: 10),
+            Text('${'edition.credits'.tr()}\n$_tmdbNotice', style: style),
+            const SizedBox(height: 10),
+          ],
+          const Text(_posterNotice, style: style),
+        ],
       ),
     );
   }

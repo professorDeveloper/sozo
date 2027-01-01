@@ -33,6 +33,10 @@ class Edition {
       full ||
       id != null && (id == _deviceFile || _providerPrefixes.any(id.startsWith));
 
+  /// Whether a title of [id] may offer Play. In the store build a catalogue
+  /// only describes its titles.
+  bool plays(String id) => full || !id.startsWith('cat:');
+
   /// The rows of a saved or synced list this build can open. The rest stay
   /// stored, because the account is shared with builds that can.
   List<T> only<T>(List<T> items, String? Function(T) provider) => full

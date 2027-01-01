@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
+import 'package:soplay/features/social/presentation/conduct.dart';
 
 class CommentCompose extends StatefulWidget {
   /// The server's limit, in UTF-16 units: an emoji counts as two or more.
@@ -72,6 +73,7 @@ class _CommentComposeState extends State<CommentCompose> {
   Future<void> _submit() async {
     final text = _controller.text.trim();
     if (text.isEmpty || widget.submitting) return;
+    if (!await agreesToConduct(context) || !mounted) return;
     await widget.onSubmit(text);
     if (!mounted) return;
     _controller.clear();

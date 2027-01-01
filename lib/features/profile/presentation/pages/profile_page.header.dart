@@ -100,7 +100,10 @@ class _GuestContent extends StatelessWidget {
           const SizedBox(height: 8),
           _Benefit(
             icon: Icons.local_fire_department_rounded,
-            text: 'profile.guest_benefit_streak'.tr(),
+            text: (kStoreEdition
+                    ? 'edition.guest_streak'
+                    : 'profile.guest_benefit_streak')
+                .tr(),
           ),
           const SizedBox(height: 8),
           _Benefit(

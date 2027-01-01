@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/localization/line_height.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/system/platform_utils.dart';
@@ -39,7 +40,7 @@ class _OnboardingKindsPageState extends State<OnboardingKindsPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    for (final k in TasteKind.values) {
+    for (final k in TasteKind.offered) {
       for (final p in k.posters.take(3)) {
         precacheImage(ResizeImage(AssetImage(p), width: 300), context);
       }
@@ -73,12 +74,12 @@ class _OnboardingKindsPageState extends State<OnboardingKindsPage> {
       body: LayoutBuilder(
         builder: (context, box) {
           final wide = box.maxWidth >= 600 || box.maxWidth > box.maxHeight;
-          final columns = wide ? 4 : 2;
+          final columns = wide ? math.min(4, TasteKind.offered.length) : 2;
           const gap = 12.0;
           const pad = 20.0;
           final cardW =
               (box.maxWidth - pad * 2 - gap * (columns - 1)) / columns;
-          final rows = TasteKind.values.length ~/ columns;
+          final rows = TasteKind.offered.length ~/ columns;
           final headingRoom = 150 * MediaQuery.textScalerOf(context).scale(1);
           final fitH = (box.maxHeight - headingRoom - gap * (rows - 1)) / rows;
           final scale = MediaQuery.textScalerOf(context).scale(1);
@@ -91,14 +92,18 @@ class _OnboardingKindsPageState extends State<OnboardingKindsPage> {
               children: [
                 OnboardingHeading(
                   title: 'onboarding.kinds_title'.tr(),
-                  subtitle: 'onboarding.kinds_subtitle'.tr(),
+                  subtitle:
+                      (kStoreEdition
+                              ? 'edition.kinds_subtitle'
+                              : 'onboarding.kinds_subtitle')
+                          .tr(),
                 ),
                 const SizedBox(height: 20),
                 Wrap(
                   spacing: gap,
                   runSpacing: gap,
                   children: [
-                    for (final (i, kind) in TasteKind.values.indexed)
+                    for (final (i, kind) in TasteKind.offered.indexed)
                       SizedBox(
                         width: cardW,
                         height: cardH,
@@ -108,7 +113,10 @@ class _OnboardingKindsPageState extends State<OnboardingKindsPage> {
                           child: KindCard(
                             kind: kind,
                             selected: kinds.contains(kind),
-                            primary: kinds.isNotEmpty && kinds.first == kind,
+                            primary:
+                                !kStoreEdition &&
+                                kinds.isNotEmpty &&
+                                kinds.first == kind,
                             dimmed: kinds.isNotEmpty && !kinds.contains(kind),
                             autofocus: isTvPlatform && i == 0,
                             onTap: () => _toggle(kind),
@@ -300,6 +308,11 @@ class _CardFace extends StatelessWidget {
           ),
         ),
         switch (kind) {
+          // No anime poster is free to use.
+          TasteKind.anime when kStoreEdition => _DrawnArt(
+            kind: kind,
+            painter: _HalftonePainter(accent),
+          ),
           TasteKind.anime || TasteKind.movies => _PosterFan(
             posters: kind.posters.take(3).toList(),
           ),

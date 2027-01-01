@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:soplay/core/player/media_controller.dart'
     show nativeLanguageName;
 import 'package:soplay/features/archive/data/archive_client.dart';
+import 'package:soplay/features/archive/data/archive_poster_store.dart';
 import 'package:soplay/features/archive/domain/archive_files.dart';
 import 'package:soplay/features/archive/domain/archive_item.dart';
+import 'package:soplay/features/archive/domain/archive_posters.dart';
 import 'package:soplay/features/archive/domain/archive_rights.dart';
 import 'package:soplay/features/archive/domain/archive_shelves.dart';
 import 'package:soplay/features/archive/domain/archive_text.dart';
@@ -21,7 +23,10 @@ class ArchiveBridge {
     ArchiveClient? client,
     String Function(String key)? label,
     DateTime Function()? now,
+    Future<void> Function()? placePosters,
   }) : _client = client ?? ArchiveClient(),
+       _placePosters =
+           placePosters ?? (() => ArchivePosterStore.place(imageUrl)),
        _label = label ?? ((k) => k.tr()),
        _now = now ?? DateTime.now,
        _rights = ArchiveRights(now: now);
@@ -41,6 +46,7 @@ class ArchiveBridge {
   final String Function(String key) _label;
   final DateTime Function() _now;
   final ArchiveRights _rights;
+  final Future<void> Function() _placePosters;
 
   Map<String, dynamic> provider() => {
     'id': providerId,
@@ -115,6 +121,7 @@ class ArchiveBridge {
       _client.search(_rights.query(shelf.query), page: page, rows: pageSize);
 
   Future<Map<String, dynamic>> getMainPage() async {
+    final posters = _placePosters();
     final shelves = ArchiveShelf.values.where((s) => s.home).toList();
     final found = <ArchiveShelf, List<Map<String, dynamic>>>{};
     Object? failure;
@@ -144,9 +151,10 @@ class ArchiveBridge {
             'items': cards.take(_shelfSize).toList(),
           },
     ];
+    await posters;
     return {
       'provider': providerId,
-      'banner': _banner(found[ArchiveShelf.mostWatched] ?? const []),
+      'banner': _banner(_bannerFilms(found)),
       'sections': sections,
       if (sections.isEmpty)
         'error': describe(
@@ -170,6 +178,24 @@ class ArchiveBridge {
         },
       ],
     };
+  }
+
+  /// The films with a poster to fill the screen with. The Archive's own frames
+  /// stand in only when there are too few.
+  List<Map<String, dynamic>> _bannerFilms(
+    Map<ArchiveShelf, List<Map<String, dynamic>>> found,
+  ) {
+    final seen = <Object?>{};
+    final films = [
+      for (final shelf in ArchiveShelf.values)
+        for (final card in found[shelf] ?? const <Map<String, dynamic>>[])
+          if (ArchivePosters.has(card['externalId'] as String?) &&
+              seen.add(card['externalId']))
+            card,
+    ];
+    return films.length < _bannerSize
+        ? found[ArchiveShelf.mostWatched] ?? const []
+        : films;
   }
 
   /// A different handful of the best-known films each day.

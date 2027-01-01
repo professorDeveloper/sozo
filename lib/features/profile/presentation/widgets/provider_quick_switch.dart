@@ -677,8 +677,7 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
     final items = [...favorites, ..._arrange(_rest)];
     // Counted over the rows this sheet is showing, so "Hide down sources · N"
     // takes away N rows.
-    final downCount =
-        _downCountOf(_shownFavorites) + _downCountOf(_rest);
+    final downCount = _downCountOf(_shownFavorites) + _downCountOf(_rest);
     final catalogues = Catalogue.forMode(widget.mode);
     final searchExtent = _SearchBarHeader.extentFor(context);
     _alignToCurrent(controller, items);
@@ -726,15 +725,16 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _title(context),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: _ModeSegments(
-                            keys: _chipKeys,
-                            active: widget.mode,
-                            pending: _pendingMode,
-                            onTap: _pickMode,
+                        if (!kStoreEdition)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: _ModeSegments(
+                              keys: _chipKeys,
+                              active: widget.mode,
+                              pending: _pendingMode,
+                              onTap: _pickMode,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -779,15 +779,16 @@ class ProviderQuickSwitchSheetState extends State<ProviderQuickSwitchSheet> {
                                 extent: searchExtent,
                               ),
                             ),
-                          SliverToBoxAdapter(
-                            child: SourceScopeMenu(
-                              counts: _counts,
-                              scope: _liveScope,
-                              dense: true,
-                              onPick: (picked) =>
-                                  setState(() => _scope = picked),
+                          if (!kStoreEdition)
+                            SliverToBoxAdapter(
+                              child: SourceScopeMenu(
+                                counts: _counts,
+                                scope: _liveScope,
+                                dense: true,
+                                onPick: (picked) =>
+                                    setState(() => _scope = picked),
+                              ),
                             ),
-                          ),
                           if (_languageCounts.length > 1)
                             SliverToBoxAdapter(
                               child: _LanguageRow(

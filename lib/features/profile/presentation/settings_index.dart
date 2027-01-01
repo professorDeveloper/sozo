@@ -249,7 +249,9 @@ final List<SettingsPlace> settingsPlaces = [
       ),
       SettingsEntry(
         'appearance.winter_snow',
-        about: 'appearance.winter_snow_desc',
+        about: kStoreEdition
+            ? 'edition.winter_snow_desc'
+            : 'appearance.winter_snow_desc',
         words: 'snowflakes christmas',
         shown: (s) => s.winter && !s.tv,
       ),
@@ -470,7 +472,9 @@ final List<SettingsPlace> settingsPlaces = [
         topics: ['alerts'],
       ),
       const SettingsEntry(
-        'release_notify.type_releases',
+        kStoreEdition
+            ? 'release_notify.channel_releases'
+            : 'release_notify.type_releases',
         about: 'release_notify.type_releases_desc',
         words: 'new episode chapter',
         topics: ['alerts'],
