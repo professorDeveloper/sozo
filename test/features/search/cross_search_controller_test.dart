@@ -221,6 +221,53 @@ void main() {
     });
   });
 
+  test('the next pages are asked for five at a time', () {
+    fakeAsync((async) {
+      late StreamController<ProviderSearchResult> out;
+      final engine = _PagingFanOut((c) => out = c);
+      final controller = CrossSearchController(
+        engine: engine,
+        set: [for (var i = 0; i < 12; i++) _ref(i)],
+      );
+      controller.onQueryChanged('naruto');
+      async.elapse(const Duration(milliseconds: 500));
+      for (var i = 0; i < 12; i++) {
+        out.add(_leg(i, totalPages: 2));
+      }
+      out.close();
+      async.elapse(const Duration(milliseconds: 300));
+
+      controller.loadMore();
+      async.elapse(Duration.zero);
+      expect(engine.pending, hasLength(5), reason: 'as many as a search asks');
+
+      // One that hangs holds up nobody but itself.
+      var answered = 1;
+      while (answered < engine.pending.length) {
+        final i = answered++;
+        engine.pending[i].complete(
+          ProviderSearchResult(
+            provider: _ref(i),
+            items: [_item(100 + i)],
+            status: ProviderSearchStatus.ok,
+            page: 2,
+            totalPages: 2,
+          ),
+        );
+        async.elapse(Duration.zero);
+      }
+      expect(engine.pending, hasLength(12));
+      async.elapse(const Duration(milliseconds: 300));
+      expect(controller.totalItems, 23);
+      expect(controller.loadingMore, isTrue);
+
+      engine.pending.first.complete(_leg(0, page: 2, totalPages: 2));
+      async.elapse(Duration.zero);
+      expect(controller.loadingMore, isFalse);
+      controller.dispose();
+    });
+  });
+
   group('an abandoned run cannot write itself back', () {
     /// A controller holding one source that has a second page waiting, with a
     /// `loadMore` already in flight.

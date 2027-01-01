@@ -81,9 +81,8 @@ class _SearchSetSheetState extends State<SearchSetSheet> {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final items = _filtered;
-    final effective = _isAll
-        ? widget.providers.length.clamp(0, CrossSearchEngine.maxLegs)
-        : _selected.length;
+    final chosen = _isAll ? widget.providers.length : _selected.length;
+    final effective = chosen.clamp(0, CrossSearchEngine.maxLegs);
     final overCap = effective > _softCap;
 
     return Padding(
@@ -93,11 +92,9 @@ class _SearchSetSheetState extends State<SearchSetSheet> {
         minChildSize: 0.5,
         maxChildSize: 0.95,
         expand: false,
-        builder: (context, scrollController) => Container(
-          decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
+        builder: (context, scrollController) => Material(
+          color: AppColors.background,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           child: Column(
             children: [
               const SizedBox(height: 10),
@@ -191,10 +188,9 @@ class _SearchSetSheetState extends State<SearchSetSheet> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    _isAll &&
-                            widget.providers.length > CrossSearchEngine.maxLegs
+                    chosen > effective
                         ? 'ux.quick_search_note'.tr(
-                            args: ['$effective', '${widget.providers.length}'],
+                            args: ['$effective', '$chosen'],
                           )
                         : 'search.many_sources_warning'.tr(
                             args: ['$effective'],

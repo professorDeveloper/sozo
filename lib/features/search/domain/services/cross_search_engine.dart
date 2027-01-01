@@ -106,7 +106,7 @@ class CrossSearchEngine implements SearchFanOut {
   /// most legs return long before their budget.
   ///
   /// A user who wants a specific source beyond the ceiling can still pick it:
-  /// narrowing the scope is not capped, because then the count is theirs.
+  /// a scope narrowed to fewer than this is asked whole.
   static const int maxLegs = 60;
 
   static const int defaultConcurrency = 5;

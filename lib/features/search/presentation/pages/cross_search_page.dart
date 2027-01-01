@@ -160,10 +160,8 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
   /// Every source the scope names, before the ceiling.
   int get _scopedCount => _scope.resolve(_providers).length;
 
-  /// True when an all-source run is covering fewer sources than are installed.
-  /// Only ever true for [CrossSearchScope.all] — a scope the user picked by
-  /// hand is theirs, and is never trimmed.
-  bool get _capped => _scope.isAll && _scopedCount > _refs().length;
+  /// True when a run is covering fewer sources than the scope names.
+  bool get _capped => _scopedCount > _refs().length;
 
   /// The planned leg set, computed once per (scope, provider list).
   ///
@@ -182,13 +180,11 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
         '${identityHashCode(_providers)}|${_providers.length}|${_scope.toStored()}';
     final cached = _refsCache;
     if (cached != null && _refsKey == key) return cached;
-    final selected = _scope
-        .resolve(_providers)
-        .map(ProviderRef.fromEntity)
-        .toList();
-    final planned = _scope.isAll
-        ? getIt<CrossSearchEngine>().planLegs(selected)
-        : selected;
+    // A chosen list as well: unticking one source of everything makes one of
+    // all the others.
+    final planned = getIt<CrossSearchEngine>().planLegs(
+      _scope.resolve(_providers).map(ProviderRef.fromEntity).toList(),
+    );
     _refsKey = key;
     return _refsCache = planned;
   }
