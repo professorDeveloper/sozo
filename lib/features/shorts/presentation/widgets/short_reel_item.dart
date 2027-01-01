@@ -160,7 +160,9 @@ class _ShortReelItemState extends State<ShortReelItem>
 
   void _play() {
     final c = _vpc;
-    if (c != null) SoloSound.take(this, _hush);
+    if (c != null) {
+      SoloSound.take(this, _hush, engineTakesFocus: c.handlesAudioFocus);
+    }
     c?.play();
     _discAnim.repeat();
   }

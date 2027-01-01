@@ -15,9 +15,14 @@ class SoloSound {
   static VoidCallback? _hush;
 
   /// [speaker] has started to play; [hush] is how it is paused when another
-  /// one starts.
-  static void take(Object speaker, VoidCallback hush) {
-    PhoneAudio.take();
+  /// one starts. [engineTakesFocus]: its engine asks for the phone's sound
+  /// itself, and a second request from us would take it away again.
+  static void take(
+    Object speaker,
+    VoidCallback hush, {
+    bool engineTakesFocus = false,
+  }) {
+    if (!engineTakesFocus) PhoneAudio.take();
     if (!PlayerDock.onPhone) return;
     final before = identical(_speaker, speaker) ? null : _hush;
     _speaker = speaker;
