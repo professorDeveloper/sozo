@@ -70,6 +70,8 @@ import 'package:soplay/features/detail/domain/playback/frozen_watch.dart';
 import 'package:soplay/features/detail/domain/playback/lock_pill.dart';
 import 'package:soplay/features/detail/domain/playback/tap_seek.dart';
 import 'package:soplay/core/player/mpv_auto_quality.dart';
+import 'package:soplay/features/detail/domain/history_episode.dart';
+import 'package:soplay/features/detail/domain/playback/kept_place.dart';
 import 'package:soplay/features/detail/domain/playback/playback_fault.dart';
 import 'package:soplay/features/detail/domain/playback/retry_policy.dart';
 import 'package:soplay/features/detail/domain/playback/skip_offers.dart';
@@ -278,8 +280,13 @@ class _PlayerPageState extends State<PlayerPage>
 
   bool _isPip = false;
 
-  /// Where iOS's floating window has got to, null while it is not up.
-  Duration? _iosPipAt;
+  /// Where iOS's floating window or the television has got to, null while the
+  /// picture is here.
+  Duration? _awayAt;
+
+  /// What that is playing: this page may have moved on to something else.
+  String? _awayUrl;
+  StreamSubscription<Duration>? _castPlace;
 
   /// The app went to the background with that window up.
   bool _leftUnderIosPip = false;
@@ -406,9 +413,10 @@ class _PlayerPageState extends State<PlayerPage>
   /// The controller the remembered rendition was last applied to.
   PlayerController? _videoTrackAppliedFor;
 
-  /// Where the stream about to open will seek to, until that seek lands. A
-  /// quality or server picked during the first load read the controller's
-  /// position — still zero — and restarted a resumed film from the top.
+  /// Where the stream about to open will seek to, until it has played past
+  /// that. A quality or server picked during the first load read the
+  /// controller's position — still zero — and restarted a resumed film from the
+  /// top; and a server that cannot seek plays from the top without a word.
   Duration _pendingResume = Duration.zero;
 
   /// Whether the reload under way should play when it opens: what the viewer
@@ -800,10 +808,20 @@ class _PlayerPageState extends State<PlayerPage>
   int _networkReconnects = 0;
   Duration _networkReconnectWatch = Duration.zero;
 
-  /// The last position the stream reported while playing cleanly. ExoPlayer
-  /// replaces its whole value on an error (position 0:00), so a retry that
-  /// read the controller restarted the episode from the beginning.
+  /// The last position the stream reported while playing cleanly, or the
+  /// viewer seeked to. ExoPlayer replaces its whole value on an error (position
+  /// 0:00), so a retry that read the controller restarted the episode from the
+  /// beginning.
   Duration _lastPlayedPosition = Duration.zero;
+
+  /// How long what is playing was when the engine last said.
+  Duration _knownDuration = Duration.zero;
+
+  /// The viewer went back to 0:00 by hand, so history may say 0:00.
+  bool _startedOver = false;
+
+  /// The host moved a party on to something this page has no episode for.
+  bool _partyElsewhere = false;
 
   /// Stream hosts already asked whether a Cloudflare challenge is what made
   /// them refuse — once each per player, since the answer costs a request.
@@ -919,7 +937,7 @@ class _PlayerPageState extends State<PlayerPage>
 
   /// Desktop: the stream the remembered sound language was asked of.
   PlayerController? _audioAppliedFor;
-  bool _resumeNoted = false;
+  bool _resumeNoted = !isDesktopPlatform;
   int _endTicks = 0;
 
   /// "Try with the mpv engine" after a codec fault on the native engine. For

@@ -174,10 +174,7 @@ extension _PlayerMedia on _PlayerPageState {
   /// `_windowStart` without the episodes, or the reverse — would make every
   /// later index point at the wrong episode, and the first visible symptom
   /// would be the wrong title written to history.
-  Future<void> _loadAcrossPage(
-    int absoluteIndex, {
-    Duration resumeAt = Duration.zero,
-  }) async {
+  Future<void> _loadAcrossPage(int absoluteIndex, {Duration? resumeAt}) async {
     final generation = ++_mediaGeneration;
     final size = widget.args.pageSize;
     final contentUrl = widget.args.contentUrl;
@@ -213,6 +210,7 @@ extension _PlayerMedia on _PlayerPageState {
         // One operation. The old pair set the list and the offset separately
         // and then recomputed the window-relative index at the call below —
         // three chances to disagree about where the playhead is.
+        _leaveEpisode();
         setState(() {
           _window = _window.withPage(
             fetched,
@@ -221,7 +219,7 @@ extension _PlayerMedia on _PlayerPageState {
             absoluteIndex: absoluteIndex,
           );
         });
-        await _loadEpisode(_window.index, resumeAt: resumeAt);
+        await _openEpisode(_window.index, resumeAt: resumeAt);
       case Failure():
         setState(() {
           _initializing = false;
@@ -230,29 +228,56 @@ extension _PlayerMedia on _PlayerPageState {
     }
   }
 
-  /// Plays the episode at window-relative [index].
-  ///
+  /// The last word on the episode on screen, before the window moves off it.
+  void _leaveEpisode() {
+    _saveHistory(notify: false);
+    _jellyfinStop();
+  }
+
+  /// Plays the episode at window-relative [index], from [resumeAt] or, without
+  /// one, from where history says it was left. [movedOn]: because the one
+  /// before it is done with.
+  Future<void> _loadEpisode(
+    int index, {
+    Duration? resumeAt,
+    bool keepRetryCount = false,
+    bool movedOn = false,
+  }) async {
+    if (!_window.contains(index)) {
+      await _pageAcrossIfNeeded(index, resumeAt: resumeAt);
+      return;
+    }
+    _leaveEpisode();
+    // After that, so that this is the row Continue finds first.
+    if (movedOn) _saveHistoryForNextEpisode();
+    await _openEpisode(
+      index,
+      resumeAt: resumeAt,
+      keepRetryCount: keepRetryCount,
+    );
+  }
+
   /// Five steps, each its own method. They were one 127-line function, and the
   /// order between them was an unwritten condition: `_resetForEpisode` has to
   /// run BEFORE the teardown, or the retry path resets the very state it just
   /// set and walks back onto the mirror that failed. Naming the steps is what
   /// makes that order visible at the call site instead of implied by position
   /// inside a long body.
-  Future<void> _loadEpisode(
+  Future<void> _openEpisode(
     int index, {
-    Duration resumeAt = Duration.zero,
+    Duration? resumeAt,
     bool keepRetryCount = false,
   }) async {
-    if (!_window.contains(index)) {
-      await _pageAcrossIfNeeded(index, resumeAt: resumeAt);
-      return;
+    final ep = _episodes[index];
+    final from = resumeAt ?? KeptPlace.resumeFrom(_storedRow(ep));
+    if (resumeAt == null) {
+      _forgetPlace();
+      _resumeNoted = false;
     }
-
-    _resetForEpisode(index, keepRetryCount: keepRetryCount);
+    _resetForEpisode(index, keepRetryCount: keepRetryCount, from: from);
     final generation = await _tearDownForEpisode();
     if (!mounted || generation != _mediaGeneration) return;
 
-    final ep = _episodes[index];
     final resolved = await _resolveEpisode(ep, generation);
     if (!mounted || generation != _mediaGeneration || resolved == null) return;
 
@@ -261,7 +286,7 @@ extension _PlayerMedia on _PlayerPageState {
       resolved.value,
       generation: generation,
       lang: resolved.lang,
-      resumeAt: resumeAt,
+      resumeAt: from,
     );
   }
 
@@ -275,7 +300,7 @@ extension _PlayerMedia on _PlayerPageState {
   /// why it happens only when the window genuinely runs out.
   Future<bool> _pageAcrossIfNeeded(
     int index, {
-    required Duration resumeAt,
+    required Duration? resumeAt,
   }) async {
     if (_window.contains(index)) return false;
     final absolute = _windowStart + index;
@@ -293,7 +318,11 @@ extension _PlayerMedia on _PlayerPageState {
   /// at this one": the retry path passes true precisely so the ladder and the
   /// counters are left alone, and resetting them there would loop between the
   /// first two mirrors forever.
-  void _resetForEpisode(int index, {required bool keepRetryCount}) {
+  void _resetForEpisode(
+    int index, {
+    required bool keepRetryCount,
+    required Duration from,
+  }) {
     _offSubtitleIndex = null;
     _offSubtitleTrack = null;
     if (!keepRetryCount) {
@@ -316,8 +345,11 @@ extension _PlayerMedia on _PlayerPageState {
     _stallWatch.reset();
     _frameDrops.restart();
     _videoTrackAppliedFor = null;
-    // The previous episode's playhead is no place to retry this one from.
+    // The previous episode's playhead is no place to retry this one from, nor
+    // is where it was headed: a resolve that fails is tried again from here.
     _lastPlayedPosition = Duration.zero;
+    _pendingResume = from;
+    _awayAt = null;
     // The next episode's first frame is a new "watching now" on Trakt; the
     // start replaces the previous one there, so no pause is needed first.
     _traktPlaying = false;
@@ -334,6 +366,16 @@ extension _PlayerMedia on _PlayerPageState {
       _window = _window.at(index);
       _panel = _SidePanel.none;
     });
+  }
+
+  /// Nothing known of the last episode's place says anything about this one's.
+  void _forgetPlace() {
+    _lastPlayedPosition = Duration.zero;
+    _pendingResume = Duration.zero;
+    _knownDuration = Duration.zero;
+    _startedOver = false;
+    _awayAt = null;
+    _partyElsewhere = false;
   }
 
   /// Closes the previous stream and lets the engine settle.
@@ -676,16 +718,6 @@ extension _PlayerMedia on _PlayerPageState {
     return null;
   }
 
-  /// Where playback is, or where it is about to be when the stream has not
-  /// reached its resume point yet.
-  Duration get _keepPosition {
-    final c = _controller;
-    final pos = c?.value.position ?? Duration.zero;
-    return (c?.value.isInitialized ?? false) && pos > Duration.zero
-        ? pos
-        : _pendingResume;
-  }
-
   /// Before a reload for a quality or server switch: the audio and embedded
   /// subtitle choices, which live only in the controller about to go, and
   /// whether it was playing.
@@ -869,7 +901,7 @@ extension _PlayerMedia on _PlayerPageState {
   Future<void> _switchLang(String lang) async {
     if (!widget.args.isSerial) return;
     if (lang == _currentLang) return;
-    final keepPosition = _keepPosition;
+    final keepPosition = _retryPosition;
     setState(() => _currentLang = lang);
     // Both: for this title, because that is the choice being made, and as the
     // global default, because changing it here almost always means "this is
@@ -926,7 +958,7 @@ extension _PlayerMedia on _PlayerPageState {
       );
       _rememberDesktopQuality(height);
     }
-    final keepPosition = _keepPosition;
+    final keepPosition = _retryPosition;
     _carryChoicesAcrossReload();
     _retryAttempts = 0;
     _lifetimeRetries = 0;
@@ -1898,7 +1930,7 @@ extension _PlayerMedia on _PlayerPageState {
               .seekTo(resumeAt)
               .timeout(RetryPolicy.openingSeekLimit);
         }
-        _pendingResume = Duration.zero;
+        if (_isLive) _pendingResume = Duration.zero;
         if (!mounted || generation != _mediaGeneration) return;
         // Paused, if that is what was asked for — but only for the episode
         // somebody opened. An auto-advance is already playing by definition:
@@ -2181,11 +2213,22 @@ extension _PlayerMedia on _PlayerPageState {
     _applyEmbeddedSubtitleChoice();
     _applyPendingAudioChoice();
     _applyRememberedVideoTrack();
-    if (v.isInitialized && !v.hasError && v.position > Duration.zero) {
+    if (v.isInitialized &&
+        !v.hasError &&
+        v.position > Duration.zero &&
+        _awayAt == null) {
       _lastPlayedPosition = v.position;
+      if (v.position > _pendingResume) _pendingResume = Duration.zero;
+      if (!_isLive && v.duration > Duration.zero) _knownDuration = v.duration;
     }
 
     if (v.hasError) {
+      // Waiting on an error is not watching, and it may last all night.
+      _playbackWatch.stop();
+      if (_wasPlaying) {
+        _wasPlaying = false;
+        _stopHistorySaves();
+      }
       final msg = v.errorDescription;
       if (msg != null && msg != _lastError && mounted) {
         _onPlaybackError(c, msg);
@@ -2326,7 +2369,7 @@ extension _PlayerMedia on _PlayerPageState {
         'mpv failed mid-playback — reopening with hwdec=no',
         level: LogLevel.warn,
       );
-      unawaited(_reopenAt(_lastPlayedPosition, autoplay: true));
+      unawaited(_reopenAt(_retryPosition, autoplay: true));
       return;
     }
     if (!_autoRetrying && _isDecoderError(msg)) {
@@ -2416,10 +2459,9 @@ extension _PlayerMedia on _PlayerPageState {
         _hive.autoPlayNextEpisode &&
         widget.args.isSerial &&
         _hasNextEpisode) {
-      _saveHistoryForNextEpisode();
       // A continuation, so "start paused" does not stop a run in progress.
       _autoAdvanced = true;
-      _loadEpisode(_episodeIndex + 1);
+      _loadEpisode(_episodeIndex + 1, movedOn: true);
       return true;
     }
     if (!_endHandled) {
@@ -2838,14 +2880,15 @@ extension _PlayerMedia on _PlayerPageState {
   Duration get _retryPosition {
     if (_isLive) return Duration.zero;
     final v = _controller?.value;
-    if (v != null &&
-        v.isInitialized &&
-        !v.hasError &&
-        v.position > Duration.zero) {
-      return v.position;
-    }
-    if (_lastPlayedPosition > Duration.zero) return _lastPlayedPosition;
-    return _pendingResume;
+    return KeptPlace.now(
+      playhead:
+          _awayAt ??
+          (v != null && v.isInitialized && !v.hasError
+              ? v.position
+              : Duration.zero),
+      reached: _lastPlayedPosition,
+      heading: _pendingResume,
+    );
   }
 
   /// The type to re-open [_playSourceUrl] with.
@@ -2941,6 +2984,11 @@ extension _PlayerMedia on _PlayerPageState {
     final generation = ++_mediaGeneration;
     _hideTimer?.cancel();
     _idle.cancel();
+    // Nobody is watching while the next stream opens. No save: on the way to
+    // another episode the window has moved already.
+    _playbackWatch.stop();
+    _historyTimer?.cancel();
+    _historyTimer = null;
     final c = _controller;
     _controller = null;
     unawaited(FramePreviewService.close());
@@ -2979,7 +3027,7 @@ extension _PlayerMedia on _PlayerPageState {
     if (url == null || _preferPlatformPlayer) return;
     final headers = Map<String, String>.of(_headers);
     final type = _mediaType;
-    final position = _controller?.value.position ?? Duration.zero;
+    final position = _retryPosition;
     setState(() {
       _preferPlatformPlayer = true;
       _initializing = true;
