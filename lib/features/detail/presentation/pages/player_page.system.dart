@@ -67,6 +67,7 @@ extension _PlayerSystem on _PlayerPageState {
     final granted = await _systemInvoke('requestAudioFocus');
     // Refused during a phone call: playing over it is what this prevents.
     if (granted == false && identical(c, _controller) && c.value.isPlaying) {
+      _stayPaused = true;
       unawaited(c.pause());
     }
   }
@@ -154,6 +155,7 @@ extension _PlayerSystem on _PlayerPageState {
     }
     if (response.pause) {
       _resumeAfterPause = false;
+      _stayPaused = true;
       unawaited(c.pause());
     }
     if (!response.resume) return;
@@ -248,6 +250,7 @@ extension _PlayerSystem on _PlayerPageState {
         setState(() => _isPip = false);
         // Closing the window is stopping: no audio left playing behind it.
         _resumeAfterPause = false;
+        _stayPaused = true;
         final c = _controller;
         if (c != null && c.value.isPlaying) unawaited(c.pause());
         _saveHistory();

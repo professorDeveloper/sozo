@@ -428,6 +428,10 @@ class _PlayerPageState extends State<PlayerPage>
   /// follows the "start paused" setting.
   bool? _autoplayOverride;
 
+  /// Paused for good, by the viewer, the sleep timer or unplugged headphones:
+  /// a live stream that drops meanwhile comes back paused too.
+  bool _stayPaused = false;
+
   /// The audio track to pick again once a reloaded stream lists its tracks:
   /// (language, title) of the one playing before the switch.
   (String?, String?)? _pendingAudioChoice;

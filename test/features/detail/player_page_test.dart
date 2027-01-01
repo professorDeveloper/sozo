@@ -454,6 +454,51 @@ void main() {
     await leave(tester);
   });
 
+  testWidgets('a channel that drops comes back the way it was left', (
+    tester,
+  ) async {
+    resolve.live = true;
+    await open(
+      tester,
+      const PlayerArgs(
+        title: 'Made-up channel',
+        provider: 'sample',
+        contentUrl: 'https://example.com/channel',
+        headers: {},
+        movieUrl: 'https://example.com/channel-old.mp4',
+        mediaRef: 'channel',
+        live: true,
+      ),
+    );
+    Future<void> drop() async {
+      video.log.clear();
+      video.fail();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(seconds: 1));
+        await settle(tester, turns: 2);
+      }
+      expect(video.log.first, startsWith('open'));
+    }
+
+    await drop();
+    expect(video.log, contains('play'), reason: 'it was playing');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await settle(tester, turns: 5);
+    expect(video.log.last, 'pause');
+    await drop();
+    expect(video.log, isNot(contains('play')), reason: 'it was paused');
+    await drop();
+    expect(video.log, isNot(contains('play')), reason: 'nor the next time');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await settle(tester, turns: 5);
+    expect(video.log.last, 'play');
+    await drop();
+    expect(video.log, contains('play'));
+    await leave(tester);
+  });
+
   testWidgets('a translation stays with the episode it was made for', (
     tester,
   ) async {

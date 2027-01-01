@@ -327,6 +327,7 @@ extension _PlayerMedia on _PlayerPageState {
     _offSubtitleTrack = null;
     _dropLateSubtitles();
     if (!keepRetryCount) {
+      _stayPaused = false;
       _retryAttempts = 0;
       _lifetimeRetries = 0;
       _networkReconnects = 0;
@@ -1978,7 +1979,8 @@ extension _PlayerMedia on _PlayerPageState {
         // viewer stays paused, a playing one keeps playing whatever the
         // setting says.
         final autoplay =
-            _autoplayOverride ?? (!_hive.startPaused || _autoAdvanced);
+            _autoplayOverride ??
+            (!_stayPaused && (!_hive.startPaused || _autoAdvanced));
         _autoplayOverride = null;
         if (autoplay) await _playWhenSeen(controller);
       }
@@ -2295,6 +2297,7 @@ extension _PlayerMedia on _PlayerPageState {
       changed = true;
       if (_isPip) _refreshPipActions();
       if (v.isPlaying) {
+        _stayPaused = false;
         SoloSound.take(
           this,
           _yieldSound,
@@ -3222,6 +3225,7 @@ extension _PlayerMedia on _PlayerPageState {
     // would throw away however far the viewer had got. A live stream has no
     // meaningful position to come back to, so it starts at the edge.
     final keepPosition = _retryPosition;
+    _stayPaused = false;
     if (_isLive) {
       _channel.reset();
       _lifetimeRetries = 0;
