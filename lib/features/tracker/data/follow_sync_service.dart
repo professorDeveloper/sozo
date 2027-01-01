@@ -74,6 +74,11 @@ class FollowSyncService implements FollowChangeSink {
   bool _requeued = false;
   Timer? _retry;
   int _attempt = 0;
+  int _left = 0;
+
+  /// Whether the account or the profile changed since [scope] and [left].
+  bool _isOver(String? scope, int left) =>
+      ProfileScope.namespace != scope || left != _left || !_isSignedIn();
 
   /// Whether `/follows` has ever answered. Until it has, the server cannot be
   /// covering anything.
@@ -188,6 +193,7 @@ class FollowSyncService implements FollowChangeSink {
     _flushing = true;
     _requeued = false;
     final scope = ProfileScope.namespace;
+    final left = _left;
     try {
       final local = {for (final t in _follows.list()) t.key: t};
       for (final entry in outbox.entries.toList()) {
@@ -226,7 +232,7 @@ class FollowSyncService implements FollowChangeSink {
         }
         // Another profile's queue is in the box now; this one's goes up
         // when it is active again.
-        if (ProfileScope.namespace != scope) return false;
+        if (_isOver(scope, left)) return false;
         outbox = _readOutbox();
         // Changed while this one was in flight: the newer op still has to go.
         if (!_same(outbox[entry.key], op)) continue;
@@ -245,16 +251,16 @@ class FollowSyncService implements FollowChangeSink {
       return false;
     } finally {
       _flushing = false;
-      _followUp(scope);
+      _followUp(scope, left);
     }
   }
 
   static bool _same(Map<String, dynamic>? a, Map<String, dynamic> b) =>
       a != null && jsonEncode(a) == jsonEncode(b);
 
-  /// What was queued, or which profile is active, changed during a send.
-  void _followUp(String? scope) {
-    if (ProfileScope.namespace != scope) {
+  /// What was queued, or whose it is, changed during a send.
+  void _followUp(String? scope, int left) {
+    if (_isOver(scope, left)) {
       _requeued = false;
       unawaited(fullSync(force: true));
     } else if (_requeued) {
@@ -286,6 +292,7 @@ class FollowSyncService implements FollowChangeSink {
     _syncing = true;
     _requeued = false;
     final scope = ProfileScope.namespace;
+    final left = _left;
     final started = _now().millisecondsSinceEpoch;
     final sent = _readOutbox();
     final tombs = _readMap(_tombstonesKey);
@@ -303,10 +310,9 @@ class FollowSyncService implements FollowChangeSink {
       );
       await _setLive(true);
       // The answer is the old profile's list; the new one syncs next.
-      if (ProfileScope.namespace != scope) return false;
+      if (_isOver(scope, left)) return false;
       await _follows.adoptRemote(merged, keepAddedAfter: started);
-      final outbox = _readOutbox()
-        ..removeWhere((k, v) => _same(sent[k], v));
+      final outbox = _readOutbox()..removeWhere((k, v) => _same(sent[k], v));
       await _writeMap(_outboxKey, outbox);
       final remaining = _readMap(_tombstonesKey)
         ..removeWhere((k, _) => tombs.containsKey(k));
@@ -324,13 +330,14 @@ class FollowSyncService implements FollowChangeSink {
       return false;
     } finally {
       _syncing = false;
-      _followUp(scope);
+      _followUp(scope, left);
     }
   }
 
-  /// Signing out leaves the follows on the device for whoever keeps using it,
-  /// but not the queue: it was addressed to the account that just left.
+  /// Signing out: nothing is left to send, and an answer still on its way is
+  /// for the account that just left.
   Future<void> forgetQueue() async {
+    _left++;
     _retry?.cancel();
     await _box.delete(ProfileScope.key(_outboxKey));
     await _box.delete(ProfileScope.key(_tombstonesKey));

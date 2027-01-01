@@ -4,6 +4,51 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/features/detail/domain/playback/player_system_policy.dart';
 
 void main() {
+  group('a stream nobody pressed play on', () {
+    UnaskedPlay opened(
+      AppLifecycleState? state, {
+      bool desktop = false,
+      bool inPip = false,
+      bool locked = false,
+      bool elsewhere = false,
+    }) => unaskedPlay(
+      state,
+      desktop: desktop,
+      inPip: inPip,
+      locked: locked,
+      elsewhere: elsewhere,
+    );
+
+    test('waits for the viewer who left while it opened', () {
+      for (final s in [AppLifecycleState.paused, AppLifecycleState.hidden]) {
+        expect(opened(s), UnaskedPlay.onReturn);
+        expect(opened(s, inPip: true), UnaskedPlay.now);
+        expect(opened(s, desktop: true), UnaskedPlay.now);
+      }
+    });
+
+    test('plays in front of them, shade or no shade', () {
+      for (final s in [
+        null,
+        AppLifecycleState.resumed,
+        AppLifecycleState.inactive,
+      ]) {
+        expect(opened(s), UnaskedPlay.now);
+      }
+    });
+
+    test('is silent behind the PIN pad, and under what plays elsewhere', () {
+      expect(
+        opened(AppLifecycleState.resumed, locked: true),
+        UnaskedPlay.onReturn,
+      );
+      expect(
+        opened(AppLifecycleState.paused, elsewhere: true),
+        UnaskedPlay.never,
+      );
+    });
+  });
+
   group('pausesOnLifecycle', () {
     test('a phone pauses only when the app is really gone', () {
       bool pauses(AppLifecycleState s) =>

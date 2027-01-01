@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:soplay/features/trakt/data/trakt_link_store.dart';
 import 'package:soplay/features/trakt/data/trakt_service.dart';
 import 'package:soplay/core/error/request_error_text.dart';
 import 'package:soplay/core/error/result.dart';
@@ -23,6 +25,7 @@ import 'package:soplay/core/constants/app_constants.dart';
 import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/features/history/data/history_sync_service.dart';
 import 'package:soplay/features/profiles/data/profile_session.dart';
+import 'package:soplay/features/anilist/data/airing_reminders.dart';
 import 'package:soplay/features/anilist/data/anilist_link_store.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/mal/data/mal_link_store.dart';
@@ -306,11 +309,11 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> logout() async {
     // The server call is a courtesy — it revokes the refresh token there. The
     // local wipe is the part that matters on this device, so it runs whatever
-    // the call does; it used to be skipped on anything but a DioException.
+    // the call does, and does not wait long for it.
     try {
-      await _remoteDataSource.logout(
-        refreshToken: _hiveService.getRefreshToken(),
-      );
+      await _remoteDataSource
+          .logout(refreshToken: _hiveService.getRefreshToken())
+          .timeout(const Duration(seconds: 6));
     } catch (_) {
     } finally {
       await _clearAccountScopedData();
@@ -360,6 +363,9 @@ class AuthRepositoryImpl implements AuthRepository {
     if (getIt.isRegistered<MalLinkStore>()) {
       await getIt<MalLinkStore>().clear();
     }
+    if (getIt.isRegistered<TraktLinkStore>()) {
+      await getIt<TraktLinkStore>().clear();
+    }
 
     // Everything else the account put on this device.
     //
@@ -392,6 +398,13 @@ class AuthRepositoryImpl implements AuthRepository {
     // ever remove it otherwise, and a watch-time total is as personal as the
     // history it was counted from.
     await WatchStatsStore().clear();
+    if (getIt.isRegistered<ProfileSession>()) {
+      await getIt<ProfileSession>().forgetDefault();
+    }
+    if (getIt.isRegistered<AiringReminders>()) {
+      // Laid down from the AniList list of the person who left.
+      unawaited(getIt<AiringReminders>().sync(const []));
+    }
   }
 
   static const _codeErrors = {

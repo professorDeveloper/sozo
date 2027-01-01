@@ -62,14 +62,17 @@ class FollowCoverage {
   ///
   /// [serverLive] is false until `/follows` has answered once: before then the
   /// server knows nothing and the device must not stay quiet. A title still
-  /// waiting in the upload queue is not known to the server either.
+  /// waiting in the upload queue is not known to the server either. Nor can it
+  /// be left to the server where its pushes do not arrive ([pushReaches]).
   static bool deviceNotifies(
     FollowedTitle t, {
     required bool signedIn,
     required bool serverLive,
     bool pendingUpload = false,
+    bool pushReaches = true,
   }) {
     if (!t.notify) return false;
+    if (!pushReaches) return true;
     if (!signedIn || !serverLive || pendingUpload) return true;
     return !serverCovers(t);
   }
@@ -78,6 +81,10 @@ class FollowCoverage {
   /// catalogue page has none — asking one for episodes is a bug.
   static bool deviceCanCheck(FollowedTitle t) =>
       t.provider.isNotEmpty && !isCatalogue(t.provider);
+
+  /// Whether anybody can tell this device about [t].
+  static bool canAnnounce(FollowedTitle t, {required bool pushReaches}) =>
+      pushReaches || deviceCanCheck(t);
 
   /// Whether a background check on this device has to look at [t].
   static bool deviceChecks(

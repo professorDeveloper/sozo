@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -42,6 +43,17 @@ class _HomePageState extends State<HomePage> {
     if (mounted) setState(() {});
   }
 
+  void _sayRefreshFailed(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('home.refresh_failed'.tr()),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   @override
   void dispose() {
     getIt<HiveService>().homeRailsChanged.removeListener(_onRailsChanged);
@@ -60,8 +72,11 @@ class _HomePageState extends State<HomePage> {
     return BlocListener<HomeBloc, HomeState>(
       // Leaving HomeLoaded destroys the scroll view the blur came from, so drop
       // it — otherwise the bar stays frosted over the skeleton / error view.
-      listenWhen: (_, state) => state is! HomeLoaded,
-      listener: (_, _) => _blurProgress.value = 0,
+      listenWhen: (_, state) =>
+          state is! HomeLoaded || state is HomeRefreshFailed,
+      listener: (context, state) => state is HomeRefreshFailed
+          ? _sayRefreshFailed(context)
+          : _blurProgress.value = 0,
       child: Stack(
         children: [
           Positioned.fill(

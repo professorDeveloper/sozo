@@ -103,8 +103,15 @@ class AuthAccountDeleted extends AuthEvent {
   const AuthAccountDeleted();
 }
 
+/// The server ended the session. [banned] when it is a ban that did: signing
+/// in again would not help, and the push says so itself.
 class AuthSessionExpired extends AuthEvent {
-  const AuthSessionExpired();
+  const AuthSessionExpired({this.banned = false});
+
+  final bool banned;
+
+  @override
+  List<Object?> get props => [banned];
 }
 
 class AuthProfileRefreshRequested extends AuthEvent {

@@ -91,4 +91,25 @@ void main() {
       );
     });
   });
+
+  group('where the phone goes on from', () {
+    const film = Duration(minutes: 90);
+
+    test('where the television got to', () {
+      const at = Duration(minutes: 37);
+      expect(CastHandoff.returnPositionFor(at: at, of: film), at);
+      expect(
+        CastHandoff.returnPositionFor(at: at, of: Duration.zero),
+        at,
+        reason: 'a phone that does not know the length',
+      );
+    });
+
+    test('just before the end of one the television played out', () {
+      expect(
+        CastHandoff.returnPositionFor(at: film, of: film),
+        film - const Duration(seconds: 5),
+      );
+    });
+  });
 }

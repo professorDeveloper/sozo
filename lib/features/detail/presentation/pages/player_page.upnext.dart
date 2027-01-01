@@ -71,9 +71,8 @@ extension _PlayerUpNext on _PlayerPageState {
 
   void _playNextNow() {
     if (!_hasNextEpisode) return;
-    _saveHistoryForNextEpisode();
     _autoAdvanced = true;
-    _loadEpisode(_episodeIndex + 1);
+    _loadEpisode(_episodeIndex + 1, movedOn: true);
   }
 
   void _dismissUpNext() {

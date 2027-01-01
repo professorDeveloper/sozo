@@ -51,6 +51,54 @@ void main() {
       },
     );
 
+    group('the socket iOS takes from a suspended app', () {
+      Future<String> playlist() {
+        upstream.respond(
+          path: '/a.m3u8',
+          contentType: 'application/vnd.apple.mpegurl',
+          body: '#EXTM3U\n#EXTINF:5,\nseg.ts\n',
+        );
+        return proxy.register(
+          upstreamUrl: '${upstream.origin}/a.m3u8',
+          headers: const {},
+        );
+      }
+
+      test('the next stream opens all the same', () async {
+        await playlist();
+        await proxy.debugLoseSocket();
+        expect(await _httpGetString(await playlist()), contains('#EXTM3U'));
+      });
+
+      test('an address given out before is answered again', () async {
+        final url = await playlist();
+        await proxy.debugLoseSocket();
+        await proxy.wake();
+        expect(await _httpGetString(url), contains('#EXTM3U'));
+      });
+
+      test('a quality row on an older port is led to the new one', () async {
+        final url = await playlist();
+        final old = url.replaceFirst(':${proxy.debugPort}/', ':1/');
+        await proxy.debugLoseSocket();
+        expect(LocalHlsProxy.isAddress(old), isTrue);
+        expect(
+          await _httpGetString(await proxy.reach(old)),
+          contains('#EXTM3U'),
+        );
+      });
+
+      test('two streams waking it at once share one server', () async {
+        await playlist();
+        await proxy.debugLoseSocket();
+        final urls = await Future.wait([playlist(), playlist()]);
+        expect(Uri.parse(urls[0]).port, Uri.parse(urls[1]).port);
+        for (final url in urls) {
+          expect(await _httpGetString(url), contains('#EXTM3U'));
+        }
+      });
+    });
+
     test('a playlist served as plain text is still rewritten', () async {
       upstream.respond(
         path: '/master.txt',

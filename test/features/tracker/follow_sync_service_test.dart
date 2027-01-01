@@ -96,11 +96,12 @@ class _Remote implements FollowSyncRemoteDataSource {
     required List<({String provider, String contentUrl, int at})> deleted,
   }) async {
     calls.add('sync');
+    final answer = server;
     await hold?.future;
     _gate();
     lastSyncItems = items;
     lastDeleted = deleted;
-    return server;
+    return answer;
   }
 
   @override
@@ -197,6 +198,26 @@ void main() {
     },
   );
 
+  test('an answer for the account that left is not taken', () async {
+    remote
+      ..server = [_title('theirs')]
+      ..hold = Completer<void>();
+    final syncing = sync.fullSync(force: true);
+    await pumpEventQueue();
+
+    signedIn = false;
+    await sync.forgetQueue();
+    signedIn = true;
+    remote
+      ..server = [_title('mine')]
+      ..hold!.complete();
+
+    expect(await syncing, isFalse);
+    await pumpEventQueue();
+    expect(remote.calls, ['sync', 'sync'], reason: 'the next one still goes');
+    expect(follows.list().map((t) => t.contentUrl), ['mine']);
+  });
+
   test('an unfollow travels as a tombstone in the full sync', () async {
     remote.mode = _Mode.offline;
     await follows.follow(_title('a'));
@@ -209,11 +230,11 @@ void main() {
   });
 
   group('a follow that moves to another address', () {
-    final kept = _title('a', count: 12, provider: 'cat:anilist').copyWith(
-      notify: false,
-      autoDownload: true,
-      autoDownloadFrom: 12,
-    );
+    final kept = _title(
+      'a',
+      count: 12,
+      provider: 'cat:anilist',
+    ).copyWith(notify: false, autoDownload: true, autoDownloadFrom: 12);
 
     test('keeps its place, date and switches, and counts anew', () async {
       await follows.follow(_title('first'));

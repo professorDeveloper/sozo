@@ -61,10 +61,15 @@ class MyListLocalDataSource {
   }
 
   /// Only the last word on a title is kept.
-  Future<void> addChange(MyListChange change) => _putChanges([
-    ...changes().where((c) => c.entity.contentUrl != change.entity.contentUrl),
-    change,
-  ]);
+  Future<void> addChange(MyListChange change) => addChanges([change]);
+
+  Future<void> addChanges(List<MyListChange> added) {
+    final urls = {for (final c in added) c.entity.contentUrl};
+    return _putChanges([
+      ...changes().where((c) => !urls.contains(c.entity.contentUrl)),
+      ...added,
+    ]);
+  }
 
   Future<void> dropChange(MyListChange change) => _putChanges([
     ...changes().where(
@@ -76,6 +81,23 @@ class MyListLocalDataSource {
   Future<void> _putChanges(List<MyListChange> changes) => changes.isEmpty
       ? _box.delete(changesKey)
       : _box.put(changesKey, [for (final c in changes) c.toJson()]);
+
+  static const String _emptySinceKey = '__empty_since__';
+
+  /// When the account first answered that it holds nothing, while there are
+  /// titles here that it used to hold.
+  DateTime? emptySince() {
+    final raw = _box.get(_emptySinceKey);
+    return raw is int ? DateTime.fromMillisecondsSinceEpoch(raw) : null;
+  }
+
+  Future<void> setEmptySince(DateTime? at) async {
+    if (at != null) {
+      await _box.put(_emptySinceKey, at.millisecondsSinceEpoch);
+    } else if (_box.containsKey(_emptySinceKey)) {
+      await _box.delete(_emptySinceKey);
+    }
+  }
 
   List<FavoriteModel> getAll() {
     final items = <FavoriteModel>[];
@@ -160,6 +182,51 @@ class MyListLocalDataSource {
     revision.value++;
   }
 
+  Map<dynamic, FavoriteModel> _synced() {
+    final out = <dynamic, FavoriteModel>{};
+    for (final key in _box.keys) {
+      try {
+        final raw = _box.get(key);
+        if (raw is! String) continue;
+        final model = FavoriteModel.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
+        if (model.synced) out[key] = model;
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  /// What the account is known to hold.
+  Set<String> syncedUrls() => {
+    for (final model in _synced().values) model.contentUrl,
+  };
+
+  /// Takes [urls] off the device, except for what was saved here since.
+  Future<void> removeSynced(Set<String> urls) async {
+    if (urls.isEmpty) return;
+    final keys = [
+      for (final e in _synced().entries)
+        if (urls.contains(e.value.contentUrl)) e.key,
+    ];
+    if (keys.isEmpty) return;
+    await _box.deleteAll(keys);
+    revision.value++;
+  }
+
+  /// The account no longer holds [urls], and this device goes on doing so.
+  Future<void> markUnsynced(Set<String> urls) async {
+    if (urls.isEmpty) return;
+    final rows = {
+      for (final e in _synced().entries)
+        if (urls.contains(e.value.contentUrl))
+          e.key: jsonEncode({...e.value.toJson(), 'synced': false}),
+    };
+    if (rows.isEmpty) return;
+    await _box.putAll(rows);
+    revision.value++;
+  }
+
   FavoriteModel _withSynced(FavoriteModel m) => FavoriteModel(
     provider: m.provider,
     contentUrl: m.contentUrl,
@@ -211,19 +278,19 @@ class MyListLocalDataSource {
   }
 
   Future<void> upsertAll(Iterable<FavoriteEntity> items) async {
-    var changed = false;
+    final box = _box;
+    final rows = <String, String>{};
     for (final e in items) {
       final key = _key(e.provider, e.contentUrl);
-      if (_box.containsKey(key)) {
+      if (box.containsKey(key)) {
         try {
-          final raw = _box.get(key);
+          final raw = box.get(key);
           if (raw is String) {
             final existing = FavoriteModel.fromJson(
               jsonDecode(raw) as Map<String, dynamic>,
             );
             if (!existing.synced) {
-              await _box.put(key, jsonEncode(_withSynced(existing).toJson()));
-              changed = true;
+              rows[key] = jsonEncode(_withSynced(existing).toJson());
             }
           }
         } catch (_) {}
@@ -240,9 +307,10 @@ class MyListLocalDataSource {
             : DateTime.now().millisecondsSinceEpoch,
         synced: true,
       );
-      await _box.put(key, jsonEncode(model.toJson()));
-      changed = true;
+      rows[key] = jsonEncode(model.toJson());
     }
-    if (changed) revision.value++;
+    if (rows.isEmpty) return;
+    await box.putAll(rows);
+    revision.value++;
   }
 }

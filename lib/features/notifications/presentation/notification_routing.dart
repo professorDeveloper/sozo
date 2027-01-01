@@ -157,7 +157,7 @@ Future<void> openNotification(
     case NotificationAction.go:
       router.go(route.location, extra: route.extra);
     case NotificationAction.signOut:
-      getIt<AuthBloc>().add(AuthSessionExpired());
+      getIt<AuthBloc>().add(const AuthSessionExpired(banned: true));
       router.go(route.location);
     case NotificationAction.streakTab:
       // The tab lives on /main; switching it from a pushed page would change

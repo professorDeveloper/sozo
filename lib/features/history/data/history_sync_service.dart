@@ -100,7 +100,10 @@ class HistorySyncService {
           ),
       ];
 
+      final left = _left;
       final result = await _remote.sync(items: outgoing, since: since);
+      // Signed out meanwhile: these are rows of the account that left.
+      if (left != _left) return false;
       await _applyRemote(result.items);
       if (result.achievements.isNotEmpty) {
         onAchievements?.call(result.achievements);
@@ -124,6 +127,8 @@ class HistorySyncService {
       done.complete();
     }
   }
+
+  int _left = 0;
 
   /// Waits out a sync in flight, so a profile switch cannot land one
   /// profile's rows in the next profile's box.
@@ -177,6 +182,7 @@ class HistorySyncService {
   /// into whichever account signs in next, and the rows are not deleted — they
   /// are simply no longer on this device.
   Future<void> forgetAfterSignOut() async {
+    _left++;
     final owner = _state.get(ProfileScope.key(_ownerKey)) as String?;
     // Nobody ever signed in on this device, so nothing here belongs to an
     // account and there is nothing to hand back. Someone who watched signed

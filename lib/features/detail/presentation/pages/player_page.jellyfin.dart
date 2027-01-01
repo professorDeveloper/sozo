@@ -19,7 +19,7 @@ extension _PlayerJellyfin on _PlayerPageState {
     if (url == null || c == null || !c.value.isInitialized) return;
     getIt<JellyfinReporter>().progress(
       url: url,
-      position: c.value.position,
+      position: _placeNow,
       paused: paused,
     );
   }
@@ -28,12 +28,9 @@ extension _PlayerJellyfin on _PlayerPageState {
     if (!_isJellyfin) return;
     final url = _videoUrl;
     if (url == null) return;
-    final c = _controller;
     getIt<JellyfinReporter>().stop(
       url: url,
-      position: c != null && c.value.isInitialized
-          ? c.value.position
-          : Duration.zero,
+      position: _placeNow,
       failed: _errorMessage != null,
     );
   }

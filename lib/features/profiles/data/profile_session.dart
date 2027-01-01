@@ -455,4 +455,11 @@ class ProfileSession extends ChangeNotifier {
     await _onScopeChanged?.call(resync: false);
     notifyListeners();
   }
+
+  /// The end of sign-out: what the default profile followed, searched for and
+  /// chose. After everything that still reads those settings to clear its own.
+  Future<void> forgetDefault() async {
+    await ProfileStorage.clearDefault(_settings);
+    await _onScopeChanged?.call(resync: false);
+  }
 }

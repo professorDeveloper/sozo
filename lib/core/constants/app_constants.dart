@@ -103,6 +103,8 @@ class AppConstants {
   /// drawn as spreads and wrong for a webtoon, and the app cannot tell which
   /// it is holding.
   static const String readerSpreadKey = 'reader_spread';
+
+  static const String catalogueLinksKey = 'catalogue_links';
   static const String liveTvFavouritesKey = 'live_tv_favourites';
   static const String liveTvRecentKey = 'live_tv_recent';
   static const String liveTvCardsKey = 'live_tv_cards';

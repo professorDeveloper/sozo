@@ -9,6 +9,7 @@ import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/widgets/app_buttons.dart';
 import 'package:soplay/core/widgets/sozo_mark.dart';
 import 'package:soplay/features/notifications/data/services/notification_service.dart';
+import 'package:soplay/features/notifications/presentation/widgets/notification_priming.dart';
 import 'package:soplay/features/onboarding/domain/onboarding_flow.dart';
 import 'package:soplay/features/onboarding/domain/taste_profile.dart';
 import 'package:soplay/features/onboarding/presentation/controllers/onboarding_controller.dart';
@@ -92,12 +93,15 @@ class _OnboardingNotificationsPageState
             const SizedBox(height: 28),
             OnboardingHeading(
               center: true,
-              title: 'onboarding.notify_title'.tr(),
-              subtitle:
-                  (kStoreEdition
-                          ? 'edition.notify_body'
-                          : 'onboarding.notify_body')
-                      .tr(),
+              title: NotificationService.pushReaches
+                  ? 'onboarding.notify_title'.tr()
+                  : 'release_notify.ios_title'.tr(),
+              subtitle: NotificationService.pushReaches
+                  ? (kStoreEdition
+                            ? 'edition.notify_body'
+                            : 'onboarding.notify_body')
+                        .tr()
+                  : iosNotificationsText(),
             ),
           ],
         ),

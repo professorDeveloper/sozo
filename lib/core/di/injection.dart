@@ -415,7 +415,7 @@ Future<void> configureDependencies() async {
       dio: dio,
       onSessionExpired: () {
         if (getIt.isRegistered<AuthBloc>()) {
-          getIt<AuthBloc>().add(AuthSessionExpired());
+          getIt<AuthBloc>().add(const AuthSessionExpired());
         }
       },
     ),
@@ -1203,6 +1203,7 @@ Future<void> configureDependencies() async {
       isSignedIn: () => getIt<HiveService>().isLoggedIn,
       intervalHours: () => getIt<LibraryUpdateScheduler>().intervalHours,
       adult: () => getIt<HiveService>().showAdultContent,
+      pushReaches: NotificationService.pushReaches,
       namespaceOf: (id) => getIt<ProfileSession>().byId(id)?.namespace,
     ),
   );

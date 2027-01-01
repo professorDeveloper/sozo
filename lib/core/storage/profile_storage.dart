@@ -58,6 +58,26 @@ class ProfileStorage {
     if (keys.isNotEmpty) await settings.deleteAll(keys);
   }
 
+  /// Settings that say what a person watched or looked for, though no extra
+  /// profile has its own.
+  static const Set<String> _personalKeys = {
+    AppConstants.liveTvFavouritesKey,
+    AppConstants.liveTvRecentKey,
+    AppConstants.liveTvCardsKey,
+    AppConstants.liveTvScopeKey,
+    AppConstants.liveTvScopeHistoryKey,
+    AppConstants.catalogueLinksKey,
+    // Read while 18+ has no answer of its own: left behind, it would turn it
+    // on for the next person.
+    AppConstants.showNsfwMangaSourcesKey,
+  };
+
+  /// The default profile's settings, for sign-out. Its boxes are cleared by
+  /// the stores that own them, except the private list: that is nowhere else,
+  /// and stays behind the device's PIN.
+  static Future<void> clearDefault(Box settings) =>
+      settings.deleteAll({...ProfileScope.profileKeys, ..._personalKeys});
+
   /// Every extra profile's private list. They are all behind the one device
   /// PIN, so resetting that PIN has to take all of them, not just the active
   /// profile's.

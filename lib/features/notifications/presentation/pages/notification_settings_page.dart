@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -69,8 +70,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage>
       await _service.openSystemSettings();
       return;
     }
+    final asked = _service.cooldown.systemPromptShown;
     final ok = await _service.requestPermission();
-    if (!ok && mounted) {
+    // Not straight after the refusal itself.
+    if (!ok && asked && mounted) {
       final blocked = await _service.permanentlyDenied;
       if (blocked) await _service.openSystemSettings();
     }
@@ -275,20 +278,26 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage>
               enabled: master,
               onChanged: _setAiring,
             ),
-            const SettingsDivider(),
-            type(NotificationCategory.friends, Icons.people_alt_rounded, 'friends'),
-            const SettingsDivider(),
-            type(
-              NotificationCategory.streak,
-              Icons.local_fire_department_rounded,
-              'streak',
-            ),
-            const SettingsDivider(),
-            type(
-              NotificationCategory.announcements,
-              Icons.campaign_rounded,
-              'announcements',
-            ),
+            if (NotificationService.pushReaches) ...[
+              const SettingsDivider(),
+              type(
+                NotificationCategory.friends,
+                Icons.people_alt_rounded,
+                'friends',
+              ),
+              const SettingsDivider(),
+              type(
+                NotificationCategory.streak,
+                Icons.local_fire_department_rounded,
+                'streak',
+              ),
+              const SettingsDivider(),
+              type(
+                NotificationCategory.announcements,
+                Icons.campaign_rounded,
+                'announcements',
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 20),
@@ -339,7 +348,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage>
             ),
           ],
         ),
-        if (!kStoreEdition)
+        if (defaultTargetPlatform == TargetPlatform.iOS)
+          SettingsFootnote('release_notify.ios_check_note'.tr())
+        else if (!kStoreEdition)
           SettingsFootnote('release_notify.check_background_note'.tr()),
         const SizedBox(height: 20),
         SettingsCard(
