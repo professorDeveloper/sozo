@@ -334,4 +334,21 @@ void main() {
       expect(ladder.next(), 1);
     });
   });
+
+  test('after a stream fails, the other stream comes before the pages', () {
+    // PrimeSrc: three pages were waited on for 25 seconds each, for the
+    // "1080p" in one's name, with Mixdrop's file ready in the same list.
+    final ladder = SourceLadder(
+      sources: [
+        src('Luluvdoo (Embed)', type: 'iframe'),
+        src('Mixdrop (Embed)', type: 'iframe'),
+        src('Mixdrop (Direct)', type: 'mp4'),
+        src('Vidmoly (Direct)', type: 'hls', isDefault: true, url: 'failed'),
+        src('PrimeVid 1080p (Embed)', type: 'iframe'),
+      ],
+      hasDirective: true,
+      triedUrls: const {'failed'},
+    );
+    expect(ladder.ordered(), [2, 4, 0, 1]);
+  });
 }

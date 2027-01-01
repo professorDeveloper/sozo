@@ -76,3 +76,10 @@ String? jsonText(Object? value) {
   final s = '$value'.trim();
   return s.isEmpty ? null : s;
 }
+
+/// Whether an extractor's answer names a stream the player can open by itself,
+/// and not only a page to look for one in.
+bool hasDirectStream(Map<String, dynamic>? media) {
+  final url = jsonText(media?['videoUrl']);
+  return url != null && url.startsWith('http') && media!['type'] != 'iframe';
+}

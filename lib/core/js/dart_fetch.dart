@@ -521,6 +521,10 @@ class DartFetch {
           body.contains('__cf_chl_') ||
           body.contains('Just a moment...');
     }
+    // A check is a web page. JSON is the site's own answer, such as PrimeSrc's
+    // "link doesn't exist", and there is nothing to solve in it.
+    final type = (headers['content-type'] ?? '').toLowerCase();
+    if (type.contains('json')) return false;
     final server = (headers['server'] ?? '').toLowerCase();
     if (server.contains('cloudflare')) return true;
     if (body == null) return false;

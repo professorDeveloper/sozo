@@ -92,4 +92,17 @@ void main() {
     expect(jsObjectFrom('not json'), isNull);
     expect(jsObjectFrom(const [1, 2]), isNull);
   });
+
+  test('a stream is told from a page that only holds one', () {
+    expect(
+      hasDirectStream({'videoUrl': 'https://a.test/v.m3u8', 'type': 'hls'}),
+      isTrue,
+    );
+    expect(
+      hasDirectStream({'videoUrl': 'https://a.test/e/1', 'type': 'iframe'}),
+      isFalse,
+    );
+    expect(hasDirectStream({'videoUrl': ''}), isFalse);
+    expect(hasDirectStream(null), isFalse);
+  });
 }
