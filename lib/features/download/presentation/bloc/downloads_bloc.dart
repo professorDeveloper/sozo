@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/features/download/domain/entities/download_item.dart';
+import 'package:soplay/features/download/domain/entities/download_status.dart';
 import 'package:soplay/features/download/domain/usecases/control_download_usecase.dart';
 import 'package:soplay/features/download/domain/entities/download_location.dart';
 import 'package:soplay/features/download/domain/usecases/download_location_usecase.dart';
@@ -68,6 +69,9 @@ class DownloadsBloc extends Bloc<DownloadsEvent, DownloadsState> {
 
   VoidCallback? _unsubscribe;
 
+  /// How many were finished when the used space was last worked out.
+  int? _measured;
+
   Future<void> _onStarted(
     DownloadsStarted event,
     Emitter<DownloadsState> emit,
@@ -97,9 +101,18 @@ class DownloadsBloc extends Bloc<DownloadsEvent, DownloadsState> {
     await _refreshLocations(emit);
   }
 
-  void _onRefreshed(DownloadsRefreshed event, Emitter<DownloadsState> emit) {
+  Future<void> _onRefreshed(
+    DownloadsRefreshed event,
+    Emitter<DownloadsState> emit,
+  ) async {
     _emitList(emit, loading: false);
+    // Not on every tick: measuring walks the whole folder, and a running
+    // download ticks twice a second.
+    if (_measured != null && _measured != _finished) await _refreshUsage(emit);
   }
+
+  int get _finished =>
+      _get().where((d) => d.status == DownloadStatus.completed).length;
 
   void _onFilter(DownloadsFilterChanged event, Emitter<DownloadsState> emit) {
     emit(state.copyWith(filter: event.filter));
@@ -222,6 +235,7 @@ class DownloadsBloc extends Bloc<DownloadsEvent, DownloadsState> {
   }
 
   Future<void> _refreshUsage(Emitter<DownloadsState> emit) async {
+    _measured = _finished;
     final usage = await _storage.usage();
     if (isClosed) return;
     emit(state.copyWith(usage: usage));
