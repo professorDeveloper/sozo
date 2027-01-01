@@ -290,9 +290,7 @@ class _CommentsViewState extends State<_CommentsView> {
             child: Row(
               children: [
                 Text(
-                  state.total == 1
-                      ? 'comments.count_one'.tr()
-                      : 'comments.count_other'.tr(args: ['${state.total}']),
+                  'comments.count'.plural(state.total),
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 13,

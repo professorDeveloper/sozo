@@ -1189,7 +1189,7 @@ Future<void> configureDependencies() async {
       notify: (queued) => getIt<NotificationService>().showLocalNotification(
         id: 0x5a0d,
         title: 'automation.notify_title'.tr(),
-        body: 'automation.notify_body'.tr(args: ['$queued']),
+        body: 'automation.notify_body'.plural(queued),
         data: const {'type': 'auto_download'},
       ),
     )..start(),

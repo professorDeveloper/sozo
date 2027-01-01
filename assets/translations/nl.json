@@ -441,7 +441,10 @@
     "lines": "regels",
     "sleep_timer": "Slaaptimer",
     "sleep_minutes": "{} minuten",
-    "sleep_hours": "{} uur",
+    "sleep_hours": {
+      "one": "{} uur",
+      "other": "{} uur"
+    },
     "sleep_minutes_short": "{} m",
     "sleep_episode_end": "Einde van de aflevering",
     "sleep_fired": "Slaaptimer — afspelen gepauzeerd",
@@ -528,7 +531,10 @@
     "logs_empty": "Nog geen logboek",
     "alt_unavailable": "Bronnenlijst niet bereikbaar. Controleer je verbinding en probeer opnieuw.",
     "alt_all_failed": "Geen enkele bron antwoordde. Dat ligt meestal aan de verbinding.",
-    "alt_some_failed": "Geen match, maar {} bron(nen) antwoordden niet.",
+    "alt_some_failed": {
+      "one": "Geen match, maar {} bron antwoordde niet.",
+      "other": "Geen match, maar {} bronnen antwoordden niet."
+    },
     "resolve_timeout": "De bron reageerde niet op tijd. Probeer een andere server of bron.",
     "layout_center": "Rond afspelen",
     "layout_center_full": "Geen ruimte meer rond afspelen",
@@ -574,7 +580,10 @@
     "alt_search_by_hand": "Handmatig zoeken",
     "alt_no_answer": "De zoekopdracht eindigde zonder antwoord. Probeer opnieuw of doorzoek een bron handmatig.",
     "alt_none_asked": "Geen van je andere bronnen kan dit soort titel aan, dus er is niets gezocht. Voeg er een toe die dat wel kan.",
-    "alt_no_match": "{} bronnen antwoordden en geen ervan heeft deze titel — de dichtstbijzijnde resultaten waren andere titels. Als je weet dat een bron hem heeft, zoek die hieronder handmatig.",
+    "alt_no_match": {
+      "one": "{} bron antwoordde en heeft deze titel niet — de dichtstbijzijnde resultaten waren andere titels. Als je weet dat een andere bron hem heeft, zoek die hieronder handmatig.",
+      "other": "{} bronnen antwoordden en geen ervan heeft deze titel — de dichtstbijzijnde resultaten waren andere titels. Als je weet dat een bron hem heeft, zoek die hieronder handmatig."
+    },
     "src_search_title": "Zoeken in {}",
     "src_search_hint": "Te zoeken titel",
     "src_search_go": "Zoeken",
@@ -648,7 +657,10 @@
     "providers": "Bronnen",
     "providers_error": "Bronnen konden niet worden geladen.",
     "offline_title": "Server onbereikbaar",
-    "offline_local_available": "{} bron(nen) op dit apparaat werken nog. Cloudbronnen zijn niet beschikbaar tot de server terug is.",
+    "offline_local_available": {
+      "one": "{} bron op dit apparaat werkt nog. Cloudbronnen zijn niet beschikbaar tot de server terug is.",
+      "other": "{} bronnen op dit apparaat werken nog. Cloudbronnen zijn niet beschikbaar tot de server terug is."
+    },
     "offline_no_local": "De server reageert niet en er staat geen bron op dit apparaat. Installeer een CloudStream-plug-in om offline te blijven kijken.",
     "offline_cached_at": "Cloudlijst van {}",
     "offline_install_plugins": "Plug-ins installeren",
@@ -902,7 +914,10 @@
     "clear_filter": "Wissen",
     "clear_genre": "Genrefilter wissen",
     "sources": "Bronnen",
-    "sources_n": "{} bronnen",
+    "sources_n": {
+      "one": "{} bron",
+      "other": "{} bronnen"
+    },
     "all_sources": "Alles selecteren",
     "this_server": "Deze server",
     "local_group": "Lokaal",
@@ -915,10 +930,22 @@
     "choose_sources": "Bronnen kiezen",
     "no_sources_selected": "Geen bronnen gekozen — tik om te kiezen",
     "sources_selected": "{} gekozen — tik om te wijzigen",
-    "type_to_search_n": "Typ om {} bronnen tegelijk te doorzoeken.",
-    "found_in": "Gevonden in {} van {} bronnen",
-    "results_n": "{} resultaten",
-    "results_so_far": "{} resultaten tot nu toe",
+    "type_to_search_n": {
+      "one": "Typ om {} bron te doorzoeken.",
+      "other": "Typ om {} bronnen tegelijk te doorzoeken."
+    },
+    "found_in": {
+      "one": "Gevonden in {} van {} bron",
+      "other": "Gevonden in {} van {} bronnen"
+    },
+    "results_n": {
+      "one": "{} resultaat",
+      "other": "{} resultaten"
+    },
+    "results_so_far": {
+      "one": "{} resultaat tot nu toe",
+      "other": "{} resultaten tot nu toe"
+    },
     "waiting_for": "{} doorzoeken…",
     "no_results_any": "Geen resultaten in een van de gekozen bronnen.",
     "offline_note": "Offline — alleen bronnen op dit apparaat kunnen worden doorzocht.",
@@ -935,13 +962,19 @@
     "filter_providers": "Bronnen filteren…",
     "selected_n": "{} geselecteerd",
     "apply_n": "Toepassen ({})",
-    "many_sources_warning": "{} bronnen doorzoeken kan traag zijn. De app blijft reageren, maar minder is vlotter.",
+    "many_sources_warning": {
+      "one": "{} bron doorzoeken kan traag zijn. De app blijft reageren, maar minder is vlotter.",
+      "other": "{} bronnen doorzoeken kan traag zijn. De app blijft reageren, maar minder is vlotter."
+    },
     "all_sources_n": "Alle bronnen ({})",
     "more_sources": "Meer…",
     "select_all_sources": "Alles selecteren",
     "search_all_sources": "Alle bronnen doorzoeken",
     "apply_all": "Alle bronnen doorzoeken",
-    "selected_n_of_m": "{} van {} bronnen",
+    "selected_n_of_m": {
+      "one": "{} van {} bron",
+      "other": "{} van {} bronnen"
+    },
     "loading_sources": "Je bronnen laden…",
     "no_sources_available": "Geen bronnen beschikbaar. Voeg een bron toe of zet er een aan om te zoeken.",
     "min_query_n": "Typ minstens {} tekens.",
@@ -1214,7 +1247,10 @@
     "section_label": "STREAK",
     "empty_title": "Begin een streak",
     "empty_subtitle": "Kijk vandaag één aflevering om je dagelijkse streak te starten.",
-    "current_n_days": "{} dagen",
+    "current_n_days": {
+      "one": "{} dag",
+      "other": "{} dagen"
+    },
     "locked_today": "Vandaag staat vast. Kom morgen terug!",
     "keep_going": "Houd je streak in leven — vergeet niet vandaag te kijken.",
     "risk_subtitle": "Je streak gaat om middernacht op nul. Kijk nu iets om hem te redden.",
@@ -1227,9 +1263,15 @@
     "weekday_fri": "vr",
     "weekday_sat": "za",
     "weekday_sun": "zo",
-    "milestone_title": "Streak van {} dagen!",
+    "milestone_title": {
+      "one": "Streak van {} dag!",
+      "other": "Streak van {} dagen!"
+    },
     "milestone_subtitle": "Ongelooflijk volgehouden. Blijf komen en zet een nieuw persoonlijk record neer.",
-    "share_text": "Streak van {} dagen gehaald op Sozo! 🔥",
+    "share_text": {
+      "one": "Streak van {} dag gehaald op Sozo! 🔥",
+      "other": "Streak van {} dagen gehaald op Sozo! 🔥"
+    },
     "cta_continue": "Verder",
     "cta_share": "Delen",
     "freeze_label": "Freezes",
@@ -1237,7 +1279,10 @@
     "total_days_label": "Dagen totaal",
     "this_week_label": "Deze week",
     "calendar_label": "Laatste 35 dagen",
-    "days_to_milestone": "Nog {} dagen tot de volgende mijlpaal",
+    "days_to_milestone": {
+      "one": "Nog {} dag tot de volgende mijlpaal",
+      "other": "Nog {} dagen tot de volgende mijlpaal"
+    },
     "freeze_saved_title": "Streak gered!",
     "freeze_saved_subtitle": "Een freeze ving je gemiste dag op — je streak loopt door.",
     "freeze_awarded_title": "Je hebt een freeze verdiend!",
@@ -1340,7 +1385,7 @@
     "installing_long": "Extensies installeren… bij grote repo's kan dit even duren.",
     "installing_progress": "{} / {} extensies installeren…",
     "no_extensions": "Op die URL zijn geen extensies gevonden.",
-    "added_sources": "{} bron(nen) · {} aanbieder(s) toegevoegd.",
+    "added_sources": "Bronnen toegevoegd: {} · aanbieders: {}.",
     "source_removed": "Bron verwijderd.",
     "recommended": "AANBEVOLEN",
     "installed_sources": "GEÏNSTALLEERDE BRONNEN",
@@ -1374,11 +1419,14 @@
     "no_pages": "Geen pagina's gevonden",
     "tap_to_reload": "Tik om opnieuw te laden",
     "download_started": "Download gestart",
-    "downloaded_pages": "{} / {} pagina's",
+    "downloaded_pages": {
+      "one": "{} / {} pagina",
+      "other": "{} / {} pagina's"
+    },
     "check_updates": "Controleren op updates",
     "checking_updates": "Zoeken naar extensie-updates…",
     "up_to_date": "Alle extensies zijn up-to-date.",
-    "updated_n": "{} extensie(s) bijgewerkt.",
+    "updated_n": "Extensies bijgewerkt: {}.",
     "spread": "Twee pagina's",
     "spread_desc": "Naast elkaar in liggende stand, zoals het boek getekend is",
     "text_size": "Tekstgrootte",
@@ -1528,7 +1576,10 @@
     "removed_from_my_list": "Verwijderd uit Mijn lijst",
     "failed_resolve_pages": "Pagina's konden niet worden opgezocht",
     "episodes_count": "{} afl.",
-    "episodes_count_of": "{} van {} afleveringen",
+    "episodes_count_of": {
+      "one": "{} van {} aflevering",
+      "other": "{} van {} afleveringen"
+    },
     "episode_n": "Aflevering {}",
     "no_films": "Geen films gevonden",
     "filmography": "Filmografie",
@@ -1777,7 +1828,10 @@
     "mark_read_up_to": "Dit en alle eerdere als gelezen markeren",
     "chapter_n": "Hoofdstuk {}",
     "chapter_count": "{} hfst.",
-    "chapter_count_of": "{} van {} hoofdstukken",
+    "chapter_count_of": {
+      "one": "{} van {} hoofdstuk",
+      "other": "{} van {} hoofdstukken"
+    },
     "chapter_range_of": "Hoofdstukken {from}–{to} van {total}",
     "chapter_filter_hint": "Hoofdstuknummer of titel",
     "chapter_jump_to": "Naar hoofdstuk {n}",
@@ -1810,8 +1864,10 @@
     "like": "Leuk",
     "reply": "Reageren",
     "hide": "Verbergen",
-    "replies_one": "1 reactie",
-    "replies_other": "{} reacties",
+    "replies": {
+      "one": "{} reactie",
+      "other": "{} reacties"
+    },
     "report": "Melden",
     "edit_hint": "Bewerk je reactie…",
     "reply_hint": "Schrijf een antwoord…",
@@ -1822,8 +1878,10 @@
     "empty_title": "Nog geen reacties",
     "empty_subtitle": "Deel als eerste wat je ervan vindt",
     "load_failed": "De reacties konden niet worden geladen.",
-    "count_one": "1 reactie",
-    "count_other": "{} reacties",
+    "count": {
+      "one": "{} reactie",
+      "other": "{} reacties"
+    },
     "show_more": "Meer tonen",
     "delete_confirm_title": "Deze reactie verwijderen?",
     "delete_confirm_body": "Dit kan niet ongedaan worden gemaakt.",
@@ -1866,7 +1924,10 @@
     "clear_all": "Alles wissen",
     "segments_progress": "{} / {} segmenten",
     "downloaded_amount": "{} gedownload",
-    "pages_count": "{} pagina's",
+    "pages_count": {
+      "one": "{} pagina",
+      "other": "{} pagina's"
+    },
     "downloaded": "Gedownload",
     "failed": "Mislukt",
     "pending": "In wachtrij",
@@ -1982,13 +2043,19 @@
     "no_results_hint": "Probeer een andere naam",
     "something_wrong": "Er ging iets mis",
     "filmography": "Filmografie",
-    "n_titles": "{count} titels",
+    "n_titles": {
+      "one": "{count} titel",
+      "other": "{count} titels"
+    },
     "start_fan_test": "Fantest starten",
     "challenge_friend": "Daag een vriend uit",
     "top_fans": "Topfans",
     "no_fans_yet": "Nog geen fans",
     "be_first_fan": "Wees de eerste fan",
-    "fans_meta": "{rounds} rondes · {fandom}% gemiddelde fandom",
+    "fans_meta": {
+      "one": "{rounds} ronde · {fandom}% gemiddelde fandom",
+      "other": "{rounds} rondes · {fandom}% gemiddelde fandom"
+    },
     "you": "Jij",
     "you_rank": "Jij · #{rank}",
     "best_score": "Beste {score}",
@@ -2001,7 +2068,10 @@
     "leaderboard": "Ranglijst",
     "no_friends_board": "Nog geen vrienden op de lijst",
     "no_scores_yet": "Nog geen scores",
-    "correct_of": "{count} goed",
+    "correct_of": {
+      "one": "{count} goed",
+      "other": "{count} goed"
+    },
     "forfeit_title": "Spel verlaten?",
     "forfeit_body": "Je voortgang in deze ronde gaat verloren.",
     "keep_playing": "Doorspelen",
@@ -2030,7 +2100,10 @@
     "no_actors_yet_body": "Buff wordt nog gevuld. Clips worden een voor een gecontroleerd — acteurs verschijnen hier zodra hun clips zijn goedgekeurd.",
     "actor_not_ready": "Deze acteur is nog niet klaar",
     "actor_not_ready_body": "Er zijn nog niet genoeg goedgekeurde clips voor een ronde. Probeer een andere acteur.",
-    "round_short_note": "Deze ronde had {count} clips — alle tot nu toe goedgekeurde clips van deze acteur.",
+    "round_short_note": {
+      "one": "Deze ronde had {count} clip — de enige tot nu toe goedgekeurde clip van deze acteur.",
+      "other": "Deze ronde had {count} clips — alle tot nu toe goedgekeurde clips van deze acteur."
+    },
     "todays_top": "Top van vandaag",
     "how_it_works": "Zo werkt Buff",
     "how_step_1": "Kies een acteur",
@@ -2038,7 +2111,10 @@
     "how_step_3": "Noem de film"
   },
   "outage": {
-    "body_with_local": "De Sozo-servers zijn onbereikbaar. Je {} bronnen op het apparaat werken nog wel.",
+    "body_with_local": {
+      "one": "De Sozo-servers zijn onbereikbaar. Je {} bron op het apparaat werkt nog wel.",
+      "other": "De Sozo-servers zijn onbereikbaar. Je {} bronnen op het apparaat werken nog wel."
+    },
     "body_no_local": "De Sozo-servers zijn onbereikbaar. Voeg een CloudStream-, Aniyomi- of mangabron toe om te blijven bladeren zonder onze API.",
     "pick_source": "Bron kiezen"
   },
@@ -2085,7 +2161,10 @@
     "browser_failed": "De browser kon niet worden geopend",
     "open_library": "Mijn AniList-bibliotheek",
     "linked_titles": "Gekoppelde titels",
-    "linked_titles_count": "{} titels gekoppeld",
+    "linked_titles_count": {
+      "one": "{} titel gekoppeld",
+      "other": "{} titels gekoppeld"
+    },
     "linked_titles_none": "Nog niets gekoppeld",
     "unlink": "Ontkoppelen",
     "unlinked": "{} ontkoppeld",
@@ -2113,8 +2192,14 @@
     "tomorrow": "Morgen",
     "episode_n": "Aflevering {}",
     "aired": "Uitgezonden",
-    "in_days": "over {} dagen",
-    "in_hours": "over {} uur",
+    "in_days": {
+      "one": "over {} dag",
+      "other": "over {} dagen"
+    },
+    "in_hours": {
+      "one": "over {} uur",
+      "other": "over {} uur"
+    },
     "in_minutes": "over {} min",
     "link_title": "Koppelen aan AniList",
     "link_hint": "Kies welke AniList-anime deze titel is.",
@@ -2138,7 +2223,10 @@
     "calendar_rate_limited": "AniList heeft het nu druk. Probeer het zo meteen opnieuw.",
     "calendar_list_error": "Je AniList-lijst kon niet worden geladen.",
     "calendar_now": "nu",
-    "calendar_count": "{count} uitzendingen",
+    "calendar_count": {
+      "one": "{count} uitzending",
+      "other": "{count} uitzendingen"
+    },
     "calendar_count_mine": "{mine} van {total} zijn van jou",
     "calendar_episode_range": "Afleveringen {from}-{to}",
     "calendar_add_planning": "Aan Gepland toevoegen",
@@ -2152,7 +2240,10 @@
     "browse_upcoming": "Binnenkort",
     "browse_empty": "Hier valt niets te tonen.",
     "browse_failed": "AniList was niet bereikbaar.",
-    "episodes_count": "{count} afl.",
+    "episodes_count": {
+      "one": "{count} afl.",
+      "other": "{count} afl."
+    },
     "reminder_body": "Aflevering {episode} begint over 10 minuten",
     "reminders_on": "Herinneringen aan — vooraf en zodra een aflevering komt",
     "reminders_off": "Afleveringsherinneringen staan uit",
@@ -2171,7 +2262,10 @@
     "kind_manga": "Manga",
     "kind_novel": "Light novels",
     "chapters_read": "hoofdstukken gelezen",
-    "pending_updates": "{} voortgangsupdates wachten op verzending",
+    "pending_updates": {
+      "one": "{} voortgangsupdate wacht op verzending",
+      "other": "{} voortgangsupdates wachten op verzending"
+    },
     "pending_updates_note": "Worden vanzelf verstuurd zodra er weer verbinding is. Tik om nu te versturen.",
     "pending_sending": "Versturen…",
     "pending_all_sent": "{} verstuurd. Er wacht niets meer.",
@@ -2211,9 +2305,15 @@
     "tab_following": "Gevolgd",
     "tab_upcoming": "Binnenkort",
     "following_empty": "Volg een serie om een melding te krijgen bij nieuwe afleveringen.",
-    "new_episodes_found": "{} titels hebben nieuwe afleveringen",
+    "new_episodes_found": {
+      "one": "{} titel heeft nieuwe afleveringen",
+      "other": "{} titels hebben nieuwe afleveringen"
+    },
     "no_new_episodes": "Geen nieuwe afleveringen",
-    "n_episodes": "{} afleveringen",
+    "n_episodes": {
+      "one": "{} aflevering",
+      "other": "{} afleveringen"
+    },
     "not_checked": "Nog niet gecontroleerd",
     "unfollow": "Ontvolgen",
     "unfollowed": "{} ontvolgd",
@@ -2299,7 +2399,10 @@
     "searching": "Trackers doorzoeken…",
     "no_results": "Niets gevonden op de ingeschakelde trackers",
     "no_results_hint": "Probeer een kortere titel, of maak de filters ruimer.",
-    "results_n": "{} resultaten",
+    "results_n": {
+      "one": "{} resultaat",
+      "other": "{} resultaten"
+    },
     "seeders": "seeders",
     "leechers": "leechers",
     "unknown_swarm": "Zwermgrootte onbekend",
@@ -2342,15 +2445,24 @@
     "engine_failed": "De torrent-engine kon niet worden gestart.",
     "unsupported": "Torrentstreaming bestaat alleen op Android.",
     "pick_file": "Kies een bestand",
-    "pick_file_hint": "Deze torrent bevat {} video's.",
+    "pick_file_hint": {
+      "one": "Deze torrent bevat {} video.",
+      "other": "Deze torrent bevat {} video's."
+    },
     "play": "Afspelen",
     "copy_magnet": "Magnetlink kopiëren",
     "magnet_copied": "Magnetlink gekopieerd",
     "open_external": "Openen in torrent-app",
     "open_page": "Openen op de tracker",
-    "stats_peers": "{} peers",
+    "stats_peers": {
+      "one": "{} peer",
+      "other": "{} peers"
+    },
     "buffering": "Bufferen {}%",
-    "still_searching": "{} trackers antwoorden nog",
+    "still_searching": {
+      "one": "{} tracker antwoordt nog",
+      "other": "{} trackers antwoorden nog"
+    },
     "buffering_title": "Bufferen…",
     "no_video_in_torrent": "Deze torrent bevat geen afspeelbare video.",
     "tracker_failed": "{} kon niet worden doorzocht — de resultaten zijn mogelijk onvolledig."
@@ -2402,7 +2514,7 @@
     "type_manga": "Manga",
     "type_novel": "Romans",
     "add_repo": "Repo toevoegen",
-    "installed": "{} bron(nen) toegevoegd uit {}",
+    "installed": "Bronnen toegevoegd: {} uit {}",
     "install_empty": "Die repo leverde niets installeerbaars op.",
     "install_failed": "Installeren mislukt: {}",
     "needs_js": "Dart-bron — kan hier niet draaien",
@@ -2547,16 +2659,16 @@
     "checking_updates": "Controleren op updates…",
     "checking_extension_updates": "Controleren op extensie-updates…",
     "all_up_to_date": "Alle extensies zijn up-to-date.",
-    "updated_count": "{} extensie(s) bijgewerkt.",
+    "updated_count": "Extensies bijgewerkt: {}.",
     "updated_list": "{} bijgewerkt: {}",
     "update_check_failed": "Controleren op updates mislukt: {}",
     "source_removed": "Bron verwijderd.",
     "repo_removed": "Repo verwijderd.",
     "none_found": "Op die URL zijn geen extensies gevonden.",
     "none_found_js": "Op die URL zijn geen JavaScript-extensies gevonden.",
-    "added_sources": "{} bron(nen) toegevoegd.",
-    "added_sources_providers": "{} bron(nen) · {} aanbieder(s) toegevoegd.",
-    "installed_from_file": "{} bron(nen) geïnstalleerd.",
+    "added_sources": "Bronnen toegevoegd: {}.",
+    "added_sources_providers": "Bronnen toegevoegd: {} · aanbieders: {}.",
+    "installed_from_file": "Bronnen geïnstalleerd: {}.",
     "could_not_install": "Installeren mislukt: {}",
     "could_not_install_plugin": "Plug-in installeren mislukt",
     "plugin_settings": "Plug-in-instellingen",
@@ -2577,7 +2689,7 @@
     "import_js_only": "Op dit platform kun je alleen Mangayomi-extensies (JavaScript) installeren — CloudStream-, Aniyomi- en Mihon-repo’s leveren Android-app-pakketten.",
     "import_none_found": "Geen extensies gevonden in dit bestand. Misschien hoort het bij een andere app, of is het verkeerde type gekozen.",
     "mangayomi_url_only": "Mangayomi-repo’s installeer je via een URL — open de indexlink in plaats van een gedownloade kopie.",
-    "skipped_dart": "{} Dart-only bron(nen) overgeslagen — die zitten ingebouwd in Mangayomi en werken hier niet.",
+    "skipped_dart": "Dart-only bronnen overgeslagen: {} — die zitten ingebouwd in Mangayomi en werken hier niet.",
     "type_manga": "Manga",
     "type_anime": "Anime",
     "type_novel": "Novel",
@@ -2602,7 +2714,7 @@
     "source_disabled": "Uitgeschakeld",
     "update": "Bijwerken",
     "update_all": "Alles bijwerken",
-    "updates_available": "{} update(s) beschikbaar",
+    "updates_available": "Updates beschikbaar: {}",
     "repo_check_failed": "Kon {} niet controleren: {}"
   },
   "ux": {
@@ -2827,7 +2939,10 @@
     "empty_recs": "Nog geen suggesties — beoordeel een paar titels en kom later terug.",
     "empty_trending": "Er is nu niets trending op Trakt.",
     "empty_watchlist": "Je Trakt-watchlist is leeg.",
-    "episodes_progress": "{} van {} afleveringen",
+    "episodes_progress": {
+      "one": "{} van {} aflevering",
+      "other": "{} van {} afleveringen"
+    },
     "filter_all": "Alles",
     "filter_movies": "Films",
     "filter_shows": "Series",
@@ -2926,7 +3041,10 @@
     "limit": "Een account kan maximaal {} profielen hebben.",
     "switch": "Ander profiel",
     "switch_short": "Wisselen",
-    "count": "{} profielen",
+    "count": {
+      "one": "{} profiel",
+      "other": "{} profielen"
+    },
     "card_single": "Voeg profielen toe voor de mensen met wie je dit account deelt",
     "load_failed": "Profielen konden niet worden geladen",
     "offline": "Controleer je verbinding en probeer het opnieuw.",
@@ -3095,7 +3213,10 @@
     "hold_wifi": "Wachten op wifi",
     "hold_cap": "Opslaglimiet bereikt",
     "hold_busy": "Wachten tot andere downloads starten",
-    "skipped_n": "{} afleveringen moeten eerst één keer worden afgespeeld voordat ze kunnen worden gedownload",
+    "skipped_n": {
+      "one": "{} aflevering moet eerst één keer worden afgespeeld voordat die kan worden gedownload",
+      "other": "{} afleveringen moeten eerst één keer worden afgespeeld voordat ze kunnen worden gedownload"
+    },
     "library_off": "Bibliotheekupdates staan uit, dus er wordt niets gecontroleerd. Zet ze aan in Instellingen.",
     "section_cleanup": "Opruimen",
     "delete_watched": "Bekeken downloads verwijderen",
@@ -3112,7 +3233,10 @@
     "play_now": "Nu afspelen",
     "episode_n": "Aflevering {}",
     "notify_title": "Voor je gedownload",
-    "notify_body": "{} nieuwe afleveringen worden gedownload",
+    "notify_body": {
+      "one": "{} nieuwe aflevering wordt gedownload",
+      "other": "{} nieuwe afleveringen worden gedownload"
+    },
     "follow_auto_on": "Nieuwe afleveringen van {} worden automatisch gedownload",
     "follow_auto_off": "Automatisch downloaden uit voor {}",
     "follow_auto_tooltip": "Nieuwe afleveringen automatisch downloaden",
@@ -3382,10 +3506,19 @@
     "next_at": "Hierna: {} — {}",
     "next_tiers": "Volgende niveaus",
     "singles": "Eenmalig",
-    "streak_days": "{} dagen op rij",
-    "streak_best": "Record: {} dagen",
+    "streak_days": {
+      "one": "{} dag op rij",
+      "other": "{} dagen op rij"
+    },
+    "streak_best": {
+      "one": "Record: {} dag",
+      "other": "Record: {} dagen"
+    },
     "days_short": "{} d",
-    "streak_to_go": "Nog {} dagen tot {}",
+    "streak_to_go": {
+      "one": "Nog {} dag tot {}",
+      "other": "Nog {} dagen tot {}"
+    },
     "streak_maxed": "Alle vlambadges zijn van jou",
     "unlocked_n": "{} van {} ontgrendeld",
     "showcase": "Vitrine",
@@ -3416,14 +3549,38 @@
     "name_party_host": "Feestgastheer",
     "name_explorer": "Ontdekker",
     "name_friendly": "Vriendelijk",
-    "unit_streak": "{} dagen op rij",
-    "unit_episodes": "{} afleveringen",
-    "unit_series_done": "{} series uitgekeken",
-    "unit_movies": "{} films",
-    "unit_chapters": "{} mangahoofdstukken",
-    "unit_manga_done": "{} manga uitgelezen",
-    "unit_novel_chapters": "{} romanhoofdstukken",
-    "unit_active_days": "{} actieve dagen",
+    "unit_streak": {
+      "one": "{} dag op rij",
+      "other": "{} dagen op rij"
+    },
+    "unit_episodes": {
+      "one": "{} aflevering",
+      "other": "{} afleveringen"
+    },
+    "unit_series_done": {
+      "one": "{} serie uitgekeken",
+      "other": "{} series uitgekeken"
+    },
+    "unit_movies": {
+      "one": "{} film",
+      "other": "{} films"
+    },
+    "unit_chapters": {
+      "one": "{} mangahoofdstuk",
+      "other": "{} mangahoofdstukken"
+    },
+    "unit_manga_done": {
+      "one": "{} manga uitgelezen",
+      "other": "{} manga uitgelezen"
+    },
+    "unit_novel_chapters": {
+      "one": "{} romanhoofdstuk",
+      "other": "{} romanhoofdstukken"
+    },
+    "unit_active_days": {
+      "one": "{} actieve dag",
+      "other": "{} actieve dagen"
+    },
     "rule_iron_will": "Een streak van 100 dagen zonder één freeze",
     "rule_binge": "10 afleveringen van één serie op één dag",
     "rule_night_owl": "Een aflevering uitkijken tussen middernacht en 4 uur",
@@ -3512,12 +3669,12 @@
     "row_subtitle": "JavaScript-bronnen uit externe repo's, draaien op je apparaat",
     "desc": "Voeg een Zangetsu-repo toe om extra anime- en filmbronnen te installeren. Ze draaien op je apparaat. Bronnen die Sozo al meelevert, zijn gemarkeerd als ‘Ingebouwd’ en blijven Sozo's eigen versie gebruiken.",
     "loading_repo": "Repo laden…",
-    "repo_added": "Repo toegevoegd · {} bronnen.",
+    "repo_added": "Repo toegevoegd · bronnen: {}.",
     "checking": "Repo's controleren op updates…",
-    "updates_available": "{} update(s) beschikbaar.",
+    "updates_available": "Updates beschikbaar: {}.",
     "installed_one": "{} geïnstalleerd.",
     "removed_one": "{} verwijderd.",
-    "updated": "{} bron(nen) bijgewerkt.",
+    "updated": "Bronnen bijgewerkt: {}.",
     "update_all": "Alles bijwerken ({})",
     "update_to": "Bijwerken naar v{}",
     "built_in": "Ingebouwd",

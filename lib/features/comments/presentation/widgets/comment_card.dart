@@ -186,10 +186,7 @@ class CommentCard extends StatelessWidget {
                             : Icons.expand_more_rounded,
                         label: repliesExpanded
                             ? 'comments.hide'.tr()
-                            : comment.replyCount == 1
-                                ? 'comments.replies_one'.tr()
-                                : 'comments.replies_other'
-                                    .tr(args: ['${comment.replyCount}']),
+                            : 'comments.replies'.plural(comment.replyCount),
                         active: repliesExpanded,
                         onTap: onToggleReplies,
                       ),

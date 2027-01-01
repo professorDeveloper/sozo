@@ -231,7 +231,7 @@ class SearchResultCard extends StatelessWidget {
                   child: _Pill(
                     color: AppColors.primary.withValues(alpha: 0.92),
                     child: Text(
-                      'search.sources_n'.tr(args: ['$sourceCount']),
+                      'search.sources_n'.plural(sourceCount),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 9.5,

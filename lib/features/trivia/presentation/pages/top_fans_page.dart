@@ -168,10 +168,13 @@ class _ActorMiniHeader extends StatelessWidget {
                   const SizedBox(height: 4),
                 ],
                 Text(
-                  'trivia.fans_meta'.tr(namedArgs: {
-                    'rounds': '${fanStat.roundsPlayed}',
-                    'fandom': fanStat.avgFandom.toStringAsFixed(0),
-                  }),
+                  'trivia.fans_meta'.plural(
+                    fanStat.roundsPlayed,
+                    name: 'rounds',
+                    namedArgs: {
+                      'fandom': fanStat.avgFandom.toStringAsFixed(0),
+                    },
+                  ),
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12.5,

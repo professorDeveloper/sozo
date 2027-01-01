@@ -111,7 +111,7 @@ class _RelinkSourceSheetState extends State<RelinkSourceSheet> {
     if (outcome.asked == 0) return 'player.alt_none_asked'.tr();
     if (outcome.failed >= outcome.asked) return 'player.alt_all_failed'.tr();
     if (outcome.failed > 0) {
-      return 'player.alt_some_failed'.tr(args: ['${outcome.failed}']);
+      return 'player.alt_some_failed'.plural(outcome.failed);
     }
     return 'downloads.relink_none'.tr();
   }

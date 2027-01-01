@@ -455,7 +455,10 @@
     "lines": "lines",
     "sleep_timer": "Sleep timer",
     "sleep_minutes": "{} minutes",
-    "sleep_hours": "{} hours",
+    "sleep_hours": {
+      "one": "{} hour",
+      "other": "{} hours"
+    },
     "sleep_minutes_short": "{}m",
     "sleep_episode_end": "End of episode",
     "sleep_fired": "Sleep timer — playback paused",
@@ -542,10 +545,16 @@
     "logs_empty": "No logs yet",
     "alt_unavailable": "Couldn't reach the source list. Check your connection and try again.",
     "alt_all_failed": "Every source failed to answer. This is usually the connection, not the title.",
-    "alt_some_failed": "No match found, though {} source(s) failed to answer.",
+    "alt_some_failed": {
+      "one": "No match found, though {} source failed to answer.",
+      "other": "No match found, though {} sources failed to answer."
+    },
     "alt_no_answer": "The search ended without an answer. Try again, or search a source by hand.",
     "alt_none_asked": "None of your other sources handles this kind of title, so none was searched. Add one that does.",
-    "alt_no_match": "{} sources answered and none of them lists this title — the closest results were other shows. If you know one carries it, search it by hand below.",
+    "alt_no_match": {
+      "one": "{} source answered and does not list this title — the closest results were other shows. If you know another carries it, search it by hand below.",
+      "other": "{} sources answered and none of them lists this title — the closest results were other shows. If you know one carries it, search it by hand below."
+    },
     "alt_guess": "Guess",
     "alt_guess_spoken": "Uncertain match — check the title before playing",
     "alt_your_pick": "Your pick",
@@ -648,7 +657,10 @@
     "providers": "Sources",
     "providers_error": "Could not load providers.",
     "offline_title": "Server unreachable",
-    "offline_local_available": "{} source(s) installed on this device still work. Cloud sources are unavailable until the server is back.",
+    "offline_local_available": {
+      "one": "{} source installed on this device still works. Cloud sources are unavailable until the server is back.",
+      "other": "{} sources installed on this device still work. Cloud sources are unavailable until the server is back."
+    },
     "offline_no_local": "The server is not responding and no sources are installed on this device. Install a CloudStream plugin to keep watching offline.",
     "offline_cached_at": "Cloud list from {}",
     "offline_install_plugins": "Install plugins",
@@ -902,7 +914,10 @@
     "clear_filter": "Clear",
     "clear_genre": "Clear genre filter",
     "sources": "Sources",
-    "sources_n": "{} sources",
+    "sources_n": {
+      "one": "{} source",
+      "other": "{} sources"
+    },
     "all_sources": "Select all",
     "this_server": "This server",
     "local_group": "Local",
@@ -915,10 +930,22 @@
     "choose_sources": "Choose sources",
     "no_sources_selected": "No sources selected — tap to choose",
     "sources_selected": "{} selected — tap to change",
-    "type_to_search_n": "Type to search {} sources at once.",
-    "found_in": "Found in {} of {} sources",
-    "results_n": "{} results",
-    "results_so_far": "{} results so far",
+    "type_to_search_n": {
+      "one": "Type to search {} source.",
+      "other": "Type to search {} sources at once."
+    },
+    "found_in": {
+      "one": "Found in {} of {} source",
+      "other": "Found in {} of {} sources"
+    },
+    "results_n": {
+      "one": "{} result",
+      "other": "{} results"
+    },
+    "results_so_far": {
+      "one": "{} result so far",
+      "other": "{} results so far"
+    },
     "waiting_for": "Searching {}…",
     "no_results_any": "No results in any selected source.",
     "offline_note": "Offline — only on-device sources can be searched.",
@@ -935,13 +962,19 @@
     "filter_providers": "Filter providers…",
     "selected_n": "{} selected",
     "apply_n": "Apply ({})",
-    "many_sources_warning": "Searching {} sources may be slow. The app stays responsive, but fewer is snappier.",
+    "many_sources_warning": {
+      "one": "Searching {} source may be slow. The app stays responsive, but fewer is snappier.",
+      "other": "Searching {} sources may be slow. The app stays responsive, but fewer is snappier."
+    },
     "all_sources_n": "All sources ({})",
     "more_sources": "More…",
     "select_all_sources": "Select all",
     "search_all_sources": "Search all sources",
     "apply_all": "Search all sources",
-    "selected_n_of_m": "{} of {} sources",
+    "selected_n_of_m": {
+      "one": "{} of {} source",
+      "other": "{} of {} sources"
+    },
     "loading_sources": "Loading your sources…",
     "no_sources_available": "No sources available. Add or enable a source to search.",
     "min_query_n": "Type at least {} characters.",
@@ -1214,7 +1247,10 @@
     "section_label": "STREAK",
     "empty_title": "Start a streak",
     "empty_subtitle": "Watch one episode today to begin your daily streak.",
-    "current_n_days": "{} days",
+    "current_n_days": {
+      "one": "{} day",
+      "other": "{} days"
+    },
     "locked_today": "Today's locked in. Come back tomorrow!",
     "keep_going": "Keep your streak alive — don't forget to watch today.",
     "risk_subtitle": "Your streak resets at midnight. Watch something now to save it.",
@@ -1227,9 +1263,15 @@
     "weekday_fri": "Fri",
     "weekday_sat": "Sat",
     "weekday_sun": "Sun",
-    "milestone_title": "{}-day streak!",
+    "milestone_title": {
+      "one": "{}-day streak!",
+      "other": "{}-day streak!"
+    },
     "milestone_subtitle": "Incredible consistency. Keep showing up and set a new personal best.",
-    "share_text": "Hit a {}-day streak on Sozo! 🔥",
+    "share_text": {
+      "one": "Hit a {}-day streak on Sozo! 🔥",
+      "other": "Hit a {}-day streak on Sozo! 🔥"
+    },
     "cta_continue": "Continue",
     "cta_share": "Share",
     "freeze_label": "Freezes",
@@ -1237,7 +1279,10 @@
     "total_days_label": "Total days",
     "this_week_label": "This week",
     "calendar_label": "Last 35 days",
-    "days_to_milestone": "{} days to next milestone",
+    "days_to_milestone": {
+      "one": "{} day to next milestone",
+      "other": "{} days to next milestone"
+    },
     "freeze_saved_title": "Streak saved!",
     "freeze_saved_subtitle": "A freeze covered your missed day — your streak lives on.",
     "freeze_awarded_title": "You earned a freeze!",
@@ -1340,7 +1385,7 @@
     "installing_long": "Installing extensions… this can take a moment for large repos.",
     "installing_progress": "Installing {} / {} extensions…",
     "no_extensions": "No extensions found at that URL.",
-    "added_sources": "Added {} source(s) · {} provider(s).",
+    "added_sources": "Sources added: {} · providers: {}.",
     "source_removed": "Source removed.",
     "recommended": "RECOMMENDED",
     "installed_sources": "INSTALLED SOURCES",
@@ -1374,11 +1419,14 @@
     "no_pages": "No pages found",
     "tap_to_reload": "Tap to reload",
     "download_started": "Download started",
-    "downloaded_pages": "{} / {} pages",
+    "downloaded_pages": {
+      "one": "{} / {} page",
+      "other": "{} / {} pages"
+    },
     "check_updates": "Check for updates",
     "checking_updates": "Checking for extension updates…",
     "up_to_date": "All extensions are up to date.",
-    "updated_n": "Updated {} extension(s).",
+    "updated_n": "Extensions updated: {}.",
     "spread": "Two pages",
     "spread_desc": "Side by side in landscape, as the book was drawn",
     "text_size": "Text size",
@@ -1528,7 +1576,10 @@
     "removed_from_my_list": "Removed from My List",
     "failed_resolve_pages": "Failed to resolve pages",
     "episodes_count": "{} ep",
-    "episodes_count_of": "{} of {} episodes",
+    "episodes_count_of": {
+      "one": "{} of {} episode",
+      "other": "{} of {} episodes"
+    },
     "episode_n": "Episode {}",
     "no_films": "No films found",
     "filmography": "Filmography",
@@ -1777,7 +1828,10 @@
     "mark_read_up_to": "Mark this and all before as read",
     "chapter_n": "Chapter {}",
     "chapter_count": "{} ch",
-    "chapter_count_of": "{} of {} chapters",
+    "chapter_count_of": {
+      "one": "{} of {} chapter",
+      "other": "{} of {} chapters"
+    },
     "chapter_range_of": "Chapters {from}–{to} of {total}",
     "chapter_filter_hint": "Chapter number or title",
     "chapter_jump_to": "Go to chapter {n}",
@@ -1810,8 +1864,10 @@
     "like": "Like",
     "reply": "Reply",
     "hide": "Hide",
-    "replies_one": "1 reply",
-    "replies_other": "{} replies",
+    "replies": {
+      "one": "{} reply",
+      "other": "{} replies"
+    },
     "report": "Report",
     "edit_hint": "Edit your comment...",
     "reply_hint": "Write a reply...",
@@ -1822,8 +1878,10 @@
     "empty_title": "No comments yet",
     "empty_subtitle": "Be the first to share your thoughts",
     "load_failed": "Couldn't load the comments.",
-    "count_one": "1 comment",
-    "count_other": "{} comments",
+    "count": {
+      "one": "{} comment",
+      "other": "{} comments"
+    },
     "show_more": "Show more",
     "delete_confirm_title": "Delete this comment?",
     "delete_confirm_body": "This action cannot be undone.",
@@ -1866,7 +1924,10 @@
     "clear_all": "Clear all",
     "segments_progress": "{} / {} segments",
     "downloaded_amount": "{} downloaded",
-    "pages_count": "{} pages",
+    "pages_count": {
+      "one": "{} page",
+      "other": "{} pages"
+    },
     "downloaded": "Downloaded",
     "failed": "Failed",
     "pending": "Pending",
@@ -1982,13 +2043,19 @@
     "no_results_hint": "Try a different name",
     "something_wrong": "Something went wrong",
     "filmography": "Filmography",
-    "n_titles": "{count} titles",
+    "n_titles": {
+      "one": "{count} title",
+      "other": "{count} titles"
+    },
     "start_fan_test": "Start Fan Test",
     "challenge_friend": "Challenge a friend",
     "top_fans": "Top Fans",
     "no_fans_yet": "No fans yet",
     "be_first_fan": "Be the first fan",
-    "fans_meta": "{rounds} rounds · {fandom}% avg fandom",
+    "fans_meta": {
+      "one": "{rounds} round · {fandom}% avg fandom",
+      "other": "{rounds} rounds · {fandom}% avg fandom"
+    },
     "you": "You",
     "you_rank": "You · #{rank}",
     "best_score": "Best {score}",
@@ -2001,7 +2068,10 @@
     "leaderboard": "Leaderboard",
     "no_friends_board": "No friends on the board yet",
     "no_scores_yet": "No scores yet",
-    "correct_of": "{count} correct",
+    "correct_of": {
+      "one": "{count} correct",
+      "other": "{count} correct"
+    },
     "forfeit_title": "Leave the game?",
     "forfeit_body": "Your progress in this round will be lost.",
     "keep_playing": "Keep playing",
@@ -2030,7 +2100,10 @@
     "no_actors_yet_body": "Buff is being stocked. Clips are reviewed one by one — actors appear here as soon as their clips are approved.",
     "actor_not_ready": "This actor isn't ready yet",
     "actor_not_ready_body": "There aren't enough approved clips for a round yet. Try another actor.",
-    "round_short_note": "This round had {count} clips — every approved clip for this actor so far.",
+    "round_short_note": {
+      "one": "This round had {count} clip — the only approved clip for this actor so far.",
+      "other": "This round had {count} clips — every approved clip for this actor so far."
+    },
     "todays_top": "Today's top",
     "how_it_works": "How Buff works",
     "how_step_1": "Pick an actor",
@@ -2038,7 +2111,10 @@
     "how_step_3": "Name the film"
   },
   "outage": {
-    "body_with_local": "Sozo servers are unreachable. Your {} on-device sources still work.",
+    "body_with_local": {
+      "one": "Sozo servers are unreachable. Your {} on-device source still works.",
+      "other": "Sozo servers are unreachable. Your {} on-device sources still work."
+    },
     "body_no_local": "Sozo servers are unreachable. Add a CloudStream, Aniyomi or Manga source to keep browsing offline of our API.",
     "pick_source": "Pick source"
   },
@@ -2085,7 +2161,10 @@
     "browser_failed": "Could not open the browser",
     "open_library": "My AniList library",
     "linked_titles": "Linked titles",
-    "linked_titles_count": "{} titles linked",
+    "linked_titles_count": {
+      "one": "{} title linked",
+      "other": "{} titles linked"
+    },
     "linked_titles_none": "Nothing linked yet",
     "unlink": "Unlink",
     "unlinked": "{} unlinked",
@@ -2115,8 +2194,14 @@
     "tomorrow": "Tomorrow",
     "episode_n": "Episode {}",
     "aired": "Aired",
-    "in_days": "in {} days",
-    "in_hours": "in {} hours",
+    "in_days": {
+      "one": "in {} day",
+      "other": "in {} days"
+    },
+    "in_hours": {
+      "one": "in {} hour",
+      "other": "in {} hours"
+    },
     "in_minutes": "in {} min",
     "link_title": "Link to AniList",
     "link_hint": "Pick which AniList anime this title is.",
@@ -2141,7 +2226,10 @@
     "calendar_rate_limited": "AniList is busy right now. Try again in a moment.",
     "calendar_list_error": "Couldn't load your AniList list.",
     "calendar_now": "now",
-    "calendar_count": "{count} airings",
+    "calendar_count": {
+      "one": "{count} airing",
+      "other": "{count} airings"
+    },
     "calendar_count_mine": "{mine} of {total} yours",
     "calendar_episode_range": "Episodes {from}-{to}",
     "calendar_add_planning": "Add to Planning",
@@ -2155,7 +2243,10 @@
     "browse_upcoming": "Coming soon",
     "browse_empty": "Nothing to show here.",
     "browse_failed": "Couldn't reach AniList.",
-    "episodes_count": "{count} eps",
+    "episodes_count": {
+      "one": "{count} ep",
+      "other": "{count} eps"
+    },
     "reminder_body": "Episode {episode} airs in 10 minutes",
     "reminders_on": "Reminders on — before and when an episode airs",
     "reminders_off": "Episode reminders are off",
@@ -2171,7 +2262,10 @@
     "kind_anime": "Anime",
     "kind_manga": "Manga",
     "kind_novel": "Novels",
-    "pending_updates": "{} progress updates waiting to be sent",
+    "pending_updates": {
+      "one": "{} progress update waiting to be sent",
+      "other": "{} progress updates waiting to be sent"
+    },
     "pending_updates_note": "Sent automatically when the connection is back. Tap to send now.",
     "pending_sending": "Sending…",
     "pending_all_sent": "Sent {}. Nothing is waiting.",
@@ -2211,9 +2305,15 @@
     "tab_following": "Following",
     "tab_upcoming": "Upcoming",
     "following_empty": "Follow a series to get notified when new episodes drop.",
-    "new_episodes_found": "{} titles have new episodes",
+    "new_episodes_found": {
+      "one": "{} title has new episodes",
+      "other": "{} titles have new episodes"
+    },
     "no_new_episodes": "No new episodes",
-    "n_episodes": "{} episodes",
+    "n_episodes": {
+      "one": "{} episode",
+      "other": "{} episodes"
+    },
     "not_checked": "Not checked yet",
     "unfollow": "Unfollow",
     "unfollowed": "{} unfollowed",
@@ -2299,7 +2399,10 @@
     "searching": "Searching trackers…",
     "no_results": "Nothing found on the enabled trackers",
     "no_results_hint": "Try a shorter title, or loosen the filters.",
-    "results_n": "{} results",
+    "results_n": {
+      "one": "{} result",
+      "other": "{} results"
+    },
     "seeders": "seeders",
     "leechers": "leechers",
     "unknown_swarm": "Swarm size unknown",
@@ -2342,15 +2445,24 @@
     "engine_failed": "Could not start the torrent engine.",
     "unsupported": "Torrent streaming is only available on Android.",
     "pick_file": "Choose a file",
-    "pick_file_hint": "This torrent holds {} videos.",
+    "pick_file_hint": {
+      "one": "This torrent holds {} video.",
+      "other": "This torrent holds {} videos."
+    },
     "play": "Play",
     "copy_magnet": "Copy magnet link",
     "magnet_copied": "Magnet link copied",
     "open_external": "Open in torrent app",
     "open_page": "Open on tracker",
-    "stats_peers": "{} peers",
+    "stats_peers": {
+      "one": "{} peer",
+      "other": "{} peers"
+    },
     "buffering": "Buffering {}%",
-    "still_searching": "{} trackers still answering",
+    "still_searching": {
+      "one": "{} tracker still answering",
+      "other": "{} trackers still answering"
+    },
     "buffering_title": "Buffering…",
     "no_video_in_torrent": "This torrent has no playable video.",
     "tracker_failed": "{} could not be searched — results may be incomplete."
@@ -2402,7 +2514,7 @@
     "type_manga": "Manga",
     "type_novel": "Novels",
     "add_repo": "Add repo",
-    "installed": "Added {} source(s) from {}",
+    "installed": "Sources added: {} from {}",
     "install_empty": "That repo returned nothing installable.",
     "install_failed": "Install failed: {}",
     "needs_js": "Dart source — cannot run here",
@@ -2547,16 +2659,16 @@
     "checking_updates": "Checking for updates…",
     "checking_extension_updates": "Checking for extension updates…",
     "all_up_to_date": "All extensions are up to date.",
-    "updated_count": "Updated {} extension(s).",
+    "updated_count": "Extensions updated: {}.",
     "updated_list": "Updated {}: {}",
     "update_check_failed": "Update check failed: {}",
     "source_removed": "Source removed.",
     "repo_removed": "Repo removed.",
     "none_found": "No extensions found at that URL.",
     "none_found_js": "No JavaScript extensions found at that URL.",
-    "added_sources": "Added {} source(s).",
-    "added_sources_providers": "Added {} source(s) · {} provider(s).",
-    "installed_from_file": "Installed {} source(s).",
+    "added_sources": "Sources added: {}.",
+    "added_sources_providers": "Sources added: {} · providers: {}.",
+    "installed_from_file": "Sources installed: {}.",
     "could_not_install": "Could not install: {}",
     "could_not_install_plugin": "Could not install plugin",
     "plugin_settings": "Plugin settings",
@@ -2577,7 +2689,7 @@
     "import_js_only": "On this platform only Mangayomi (JavaScript) extensions can be installed — CloudStream, Aniyomi and Mihon repos ship Android app packages.",
     "import_none_found": "No extensions found in this file. It may be for a different app, or the wrong type was selected.",
     "mangayomi_url_only": "Mangayomi repos install from a URL — open the index link instead of a downloaded copy.",
-    "skipped_dart": "{} Dart-only source(s) skipped — those are built into Mangayomi and cannot run here.",
+    "skipped_dart": "Dart-only sources skipped: {} — those are built into Mangayomi and cannot run here.",
     "type_manga": "Manga",
     "type_anime": "Anime",
     "type_novel": "Novel",
@@ -2602,7 +2714,7 @@
     "source_disabled": "Disabled",
     "update": "Update",
     "update_all": "Update all",
-    "updates_available": "{} update(s) available",
+    "updates_available": "Updates available: {}",
     "repo_check_failed": "Could not check {}: {}"
   },
   "ux": {
@@ -2827,7 +2939,10 @@
     "empty_recs": "No suggestions yet — rate a few titles and check back.",
     "empty_trending": "Trakt has nothing trending right now.",
     "empty_watchlist": "Your Trakt watchlist is empty.",
-    "episodes_progress": "{} of {} episodes",
+    "episodes_progress": {
+      "one": "{} of {} episode",
+      "other": "{} of {} episodes"
+    },
     "filter_all": "All",
     "filter_movies": "Movies",
     "filter_shows": "Shows",
@@ -2926,7 +3041,10 @@
     "limit": "An account can have up to {} profiles.",
     "switch": "Switch profile",
     "switch_short": "Switch",
-    "count": "{} profiles",
+    "count": {
+      "one": "{} profile",
+      "other": "{} profiles"
+    },
     "card_single": "Add profiles for the people you share this account with",
     "load_failed": "Couldn't load profiles",
     "offline": "Check your connection and try again.",
@@ -3095,7 +3213,10 @@
     "hold_wifi": "Waiting for Wi-Fi",
     "hold_cap": "Storage limit reached",
     "hold_busy": "Waiting for other downloads to start",
-    "skipped_n": "{} episodes have to be played once before they can be downloaded",
+    "skipped_n": {
+      "one": "{} episode has to be played once before it can be downloaded",
+      "other": "{} episodes have to be played once before they can be downloaded"
+    },
     "library_off": "Library updates are off, so nothing is checked. Turn them on in Settings.",
     "section_cleanup": "Clean-up",
     "delete_watched": "Delete watched downloads",
@@ -3112,7 +3233,10 @@
     "play_now": "Play now",
     "episode_n": "Episode {}",
     "notify_title": "Downloaded for you",
-    "notify_body": "{} new episodes are downloading",
+    "notify_body": {
+      "one": "{} new episode is downloading",
+      "other": "{} new episodes are downloading"
+    },
     "follow_auto_on": "New episodes of {} will download automatically",
     "follow_auto_off": "Automatic downloads off for {}",
     "follow_auto_tooltip": "Download new episodes automatically",
@@ -3382,10 +3506,19 @@
     "next_at": "Next: {} at {}",
     "next_tiers": "Next tiers",
     "singles": "One of a kind",
-    "streak_days": "{} days in a row",
-    "streak_best": "Best: {} days",
+    "streak_days": {
+      "one": "{} day in a row",
+      "other": "{} days in a row"
+    },
+    "streak_best": {
+      "one": "Best: {} day",
+      "other": "Best: {} days"
+    },
     "days_short": "{} d",
-    "streak_to_go": "{} more days to {}",
+    "streak_to_go": {
+      "one": "{} more day to {}",
+      "other": "{} more days to {}"
+    },
     "streak_maxed": "Every flame badge is yours",
     "unlocked_n": "{} of {} unlocked",
     "showcase": "Showcase",
@@ -3416,14 +3549,38 @@
     "name_party_host": "Party host",
     "name_explorer": "Explorer",
     "name_friendly": "Friendly",
-    "unit_streak": "{} days in a row",
-    "unit_episodes": "{} episodes",
-    "unit_series_done": "{} series finished",
-    "unit_movies": "{} films",
-    "unit_chapters": "{} manga chapters",
-    "unit_manga_done": "{} manga finished",
-    "unit_novel_chapters": "{} novel chapters",
-    "unit_active_days": "{} active days",
+    "unit_streak": {
+      "one": "{} day in a row",
+      "other": "{} days in a row"
+    },
+    "unit_episodes": {
+      "one": "{} episode",
+      "other": "{} episodes"
+    },
+    "unit_series_done": {
+      "one": "{} series finished",
+      "other": "{} series finished"
+    },
+    "unit_movies": {
+      "one": "{} film",
+      "other": "{} films"
+    },
+    "unit_chapters": {
+      "one": "{} manga chapter",
+      "other": "{} manga chapters"
+    },
+    "unit_manga_done": {
+      "one": "{} manga finished",
+      "other": "{} manga finished"
+    },
+    "unit_novel_chapters": {
+      "one": "{} novel chapter",
+      "other": "{} novel chapters"
+    },
+    "unit_active_days": {
+      "one": "{} active day",
+      "other": "{} active days"
+    },
     "rule_iron_will": "A 100-day streak that never needed a freeze",
     "rule_binge": "10 episodes of one series in a single day",
     "rule_night_owl": "Finish an episode between midnight and 4 a.m.",
@@ -3512,12 +3669,12 @@
     "row_subtitle": "JavaScript sources from external repos, run on your device",
     "desc": "Add a Zangetsu repo to install extra anime and movie sources. They run on your device. Sources Sozo already ships are marked Built in and keep using Sozo's own version.",
     "loading_repo": "Loading repo…",
-    "repo_added": "Repo added · {} sources.",
+    "repo_added": "Repo added · sources: {}.",
     "checking": "Checking repos for updates…",
-    "updates_available": "{} update(s) available.",
+    "updates_available": "Updates available: {}.",
     "installed_one": "Installed {}.",
     "removed_one": "Removed {}.",
-    "updated": "Updated {} source(s).",
+    "updated": "Sources updated: {}.",
     "update_all": "Update all ({})",
     "update_to": "Update to v{}",
     "built_in": "Built in",

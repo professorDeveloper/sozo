@@ -441,7 +441,10 @@
     "lines": "satır",
     "sleep_timer": "Uyku zamanlayıcısı",
     "sleep_minutes": "{} dakika",
-    "sleep_hours": "{} saat",
+    "sleep_hours": {
+      "one": "{} saat",
+      "other": "{} saat"
+    },
     "sleep_minutes_short": "{} dk",
     "sleep_episode_end": "Bölüm sonu",
     "sleep_fired": "Uyku zamanlayıcısı — oynatma duraklatıldı",
@@ -528,7 +531,10 @@
     "logs_empty": "Henüz günlük yok",
     "alt_unavailable": "Kaynak listesine ulaşılamadı. Bağlantını kontrol edip tekrar dene.",
     "alt_all_failed": "Hiçbir kaynak yanıt vermedi. Bu genelde bağlantıdır, içerik değil.",
-    "alt_some_failed": "Eşleşme yok; ancak {} kaynak yanıt vermedi.",
+    "alt_some_failed": {
+      "one": "Eşleşme yok; ancak {} kaynak yanıt vermedi.",
+      "other": "Eşleşme yok; ancak {} kaynak yanıt vermedi."
+    },
     "resolve_timeout": "Kaynak zamanında yanıt vermedi. Başka bir sunucu ya da kaynak deneyin.",
     "layout_center": "Oynat'ın yanında",
     "layout_center_full": "Oynat'ın yanında yer kalmadı",
@@ -574,7 +580,10 @@
     "alt_search_by_hand": "Elle ara",
     "alt_no_answer": "Arama yanıtsız bitti. Tekrar deneyin veya bir kaynağı elle arayın.",
     "alt_none_asked": "Diğer kaynaklarınızın hiçbiri bu tür başlıkla çalışmıyor, bu yüzden arama yapılmadı. Uygun bir tane ekleyin.",
-    "alt_no_match": "{} kaynak yanıt verdi ve hiçbirinde bu başlık yok — en yakın sonuçlar başka yapımlardı. Birinde olduğunu biliyorsanız aşağıdan elle arayın.",
+    "alt_no_match": {
+      "one": "{} kaynak yanıt verdi ve hiçbirinde bu başlık yok — en yakın sonuçlar başka yapımlardı. Birinde olduğunu biliyorsanız aşağıdan elle arayın.",
+      "other": "{} kaynak yanıt verdi ve hiçbirinde bu başlık yok — en yakın sonuçlar başka yapımlardı. Birinde olduğunu biliyorsanız aşağıdan elle arayın."
+    },
     "src_search_title": "{} içinde ara",
     "src_search_hint": "Aranacak başlık",
     "src_search_go": "Ara",
@@ -648,7 +657,10 @@
     "providers": "Kaynaklar",
     "providers_error": "Kaynaklar yüklenemedi.",
     "offline_title": "Sunucuya ulaşılamıyor",
-    "offline_local_available": "Bu cihazda kurulu {} kaynak hâlâ çalışıyor. Bulut kaynakları sunucu dönene kadar kullanılamaz.",
+    "offline_local_available": {
+      "one": "Bu cihazda kurulu {} kaynak hâlâ çalışıyor. Bulut kaynakları sunucu dönene kadar kullanılamaz.",
+      "other": "Bu cihazda kurulu {} kaynak hâlâ çalışıyor. Bulut kaynakları sunucu dönene kadar kullanılamaz."
+    },
     "offline_no_local": "Sunucu yanıt vermiyor ve bu cihazda kurulu kaynak yok. Çevrimdışı izlemeye devam etmek için bir CloudStream eklentisi kur.",
     "offline_cached_at": "{} tarihli bulut listesi",
     "offline_install_plugins": "Eklenti kur",
@@ -902,7 +914,10 @@
     "clear_filter": "Temizle",
     "clear_genre": "Tür filtresini kaldır",
     "sources": "Kaynaklar",
-    "sources_n": "{} kaynak",
+    "sources_n": {
+      "one": "{} kaynak",
+      "other": "{} kaynak"
+    },
     "all_sources": "Tümünü seç",
     "this_server": "Bu sunucu",
     "local_group": "Yerel",
@@ -915,10 +930,22 @@
     "choose_sources": "Kaynak seç",
     "no_sources_selected": "Kaynak seçilmedi — seçmek için dokun",
     "sources_selected": "{} seçildi — değiştirmek için dokun",
-    "type_to_search_n": "{} kaynakta aynı anda aramak için yaz.",
-    "found_in": "{} / {} kaynakta bulundu",
-    "results_n": "{} sonuç",
-    "results_so_far": "şimdilik {} sonuç",
+    "type_to_search_n": {
+      "one": "{} kaynakta aramak için yaz.",
+      "other": "{} kaynakta aynı anda aramak için yaz."
+    },
+    "found_in": {
+      "one": "{} / {} kaynakta bulundu",
+      "other": "{} / {} kaynakta bulundu"
+    },
+    "results_n": {
+      "one": "{} sonuç",
+      "other": "{} sonuç"
+    },
+    "results_so_far": {
+      "one": "şimdilik {} sonuç",
+      "other": "şimdilik {} sonuç"
+    },
     "waiting_for": "{} aranıyor…",
     "no_results_any": "Seçtiğin hiçbir kaynakta sonuç yok.",
     "offline_note": "Çevrimdışı — yalnızca cihazdaki kaynaklarda arama yapılabilir.",
@@ -935,13 +962,19 @@
     "filter_providers": "Kaynakları filtrele…",
     "selected_n": "{} seçildi",
     "apply_n": "Uygula ({})",
-    "many_sources_warning": "{} kaynakta aramak yavaş olabilir. Uygulama takılmaz ama daha az kaynak daha hızlıdır.",
+    "many_sources_warning": {
+      "one": "{} kaynakta aramak yavaş olabilir. Uygulama takılmaz ama daha az kaynak daha hızlıdır.",
+      "other": "{} kaynakta aramak yavaş olabilir. Uygulama takılmaz ama daha az kaynak daha hızlıdır."
+    },
     "all_sources_n": "Tüm kaynaklar ({})",
     "more_sources": "Daha fazla…",
     "select_all_sources": "Tümünü seç",
     "search_all_sources": "Tüm kaynaklarda ara",
     "apply_all": "Tüm kaynaklarda ara",
-    "selected_n_of_m": "{} / {} kaynak",
+    "selected_n_of_m": {
+      "one": "{} / {} kaynak",
+      "other": "{} / {} kaynak"
+    },
     "loading_sources": "Kaynakların yükleniyor…",
     "no_sources_available": "Kullanılabilir kaynak yok. Arama yapmak için bir kaynak ekle ya da etkinleştir.",
     "min_query_n": "En az {} karakter yaz.",
@@ -1214,7 +1247,10 @@
     "section_label": "SERİ",
     "empty_title": "Bir seri başlat",
     "empty_subtitle": "Günlük serini başlatmak için bugün bir bölüm izle.",
-    "current_n_days": "{} gün",
+    "current_n_days": {
+      "one": "{} gün",
+      "other": "{} gün"
+    },
     "locked_today": "Bugün garanti. Yarın yine gel!",
     "keep_going": "Serini canlı tut — bugün izlemeyi unutma.",
     "risk_subtitle": "Serin gece yarısı sıfırlanıyor. Kurtarmak için şimdi bir şey izle.",
@@ -1227,9 +1263,15 @@
     "weekday_fri": "Cum",
     "weekday_sat": "Cmt",
     "weekday_sun": "Paz",
-    "milestone_title": "{} günlük seri!",
+    "milestone_title": {
+      "one": "{} günlük seri!",
+      "other": "{} günlük seri!"
+    },
     "milestone_subtitle": "İnanılmaz bir istikrar. Devam et ve yeni bir kişisel rekor kır.",
-    "share_text": "Sozo’da {} günlük seriye ulaştım! 🔥",
+    "share_text": {
+      "one": "Sozo’da {} günlük seriye ulaştım! 🔥",
+      "other": "Sozo’da {} günlük seriye ulaştım! 🔥"
+    },
     "cta_continue": "Devam et",
     "cta_share": "Paylaş",
     "freeze_label": "Dondurma hakkı",
@@ -1237,7 +1279,10 @@
     "total_days_label": "Toplam gün",
     "this_week_label": "Bu hafta",
     "calendar_label": "Son 35 gün",
-    "days_to_milestone": "Sıradaki eşiğe {} gün",
+    "days_to_milestone": {
+      "one": "Sıradaki eşiğe {} gün",
+      "other": "Sıradaki eşiğe {} gün"
+    },
     "freeze_saved_title": "Seri kurtarıldı!",
     "freeze_saved_subtitle": "Bir dondurma hakkı kaçırdığın günü kapattı — serin devam ediyor.",
     "freeze_awarded_title": "Bir dondurma hakkı kazandın!",
@@ -1374,7 +1419,10 @@
     "no_pages": "Sayfa bulunamadı",
     "tap_to_reload": "Yeniden yüklemek için dokun",
     "download_started": "İndirme başladı",
-    "downloaded_pages": "{} / {} sayfa",
+    "downloaded_pages": {
+      "one": "{} / {} sayfa",
+      "other": "{} / {} sayfa"
+    },
     "check_updates": "Güncelleme ara",
     "checking_updates": "Eklenti güncellemeleri aranıyor…",
     "up_to_date": "Tüm eklentiler güncel.",
@@ -1528,7 +1576,10 @@
     "removed_from_my_list": "Listemden çıkarıldı",
     "failed_resolve_pages": "Sayfalar çözümlenemedi",
     "episodes_count": "{} bölüm",
-    "episodes_count_of": "{} / {} bölüm",
+    "episodes_count_of": {
+      "one": "{} / {} bölüm",
+      "other": "{} / {} bölüm"
+    },
     "episode_n": "{}. bölüm",
     "no_films": "Film bulunamadı",
     "filmography": "Filmografi",
@@ -1777,7 +1828,10 @@
     "mark_read_up_to": "Bunu ve öncekilerin hepsini okundu olarak işaretle",
     "chapter_n": "{}. bölüm",
     "chapter_count": "{} bölüm",
-    "chapter_count_of": "{} / {} bölüm",
+    "chapter_count_of": {
+      "one": "{} / {} bölüm",
+      "other": "{} / {} bölüm"
+    },
     "chapter_range_of": "{total} bölümden {from}–{to}",
     "chapter_filter_hint": "Bölüm numarası veya adı",
     "chapter_jump_to": "{n}. bölüme git",
@@ -1810,8 +1864,10 @@
     "like": "Beğen",
     "reply": "Yanıtla",
     "hide": "Gizle",
-    "replies_one": "1 yanıt",
-    "replies_other": "{} yanıt",
+    "replies": {
+      "one": "{} yanıt",
+      "other": "{} yanıt"
+    },
     "report": "Şikâyet et",
     "edit_hint": "Yorumunu düzenle…",
     "reply_hint": "Bir yanıt yaz…",
@@ -1822,8 +1878,10 @@
     "empty_title": "Henüz yorum yok",
     "empty_subtitle": "Ne düşündüğünü ilk sen söyle",
     "load_failed": "Yorumlar yüklenemedi.",
-    "count_one": "1 yorum",
-    "count_other": "{} yorum",
+    "count": {
+      "one": "{} yorum",
+      "other": "{} yorum"
+    },
     "show_more": "Daha fazla göster",
     "delete_confirm_title": "Bu yorum silinsin mi?",
     "delete_confirm_body": "Bu işlem geri alınamaz.",
@@ -1866,7 +1924,10 @@
     "clear_all": "Tümünü temizle",
     "segments_progress": "{} / {} parça",
     "downloaded_amount": "{} indirildi",
-    "pages_count": "{} sayfa",
+    "pages_count": {
+      "one": "{} sayfa",
+      "other": "{} sayfa"
+    },
     "downloaded": "İndirildi",
     "failed": "Başarısız",
     "pending": "Bekliyor",
@@ -1982,13 +2043,19 @@
     "no_results_hint": "Başka bir isim dene",
     "something_wrong": "Bir şeyler ters gitti",
     "filmography": "Filmografi",
-    "n_titles": "{count} yapım",
+    "n_titles": {
+      "one": "{count} yapım",
+      "other": "{count} yapım"
+    },
     "start_fan_test": "Hayran testini başlat",
     "challenge_friend": "Bir arkadaşına meydan oku",
     "top_fans": "En iyi hayranlar",
     "no_fans_yet": "Henüz hayran yok",
     "be_first_fan": "İlk hayran sen ol",
-    "fans_meta": "{rounds} tur · ortalama %{fandom} hayranlık",
+    "fans_meta": {
+      "one": "{rounds} tur · ortalama %{fandom} hayranlık",
+      "other": "{rounds} tur · ortalama %{fandom} hayranlık"
+    },
     "you": "Sen",
     "you_rank": "Sen · #{rank}",
     "best_score": "En iyi {score}",
@@ -2001,7 +2068,10 @@
     "leaderboard": "Sıralama",
     "no_friends_board": "Sıralamada henüz arkadaş yok",
     "no_scores_yet": "Henüz puan yok",
-    "correct_of": "{count} doğru",
+    "correct_of": {
+      "one": "{count} doğru",
+      "other": "{count} doğru"
+    },
     "forfeit_title": "Oyundan çıkılsın mı?",
     "forfeit_body": "Bu turdaki ilerlemen kaybolacak.",
     "keep_playing": "Oynamaya devam et",
@@ -2030,7 +2100,10 @@
     "no_actors_yet_body": "Buff dolduruluyor. Klipler tek tek inceleniyor — oyuncular klipleri onaylandıkça burada görünür.",
     "actor_not_ready": "Bu oyuncu henüz hazır değil",
     "actor_not_ready_body": "Bir tur için yeterli onaylı klip yok. Başka bir oyuncu dene.",
-    "round_short_note": "Bu turda {count} klip vardı — bu oyuncu için şu ana kadar onaylanan tüm klipler.",
+    "round_short_note": {
+      "one": "Bu turda {count} klip vardı — bu oyuncu için şu ana kadar onaylanan tüm klipler.",
+      "other": "Bu turda {count} klip vardı — bu oyuncu için şu ana kadar onaylanan tüm klipler."
+    },
     "todays_top": "Bugünün zirvesi",
     "how_it_works": "Buff nasıl çalışır",
     "how_step_1": "Bir oyuncu seç",
@@ -2038,7 +2111,10 @@
     "how_step_3": "Filmin adını söyle"
   },
   "outage": {
-    "body_with_local": "Sozo sunucularına ulaşılamıyor. Cihazındaki {} kaynak çalışmaya devam ediyor.",
+    "body_with_local": {
+      "one": "Sozo sunucularına ulaşılamıyor. Cihazındaki {} kaynak çalışmaya devam ediyor.",
+      "other": "Sozo sunucularına ulaşılamıyor. Cihazındaki {} kaynak çalışmaya devam ediyor."
+    },
     "body_no_local": "Sozo sunucularına ulaşılamıyor. API’mize bağlı olmadan gezinmeye devam etmek için bir CloudStream, Aniyomi veya manga kaynağı ekle.",
     "pick_source": "Kaynak seç"
   },
@@ -2085,7 +2161,10 @@
     "browser_failed": "Tarayıcı açılamadı",
     "open_library": "AniList kitaplığım",
     "linked_titles": "Eşleştirilen yapımlar",
-    "linked_titles_count": "{} yapım eşleştirildi",
+    "linked_titles_count": {
+      "one": "{} yapım eşleştirildi",
+      "other": "{} yapım eşleştirildi"
+    },
     "linked_titles_none": "Henüz hiçbir şey eşleştirilmedi",
     "unlink": "Eşleşmeyi kaldır",
     "unlinked": "{} eşleşmesi kaldırıldı",
@@ -2113,8 +2192,14 @@
     "tomorrow": "Yarın",
     "episode_n": "{}. bölüm",
     "aired": "Yayınlandı",
-    "in_days": "{} gün sonra",
-    "in_hours": "{} saat sonra",
+    "in_days": {
+      "one": "{} gün sonra",
+      "other": "{} gün sonra"
+    },
+    "in_hours": {
+      "one": "{} saat sonra",
+      "other": "{} saat sonra"
+    },
     "in_minutes": "{} dk sonra",
     "link_title": "AniList’e bağla",
     "link_hint": "Bu yapımın hangi AniList animesi olduğunu seç.",
@@ -2138,7 +2223,10 @@
     "calendar_rate_limited": "AniList şu an yoğun. Birazdan tekrar dene.",
     "calendar_list_error": "AniList listen yüklenemedi.",
     "calendar_now": "şimdi",
-    "calendar_count": "{count} yayın",
+    "calendar_count": {
+      "one": "{count} yayın",
+      "other": "{count} yayın"
+    },
     "calendar_count_mine": "{total} yayından {mine} tanesi senin",
     "calendar_episode_range": "{from}-{to} arası bölümler",
     "calendar_add_planning": "Planlıyorum listesine ekle",
@@ -2152,7 +2240,10 @@
     "browse_upcoming": "Yakında",
     "browse_empty": "Burada gösterilecek bir şey yok.",
     "browse_failed": "AniList’e ulaşılamadı.",
-    "episodes_count": "{count} bl.",
+    "episodes_count": {
+      "one": "{count} bl.",
+      "other": "{count} bl."
+    },
     "reminder_body": "{episode}. bölüm 10 dakika içinde yayınlanıyor",
     "reminders_on": "Hatırlatmalar açık — bölüm çıkmadan önce ve çıktığında",
     "reminders_off": "Bölüm hatırlatmaları kapalı",
@@ -2171,7 +2262,10 @@
     "kind_manga": "Manga",
     "kind_novel": "Light novel",
     "chapters_read": "bölüm okundu",
-    "pending_updates": "{} ilerleme güncellemesi gönderilmeyi bekliyor",
+    "pending_updates": {
+      "one": "{} ilerleme güncellemesi gönderilmeyi bekliyor",
+      "other": "{} ilerleme güncellemesi gönderilmeyi bekliyor"
+    },
     "pending_updates_note": "Bağlantı gelince kendiliğinden gönderilir. Şimdi göndermek için dokunun.",
     "pending_sending": "Gönderiliyor…",
     "pending_all_sent": "{} gönderildi. Bekleyen yok.",
@@ -2211,9 +2305,15 @@
     "tab_following": "Takip edilen",
     "tab_upcoming": "Yakında",
     "following_empty": "Yeni bölümler çıktığında haber almak için bir diziyi takip et.",
-    "new_episodes_found": "{} yapımın yeni bölümü var",
+    "new_episodes_found": {
+      "one": "{} yapımın yeni bölümü var",
+      "other": "{} yapımın yeni bölümü var"
+    },
     "no_new_episodes": "Yeni bölüm yok",
-    "n_episodes": "{} bölüm",
+    "n_episodes": {
+      "one": "{} bölüm",
+      "other": "{} bölüm"
+    },
     "not_checked": "Henüz kontrol edilmedi",
     "unfollow": "Takibi bırak",
     "unfollowed": "{} takipten çıkarıldı",
@@ -2299,7 +2399,10 @@
     "searching": "İzleyicilerde aranıyor…",
     "no_results": "Etkin izleyicilerde bir şey bulunamadı",
     "no_results_hint": "Daha kısa bir başlık dene ya da filtreleri gevşet.",
-    "results_n": "{} sonuç",
+    "results_n": {
+      "one": "{} sonuç",
+      "other": "{} sonuç"
+    },
     "seeders": "gönderen",
     "leechers": "indiren",
     "unknown_swarm": "Sürü büyüklüğü bilinmiyor",
@@ -2342,15 +2445,24 @@
     "engine_failed": "Torrent motoru başlatılamadı.",
     "unsupported": "Torrent akışı yalnızca Android’de var.",
     "pick_file": "Bir dosya seç",
-    "pick_file_hint": "Bu torrentte {} video var.",
+    "pick_file_hint": {
+      "one": "Bu torrentte {} video var.",
+      "other": "Bu torrentte {} video var."
+    },
     "play": "Oynat",
     "copy_magnet": "Magnet bağlantısını kopyala",
     "magnet_copied": "Magnet bağlantısı kopyalandı",
     "open_external": "Torrent uygulamasında aç",
     "open_page": "İzleyicide aç",
-    "stats_peers": "{} eş",
+    "stats_peers": {
+      "one": "{} eş",
+      "other": "{} eş"
+    },
     "buffering": "Arabelleğe alınıyor %{}",
-    "still_searching": "{} izleyici hâlâ yanıt veriyor",
+    "still_searching": {
+      "one": "{} izleyici hâlâ yanıt veriyor",
+      "other": "{} izleyici hâlâ yanıt veriyor"
+    },
     "buffering_title": "Arabelleğe alınıyor…",
     "no_video_in_torrent": "Bu torrentte oynatılabilir video yok.",
     "tracker_failed": "{} aranamadı — sonuçlar eksik olabilir."
@@ -2827,7 +2939,10 @@
     "empty_recs": "Henüz öneri yok — birkaç yapımı puanlayıp tekrar bakın.",
     "empty_trending": "Trakt’ta şu an trend olan bir şey yok.",
     "empty_watchlist": "Trakt izleme listeniz boş.",
-    "episodes_progress": "{} / {} bölüm",
+    "episodes_progress": {
+      "one": "{} / {} bölüm",
+      "other": "{} / {} bölüm"
+    },
     "filter_all": "Tümü",
     "filter_movies": "Filmler",
     "filter_shows": "Diziler",
@@ -2926,7 +3041,10 @@
     "limit": "Bir hesapta en fazla {} profil olabilir.",
     "switch": "Profil değiştir",
     "switch_short": "Değiştir",
-    "count": "{} profil",
+    "count": {
+      "one": "{} profil",
+      "other": "{} profil"
+    },
     "card_single": "Bu hesabı paylaştığın kişiler için profil ekle",
     "load_failed": "Profiller yüklenemedi",
     "offline": "Bağlantını kontrol edip tekrar dene.",
@@ -3095,7 +3213,10 @@
     "hold_wifi": "Wi-Fi bekleniyor",
     "hold_cap": "Depolama sınırına ulaşıldı",
     "hold_busy": "Diğer indirmelerin başlaması bekleniyor",
-    "skipped_n": "{} bölümün indirilebilmesi için önce bir kez oynatılması gerekiyor",
+    "skipped_n": {
+      "one": "{} bölümün indirilebilmesi için önce bir kez oynatılması gerekiyor",
+      "other": "{} bölümün indirilebilmesi için önce bir kez oynatılması gerekiyor"
+    },
     "library_off": "Kütüphane güncellemeleri kapalı, bu yüzden hiçbir şey denetlenmiyor. Ayarlar'dan aç.",
     "section_cleanup": "Temizlik",
     "delete_watched": "İzlenen indirmeleri sil",
@@ -3112,7 +3233,10 @@
     "play_now": "Şimdi oynat",
     "episode_n": "{}. bölüm",
     "notify_title": "Senin için indirildi",
-    "notify_body": "{} yeni bölüm indiriliyor",
+    "notify_body": {
+      "one": "{} yeni bölüm indiriliyor",
+      "other": "{} yeni bölüm indiriliyor"
+    },
     "follow_auto_on": "{} yapımının yeni bölümleri otomatik indirilecek",
     "follow_auto_off": "{} için otomatik indirme kapalı",
     "follow_auto_tooltip": "Yeni bölümleri otomatik indir",
@@ -3382,10 +3506,19 @@
     "next_at": "Sıradaki: {} — {}",
     "next_tiers": "Sonraki seviyeler",
     "singles": "Tek seferlik",
-    "streak_days": "{} gün üst üste",
-    "streak_best": "En iyi: {} gün",
+    "streak_days": {
+      "one": "{} gün üst üste",
+      "other": "{} gün üst üste"
+    },
+    "streak_best": {
+      "one": "En iyi: {} gün",
+      "other": "En iyi: {} gün"
+    },
     "days_short": "{} g",
-    "streak_to_go": "{} gün sonra {}",
+    "streak_to_go": {
+      "one": "{} gün sonra {}",
+      "other": "{} gün sonra {}"
+    },
     "streak_maxed": "Tüm alev rozetleri senin",
     "unlocked_n": "{} / {} açıldı",
     "showcase": "Vitrin",
@@ -3416,14 +3549,38 @@
     "name_party_host": "Parti Ev Sahibi",
     "name_explorer": "Kâşif",
     "name_friendly": "Dost Canlısı",
-    "unit_streak": "{} gün üst üste",
-    "unit_episodes": "{} bölüm",
-    "unit_series_done": "{} dizi bitirildi",
-    "unit_movies": "{} film",
-    "unit_chapters": "{} manga bölümü",
-    "unit_manga_done": "{} manga bitirildi",
-    "unit_novel_chapters": "{} roman bölümü",
-    "unit_active_days": "{} aktif gün",
+    "unit_streak": {
+      "one": "{} gün üst üste",
+      "other": "{} gün üst üste"
+    },
+    "unit_episodes": {
+      "one": "{} bölüm",
+      "other": "{} bölüm"
+    },
+    "unit_series_done": {
+      "one": "{} dizi bitirildi",
+      "other": "{} dizi bitirildi"
+    },
+    "unit_movies": {
+      "one": "{} film",
+      "other": "{} film"
+    },
+    "unit_chapters": {
+      "one": "{} manga bölümü",
+      "other": "{} manga bölümü"
+    },
+    "unit_manga_done": {
+      "one": "{} manga bitirildi",
+      "other": "{} manga bitirildi"
+    },
+    "unit_novel_chapters": {
+      "one": "{} roman bölümü",
+      "other": "{} roman bölümü"
+    },
+    "unit_active_days": {
+      "one": "{} aktif gün",
+      "other": "{} aktif gün"
+    },
     "rule_iron_will": "Hiç dondurma kullanmadan 100 günlük seri",
     "rule_binge": "Bir günde aynı diziden 10 bölüm",
     "rule_night_owl": "Gece yarısı ile 04.00 arasında bir bölüm bitir",

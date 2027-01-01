@@ -429,8 +429,9 @@ class _MediaSheet extends StatelessWidget {
                           AnilistChip(label: '${media.seasonYear}'),
                         if (media.episodes != null)
                           AnilistChip(
-                            label: 'anilist.episodes_count'.tr(
-                              namedArgs: {'count': '${media.episodes}'},
+                            label: 'anilist.episodes_count'.plural(
+                              media.episodes!,
+                              name: 'count',
                             ),
                           ),
                         if (media.averageScore != null)

@@ -408,7 +408,7 @@ class _PreparationSheet extends StatelessWidget {
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        'torrent.stats_peers'.tr(args: ['${progress.peers}']),
+                        'torrent.stats_peers'.plural(progress.peers),
                         style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,

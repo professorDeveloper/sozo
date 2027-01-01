@@ -153,7 +153,7 @@ class _StreakPageState extends State<StreakPage>
             Center(
               child: Text(
                 hasStreak
-                    ? 'streak.current_n_days'.tr(args: ['${state.current}'])
+                    ? 'streak.current_n_days'.plural(state.current)
                     : 'streak.empty_title'.tr(),
                 style: const TextStyle(
                   color: AppColors.textPrimary,
@@ -471,7 +471,7 @@ class _ProgressBlock extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             goal != null
-                ? 'streak.days_to_milestone'.tr(args: ['$daysLeft'])
+                ? 'streak.days_to_milestone'.plural(daysLeft)
                 : 'streak.milestone_subtitle'.tr(),
             style: const TextStyle(
               color: AppColors.textSecondary,

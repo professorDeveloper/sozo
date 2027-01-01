@@ -787,9 +787,7 @@ class _TopRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'trivia.correct_of'.tr(
-                    namedArgs: {'count': '${entry.correctCount}'},
-                  ),
+                  'trivia.correct_of'.plural(entry.correctCount, name: 'count'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -1098,9 +1096,7 @@ class _RankRow extends StatelessWidget {
                   // `correct_of` is "{count} correct" — a NAMED placeholder,
                   // which `args:` does not substitute (it printed the literal
                   // "{count} correct" here).
-                  'trivia.correct_of'.tr(
-                    namedArgs: {'count': '${entry.correctCount}'},
-                  ),
+                  'trivia.correct_of'.plural(entry.correctCount, name: 'count'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

@@ -25,7 +25,7 @@ extension _PlayerMenus on _PlayerPageState {
   PlayerMenu get _sleepMenu {
     String label(Duration d) => d.inMinutes < 60
         ? 'player.sleep_minutes'.tr(args: ['${d.inMinutes}'])
-        : 'player.sleep_hours'.tr(args: ['${d.inHours}']);
+        : 'player.sleep_hours'.plural(d.inHours);
     return PlayerMenu([
       if (_sleepArmed)
         [

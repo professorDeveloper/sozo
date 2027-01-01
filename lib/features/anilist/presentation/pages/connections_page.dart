@@ -87,7 +87,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
       _Row(
         icon: Icons.cloud_upload_outlined,
         accent: accent,
-        title: 'anilist.pending_updates'.tr(args: ['$count']),
+        title: 'anilist.pending_updates'.plural(count),
         subtitle: _sending
             ? 'anilist.pending_sending'.tr()
             : 'anilist.pending_updates_note'.tr(),
@@ -298,7 +298,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
               title: 'anilist.linked_titles'.tr(),
               accent: kAnilistBlue,
               subtitle: linkCount > 0
-                  ? 'anilist.linked_titles_count'.tr(args: ['$linkCount'])
+                  ? 'anilist.linked_titles_count'.plural(linkCount)
                   : 'anilist.linked_titles_none'.tr(),
               onTap: linkCount == 0
                   ? null
@@ -348,7 +348,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
               accent: kMalBlue,
               title: 'mal.linked_titles'.tr(),
               subtitle: malLinkCount > 0
-                  ? 'anilist.linked_titles_count'.tr(args: ['$malLinkCount'])
+                  ? 'anilist.linked_titles_count'.plural(malLinkCount)
                   : 'anilist.linked_titles_none'.tr(),
               onTap: malLinkCount == 0
                   ? null

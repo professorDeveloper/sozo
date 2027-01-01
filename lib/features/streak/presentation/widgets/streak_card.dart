@@ -121,7 +121,7 @@ class _CompactStreakRow extends StatelessWidget {
                       Text(
                         hasStreak
                             ? 'streak.current_n_days'
-                                .tr(args: ['${state.current}'])
+                                .plural(state.current)
                             : 'streak.empty_title'.tr(),
                         style: const TextStyle(
                           color: AppColors.textPrimary,

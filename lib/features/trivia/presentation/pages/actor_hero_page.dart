@@ -398,9 +398,7 @@ class _TitlesChip extends StatelessWidget {
           ),
           const SizedBox(width: 7),
           Text(
-            loading
-                ? '…'
-                : 'trivia.n_titles'.tr(namedArgs: {'count': '$count'}),
+            loading ? '…' : 'trivia.n_titles'.plural(count, name: 'count'),
             style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 12.5,

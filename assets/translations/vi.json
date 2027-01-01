@@ -455,7 +455,10 @@
     "lines": "dòng",
     "sleep_timer": "Hẹn giờ ngủ",
     "sleep_minutes": "{} phút",
-    "sleep_hours": "{} giờ",
+    "sleep_hours": {
+      "one": "{} giờ",
+      "other": "{} giờ"
+    },
     "sleep_minutes_short": "{} phút",
     "sleep_episode_end": "Hết tập",
     "sleep_fired": "Hẹn giờ ngủ — đã tạm dừng phát",
@@ -542,10 +545,16 @@
     "logs_empty": "Chưa có nhật ký",
     "alt_unavailable": "Không truy cập được danh sách nguồn. Hãy kiểm tra kết nối và thử lại.",
     "alt_all_failed": "Không nguồn nào phản hồi. Thường là do kết nối, không phải do phim.",
-    "alt_some_failed": "Không tìm thấy kết quả khớp, dù có {} nguồn không phản hồi.",
+    "alt_some_failed": {
+      "one": "Không tìm thấy kết quả khớp, dù có {} nguồn không phản hồi.",
+      "other": "Không tìm thấy kết quả khớp, dù có {} nguồn không phản hồi."
+    },
     "alt_no_answer": "Tìm kiếm kết thúc mà không có phản hồi. Hãy thử lại hoặc tự tìm trong một nguồn.",
     "alt_none_asked": "Không nguồn nào khác của bạn hỗ trợ loại nội dung này nên không tìm được. Hãy thêm một nguồn phù hợp.",
-    "alt_no_match": "{} nguồn đã phản hồi nhưng không nguồn nào có phim này — kết quả gần nhất là phim khác. Nếu biết nguồn nào có, hãy tự tìm ở bên dưới.",
+    "alt_no_match": {
+      "one": "{} nguồn đã phản hồi nhưng không nguồn nào có phim này — kết quả gần nhất là phim khác. Nếu biết nguồn nào có, hãy tự tìm ở bên dưới.",
+      "other": "{} nguồn đã phản hồi nhưng không nguồn nào có phim này — kết quả gần nhất là phim khác. Nếu biết nguồn nào có, hãy tự tìm ở bên dưới."
+    },
     "alt_guess": "Đoán",
     "alt_guess_spoken": "Chưa chắc khớp — hãy kiểm tra tên phim trước khi phát",
     "alt_your_pick": "Bạn chọn",
@@ -648,7 +657,10 @@
     "providers": "Nguồn",
     "providers_error": "Không tải được các nguồn.",
     "offline_title": "Không kết nối được máy chủ",
-    "offline_local_available": "{} nguồn đã cài trên thiết bị này vẫn hoạt động. Nguồn đám mây sẽ không dùng được cho đến khi máy chủ hoạt động trở lại.",
+    "offline_local_available": {
+      "one": "{} nguồn đã cài trên thiết bị này vẫn hoạt động. Nguồn đám mây sẽ không dùng được cho đến khi máy chủ hoạt động trở lại.",
+      "other": "{} nguồn đã cài trên thiết bị này vẫn hoạt động. Nguồn đám mây sẽ không dùng được cho đến khi máy chủ hoạt động trở lại."
+    },
     "offline_no_local": "Máy chủ không phản hồi và thiết bị này chưa cài nguồn nào. Hãy cài plugin CloudStream để tiếp tục xem khi ngoại tuyến.",
     "offline_cached_at": "Danh sách đám mây từ {}",
     "offline_install_plugins": "Cài plugin",
@@ -902,7 +914,10 @@
     "clear_filter": "Xóa",
     "clear_genre": "Xóa bộ lọc thể loại",
     "sources": "Nguồn",
-    "sources_n": "{} nguồn",
+    "sources_n": {
+      "one": "{} nguồn",
+      "other": "{} nguồn"
+    },
     "all_sources": "Chọn tất cả",
     "this_server": "Máy chủ này",
     "local_group": "Trên máy",
@@ -915,10 +930,22 @@
     "choose_sources": "Chọn nguồn",
     "no_sources_selected": "Chưa chọn nguồn — nhấn để chọn",
     "sources_selected": "Đã chọn {} — nhấn để đổi",
-    "type_to_search_n": "Nhập để tìm cùng lúc {} nguồn.",
-    "found_in": "Tìm thấy ở {} trên {} nguồn",
-    "results_n": "{} kết quả",
-    "results_so_far": "{} kết quả đến giờ",
+    "type_to_search_n": {
+      "one": "Nhập để tìm trong {} nguồn.",
+      "other": "Nhập để tìm cùng lúc {} nguồn."
+    },
+    "found_in": {
+      "one": "Tìm thấy ở {} trên {} nguồn",
+      "other": "Tìm thấy ở {} trên {} nguồn"
+    },
+    "results_n": {
+      "one": "{} kết quả",
+      "other": "{} kết quả"
+    },
+    "results_so_far": {
+      "one": "{} kết quả đến giờ",
+      "other": "{} kết quả đến giờ"
+    },
     "waiting_for": "Đang tìm {}…",
     "no_results_any": "Không có kết quả ở nguồn nào đã chọn.",
     "offline_note": "Ngoại tuyến — chỉ tìm được nguồn trên thiết bị.",
@@ -935,13 +962,19 @@
     "filter_providers": "Lọc nguồn…",
     "selected_n": "Đã chọn {}",
     "apply_n": "Áp dụng ({})",
-    "many_sources_warning": "Tìm {} nguồn có thể chậm. Ứng dụng vẫn phản hồi, nhưng ít nguồn sẽ nhanh hơn.",
+    "many_sources_warning": {
+      "one": "Tìm {} nguồn có thể chậm. Ứng dụng vẫn phản hồi, nhưng ít nguồn sẽ nhanh hơn.",
+      "other": "Tìm {} nguồn có thể chậm. Ứng dụng vẫn phản hồi, nhưng ít nguồn sẽ nhanh hơn."
+    },
     "all_sources_n": "Tất cả nguồn ({})",
     "more_sources": "Thêm…",
     "select_all_sources": "Chọn tất cả",
     "search_all_sources": "Tìm mọi nguồn",
     "apply_all": "Tìm mọi nguồn",
-    "selected_n_of_m": "{} trên {} nguồn",
+    "selected_n_of_m": {
+      "one": "{} trên {} nguồn",
+      "other": "{} trên {} nguồn"
+    },
     "loading_sources": "Đang tải các nguồn của bạn…",
     "no_sources_available": "Không có nguồn nào. Hãy thêm hoặc bật một nguồn để tìm.",
     "min_query_n": "Nhập ít nhất {} ký tự.",
@@ -1214,7 +1247,10 @@
     "section_label": "CHUỖI NGÀY",
     "empty_title": "Bắt đầu chuỗi ngày",
     "empty_subtitle": "Xem một tập hôm nay để bắt đầu chuỗi ngày của bạn.",
-    "current_n_days": "{} ngày",
+    "current_n_days": {
+      "one": "{} ngày",
+      "other": "{} ngày"
+    },
     "locked_today": "Hôm nay đã xong. Ngày mai quay lại nhé!",
     "keep_going": "Giữ chuỗi của bạn — đừng quên xem hôm nay.",
     "risk_subtitle": "Chuỗi sẽ về 0 lúc nửa đêm. Hãy xem gì đó ngay để giữ chuỗi.",
@@ -1227,9 +1263,15 @@
     "weekday_fri": "T6",
     "weekday_sat": "T7",
     "weekday_sun": "CN",
-    "milestone_title": "Chuỗi {} ngày!",
+    "milestone_title": {
+      "one": "Chuỗi {} ngày!",
+      "other": "Chuỗi {} ngày!"
+    },
     "milestone_subtitle": "Kiên trì tuyệt vời. Hãy tiếp tục và lập kỷ lục mới của riêng bạn.",
-    "share_text": "Đạt chuỗi {} ngày trên Sozo! 🔥",
+    "share_text": {
+      "one": "Đạt chuỗi {} ngày trên Sozo! 🔥",
+      "other": "Đạt chuỗi {} ngày trên Sozo! 🔥"
+    },
     "cta_continue": "Tiếp tục",
     "cta_share": "Chia sẻ",
     "freeze_label": "Đóng băng",
@@ -1237,7 +1279,10 @@
     "total_days_label": "Tổng số ngày",
     "this_week_label": "Tuần này",
     "calendar_label": "35 ngày qua",
-    "days_to_milestone": "Còn {} ngày đến mốc tiếp theo",
+    "days_to_milestone": {
+      "one": "Còn {} ngày đến mốc tiếp theo",
+      "other": "Còn {} ngày đến mốc tiếp theo"
+    },
     "freeze_saved_title": "Đã giữ được chuỗi!",
     "freeze_saved_subtitle": "Một lượt đóng băng đã bù cho ngày bạn bỏ lỡ — chuỗi vẫn tiếp tục.",
     "freeze_awarded_title": "Bạn nhận được một lượt đóng băng!",
@@ -1374,7 +1419,10 @@
     "no_pages": "Không tìm thấy trang nào",
     "tap_to_reload": "Nhấn để tải lại",
     "download_started": "Đã bắt đầu tải xuống",
-    "downloaded_pages": "{} / {} trang",
+    "downloaded_pages": {
+      "one": "{} / {} trang",
+      "other": "{} / {} trang"
+    },
     "check_updates": "Kiểm tra cập nhật",
     "checking_updates": "Đang kiểm tra cập nhật tiện ích…",
     "up_to_date": "Mọi tiện ích đều đã mới nhất.",
@@ -1528,7 +1576,10 @@
     "removed_from_my_list": "Đã xóa khỏi Danh sách của tôi",
     "failed_resolve_pages": "Không tải được các trang",
     "episodes_count": "{} tập",
-    "episodes_count_of": "{} trên {} tập",
+    "episodes_count_of": {
+      "one": "{} trên {} tập",
+      "other": "{} trên {} tập"
+    },
     "episode_n": "Tập {}",
     "no_films": "Không tìm thấy phim",
     "filmography": "Phim đã tham gia",
@@ -1777,7 +1828,10 @@
     "mark_read_up_to": "Đánh dấu chương này và mọi chương trước là đã đọc",
     "chapter_n": "Chương {}",
     "chapter_count": "{} chương",
-    "chapter_count_of": "{} trên {} chương",
+    "chapter_count_of": {
+      "one": "{} trên {} chương",
+      "other": "{} trên {} chương"
+    },
     "chapter_range_of": "Chương {from}–{to} trên {total}",
     "chapter_filter_hint": "Số chương hoặc tên chương",
     "chapter_jump_to": "Đến chương {n}",
@@ -1810,8 +1864,10 @@
     "like": "Thích",
     "reply": "Trả lời",
     "hide": "Ẩn",
-    "replies_one": "1 trả lời",
-    "replies_other": "{} trả lời",
+    "replies": {
+      "one": "{} trả lời",
+      "other": "{} trả lời"
+    },
     "report": "Báo cáo",
     "edit_hint": "Sửa bình luận của bạn...",
     "reply_hint": "Viết trả lời...",
@@ -1822,8 +1878,10 @@
     "empty_title": "Chưa có bình luận",
     "empty_subtitle": "Hãy là người đầu tiên chia sẻ suy nghĩ",
     "load_failed": "Không tải được bình luận.",
-    "count_one": "1 bình luận",
-    "count_other": "{} bình luận",
+    "count": {
+      "one": "{} bình luận",
+      "other": "{} bình luận"
+    },
     "show_more": "Xem thêm",
     "delete_confirm_title": "Xóa bình luận này?",
     "delete_confirm_body": "Không thể hoàn tác thao tác này.",
@@ -1866,7 +1924,10 @@
     "clear_all": "Xóa tất cả",
     "segments_progress": "{} / {} phân đoạn",
     "downloaded_amount": "Đã tải {}",
-    "pages_count": "{} trang",
+    "pages_count": {
+      "one": "{} trang",
+      "other": "{} trang"
+    },
     "downloaded": "Đã tải xuống",
     "failed": "Thất bại",
     "pending": "Đang chờ",
@@ -1982,13 +2043,19 @@
     "no_results_hint": "Hãy thử tên khác",
     "something_wrong": "Đã xảy ra lỗi",
     "filmography": "Phim đã tham gia",
-    "n_titles": "{count} phim",
+    "n_titles": {
+      "one": "{count} phim",
+      "other": "{count} phim"
+    },
     "start_fan_test": "Bắt đầu thử thách",
     "challenge_friend": "Thách đấu bạn bè",
     "top_fans": "Fan hàng đầu",
     "no_fans_yet": "Chưa có fan",
     "be_first_fan": "Hãy là fan đầu tiên",
-    "fans_meta": "{rounds} vòng · trung bình {fandom}% độ fan",
+    "fans_meta": {
+      "one": "{rounds} vòng · trung bình {fandom}% độ fan",
+      "other": "{rounds} vòng · trung bình {fandom}% độ fan"
+    },
     "you": "Bạn",
     "you_rank": "Bạn · #{rank}",
     "best_score": "Cao nhất {score}",
@@ -2001,7 +2068,10 @@
     "leaderboard": "Bảng xếp hạng",
     "no_friends_board": "Chưa có bạn bè trên bảng",
     "no_scores_yet": "Chưa có điểm",
-    "correct_of": "{count} câu đúng",
+    "correct_of": {
+      "one": "{count} câu đúng",
+      "other": "{count} câu đúng"
+    },
     "forfeit_title": "Rời trò chơi?",
     "forfeit_body": "Tiến độ của vòng này sẽ bị mất.",
     "keep_playing": "Chơi tiếp",
@@ -2030,7 +2100,10 @@
     "no_actors_yet_body": "Buff đang được bổ sung nội dung. Các đoạn phim được duyệt từng cái một — diễn viên sẽ hiện ở đây ngay khi đoạn phim được duyệt.",
     "actor_not_ready": "Diễn viên này chưa sẵn sàng",
     "actor_not_ready_body": "Chưa đủ đoạn phim đã duyệt cho một vòng chơi. Hãy thử diễn viên khác.",
-    "round_short_note": "Vòng này có {count} đoạn phim — tất cả đoạn đã duyệt của diễn viên này đến nay.",
+    "round_short_note": {
+      "one": "Vòng này có {count} đoạn phim — tất cả đoạn đã duyệt của diễn viên này đến nay.",
+      "other": "Vòng này có {count} đoạn phim — tất cả đoạn đã duyệt của diễn viên này đến nay."
+    },
     "todays_top": "Top hôm nay",
     "how_it_works": "Cách chơi Buff",
     "how_step_1": "Chọn diễn viên",
@@ -2038,7 +2111,10 @@
     "how_step_3": "Đoán tên phim"
   },
   "outage": {
-    "body_with_local": "Không kết nối được máy chủ Sozo. {} nguồn trên thiết bị của bạn vẫn hoạt động.",
+    "body_with_local": {
+      "one": "Không kết nối được máy chủ Sozo. {} nguồn trên thiết bị của bạn vẫn hoạt động.",
+      "other": "Không kết nối được máy chủ Sozo. {} nguồn trên thiết bị của bạn vẫn hoạt động."
+    },
     "body_no_local": "Không kết nối được máy chủ Sozo. Hãy thêm nguồn CloudStream, Aniyomi hoặc Manga để tiếp tục duyệt mà không cần API của chúng tôi.",
     "pick_source": "Chọn nguồn"
   },
@@ -2085,7 +2161,10 @@
     "browser_failed": "Không mở được trình duyệt",
     "open_library": "Thư viện AniList của tôi",
     "linked_titles": "Phim đã liên kết",
-    "linked_titles_count": "Đã liên kết {} phim",
+    "linked_titles_count": {
+      "one": "Đã liên kết {} phim",
+      "other": "Đã liên kết {} phim"
+    },
     "linked_titles_none": "Chưa liên kết gì",
     "unlink": "Hủy liên kết",
     "unlinked": "Đã hủy liên kết {}",
@@ -2115,8 +2194,14 @@
     "tomorrow": "Ngày mai",
     "episode_n": "Tập {}",
     "aired": "Đã chiếu",
-    "in_days": "sau {} ngày",
-    "in_hours": "sau {} giờ",
+    "in_days": {
+      "one": "sau {} ngày",
+      "other": "sau {} ngày"
+    },
+    "in_hours": {
+      "one": "sau {} giờ",
+      "other": "sau {} giờ"
+    },
     "in_minutes": "sau {} phút",
     "link_title": "Liên kết với AniList",
     "link_hint": "Chọn anime AniList tương ứng với phim này.",
@@ -2141,7 +2226,10 @@
     "calendar_rate_limited": "AniList đang bận. Hãy thử lại sau giây lát.",
     "calendar_list_error": "Không tải được danh sách AniList của bạn.",
     "calendar_now": "bây giờ",
-    "calendar_count": "{count} lượt chiếu",
+    "calendar_count": {
+      "one": "{count} lượt chiếu",
+      "other": "{count} lượt chiếu"
+    },
     "calendar_count_mine": "{mine} / {total} của bạn",
     "calendar_episode_range": "Tập {from}-{to}",
     "calendar_add_planning": "Thêm vào Định xem",
@@ -2155,7 +2243,10 @@
     "browse_upcoming": "Sắp ra mắt",
     "browse_empty": "Không có gì để hiển thị.",
     "browse_failed": "Không truy cập được AniList.",
-    "episodes_count": "{count} tập",
+    "episodes_count": {
+      "one": "{count} tập",
+      "other": "{count} tập"
+    },
     "reminder_body": "Tập {episode} chiếu sau 10 phút",
     "reminders_on": "Đã bật nhắc nhở — trước và khi tập phim lên sóng",
     "reminders_off": "Đã tắt nhắc nhở tập phim",
@@ -2171,7 +2262,10 @@
     "kind_anime": "Anime",
     "kind_manga": "Manga",
     "kind_novel": "Tiểu thuyết",
-    "pending_updates": "{} cập nhật tiến độ đang chờ gửi",
+    "pending_updates": {
+      "one": "{} cập nhật tiến độ đang chờ gửi",
+      "other": "{} cập nhật tiến độ đang chờ gửi"
+    },
     "pending_updates_note": "Tự động gửi khi có kết nối lại. Nhấn để gửi ngay.",
     "pending_sending": "Đang gửi…",
     "pending_all_sent": "Đã gửi {}. Không còn gì đang chờ.",
@@ -2211,9 +2305,15 @@
     "tab_following": "Đang theo dõi",
     "tab_upcoming": "Sắp chiếu",
     "following_empty": "Theo dõi một phim để nhận thông báo khi có tập mới.",
-    "new_episodes_found": "{} phim có tập mới",
+    "new_episodes_found": {
+      "one": "{} phim có tập mới",
+      "other": "{} phim có tập mới"
+    },
     "no_new_episodes": "Không có tập mới",
-    "n_episodes": "{} tập",
+    "n_episodes": {
+      "one": "{} tập",
+      "other": "{} tập"
+    },
     "not_checked": "Chưa kiểm tra",
     "unfollow": "Bỏ theo dõi",
     "unfollowed": "Đã bỏ theo dõi {}",
@@ -2299,7 +2399,10 @@
     "searching": "Đang tìm trên các tracker…",
     "no_results": "Không tìm thấy gì trên các tracker đã bật",
     "no_results_hint": "Hãy thử tên ngắn hơn hoặc nới lỏng bộ lọc.",
-    "results_n": "{} kết quả",
+    "results_n": {
+      "one": "{} kết quả",
+      "other": "{} kết quả"
+    },
     "seeders": "seeder",
     "leechers": "leecher",
     "unknown_swarm": "Không rõ quy mô swarm",
@@ -2342,15 +2445,24 @@
     "engine_failed": "Không khởi động được công cụ torrent.",
     "unsupported": "Phát torrent chỉ có trên Android.",
     "pick_file": "Chọn tệp",
-    "pick_file_hint": "Torrent này có {} video.",
+    "pick_file_hint": {
+      "one": "Torrent này có {} video.",
+      "other": "Torrent này có {} video."
+    },
     "play": "Phát",
     "copy_magnet": "Sao chép liên kết magnet",
     "magnet_copied": "Đã sao chép liên kết magnet",
     "open_external": "Mở trong ứng dụng torrent",
     "open_page": "Mở trên tracker",
-    "stats_peers": "{} peer",
+    "stats_peers": {
+      "one": "{} peer",
+      "other": "{} peer"
+    },
     "buffering": "Đang đệm {}%",
-    "still_searching": "{} tracker vẫn đang phản hồi",
+    "still_searching": {
+      "one": "{} tracker vẫn đang phản hồi",
+      "other": "{} tracker vẫn đang phản hồi"
+    },
     "buffering_title": "Đang đệm…",
     "no_video_in_torrent": "Torrent này không có video phát được.",
     "tracker_failed": "Không tìm được trên {} — kết quả có thể chưa đầy đủ."
@@ -2827,7 +2939,10 @@
     "empty_recs": "Chưa có gợi ý — hãy đánh giá vài phim rồi quay lại.",
     "empty_trending": "Trakt hiện không có phim thịnh hành.",
     "empty_watchlist": "Danh sách muốn xem trên Trakt của bạn trống.",
-    "episodes_progress": "{} trên {} tập",
+    "episodes_progress": {
+      "one": "{} trên {} tập",
+      "other": "{} trên {} tập"
+    },
     "filter_all": "Tất cả",
     "filter_movies": "Phim lẻ",
     "filter_shows": "Phim bộ",
@@ -2926,7 +3041,10 @@
     "limit": "Mỗi tài khoản có tối đa {} hồ sơ.",
     "switch": "Đổi hồ sơ",
     "switch_short": "Đổi",
-    "count": "{} hồ sơ",
+    "count": {
+      "one": "{} hồ sơ",
+      "other": "{} hồ sơ"
+    },
     "card_single": "Thêm hồ sơ cho những người dùng chung tài khoản này",
     "load_failed": "Không tải được hồ sơ",
     "offline": "Hãy kiểm tra kết nối và thử lại.",
@@ -3095,7 +3213,10 @@
     "hold_wifi": "Đang chờ Wi-Fi",
     "hold_cap": "Đã đạt giới hạn dung lượng",
     "hold_busy": "Đang chờ các bản tải khác bắt đầu",
-    "skipped_n": "{} tập cần được phát một lần trước khi tải xuống được",
+    "skipped_n": {
+      "one": "{} tập cần được phát một lần trước khi tải xuống được",
+      "other": "{} tập cần được phát một lần trước khi tải xuống được"
+    },
     "library_off": "Cập nhật thư viện đang tắt nên không có gì được kiểm tra. Hãy bật trong Cài đặt.",
     "section_cleanup": "Dọn dẹp",
     "delete_watched": "Xóa bản tải đã xem",
@@ -3112,7 +3233,10 @@
     "play_now": "Phát ngay",
     "episode_n": "Tập {}",
     "notify_title": "Đã tải xuống cho bạn",
-    "notify_body": "Đang tải xuống {} tập mới",
+    "notify_body": {
+      "one": "Đang tải xuống {} tập mới",
+      "other": "Đang tải xuống {} tập mới"
+    },
     "follow_auto_on": "Tập mới của {} sẽ tự động tải xuống",
     "follow_auto_off": "Đã tắt tự động tải xuống cho {}",
     "follow_auto_tooltip": "Tự động tải xuống tập mới",
@@ -3382,10 +3506,19 @@
     "next_at": "Tiếp theo: {} ở mốc {}",
     "next_tiers": "Hạng tiếp theo",
     "singles": "Độc nhất",
-    "streak_days": "{} ngày liên tiếp",
-    "streak_best": "Kỷ lục: {} ngày",
+    "streak_days": {
+      "one": "{} ngày liên tiếp",
+      "other": "{} ngày liên tiếp"
+    },
+    "streak_best": {
+      "one": "Kỷ lục: {} ngày",
+      "other": "Kỷ lục: {} ngày"
+    },
     "days_short": "{} ngày",
-    "streak_to_go": "Còn {} ngày nữa đến {}",
+    "streak_to_go": {
+      "one": "Còn {} ngày nữa đến {}",
+      "other": "Còn {} ngày nữa đến {}"
+    },
     "streak_maxed": "Bạn đã có mọi huy hiệu ngọn lửa",
     "unlocked_n": "Đã mở {} trên {}",
     "showcase": "Trưng bày",
@@ -3416,14 +3549,38 @@
     "name_party_host": "Chủ phòng",
     "name_explorer": "Nhà thám hiểm",
     "name_friendly": "Thân thiện",
-    "unit_streak": "{} ngày liên tiếp",
-    "unit_episodes": "{} tập",
-    "unit_series_done": "{} phim bộ đã xem xong",
-    "unit_movies": "{} phim lẻ",
-    "unit_chapters": "{} chương manga",
-    "unit_manga_done": "{} manga đã đọc xong",
-    "unit_novel_chapters": "{} chương tiểu thuyết",
-    "unit_active_days": "{} ngày hoạt động",
+    "unit_streak": {
+      "one": "{} ngày liên tiếp",
+      "other": "{} ngày liên tiếp"
+    },
+    "unit_episodes": {
+      "one": "{} tập",
+      "other": "{} tập"
+    },
+    "unit_series_done": {
+      "one": "{} phim bộ đã xem xong",
+      "other": "{} phim bộ đã xem xong"
+    },
+    "unit_movies": {
+      "one": "{} phim lẻ",
+      "other": "{} phim lẻ"
+    },
+    "unit_chapters": {
+      "one": "{} chương manga",
+      "other": "{} chương manga"
+    },
+    "unit_manga_done": {
+      "one": "{} manga đã đọc xong",
+      "other": "{} manga đã đọc xong"
+    },
+    "unit_novel_chapters": {
+      "one": "{} chương tiểu thuyết",
+      "other": "{} chương tiểu thuyết"
+    },
+    "unit_active_days": {
+      "one": "{} ngày hoạt động",
+      "other": "{} ngày hoạt động"
+    },
     "rule_iron_will": "Chuỗi 100 ngày không cần lượt đóng băng nào",
     "rule_binge": "10 tập của một phim trong một ngày",
     "rule_night_owl": "Xem xong một tập từ nửa đêm đến 4 giờ sáng",

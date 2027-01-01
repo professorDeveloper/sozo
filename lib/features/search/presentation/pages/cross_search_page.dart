@@ -455,9 +455,7 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
     if (_controller.query.isEmpty) {
       return _centered(
         icon: Icons.travel_explore,
-        text: 'search.type_to_search_n'.tr(
-          args: ['${_controller.expectedLegs}'],
-        ),
+        text: 'search.type_to_search_n'.plural(_controller.expectedLegs),
       );
     }
     if (_controller.awaitingLongerQuery) {
@@ -567,7 +565,7 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
               movie: title.primary,
               provider: _providerIdOf(title.hits.first),
               sourceLabel: title.sourceCount > 1
-                  ? 'search.sources_n'.tr(args: ['${title.sourceCount}'])
+                  ? 'search.sources_n'.plural(title.sourceCount)
                   : title.primaryProvider.name,
               sourceCount: title.sourceCount,
               onTap: () => _openDetail(title),
@@ -592,7 +590,8 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
               : 'search.waiting_for'.tr(
                   args: [c.pendingSources.take(2).join(', ')],
                 ))
-        : 'search.found_in'.tr(
+        : 'search.found_in'.plural(
+            c.expectedLegs,
             args: ['${c.sourcesWithResults}', '${c.expectedLegs}'],
           );
 
@@ -613,7 +612,7 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
               ],
               Expanded(
                 child: Text(
-                  '$headline · ${'search.results_n'.tr(args: ['${c.totalItems}'])}',
+                  '$headline · ${'search.results_n'.plural(c.totalItems)}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -952,9 +951,7 @@ class _CrossSearchPageState extends State<CrossSearchPage> {
   );
 
   String _statusLabel(ProviderSearchResult leg) => switch (leg.status) {
-    ProviderSearchStatus.ok => 'search.results_n'.tr(
-      args: ['${leg.items.length}'],
-    ),
+    ProviderSearchStatus.ok => 'search.results_n'.plural(leg.items.length),
     ProviderSearchStatus.empty => 'search.no_results'.tr(),
     ProviderSearchStatus.timeout => 'errors.timeout'.tr(),
     ProviderSearchStatus.error =>

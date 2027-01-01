@@ -147,9 +147,7 @@ class _ResultPageState extends State<ResultPage> {
                   if (r.hasTotal && r.totalClips < kFullRoundClips) ...[
                     const SizedBox(height: 14),
                     Text(
-                      'trivia.round_short_note'.tr(
-                        namedArgs: {'count': '${r.totalClips}'},
-                      ),
+                      'trivia.round_short_note'.plural(r.totalClips, name: 'count'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.textHint,

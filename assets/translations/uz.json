@@ -441,7 +441,10 @@
     "lines": "qator",
     "sleep_timer": "Uyqu taymeri",
     "sleep_minutes": "{} daqiqa",
-    "sleep_hours": "{} soat",
+    "sleep_hours": {
+      "one": "{} soat",
+      "other": "{} soat"
+    },
     "sleep_minutes_short": "{} daq",
     "sleep_episode_end": "Qism oxirida",
     "sleep_fired": "Uyqu taymeri — ijro to‘xtatildi",
@@ -528,7 +531,10 @@
     "logs_empty": "Hozircha log yo‘q",
     "alt_unavailable": "Manbalar ro'yxatiga ulanib bo'lmadi. Aloqani tekshirib, qayta urining.",
     "alt_all_failed": "Hech bir manba javob bermadi. Odatda bu aloqa muammosi, kontent emas.",
-    "alt_some_failed": "Moslik topilmadi, lekin {} ta manba javob bermadi.",
+    "alt_some_failed": {
+      "one": "Moslik topilmadi, lekin {} ta manba javob bermadi.",
+      "other": "Moslik topilmadi, lekin {} ta manba javob bermadi."
+    },
     "resolve_timeout": "Manba vaqtida javob bermadi. Boshqa server yoki boshqa manbani sinab ko'ring.",
     "layout_center": "Play atrofida",
     "layout_center_full": "Play atrofida joy qolmadi",
@@ -574,7 +580,10 @@
     "alt_search_by_hand": "Qo‘lda qidirish",
     "alt_no_answer": "Qidiruv javobsiz tugadi. Qayta urinib ko‘ring yoki manbani qo‘lda qidiring.",
     "alt_none_asked": "Boshqa manbalaringizdan hech biri bu turdagi sarlavhani ochmaydi, shuning uchun hech biri qidirilmadi. Shu turni qo‘llaydiganini qo‘shing.",
-    "alt_no_match": "{} ta manba javob berdi va hech birida bu sarlavha yo‘q — eng yaqin natijalar boshqa asarlar edi. Birontasida bor deb bilsangiz, quyida qo‘lda qidiring.",
+    "alt_no_match": {
+      "one": "{} ta manba javob berdi va hech birida bu sarlavha yo‘q — eng yaqin natijalar boshqa asarlar edi. Birontasida bor deb bilsangiz, quyida qo‘lda qidiring.",
+      "other": "{} ta manba javob berdi va hech birida bu sarlavha yo‘q — eng yaqin natijalar boshqa asarlar edi. Birontasida bor deb bilsangiz, quyida qo‘lda qidiring."
+    },
     "src_search_title": "{} ichidan qidirish",
     "src_search_hint": "Qidiriladigan sarlavha",
     "src_search_go": "Qidirish",
@@ -648,7 +657,10 @@
     "providers": "Manbalar",
     "providers_error": "Providerlarni yuklab bo'lmadi.",
     "offline_title": "Server ishlamayapti",
-    "offline_local_available": "Shu qurilmadagi {} ta manba hali ham ishlaydi. Bulutli manbalar server qaytgunicha mavjud emas.",
+    "offline_local_available": {
+      "one": "Shu qurilmadagi {} ta manba hali ham ishlaydi. Bulutli manbalar server qaytgunicha mavjud emas.",
+      "other": "Shu qurilmadagi {} ta manba hali ham ishlaydi. Bulutli manbalar server qaytgunicha mavjud emas."
+    },
     "offline_no_local": "Server javob bermayapti va qurilmada birorta manba o'rnatilmagan. Serversiz ko'rish uchun CloudStream plaginini o'rnating.",
     "offline_cached_at": "Bulutli ro'yxat: {}",
     "offline_install_plugins": "Plaginlarni o'rnatish",
@@ -902,7 +914,10 @@
     "clear_filter": "Tozalash",
     "clear_genre": "Janr filtrini olib tashlash",
     "sources": "Manbalar",
-    "sources_n": "{} ta manba",
+    "sources_n": {
+      "one": "{} ta manba",
+      "other": "{} ta manba"
+    },
     "all_sources": "Hammasini tanlash",
     "this_server": "Bu server",
     "local_group": "Lokal",
@@ -915,10 +930,22 @@
     "choose_sources": "Manbalarni tanlash",
     "no_sources_selected": "Manba tanlanmagan — tanlash uchun bosing",
     "sources_selected": "{} ta tanlandi — o'zgartirish uchun bosing",
-    "type_to_search_n": "So'rov kiriting — {} ta manbada birdan qidiriladi.",
-    "found_in": "{} / {} manbada topildi",
-    "results_n": "{} ta natija",
-    "results_so_far": "hozircha {} natija",
+    "type_to_search_n": {
+      "one": "So'rov kiriting — {} ta manbada qidiriladi.",
+      "other": "So'rov kiriting — {} ta manbada birdan qidiriladi."
+    },
+    "found_in": {
+      "one": "{} / {} manbada topildi",
+      "other": "{} / {} manbada topildi"
+    },
+    "results_n": {
+      "one": "{} ta natija",
+      "other": "{} ta natija"
+    },
+    "results_so_far": {
+      "one": "hozircha {} natija",
+      "other": "hozircha {} natija"
+    },
     "waiting_for": "{} da qidirilmoqda…",
     "no_results_any": "Tanlangan manbalarning hech birida natija yo'q.",
     "offline_note": "Oflayn — faqat qurilmadagi manbalarda qidirish mumkin.",
@@ -935,13 +962,19 @@
     "filter_providers": "Provayderlarni filtrlash…",
     "selected_n": "{} ta tanlandi",
     "apply_n": "Qo'llash ({})",
-    "many_sources_warning": "{} ta manbada qidiruv sekin bo'lishi mumkin. Ilova qotmaydi, lekin manbalar kamroq bo'lsa tezroq.",
+    "many_sources_warning": {
+      "one": "{} ta manbada qidiruv sekin bo'lishi mumkin. Ilova qotmaydi, lekin manbalar kamroq bo'lsa tezroq.",
+      "other": "{} ta manbada qidiruv sekin bo'lishi mumkin. Ilova qotmaydi, lekin manbalar kamroq bo'lsa tezroq."
+    },
     "all_sources_n": "Barcha manbalar ({})",
     "more_sources": "Yana…",
     "select_all_sources": "Barchasini tanlash",
     "search_all_sources": "Barcha manbalarda qidirish",
     "apply_all": "Barcha manbalarda qidirish",
-    "selected_n_of_m": "{} / {} manba",
+    "selected_n_of_m": {
+      "one": "{} / {} manba",
+      "other": "{} / {} manba"
+    },
     "loading_sources": "Manbalar yuklanmoqda…",
     "no_sources_available": "Mavjud manba yo‘q. Manba qo‘shing yoki yoqing.",
     "min_query_n": "Kamida {} ta belgi kiriting.",
@@ -1214,7 +1247,10 @@
     "section_label": "STREAK",
     "empty_title": "Streak'ni boshlang",
     "empty_subtitle": "Bugun bir qism ko'ring va kunlik seriyani boshlang.",
-    "current_n_days": "{} kun",
+    "current_n_days": {
+      "one": "{} kun",
+      "other": "{} kun"
+    },
     "locked_today": "Bugun saqlangan. Ertaga davom eting!",
     "keep_going": "Streak'ni davom ettiring. Bugun ham ko'rishni unutmang.",
     "risk_subtitle": "Bugun tunda streak yo'qoladi. Hozir bir qism yoqing.",
@@ -1227,9 +1263,15 @@
     "weekday_fri": "Ju",
     "weekday_sat": "Sh",
     "weekday_sun": "Ya",
-    "milestone_title": "{}-kunlik streak!",
+    "milestone_title": {
+      "one": "{}-kunlik streak!",
+      "other": "{}-kunlik streak!"
+    },
     "milestone_subtitle": "Ajoyib davomiylik. O'tkazib yubormay, yangi rekord o'rnatishga davom eting.",
-    "share_text": "Sozo'da {}-kunlik streak yig'dim! 🔥",
+    "share_text": {
+      "one": "Sozo'da {}-kunlik streak yig'dim! 🔥",
+      "other": "Sozo'da {}-kunlik streak yig'dim! 🔥"
+    },
     "cta_continue": "Davom etish",
     "cta_share": "Ulashish",
     "freeze_label": "Muzlatishlar",
@@ -1237,7 +1279,10 @@
     "total_days_label": "Jami kunlar",
     "this_week_label": "Bu hafta",
     "calendar_label": "Oxirgi 35 kun",
-    "days_to_milestone": "Keyingi belgigacha {} kun",
+    "days_to_milestone": {
+      "one": "Keyingi belgigacha {} kun",
+      "other": "Keyingi belgigacha {} kun"
+    },
     "freeze_saved_title": "Streak saqlandi!",
     "freeze_saved_subtitle": "O'tkazib yuborilgan kun muzlatish bilan qoplandi — streak davom etmoqda.",
     "freeze_awarded_title": "Muzlatish oldingiz!",
@@ -1374,7 +1419,10 @@
     "no_pages": "Sahifa topilmadi",
     "tap_to_reload": "Bosing — qayta yuklash",
     "download_started": "Yuklab olish boshlandi",
-    "downloaded_pages": "{} / {} sahifa",
+    "downloaded_pages": {
+      "one": "{} / {} sahifa",
+      "other": "{} / {} sahifa"
+    },
     "check_updates": "Yangilanishlarni tekshirish",
     "checking_updates": "Kengaytma yangilanishlari tekshirilmoqda…",
     "up_to_date": "Barcha kengaytmalar eng so‘nggi holatda.",
@@ -1528,7 +1576,10 @@
     "removed_from_my_list": "Ro'yxatimdan olib tashlandi",
     "failed_resolve_pages": "Sahifalarni yuklab bo'lmadi",
     "episodes_count": "{} qism",
-    "episodes_count_of": "{} / {} qism",
+    "episodes_count_of": {
+      "one": "{} / {} qism",
+      "other": "{} / {} qism"
+    },
     "episode_n": "{}-qism",
     "no_films": "Filmlar topilmadi",
     "filmography": "Filmografiya",
@@ -1777,7 +1828,10 @@
     "mark_read_up_to": "Shu va oldingilarini o‘qilgan deb belgilash",
     "chapter_n": "{}-bob",
     "chapter_count": "{} bob",
-    "chapter_count_of": "{} / {} bob",
+    "chapter_count_of": {
+      "one": "{} / {} bob",
+      "other": "{} / {} bob"
+    },
     "chapter_range_of": "{from}–{to}-boblar, jami {total} ta",
     "chapter_filter_hint": "Bob raqami yoki nomi",
     "chapter_jump_to": "{n}-bobga o‘tish",
@@ -1810,8 +1864,10 @@
     "like": "Yoqtirish",
     "reply": "Javob berish",
     "hide": "Yashirish",
-    "replies_one": "1 ta javob",
-    "replies_other": "{} ta javob",
+    "replies": {
+      "one": "{} ta javob",
+      "other": "{} ta javob"
+    },
     "report": "Shikoyat",
     "edit_hint": "Izohingizni tahrirlang...",
     "reply_hint": "Javob yozing...",
@@ -1822,8 +1878,10 @@
     "empty_title": "Hozircha izohlar yo'q",
     "empty_subtitle": "Fikringizni birinchi bo'lib bildiring",
     "load_failed": "Izohlarni yuklab bo‘lmadi.",
-    "count_one": "1 ta izoh",
-    "count_other": "{} ta izoh",
+    "count": {
+      "one": "{} ta izoh",
+      "other": "{} ta izoh"
+    },
     "show_more": "Ko'proq ko'rsatish",
     "delete_confirm_title": "Bu izoh o'chirilsinmi?",
     "delete_confirm_body": "Bu amalni bekor qilib bo'lmaydi.",
@@ -1866,7 +1924,10 @@
     "clear_all": "Barchasini tozalash",
     "segments_progress": "{} / {} segment",
     "downloaded_amount": "{} yuklandi",
-    "pages_count": "{} sahifa",
+    "pages_count": {
+      "one": "{} sahifa",
+      "other": "{} sahifa"
+    },
     "downloaded": "Yuklab olindi",
     "failed": "Muvaffaqiyatsiz",
     "pending": "Kutilmoqda",
@@ -1982,13 +2043,19 @@
     "no_results_hint": "Boshqa nom bilan urinib ko'ring",
     "something_wrong": "Nimadir xato ketdi",
     "filmography": "Filmografiya",
-    "n_titles": "{count} ta film",
+    "n_titles": {
+      "one": "{count} ta film",
+      "other": "{count} ta film"
+    },
     "start_fan_test": "Fan Testni boshlash",
     "challenge_friend": "Do'stni chorlash",
     "top_fans": "Eng zo'r muxlislar",
     "no_fans_yet": "Hozircha muxlislar yo'q",
     "be_first_fan": "Birinchi muxlis bo'ling",
-    "fans_meta": "{rounds} raund · o'rtacha {fandom}% muxlislik",
+    "fans_meta": {
+      "one": "{rounds} raund · o'rtacha {fandom}% muxlislik",
+      "other": "{rounds} raund · o'rtacha {fandom}% muxlislik"
+    },
     "you": "Siz",
     "you_rank": "Siz · #{rank}",
     "best_score": "Rekord {score}",
@@ -2001,7 +2068,10 @@
     "leaderboard": "Reyting jadvali",
     "no_friends_board": "Jadvalda hali do'stlar yo'q",
     "no_scores_yet": "Hali natijalar yo'q",
-    "correct_of": "{count} ta to'g'ri",
+    "correct_of": {
+      "one": "{count} ta to'g'ri",
+      "other": "{count} ta to'g'ri"
+    },
     "forfeit_title": "O'yindan chiqasizmi?",
     "forfeit_body": "Bu raunddagi yutuqlaringiz yo'qoladi.",
     "keep_playing": "Davom etish",
@@ -2030,7 +2100,10 @@
     "no_actors_yet_body": "Buff to'ldirilmoqda. Kliplar birma-bir ko'rib chiqilmoqda — aktyorlar kliplari tasdiqlanishi bilan shu yerda paydo bo'ladi.",
     "actor_not_ready": "Bu aktyor hali tayyor emas",
     "actor_not_ready_body": "Raund uchun tasdiqlangan kliplar hali yetarli emas. Boshqa aktyorni tanlab ko'ring.",
-    "round_short_note": "Bu raundda {count} ta klip bo'ldi — bu aktyorning hozirgacha tasdiqlangan barcha kliplari.",
+    "round_short_note": {
+      "one": "Bu raundda {count} ta klip bo'ldi — bu aktyorning hozirgacha tasdiqlangan barcha kliplari.",
+      "other": "Bu raundda {count} ta klip bo'ldi — bu aktyorning hozirgacha tasdiqlangan barcha kliplari."
+    },
     "todays_top": "Bugungi eng yaxshilar",
     "how_it_works": "Buff qanday ishlaydi",
     "how_step_1": "Aktyorni tanlang",
@@ -2038,7 +2111,10 @@
     "how_step_3": "Filmni toping"
   },
   "outage": {
-    "body_with_local": "Sozo serverlariga ulanib bo‘lmadi. Qurilmangizdagi {} ta manba ishlayapti.",
+    "body_with_local": {
+      "one": "Sozo serverlariga ulanib bo‘lmadi. Qurilmangizdagi {} ta manba ishlayapti.",
+      "other": "Sozo serverlariga ulanib bo‘lmadi. Qurilmangizdagi {} ta manba ishlayapti."
+    },
     "body_no_local": "Sozo serverlariga ulanib bo‘lmadi. CloudStream, Aniyomi yoki Manga manbasini qo‘shsangiz, ko‘rishda davom etasiz.",
     "pick_source": "Manba tanlash"
   },
@@ -2085,7 +2161,10 @@
     "browser_failed": "Brauzerni ochib bo'lmadi",
     "open_library": "AniList ro'yxatim",
     "linked_titles": "Bog'langan nomlar",
-    "linked_titles_count": "{} ta nom bog'langan",
+    "linked_titles_count": {
+      "one": "{} ta nom bog'langan",
+      "other": "{} ta nom bog'langan"
+    },
     "linked_titles_none": "Hali hech narsa bog'lanmagan",
     "unlink": "Bog'lanishni uzish",
     "unlinked": "{} bog'lanishi uzildi",
@@ -2113,8 +2192,14 @@
     "tomorrow": "Ertaga",
     "episode_n": "{}-qism",
     "aired": "Chiqdi",
-    "in_days": "{} kundan keyin",
-    "in_hours": "{} soatdan keyin",
+    "in_days": {
+      "one": "{} kundan keyin",
+      "other": "{} kundan keyin"
+    },
+    "in_hours": {
+      "one": "{} soatdan keyin",
+      "other": "{} soatdan keyin"
+    },
     "in_minutes": "{} daqiqadan keyin",
     "link_title": "AniList'ga bog'lash",
     "link_hint": "Bu nom AniList'dagi qaysi anime ekanini tanlang.",
@@ -2138,7 +2223,10 @@
     "calendar_rate_limited": "AniList hozir band. Bir ozdan so'ng qayta urinib ko'ring.",
     "calendar_list_error": "AniList ro'yxatingizni yuklab bo'lmadi.",
     "calendar_now": "hozir",
-    "calendar_count": "{count} ta qism",
+    "calendar_count": {
+      "one": "{count} ta qism",
+      "other": "{count} ta qism"
+    },
     "calendar_count_mine": "{total} tadan {mine} tasi sizniki",
     "calendar_episode_range": "{from}-{to}-qismlar",
     "calendar_add_planning": "«Rejada»ga qo'shish",
@@ -2152,7 +2240,10 @@
     "browse_upcoming": "Tez orada",
     "browse_empty": "Bu yerda hozircha bo‘sh.",
     "browse_failed": "AniList’ga ulanib bo‘lmadi.",
-    "episodes_count": "{count} qism",
+    "episodes_count": {
+      "one": "{count} qism",
+      "other": "{count} qism"
+    },
     "reminder_body": "{episode}-qism 10 daqiqadan keyin chiqadi",
     "reminders_on": "Eslatma yoqilgan — qism chiqishidan oldin va chiqqanda",
     "reminders_off": "Eslatmalar o‘chiq",
@@ -2171,7 +2262,10 @@
     "kind_manga": "Manga",
     "kind_novel": "Ranobelar",
     "chapters_read": "bob o‘qildi",
-    "pending_updates": "{} ta progress yangilanishi yuborilishini kutmoqda",
+    "pending_updates": {
+      "one": "{} ta progress yangilanishi yuborilishini kutmoqda",
+      "other": "{} ta progress yangilanishi yuborilishini kutmoqda"
+    },
     "pending_updates_note": "Aloqa tiklanganda o‘zi yuboriladi. Hozir yuborish uchun bosing.",
     "pending_sending": "Yuborilmoqda…",
     "pending_all_sent": "{} tasi yuborildi. Kutayotgani qolmadi.",
@@ -2211,9 +2305,15 @@
     "tab_following": "Kuzatilmoqda",
     "tab_upcoming": "Tez orada",
     "following_empty": "Yangi qismlar chiqqanda xabar olish uchun serialni kuzating.",
-    "new_episodes_found": "{} ta sarlavhada yangi qismlar bor",
+    "new_episodes_found": {
+      "one": "{} ta sarlavhada yangi qismlar bor",
+      "other": "{} ta sarlavhada yangi qismlar bor"
+    },
     "no_new_episodes": "Yangi qism yo'q",
-    "n_episodes": "{} qism",
+    "n_episodes": {
+      "one": "{} qism",
+      "other": "{} qism"
+    },
     "not_checked": "Hali tekshirilmagan",
     "unfollow": "Kuzatishni to'xtatish",
     "unfollowed": "{} kuzatilmaydi",
@@ -2299,7 +2399,10 @@
     "searching": "Trackerlarda qidirilmoqda…",
     "no_results": "Yoqilgan trackerlarda hech narsa topilmadi",
     "no_results_hint": "Qisqaroq nom kiriting yoki filtrlarni yumshating.",
-    "results_n": "{} ta natija",
+    "results_n": {
+      "one": "{} ta natija",
+      "other": "{} ta natija"
+    },
     "seeders": "sid",
     "leechers": "lich",
     "unknown_swarm": "Sidlar soni noma'lum",
@@ -2342,15 +2445,24 @@
     "engine_failed": "Torrent dvigatelini ishga tushirib bo'lmadi.",
     "unsupported": "Torrent striming faqat Android'da mavjud.",
     "pick_file": "Faylni tanlang",
-    "pick_file_hint": "Bu torrentda {} ta video bor.",
+    "pick_file_hint": {
+      "one": "Bu torrentda {} ta video bor.",
+      "other": "Bu torrentda {} ta video bor."
+    },
     "play": "Ko'rish",
     "copy_magnet": "Magnet havolani nusxalash",
     "magnet_copied": "Magnet havola nusxalandi",
     "open_external": "Torrent ilovasida ochish",
     "open_page": "Trackerda ochish",
-    "stats_peers": "{} peer",
+    "stats_peers": {
+      "one": "{} peer",
+      "other": "{} peer"
+    },
     "buffering": "Buferlanmoqda {}%",
-    "still_searching": "yana {} tracker javob bermoqda",
+    "still_searching": {
+      "one": "yana {} tracker javob bermoqda",
+      "other": "yana {} tracker javob bermoqda"
+    },
     "buffering_title": "Buferlanmoqda…",
     "no_video_in_torrent": "Bu torrentda ko'rish mumkin bo'lgan video yo'q.",
     "tracker_failed": "{} da qidirib bo'lmadi — natijalar to'liq bo'lmasligi mumkin."
@@ -2827,7 +2939,10 @@
     "empty_recs": "Hozircha tavsiya yo‘q — bir nechta nomga baho bering va qaytib keling.",
     "empty_trending": "Trakt’da hozir trendda hech narsa yo‘q.",
     "empty_watchlist": "Trakt watchlist’ingiz bo‘sh.",
-    "episodes_progress": "{} / {} qism",
+    "episodes_progress": {
+      "one": "{} / {} qism",
+      "other": "{} / {} qism"
+    },
     "filter_all": "Hammasi",
     "filter_movies": "Filmlar",
     "filter_shows": "Seriallar",
@@ -2926,7 +3041,10 @@
     "limit": "Bitta hisobda {} tagacha profil bo'lishi mumkin.",
     "switch": "Profilni almashtirish",
     "switch_short": "Almashtirish",
-    "count": "{} ta profil",
+    "count": {
+      "one": "{} ta profil",
+      "other": "{} ta profil"
+    },
     "card_single": "Hisobingizdan birga foydalanadiganlar uchun profil qo'shing",
     "load_failed": "Profillarni yuklab bo'lmadi",
     "offline": "Internet aloqasini tekshirib, qayta urinib ko'ring.",
@@ -3095,7 +3213,10 @@
     "hold_wifi": "Wi-Fi kutilmoqda",
     "hold_cap": "Xotira chegarasiga yetildi",
     "hold_busy": "Boshqa yuklamalar boshlanishi kutilmoqda",
-    "skipped_n": "{} ta qismni yuklab olishdan oldin bir marta ijro etish kerak",
+    "skipped_n": {
+      "one": "{} ta qismni yuklab olishdan oldin bir marta ijro etish kerak",
+      "other": "{} ta qismni yuklab olishdan oldin bir marta ijro etish kerak"
+    },
     "library_off": "Kutubxona yangilanishi o'chirilgan, shuning uchun hech narsa tekshirilmaydi. Uni Sozlamalarda yoqing.",
     "section_cleanup": "Tozalash",
     "delete_watched": "Ko'rilgan yuklamalarni o'chirish",
@@ -3112,7 +3233,10 @@
     "play_now": "Hozir ko'rish",
     "episode_n": "{}-qism",
     "notify_title": "Siz uchun yuklab olindi",
-    "notify_body": "{} ta yangi qism yuklanmoqda",
+    "notify_body": {
+      "one": "{} ta yangi qism yuklanmoqda",
+      "other": "{} ta yangi qism yuklanmoqda"
+    },
     "follow_auto_on": "«{}» ning yangi qismlari avtomatik yuklab olinadi",
     "follow_auto_off": "«{}» uchun avto-yuklash o'chirildi",
     "follow_auto_tooltip": "Yangi qismlarni avtomatik yuklab olish",
@@ -3382,10 +3506,19 @@
     "next_at": "Keyingisi: {} — {}",
     "next_tiers": "Keyingi bosqichgacha",
     "singles": "Bir martalik",
-    "streak_days": "{} kun uzluksiz",
-    "streak_best": "Eng uzuni: {} kun",
+    "streak_days": {
+      "one": "{} kun uzluksiz",
+      "other": "{} kun uzluksiz"
+    },
+    "streak_best": {
+      "one": "Eng uzuni: {} kun",
+      "other": "Eng uzuni: {} kun"
+    },
     "days_short": "{} kun",
-    "streak_to_go": "{} kundan keyin {}",
+    "streak_to_go": {
+      "one": "{} kundan keyin {}",
+      "other": "{} kundan keyin {}"
+    },
     "streak_maxed": "Barcha olov badge’lari sizniki",
     "unlocked_n": "{} / {} ochildi",
     "showcase": "Vitrina",
@@ -3416,14 +3549,38 @@
     "name_party_host": "Party mezboni",
     "name_explorer": "Kashfiyotchi",
     "name_friendly": "Do‘stona",
-    "unit_streak": "{} kun uzluksiz",
-    "unit_episodes": "{} qism",
-    "unit_series_done": "{} ta serial tugatildi",
-    "unit_movies": "{} ta film",
-    "unit_chapters": "{} ta manga bobi",
-    "unit_manga_done": "{} ta manga tugatildi",
-    "unit_novel_chapters": "{} ta novel bobi",
-    "unit_active_days": "{} faol kun",
+    "unit_streak": {
+      "one": "{} kun uzluksiz",
+      "other": "{} kun uzluksiz"
+    },
+    "unit_episodes": {
+      "one": "{} qism",
+      "other": "{} qism"
+    },
+    "unit_series_done": {
+      "one": "{} ta serial tugatildi",
+      "other": "{} ta serial tugatildi"
+    },
+    "unit_movies": {
+      "one": "{} ta film",
+      "other": "{} ta film"
+    },
+    "unit_chapters": {
+      "one": "{} ta manga bobi",
+      "other": "{} ta manga bobi"
+    },
+    "unit_manga_done": {
+      "one": "{} ta manga tugatildi",
+      "other": "{} ta manga tugatildi"
+    },
+    "unit_novel_chapters": {
+      "one": "{} ta novel bobi",
+      "other": "{} ta novel bobi"
+    },
+    "unit_active_days": {
+      "one": "{} faol kun",
+      "other": "{} faol kun"
+    },
     "rule_iron_will": "100 kunlik streak — birorta ham freeze’siz",
     "rule_binge": "Bir kunda bitta serialdan 10 qism",
     "rule_night_owl": "Yarim tundan soat 4 gacha qism tugatish",

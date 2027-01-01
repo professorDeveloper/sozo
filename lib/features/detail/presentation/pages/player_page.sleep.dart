@@ -148,7 +148,7 @@ extension _PlayerSleepTimer on _PlayerPageState {
                   _SleepOptionTile(
                     label: d.inMinutes < 60
                         ? 'player.sleep_minutes'.tr(args: ['${d.inMinutes}'])
-                        : 'player.sleep_hours'.tr(args: ['${d.inHours}']),
+                        : 'player.sleep_hours'.plural(d.inHours),
                     selected: false,
                     onTap: () {
                       Navigator.of(sheetContext).pop();
