@@ -39,6 +39,11 @@ the phone's own camera app.
 `tool/check_store_android.py` opens the finished file and refuses it if any of the
 full edition is inside. The build script runs it, and so does every pull request.
 
+`tool/release.sh store ios --no-sign` builds the iPhone app in release mode without a
+signature. It shows that the code builds for a real iPhone, and asks the Apple account
+for nothing. Without that word the build is signed: Xcode then uses the account of the
+team and may make the App Store profile in it.
+
 ## The first time
 
 Copy `tool/store/store.env.example` to `tool/store/store.env` and fill it in. Git

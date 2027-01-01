@@ -12,13 +12,15 @@
 #               a build needs both, a dry run or --prepare does not
 #   --build-number N
 #               in place of the one in pubspec.yaml; Apple takes each number once
+#   --no-sign   an archive without a signature and no ipa: tries the release build
+#               for a real iPhone and asks the Apple account for nothing
 #   --dry-run   print the commands and files, run nothing
 #   --prepare   make and check the build copy, then stop before building
 #
 # The build runs on a temporary copy of the committed HEAD.
 set -euo pipefail
 
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
 # shellcheck source=tool/store/common.sh
 source "$(dirname "$0")/store/common.sh"
 
@@ -27,6 +29,7 @@ bundle=${SOZO_BUNDLE_ID:-}
 terms=${SOZO_TERMS_URL:-}
 privacy=${SOZO_PRIVACY_URL:-}
 dry=0
+sign=1
 prepare=0
 number=
 
@@ -37,6 +40,7 @@ while (($#)); do
     --terms-url) terms=${2:-}; shift 2 || fail "--terms-url needs a value" ;;
     --privacy-url) privacy=${2:-}; shift 2 || fail "--privacy-url needs a value" ;;
     --build-number) number=${2:-}; shift 2 || fail "--build-number needs a value" ;;
+    --no-sign) sign=0; shift ;;
     --dry-run) dry=1; shift ;;
     --prepare) prepare=1; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -156,9 +160,13 @@ else
 fi
 get_packages
 store_defines
+if ((sign)); then
+  how=(--export-options-plist="$work/ExportOptions.plist")
+else
+  how=(--no-codesign)
+fi
 run env XCODE_XCCONFIG_FILE="$work/store.xcconfig" \
-  flutter build ipa --release "${defines[@]}" \
-  --export-options-plist="$work/ExportOptions.plist"
+  flutter build ipa --release "${defines[@]}" "${how[@]}"
 
 archive="$src/build/ios/archive/Runner.xcarchive"
 app="$archive/Products/Applications/Runner.app"
@@ -171,12 +179,16 @@ if ((!dry)); then
     lang=$(basename "$(dirname "$strings")" .lproj)
     [[ -f $app/$lang.lproj/InfoPlist.strings ]] || fail "the archive has no permission texts for $lang"
   done
+  ! ls "$app/Frameworks" | grep -iE 'amplitude|mlkit|mlimage|mobile_scanner' || fail "a library this edition leaves out is in the archive"
 fi
 
-run rm -rf "$out"
+# The Google Play package is in the same folder: only what this script made goes.
+run rm -rf "$out/Runner.xcarchive" "$out"/*.ipa
 run mkdir -p "$out"
 run cp -R "$archive" "$out/"
-if ((dry)); then
+if ((!sign)); then
+  echo "No signature, so no ipa."
+elif ((dry)); then
   echo "+ cp $src/build/ios/ipa/*.ipa $out/"
 else
   cp "$src"/build/ios/ipa/*.ipa "$out/"
