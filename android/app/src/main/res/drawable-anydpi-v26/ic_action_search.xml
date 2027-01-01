@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/app_background" />
+    <foreground>
+        <inset android:drawable="@drawable/ic_action_search_glyph" android:inset="34%" />
+    </foreground>
+</adaptive-icon>

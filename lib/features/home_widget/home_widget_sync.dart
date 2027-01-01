@@ -11,6 +11,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/navigation/app_tab.dart';
+import 'package:soplay/core/navigation/nav_controller.dart';
 import 'package:soplay/core/router/app_router.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/platform_utils.dart';
@@ -18,8 +21,10 @@ import 'package:soplay/features/achievements/domain/achievements.dart';
 import 'package:soplay/features/achievements/presentation/widgets/achievement_medal.dart';
 import 'package:soplay/features/anilist/data/anilist_service.dart';
 import 'package:soplay/features/detail/domain/entities/detail_args.dart';
+import 'package:soplay/features/history/data/chapter_read.dart';
 import 'package:soplay/features/history/data/history_service.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home/domain/entities/movie.dart';
 import 'package:soplay/features/streak/data/streak_service.dart';
 import 'package:soplay/features/profiles/data/profile_session.dart';
@@ -27,7 +32,8 @@ import 'package:soplay/features/profiles/domain/household_profile.dart';
 import 'package:soplay/features/profiles/presentation/widgets/profile_avatar.dart';
 import 'package:soplay/core/content/content_mode.dart';
 
-/// Keeps the Android home screen widgets in step with the app.
+/// Keeps what Sozo has on the home screen in step with the app: the Android
+/// widgets, and the actions under the app's icon on both phones.
 ///
 /// The widgets draw a snapshot and nothing else, so everything they show is
 /// decided here: the three titles Home would offer to continue, in the
@@ -126,6 +132,9 @@ class HomeWidgetSync with WidgetsBindingObserver {
 
   static bool get supported => !kIsWeb && Platform.isAndroid && !isTvPlatform;
 
+  /// Whether the app's icon, held down, can offer actions.
+  static bool get _iconActions => supported || (!kIsWeb && Platform.isIOS);
+
   /// How many titles the widgets can show.
   static const int _slots = 3;
 
@@ -178,10 +187,10 @@ class HomeWidgetSync with WidgetsBindingObserver {
   }
 
   void start() {
-    if (!supported || _started) return;
+    if (!_iconActions || _started) return;
     _started = true;
     _history.revision.addListener(_soon);
-    _streak.state.addListener(_soon);
+    if (supported) _streak.state.addListener(_soon);
     _profiles?.addListener(_soon);
     WidgetsBinding.instance.addObserver(this);
     _channel.setMethodCallHandler((call) async {
@@ -210,6 +219,7 @@ class HomeWidgetSync with WidgetsBindingObserver {
   bool _pushing = false;
 
   Future<void> push() async {
+    unawaited(_pushIconActions());
     if (!supported || _pushing) return;
     _pushing = true;
     try {
@@ -220,6 +230,55 @@ class HomeWidgetSync with WidgetsBindingObserver {
     } finally {
       _pushing = false;
     }
+  }
+
+  // --- the icon's actions ----------------------------------------------------
+
+  String? _iconRows;
+
+  Future<void> _pushIconActions() async {
+    if (!_iconActions) return;
+    try {
+      final rows = iconRows(await _last());
+      final now = jsonEncode(rows);
+      if (now == _iconRows) return;
+      await _channel.invokeMethod('setIconActions', rows);
+      _iconRows = now;
+    } catch (e) {
+      debugPrint('[home_widget] icon actions failed: $e');
+    }
+  }
+
+  /// What the icon offers, in the viewer's language. Never a title's name: the
+  /// home screen is for whoever holds the phone.
+  @visibleForTesting
+  static List<Map<String, String>> iconRows(ContinueEntry? last) => [
+    if (last != null)
+      {
+        'id': 'resume',
+        'label':
+            (isReading(last.item)
+                    ? 'home.continue_reading'
+                    : 'home.continue_watching')
+                .tr(),
+      },
+    {'id': 'search', 'label': 'navigation.search'.tr()},
+    {'id': 'downloads', 'label': 'navigation.downloads'.tr()},
+  ];
+
+  /// The title watched or read last, of any mode, if its source is still here.
+  Future<ContinueEntry?> _last() async {
+    final entries = continueWatching(
+      _history.visible(),
+      read: chapterRead,
+    ).take(20);
+    final openable = await _openable({
+      for (final e in entries) e.item.provider,
+    });
+    for (final entry in entries) {
+      if (openable.contains(entry.item.provider)) return entry;
+    }
+    return null;
   }
 
   // --- the snapshot ----------------------------------------------------------
@@ -675,6 +734,31 @@ class HomeWidgetSync with WidgetsBindingObserver {
     } catch (_) {}
   }
 
+  void _open(
+    String url,
+    String? provider, {
+    int? episodeIndex,
+    int? nextEpisode,
+  }) {
+    if (provider != null &&
+        provider.isNotEmpty &&
+        currentSource?.call() != provider) {
+      selectSource?.call(provider);
+    }
+    AppRouter.router.push(
+      '/detail',
+      extra: DetailArgs(
+        contentUrl: url,
+        preview: _previewOf(url, provider),
+        autoPlay: true,
+        resumeEpisodeIndex: episodeIndex,
+        startEpisode: nextEpisode,
+        startFromHistory: nextEpisode != null,
+        provider: provider,
+      ),
+    );
+  }
+
   /// Opens what a widget tap asked for — once Home is up, since a page pushed
   /// over the splash is swept away when the splash hands over to Home.
   void _handle(Map<String, dynamic> action) {
@@ -685,22 +769,32 @@ class HomeWidgetSync with WidgetsBindingObserver {
         case 'continue':
           final url = action['contentUrl'] as String?;
           if (url == null || url.isEmpty) return;
-          final provider = action['provider'] as String?;
-          if (provider != null &&
-              provider.isNotEmpty &&
-              currentSource?.call() != provider) {
-            selectSource?.call(provider);
-          }
-          AppRouter.router.push(
-            '/detail',
-            extra: DetailArgs(
-              contentUrl: url,
-              preview: _previewOf(url, provider),
-              autoPlay: true,
-              resumeEpisodeIndex: action['episodeIndex'] as int?,
-              provider: provider,
-            ),
+          _open(
+            url,
+            action['provider'] as String?,
+            episodeIndex: action['episodeIndex'] as int?,
           );
+        case 'resume':
+          unawaited(
+            _last().then((last) {
+              if (last == null || seq != _tapSeq) return;
+              _open(
+                last.item.contentUrl,
+                last.item.provider,
+                episodeIndex: last.nextEpisode == null
+                    ? last.item.episodeIndex
+                    : null,
+                nextEpisode: last.nextEpisode,
+              );
+            }),
+          );
+        case 'search':
+          final nav = getIt<NavController>();
+          AppRouter.router.go('/main');
+          nav.searchCaret.value = true;
+          nav.goToId(TabId.search);
+        case 'downloads':
+          AppRouter.router.push('/downloads');
         case 'next':
           AppRouter.router.push('/anilist/calendar');
         case 'streak':

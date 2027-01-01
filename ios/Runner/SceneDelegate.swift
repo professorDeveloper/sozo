@@ -2,6 +2,35 @@ import Flutter
 import UIKit
 
 class SceneDelegate: FlutterSceneDelegate {
+  override func windowScene(
+    _ windowScene: UIWindowScene,
+    performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    if IconActions.chosen(shortcutItem) {
+      completionHandler(true)
+      return
+    }
+    super.windowScene(
+      windowScene, performActionFor: shortcutItem, completionHandler: completionHandler)
+  }
+
+  /// Cold start: the launch options carry what opened the app before any
+  /// Flutter code runs.
+  override func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    IconActions.chosen(connectionOptions.shortcutItem)
+    #if !SOZO_STORE
+    for context in connectionOptions.urlContexts {
+      RepoFileImport.handle(url: context.url)
+    }
+    #endif
+    super.scene(scene, willConnectTo: session, options: connectionOptions)
+  }
+
   // The App Store edition opens no repository files.
   #if !SOZO_STORE
   /// A file opened while the app is already running ("Open in Sozo" from Files,
@@ -21,18 +50,6 @@ class SceneDelegate: FlutterSceneDelegate {
     if handled {
       // Flutter polls on resume; nothing else to do here.
     }
-  }
-
-  /// Cold start: the launch options carry the URL before any Flutter code runs.
-  override func scene(
-    _ scene: UIScene,
-    willConnectTo session: UISceneSession,
-    options connectionOptions: UIScene.ConnectionOptions
-  ) {
-    for context in connectionOptions.urlContexts {
-      RepoFileImport.handle(url: context.url)
-    }
-    super.scene(scene, willConnectTo: session, options: connectionOptions)
   }
   #endif
 }

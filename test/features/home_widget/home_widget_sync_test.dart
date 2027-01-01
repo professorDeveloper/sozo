@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soplay/features/history/domain/entities/history_item.dart';
+import 'package:soplay/features/home/domain/continue_watching.dart';
 import 'package:soplay/features/home_widget/home_widget_sync.dart';
 
 class _Translations extends AssetLoader {
@@ -56,6 +57,24 @@ void main() {
       expect(rows.first.episodeNumber, 2);
     },
   );
+
+  test('the icon goes on with the last title without naming it', () {
+    List<String?> ids(ContinueEntry? last) => [
+      for (final row in HomeWidgetSync.iconRows(last)) row['id'],
+    ];
+    expect(ids(null), ['search', 'downloads']);
+    final film = ContinueEntry(item('Secret film', serial: false));
+    final rows = HomeWidgetSync.iconRows(film);
+    expect(ids(film), ['resume', 'search', 'downloads']);
+    expect(rows.first['label'], 'home.continue_watching');
+    expect('$rows', isNot(contains('Secret')));
+    expect(
+      HomeWidgetSync.iconRows(
+        ContinueEntry(item('m', ep: 3, media: 'manga')),
+      ).first['label'],
+      'home.continue_reading',
+    );
+  });
 
   testWidgets('the line under a title', (tester) async {
     SharedPreferences.setMockInitialValues({});

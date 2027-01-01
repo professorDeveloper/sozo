@@ -126,6 +126,12 @@ class MainActivity : FlutterAppCompatActivity() {
                         }
                         result.success(true)
                     }
+                    "setIconActions" -> result.success(
+                        com.soplay.sozo.widget.IconActions.set(
+                            applicationContext,
+                            call.arguments as? List<*> ?: emptyList<Any>(),
+                        ),
+                    )
                     "takeLaunchAction" -> {
                         result.success(pendingWidgetAction)
                         pendingWidgetAction = null
