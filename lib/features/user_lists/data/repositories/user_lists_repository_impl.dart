@@ -90,6 +90,11 @@ class UserListsRepositoryImpl implements UserListsRepository {
 
   static const outboxKey = '__pending_ops__';
 
+  /// The account whose lists these are. See [_introduce].
+  static const accountKey = '__account__';
+
+  Future<void>? _introducing;
+
   Box get _box => Hive.box(ProfileScope.box(AppConstants.userListsBox));
 
   final ValueNotifier<int> _changes = ValueNotifier(0);
@@ -172,6 +177,40 @@ class UserListsRepositoryImpl implements UserListsRepository {
     await _box.put(outboxKey, jsonEncode([for (final o in ops) o.toJson()]));
   }
 
+  Object _whose() => (hive.getUser()?.id, ProfileScope.namespace);
+
+  /// The first time an account meets the lists on this device, what it has in
+  /// none of its own goes up instead of being replaced: it was filed signed
+  /// out, or by a version that could not read the account's lists. From then
+  /// on the account has the last word.
+  Future<void> _introduce() async {
+    final id = hive.getUser()?.id ?? '';
+    if (_box.get(accountKey) == id) return;
+    final whose = _whose();
+    final known = <String>{};
+    for (final kind in UserListKind.values) {
+      try {
+        known.addAll((await remote.getList(kind)).map((e) => e.contentUrl));
+      } on DioException catch (e) {
+        // A server older than this list.
+        if (e.response?.statusCode != 400) rethrow;
+      }
+    }
+    if (whose != _whose()) return;
+    final ops = pendingOps();
+    known.addAll(ops.map((o) => o.entity.contentUrl));
+    var at = _clock();
+    // Watch Later last: it is the one a title can be in besides Watched.
+    for (final kind in UserListKind.values.reversed) {
+      for (final item in _cached(kind).reversed) {
+        if (known.contains(item.contentUrl)) continue;
+        ops.add(PendingListOp(kind: kind, isAdd: true, entity: item, at: at++));
+      }
+    }
+    await Future.wait([_saveOps(ops), _box.put(accountKey, id)]);
+    await flushOutbox();
+  }
+
   Future<void> _enqueue(PendingListOp op) async {
     final ops = pendingOps()..removeWhere((o) => o.key == op.key);
     ops.add(op);
@@ -222,10 +261,7 @@ class UserListsRepositoryImpl implements UserListsRepository {
     }
   }
 
-  List<FavoriteEntity> _overlay(
-    UserListKind kind,
-    List<FavoriteEntity> items,
-  ) {
+  List<FavoriteEntity> _overlay(UserListKind kind, List<FavoriteEntity> items) {
     var out = items;
     for (final op in pendingOps()) {
       final touches =
@@ -246,7 +282,12 @@ class UserListsRepositoryImpl implements UserListsRepository {
     if (!hive.isLoggedIn) return Success(_cached(kind));
     await flushOutbox();
     try {
+      await (_introducing ??= _introduce().whenComplete(
+        () => _introducing = null,
+      ));
+      final whose = _whose();
       final server = await remote.getList(kind);
+      if (whose != _whose()) return Success(_cached(kind));
       final items = _overlay(kind, [
         for (final m in server)
           FavoriteEntity(
@@ -303,7 +344,9 @@ class UserListsRepositoryImpl implements UserListsRepository {
     ).where((e) => e.contentUrl == contentUrl).firstOrNull;
     await _store(
       kind,
-      _cached(kind).where((e) => e.contentUrl != contentUrl).toList(growable: false),
+      _cached(
+        kind,
+      ).where((e) => e.contentUrl != contentUrl).toList(growable: false),
     );
     _changes.value++;
     if (hive.isLoggedIn) {

@@ -52,19 +52,23 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   /// painted the previous profile's rows, adult posters included, for as long
   /// as the silent reload took. Keying by what the request actually varied on
   /// keeps each profile's Home to itself, and costs one string.
-  String _recentKey(String provider) {
+  static String _recentKey(String provider, String viewer) =>
+      '$provider|$viewer';
+
+  static String _viewer() {
     final scope = ProfileScope.namespace ?? '';
     // Asked through the registry rather than injected: this bloc is built in
     // tests with nothing else registered, and a cache key is not worth a new
     // constructor argument on every call site. Unregistered reads as "not
     // adult", which is the safe way round.
-    final adult =
-        getIt.isRegistered<HiveService>() &&
-            getIt<HiveService>().showAdultContent
-        ? '1'
-        : '0';
-    return '$provider|$scope|$adult';
+    if (!getIt.isRegistered<HiveService>()) return '$scope|0';
+    final hive = getIt<HiveService>();
+    return '$scope|${hive.showAdultContent ? 1 : 0}|${hive.getUser()?.id}';
   }
+
+  /// Whose Home is on screen, and of which source.
+  String? _shownKey;
+  String? _shownTo;
 
   HomeBloc({required this.useCase, this.currentProvider})
     : super(HomeInitial()) {
@@ -80,14 +84,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<Result<HomeDataEntity>>? _inflight;
   String? _inflightFor;
 
-  Future<Result<HomeDataEntity>> _catalogueFor(String provider) {
+  Future<Result<HomeDataEntity>> _catalogueFor(String provider, String key) {
     final running = _inflight;
-    if (running != null && provider.isNotEmpty && _inflightFor == provider) {
+    if (running != null && provider.isNotEmpty && _inflightFor == key) {
       return running;
     }
     final call = useCase();
     _inflight = call;
-    _inflightFor = provider;
+    _inflightFor = key;
     call.whenComplete(() {
       if (identical(_inflight, call)) {
         _inflight = null;
@@ -100,15 +104,22 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<void> _onHomeLoad(HomeLoad event, Emitter<HomeState> emit) async {
     final token = ++_runToken;
     final provider = currentProvider?.call() ?? '';
-    final recentKey = _recentKey(provider);
+    final viewer = _viewer();
+    final recentKey = _recentKey(provider, viewer);
     final recent = provider.isEmpty ? null : _recent[recentKey];
+    final before = state;
     var showedRecent = false;
     if (recent != null &&
         DateTime.now().difference(recent.at) < _recentFor &&
-        state != recent.home) {
+        !(before is HomeLoaded &&
+            identical(before.homeData, recent.home.homeData))) {
       emit(recent.home);
+      _shownKey = recentKey;
+      _shownTo = viewer;
       showedRecent = true;
-    } else if (!event.silent || state is! HomeLoaded) {
+    } else if (!event.silent || before is! HomeLoaded || _shownTo != viewer) {
+      // Another source's rows may stay up while this one loads. Another
+      // profile's may not.
       emit(HomeLoading());
     }
 
@@ -120,7 +131,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     // 18 of them for a source that could not produce a single title. Nothing
     // rendered them, because a failed catalog emits [HomeError], but the app was
     // still asking a question whose answer it had already decided to throw away.
-    final result = await _catalogueFor(provider);
+    final result = await _catalogueFor(provider, recentKey);
     if (token != _runToken) return;
     debugPrint(
       '[HomeBloc] home: ${result.isSuccess ? 'ok' : 'fail: ${result.getErrorOrNull()}'}',
@@ -147,9 +158,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           }
         }
         emit(loaded);
+        _shownKey = recentKey;
+        _shownTo = viewer;
       case Failure(:final error):
         // The rows just restored stay: a refresh that failed is not a reason
         // to replace a Home that was working a moment ago with an error.
+        final kept = state;
+        if (event.silent && kept is HomeLoaded && _shownKey == recentKey) {
+          emit(HomeRefreshFailed(kept));
+          return;
+        }
         if (showedRecent) return;
         emit(HomeError(error.toString()));
     }

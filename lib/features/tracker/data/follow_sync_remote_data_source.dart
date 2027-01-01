@@ -113,9 +113,11 @@ class FollowSyncRemoteDataSource {
     }
   }
 
+  /// Throws on an answer that is not a list: taken for an empty one, it would
+  /// unfollow everything on the device.
   static List<FollowedTitle> _items(Object? data) {
     final raw = data is Map ? data['items'] : null;
-    if (raw is! List) return const [];
+    if (raw is! List) throw const FormatException('not a list');
     return [
       for (final e in raw)
         if (e is Map) FollowedTitle.fromJson(e.cast<String, dynamic>()),

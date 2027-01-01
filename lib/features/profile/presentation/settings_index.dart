@@ -481,21 +481,24 @@ final List<SettingsPlace> settingsPlaces = [
         words: 'anilist schedule reminder',
         topics: ['alerts'],
       ),
-      const SettingsEntry(
+      SettingsEntry(
         'release_notify.type_friends',
         about: 'release_notify.type_friends_desc',
-        topics: ['alerts'],
+        topics: const ['alerts'],
+        shown: (s) => !s.ios,
       ),
-      const SettingsEntry(
+      SettingsEntry(
         'release_notify.type_streak',
         about: 'release_notify.type_streak_desc',
-        topics: ['alerts'],
+        topics: const ['alerts'],
+        shown: (s) => !s.ios,
       ),
-      const SettingsEntry(
+      SettingsEntry(
         'release_notify.type_announcements',
         about: 'release_notify.type_announcements_desc',
         words: 'news',
-        topics: ['alerts'],
+        topics: const ['alerts'],
+        shown: (s) => !s.ios,
       ),
       const SettingsEntry(
         'release_notify.quiet',

@@ -141,7 +141,8 @@ Future<void> _back(BuildContext context) async {
 }
 
 /// Where a sign-in lands: back into the setup when one is running, with the
-/// profile picker first if the account has several; otherwise Home.
+/// profile picker first if the account has several; otherwise the page it was
+/// opened from, or Home.
 ///
 /// Several sign-in pages can hear the same success at once (register under
 /// OTP), so concurrent calls share one navigation.
@@ -154,7 +155,7 @@ Future<void> _goAfterAuth(BuildContext context) async {
   final router = GoRouter.of(context);
   final c = _controller;
   if (!c.active || c.flow != OnboardingFlow.firstRun) {
-    router.go('/main');
+    if (!_backToCaller(router)) router.go('/main');
     await openPendingParty(router);
     return;
   }
@@ -176,6 +177,33 @@ Future<void> _goAfterAuth(BuildContext context) async {
           ).toString()
         : next.path,
   );
+}
+
+const _signInPages = {'/login', '/register', '/otp', '/forgot-password'};
+
+/// Closes the sign-in over the page that opened it. False when there is no
+/// such page, or it is one that Home should take the place of: the setup, and
+/// a party invite, which [openPendingParty] opens again.
+bool _backToCaller(GoRouter router) {
+  List<String> pages() => [
+    for (final m in router.routerDelegate.currentConfiguration.matches)
+      m.matchedLocation,
+  ];
+  final setup = OnboardingStep.welcome.path;
+  final top = pages().lastOrNull ?? setup;
+  // Closed already: every sign-in page open hears of the same success.
+  if (!_signInPages.contains(top)) return !top.startsWith(setup);
+  final caller = pages().where((l) => !_signInPages.contains(l)).lastOrNull;
+  if (caller == null ||
+      caller == '/splash' ||
+      caller == '/watch-party' ||
+      caller.startsWith(setup)) {
+    return false;
+  }
+  while (_signInPages.contains(pages().last)) {
+    router.pop();
+  }
+  return true;
 }
 
 /// Settings → Personalize Sozo.

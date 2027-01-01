@@ -11,6 +11,8 @@ import 'package:soplay/core/storage/profile_scope.dart';
 import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
+import 'package:soplay/features/user_lists/data/repositories/user_lists_repository_impl.dart';
+import 'package:soplay/features/notifications/data/priming_cooldown.dart';
 import 'package:soplay/features/profile/data/extension_backup.dart';
 import 'package:soplay/features/profiles/data/profile_session.dart';
 
@@ -114,6 +116,8 @@ class BackupService {
     // Which household profile this device acts as; the account decides that.
     ProfileSession.cacheKey,
     ProfileSession.activeKey,
+    // What this phone's system was asked; another's was not.
+    PrimingCooldown.askedKey,
     // Names this device to the XP counter; a copy on a second device would
     // make the two share one watch-time total.
     'progress_device_id',
@@ -134,6 +138,16 @@ class BackupService {
     for (final k in ProfileScope.profileKeys) {
       final stored = ProfileScope.key(k);
       if (box.containsKey(stored)) yield (k, stored);
+    }
+  }
+
+  /// A restored title goes up again. Marked as the account's own, it would be
+  /// taken for one removed on another device, and go.
+  static Object? _toBeSent(Object? row) {
+    try {
+      return jsonEncode({...jsonDecode(row as String) as Map, 'synced': false});
+    } catch (_) {
+      return row;
     }
   }
 
@@ -323,15 +337,23 @@ class BackupService {
       }
       final box = Hive.box(actual);
       final settings = name == AppConstants.settingsBox;
+      final favorites = name == AppConstants.favoritesBox;
+      final statuses = name == AppConstants.userListsBox;
+      if (statuses) await box.delete(UserListsRepositoryImpl.accountKey);
       for (final kv in values.entries) {
         final key = '${kv.key}';
+        // What was still to be sent, and from where: that device's business.
+        if ((favorites || statuses) && key.startsWith('__')) continue;
         if (settings &&
             (_settingsDenyList.contains(key) ||
                 ProfileScope.isProfileKey(key))) {
           continue;
         }
         try {
-          await box.put(settings ? ProfileScope.key(key) : key, kv.value);
+          await box.put(
+            settings ? ProfileScope.key(key) : key,
+            favorites ? _toBeSent(kv.value) : kv.value,
+          );
           restored++;
         } catch (_) {
           skipped++;

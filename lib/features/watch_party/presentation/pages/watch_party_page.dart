@@ -132,7 +132,7 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
 
     // Signed out (often a fresh install opened from an invite link): keep the
     // code through sign-in or sign-up. A successful sign-in re-opens the room
-    // from the pending code; this page is replaced by then.
+    // from the pending code, over Home; this page is replaced by then.
     if (!getIt<HiveService>().isLoggedIn) {
       final pending = getIt<PendingPartyCode>();
       await pending.remember(code);

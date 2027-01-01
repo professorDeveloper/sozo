@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -15,6 +14,7 @@ import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/storage/profile_scope.dart';
+import 'package:soplay/core/system/app_settings.dart';
 import 'package:soplay/features/notifications/data/notification_actions.dart';
 import 'package:soplay/features/notifications/data/notification_payload.dart';
 import 'package:soplay/features/notifications/data/notification_prefs.dart';
@@ -34,6 +34,13 @@ class NotificationService {
     PrimingCooldown? cooldown,
   }) : _prefs = prefs,
        _cooldown = cooldown;
+
+  static bool get _android => defaultTargetPlatform == TargetPlatform.android;
+  static bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// False on iPhone and iPad, where no push arrives yet: all they have is
+  /// what the app finds while it is open and what it scheduled itself.
+  static bool get pushReaches => !_ios;
 
   NotificationPrefsStore? _prefs;
   PrimingCooldown? _cooldown;
@@ -143,15 +150,27 @@ class NotificationService {
     return _initializing ??= _initialize().whenComplete(() => _initializing = null);
   }
 
+  /// Firebase answers for every notification that arrives in the open app,
+  /// ours included, and its answer is "show nothing" until told otherwise.
+  Future<void> _showWhileOpen() async {
+    try {
+      await FirebaseMessaging.instance
+          .setForegroundNotificationPresentationOptions(
+            alert: true,
+            sound: true,
+          );
+    } catch (_) {}
+  }
+
   Future<void> _initialize() async {
     if (_initialized) return;
-    if (!Platform.isAndroid && !Platform.isIOS) {
+    if (!_android && !_ios) {
       _initialized = true;
       return;
     }
     // Push is Android-only here, but the LOCAL plugin is what schedules airing
     // reminders — so iOS initialises it even though it never registers for FCM.
-    if (Platform.isAndroid && Firebase.apps.isEmpty) {
+    if (_android && Firebase.apps.isEmpty) {
       await Firebase.initializeApp();
     }
     tz.initializeTimeZones();
@@ -171,6 +190,7 @@ class NotificationService {
       onDidReceiveNotificationResponse: _onResponse,
       onDidReceiveBackgroundNotificationResponse: onBackgroundNotificationAction,
     );
+    if (_ios) await _showWhileOpen();
     await releases.ensureChannels(labels());
     _initialized = true;
 
@@ -214,7 +234,7 @@ class NotificationService {
   /// Renames the channels into the current language. Called once the
   /// translations have loaded, and after the language changes.
   Future<void> refreshChannels() async {
-    if (!_initialized || !Platform.isAndroid) return;
+    if (!_initialized || !_android) return;
     await releases.ensureChannels(labels());
   }
 
@@ -234,10 +254,10 @@ class NotificationService {
 
   /// Whether the OS lets this app post notifications right now.
   Future<bool> get permissionGranted async {
-    if (!Platform.isAndroid && !Platform.isIOS) return false;
+    if (!_android && !_ios) return false;
     await ensureInitialized();
     try {
-      if (Platform.isAndroid) {
+      if (_android) {
         final android = _local
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin
@@ -258,7 +278,7 @@ class NotificationService {
   /// Asks the OS for permission to post notifications. Never called on its
   /// own — only behind the priming sheet or a switch the user flipped.
   Future<bool> requestPermission() async {
-    if (!Platform.isAndroid && !Platform.isIOS) return false;
+    if (!_android && !_ios) return false;
     await ensureInitialized();
     if (await permissionGranted) {
       await cooldown.accepted();
@@ -266,7 +286,7 @@ class NotificationService {
     }
     var granted = false;
     try {
-      if (Platform.isAndroid) {
+      if (_android) {
         final android = _local
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin
@@ -291,11 +311,12 @@ class NotificationService {
 
   /// Denied in a way only system settings can undo: Android stops showing
   /// its prompt after the second refusal, and says so only by no longer
-  /// wanting to explain itself.
+  /// wanting to explain itself. iOS shows it once.
   Future<bool> get permanentlyDenied async {
-    if (!Platform.isAndroid) return false;
+    if (!_android && !_ios) return false;
     if (await permissionGranted) return false;
     if (!cooldown.systemPromptShown) return false;
+    if (_ios) return true;
     try {
       final rationale = await _platform.invokeMethod<bool>('notificationRationale');
       return rationale != true;
@@ -306,7 +327,8 @@ class NotificationService {
 
   /// The app's notification page in system settings.
   Future<bool> openSystemSettings() async {
-    if (!Platform.isAndroid) return false;
+    if (_ios) return openAppSettings();
+    if (!_android) return false;
     try {
       return await _platform.invokeMethod<bool>('openNotificationSettings') ?? false;
     } catch (_) {
@@ -329,7 +351,7 @@ class NotificationService {
     Map<String, dynamic>? payload,
   }) async {
     await ensureInitialized();
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (!_android && !_ios) return;
     // A reminder for a moment that has passed would fire immediately.
     if (!when.isAfter(DateTime.now())) return;
     final p = prefs;
@@ -354,7 +376,7 @@ class NotificationService {
           priority: quiet ? Priority.low : Priority.defaultPriority,
           silent: quiet,
         ),
-        iOS: const DarwinNotificationDetails(),
+        iOS: DarwinNotificationDetails(presentSound: !quiet),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
@@ -395,7 +417,7 @@ class NotificationService {
     // Every platform initialises: the local plugin is what schedules airing
     // reminders, and this is the only startup call that reaches it.
     await ensureInitialized();
-    if (!Platform.isAndroid) return;
+    if (!_android) return;
 
     final token = await FirebaseMessaging.instance.getToken();
     if (token != null) {
@@ -426,7 +448,7 @@ class NotificationService {
   /// in; the server now unlinks the row and keeps it, so broadcasts continue
   /// and only that account's personal notifications stop.
   Future<void> unregister() async {
-    if (!Platform.isAndroid) return;
+    if (!_android) return;
     final token = _registeredToken ??
         await FirebaseMessaging.instance.getToken();
     if (token == null || token.isEmpty) return;
@@ -480,7 +502,7 @@ class NotificationService {
         _registeredProfile == profile) {
       return;
     }
-    final platform = Platform.isIOS ? 'ios' : 'android';
+    final platform = _ios ? 'ios' : 'android';
     final result = await repository.registerFcmToken(
       token: token,
       platform: platform,
@@ -515,7 +537,7 @@ class NotificationService {
     // dropped on iOS, and the thing that comes through here is the follow
     // check: an iPhone user following forty series was told about a new
     // episode exactly never.
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (!_android && !_ios) return;
     final p = prefs;
     if (!p.allows(data?['type']?.toString()) || p.quiet.contains(DateTime.now())) {
       return;
@@ -544,7 +566,7 @@ class NotificationService {
 
   /// A release this device found itself, drawn in the rich style.
   Future<void> showRelease(ReleaseAlert alert) async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (!_android && !_ios) return;
     final p = prefs;
     if (!p.allows('new_release') || p.quiet.contains(DateTime.now())) return;
     await ensureInitialized();
@@ -557,7 +579,7 @@ class NotificationService {
 
   /// Takes a title's notification down once it has been opened or marked.
   Future<void> clearRelease(String provider, String contentUrl) async {
-    if (!_initialized || !Platform.isAndroid) return;
+    if (!_initialized || !_android) return;
     try {
       await releases.cancelFor(provider, contentUrl, labels());
     } catch (_) {}
@@ -566,7 +588,7 @@ class NotificationService {
   /// "Send test notification" in settings. Ignores the per-type switches and
   /// quiet hours on purpose: it is asked for, now.
   Future<void> showTest({ReleaseAlert? sample}) async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (!_android && !_ios) return;
     await ensureInitialized();
     final l = labels();
     if (sample != null) {
