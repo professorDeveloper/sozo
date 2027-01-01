@@ -55,6 +55,7 @@ import 'package:soplay/core/network/logging_interceptor.dart';
 import 'package:soplay/core/network/no_internet_interceptor.dart';
 import 'package:soplay/core/network/provider_interceptor.dart';
 import 'package:soplay/core/player/local_hls_proxy.dart';
+import 'package:soplay/core/player/download_server.dart';
 import 'package:soplay/core/player/range_relay.dart';
 import 'package:soplay/core/player/webview_stream_extractor.dart';
 import 'package:soplay/core/storage/hive_service.dart';
@@ -674,6 +675,7 @@ Future<void> configureDependencies() async {
     () => LocalHlsProxy(getIt<DartFetch>().dio),
   );
   getIt.registerLazySingleton<RangeRelay>(RangeRelay.new);
+  getIt.registerLazySingleton<DownloadServer>(DownloadServer.new);
   getIt.registerSingleton<JsRuntimeService>(
     JsRuntimeService(
       remote: getIt<ExtractorRemote>(),

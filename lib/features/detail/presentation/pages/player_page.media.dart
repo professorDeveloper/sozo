@@ -512,6 +512,8 @@ extension _PlayerMedia on _PlayerPageState {
       url.startsWith('file:') ||
       RegExp(r'^[A-Za-z]:[\\/]').hasMatch(url);
 
+  bool get _playsDownload => _isDownloadedFile(_publicUrl ?? '');
+
   /// The subtitles saved beside a download, when [url] is one; empty
   /// otherwise.
   ///
@@ -1085,6 +1087,22 @@ extension _PlayerMedia on _PlayerPageState {
     }
   }
 
+  /// The iPhone's player does not open a playlist from a file. Null leaves it
+  /// the file.
+  Future<String?> _serveDownload(String url, int generation) async {
+    final server = getIt<DownloadServer>();
+    try {
+      final served = await server.open(
+        url.startsWith('file:') ? Uri.parse(url).toFilePath() : url,
+      );
+      if (mounted && generation == _mediaGeneration) return served;
+      unawaited(server.close(served));
+    } catch (e) {
+      _plog('download not served: $e', level: LogLevel.warn);
+    }
+    return null;
+  }
+
   /// Swap a sniffed url for the one the server says is worth playing.
   ///
   /// Players that request a single rendition leave the sniffer holding one
@@ -1652,18 +1670,21 @@ extension _PlayerMedia on _PlayerPageState {
     final relayed = isLocal || isHls || isDash
         ? null
         : await _maybeReadInPieces(url, headers);
+    final served = isLocal && isHls && isIosPlatform
+        ? await _serveDownload(url, generation)
+        : null;
     final proxied = !isLocal && isHls
         ? await _maybeRouteThroughLocalProxy(url: url, headers: headers)
         : relayed;
     if (!mounted || generation != _mediaGeneration) return;
-    final effectiveUrl = proxied?.url ?? url;
+    final effectiveUrl = served ?? proxied?.url ?? url;
     final effectiveHeaders = proxied?.headers ?? headers;
     _downloadUpstream =
         relayed != null ||
             proxied != null && MediaSegmentRelay.needsManifestProxy(url)
         ? (url: url, headers: headers)
         : null;
-    _relayedUrl = relayed == null ? null : url;
+    _relayedUrl = relayed == null && served == null ? null : url;
 
     final fmt = isHls
         ? 'hls'
@@ -1706,7 +1727,14 @@ extension _PlayerMedia on _PlayerPageState {
     }
 
     PlayerController controller;
-    if (isLocal && isHls) {
+    if (served != null) {
+      controller = PlayerController.servedHls(
+        Uri.parse(served),
+        videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: false),
+        onDisposed: () => unawaited(getIt<DownloadServer>().close(served)),
+      );
+      _headers = const {};
+    } else if (isLocal && isHls) {
       final fileUri = isFileUri
           ? Uri.parse(effectiveUrl)
           : Uri.file(effectiveUrl);
@@ -2888,7 +2916,9 @@ extension _PlayerMedia on _PlayerPageState {
     });
     _toast('player.reconnecting'.tr(), icon: Icons.wifi_rounded);
     await Future<void>.delayed(RetryPolicy.networkBackoff(attempt - 1));
-    await _awaitConnectivity(const Duration(seconds: 30));
+    if (!_playsDownload) {
+      await _awaitConnectivity(const Duration(seconds: 30));
+    }
     if (!mounted || intent != _mediaGeneration) return;
 
     final url = _playSourceUrl ?? _videoUrl;
@@ -3180,7 +3210,7 @@ extension _PlayerMedia on _PlayerPageState {
   void _schedulePreviewWarm(int generation, {int waits = 0}) {
     _previewWarm?.cancel();
     // A server that hardly keeps up with the film has nothing to spare.
-    if (_relayedUrl != null) return;
+    if (_relayedUrl != null && !_playsDownload) return;
     bool sprites() =>
         (_vttThumbnails.isNotEmpty || _storyboard != null) &&
         !_thumbnailsFailed;
@@ -3203,7 +3233,7 @@ extension _PlayerMedia on _PlayerPageState {
       }
       if (ms < 60000) return;
       // A download costs no data, whatever the phone is connected to.
-      var metered = !(url.startsWith('/') || url.startsWith('file:'));
+      var metered = !_playsDownload;
       if (metered) {
         try {
           final c = await Connectivity().checkConnectivity();

@@ -146,6 +146,21 @@ abstract class PlayerController extends ValueNotifier<vp.VideoPlayerValue> {
     );
   }
 
+  /// A download the iPhone's player reads through `DownloadServer`, which
+  /// [onDisposed] lets go of.
+  factory PlayerController.servedHls(
+    Uri url, {
+    vp.VideoPlayerOptions? videoPlayerOptions,
+    required VoidCallback onDisposed,
+  }) => _NativeController(
+    vp.VideoPlayerController.networkUrl(
+      url,
+      formatHint: vp.VideoFormat.hls,
+      videoPlayerOptions: videoPlayerOptions,
+    ),
+    onDisposed: onDisposed,
+  );
+
   factory PlayerController.file(
     File file, {
     vp.VideoPlayerOptions? videoPlayerOptions,
@@ -779,11 +794,12 @@ Future<void> warmUpPlayerEngine() async {
 }
 
 class _NativeController extends PlayerController with SeekIntent {
-  _NativeController(this._inner) {
+  _NativeController(this._inner, {this.onDisposed}) {
     _inner.addListener(_sync);
   }
 
   final vp.VideoPlayerController _inner;
+  final VoidCallback? onDisposed;
   bool _disposed = false;
   Future<void>? _disposal;
 
@@ -952,7 +968,11 @@ class _NativeController extends PlayerController with SeekIntent {
 
   Future<void> _disposeOnce() async {
     _inner.removeListener(_sync);
-    await _inner.dispose();
+    try {
+      await _inner.dispose();
+    } finally {
+      onDisposed?.call();
+    }
   }
 }
 
