@@ -88,6 +88,7 @@ import UIKit
     NativeGlass.register(with: registrar)
     NativePlayerBar.register(with: registrar)
     NativePip.register(messenger: registrar.messenger())
+    CastBrowser.register(messenger: registrar.messenger())
     NativePlayerSystem.register(messenger: registrar.messenger())
     DownloadKeepAlive.register(messenger: registrar.messenger())
     BackgroundDownloads.register(messenger: registrar.messenger())

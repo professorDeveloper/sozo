@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dart_cast/dart_cast.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:soplay/core/cast/cast_browser.dart';
 import 'package:soplay/core/system/platform_utils.dart';
 
 /// Holds Android's Wi-Fi multicast lock for as long as a scan is running.
@@ -78,7 +79,9 @@ class CastController extends ChangeNotifier {
       _service =
           service ??
           CastService(
-            discoveryProviders: [ChromecastDiscoveryProvider()],
+            discoveryProviders: [
+              ChromecastDiscoveryProvider(mdnsLookup: systemCastLookup),
+            ],
             sessionFactory: (device) => ChromecastSession(device: device),
           );
 
