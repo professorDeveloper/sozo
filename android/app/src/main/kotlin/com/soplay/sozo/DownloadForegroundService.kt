@@ -148,13 +148,11 @@ class DownloadForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
         when (intent?.action) {
-            ACTION_START -> startTask(intent)
+            ACTION_START -> if (!startTask(intent)) stopWhenIdle()
             ACTION_CANCEL -> stopTask(intent.getStringExtra(EXTRA_ID).orEmpty(), STOP_CANCEL)
             ACTION_PAUSE -> stopTask(intent.getStringExtra(EXTRA_ID).orEmpty(), STOP_PAUSE)
             ACTION_CANCEL_ALL -> activeTasks.values.forEach { it.stop(STOP_CANCEL) }
         }
-        // Not after a start: one that was asked for as a foreground service and
-        // stops before it is one takes the app down.
         if (intent?.action != ACTION_START && activeTasks.isEmpty()) stopWhenIdle()
         // START_NOT_STICKY, not START_STICKY. A restart with a null intent used
         // to bring the service back with nothing to do, so it sat in the
@@ -200,7 +198,15 @@ class DownloadForegroundService : Service() {
         }
     }
 
-    private fun startTask(intent: Intent) {
+    /**
+     * False when nothing came of it. Every start enters the foreground first,
+     * those too: one asked for with startForegroundService that never gets
+     * there takes the app down.
+     */
+    private fun startTask(intent: Intent): Boolean {
+        val title = intent.getStringExtra(EXTRA_TITLE).takeUnless { it.isNullOrBlank() }
+            ?: getString(R.string.download_running)
+        val inForeground = enterForeground(title)
         val id = intent.getStringExtra(EXTRA_ID).orEmpty()
         val artefactPath = intent.getStringExtra(EXTRA_LOCAL_PATH).orEmpty()
         val kind = intent.getStringExtra(EXTRA_KIND).takeUnless { it.isNullOrBlank() } ?: KIND_VIDEO
@@ -214,19 +220,17 @@ class DownloadForegroundService : Service() {
         val videoHeight = intent.getIntExtra(EXTRA_VIDEO_HEIGHT, 0)
         val segmentRelay = intent.getStringExtra(EXTRA_SEGMENT_RELAY)
 
-        if (id.isEmpty() || artefactPath.isEmpty()) return
+        if (id.isEmpty() || artefactPath.isEmpty()) return false
         if (kind == KIND_MANGA) {
-            if (pageUrls.isEmpty()) return
+            if (pageUrls.isEmpty()) return false
         } else if (url.isEmpty()) {
-            return
+            return false
         }
         // A task that has already been told to stop is not a reason to refuse the
         // next start. It is replaced at once, here, so that a pause or a cancel
         // arriving next reaches the new one; the new one's worker waits for it.
-        if (activeTasks[id]?.get() == false) return
+        if (activeTasks[id]?.get() == false) return false
 
-        val title = intent.getStringExtra(EXTRA_TITLE).takeUnless { it.isNullOrBlank() }
-            ?: getString(R.string.download_running)
         val headers = parseHeaders(intent.getStringExtra(EXTRA_HEADERS_JSON).orEmpty())
 
         // Checked here as well as in Dart. The service outlives the app, so a
@@ -239,7 +243,7 @@ class DownloadForegroundService : Service() {
                 id, title, url, artefactPath, STATUS_PAUSED, 0, 0, 0,
                 WAITING_FOR_WIFI
             )
-            return
+            return false
         }
 
         val token = Task(wifiOnly)
@@ -253,7 +257,7 @@ class DownloadForegroundService : Service() {
             }
         }
 
-        if (!enterForeground(title)) {
+        if (!inForeground) {
             // Android 12+ refuses a foreground service started from the
             // background. Recorded rather than crashed: the row can then say
             // so, and the next launch — with the app in front — starts it.
@@ -262,7 +266,7 @@ class DownloadForegroundService : Service() {
                 id, title, url, artefactPath, STATUS_FAILED, 0, 0, 0,
                 "the system would not allow a background download to start"
             )
-            return
+            return false
         }
 
         executor.execute {
@@ -300,6 +304,7 @@ class DownloadForegroundService : Service() {
                 mainThread.post { stopWhenIdle() }
             }
         }
+        return true
     }
 
     /** What a transfer produced, before anything is allowed to call it done. */
@@ -1280,7 +1285,10 @@ class DownloadForegroundService : Service() {
     }
 
     private fun stopForegroundCompat() {
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        // Each download has a notification of its own for how it ended. This one
+        // may have been posted again since the service left the foreground.
+        notificationManager.cancel(SUMMARY_NOTIFICATION_ID)
     }
 
     companion object {
