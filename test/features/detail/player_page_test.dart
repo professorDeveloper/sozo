@@ -18,6 +18,7 @@ import 'package:soplay/core/error/result.dart';
 import 'package:soplay/core/network/external_dio.dart';
 import 'package:soplay/core/player/player_engine.dart';
 import 'package:soplay/core/storage/hive_service.dart';
+import 'package:soplay/core/system/platform_utils.dart';
 import 'package:soplay/features/anilist/data/anilist_tracker.dart';
 import 'package:soplay/features/app_lock/presentation/app_lock_gate.dart';
 import 'package:soplay/features/detail/domain/entities/episode_entity.dart';
@@ -508,6 +509,39 @@ void main() {
     expect(web.published, ['S2E2']);
 
     unawaited(hive.setSubtitleAutoTranslate(false));
+    await leave(tester);
+  });
+
+  testWidgets('a film that opens in a pocket waits for the phone to be back', (
+    tester,
+  ) async {
+    debugPhoneLayout = true;
+    addTearDown(() => debugPhoneLayout = false);
+    addTearDown(
+      () => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      ),
+    );
+    await open(
+      tester,
+      const PlayerArgs(
+        title: 'Made-up film',
+        provider: 'sample',
+        contentUrl: 'https://example.com/film',
+        headers: {},
+        movieUrl: 'https://example.com/film.mp4',
+      ),
+      size: const Size(844, 390),
+      meanwhile: () => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.paused,
+      ),
+    );
+    expect(video.log, contains('open https://example.com/film.mp4'));
+    expect(video.log, isNot(contains('play')));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester, turns: 5);
+    expect(video.log, contains('play'));
     await leave(tester);
   });
 }
