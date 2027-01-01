@@ -84,21 +84,23 @@ void main() {
   });
 
   test('playing silences a Short, and a Short silences it', () {
-    expect(
-      page('player_page.media.dart'),
-      contains('SoloSound.take(this, _yieldSound);'),
+    final focus = RegExp(
+      r'SoloSound\.take\([\s\S]{0,90}engineTakesFocus: c\.handlesAudioFocus',
     );
+    final media = page('player_page.media.dart');
+    expect(media, contains('_yieldSound,'));
+    expect(media, contains(focus));
     final short = File(
       'lib/features/shorts/presentation/widgets/short_reel_item.dart',
     ).readAsStringSync();
-    expect(short, contains('SoloSound.take(this, _hush);'));
+    expect(short, contains(focus));
     // One way to start, so none of them forgets to say so.
     expect('.play();'.allMatches(short).length, 1);
     final quiz = File(
       'lib/features/trivia/presentation/pages/game_page.dart',
     ).readAsStringSync();
     expect('.play();'.allMatches(quiz).length, 1);
-    expect(quiz, contains('SoloSound.take(this,'));
+    expect(quiz, contains(focus));
   });
 
   test('the page under it keeps the keyboard', () {

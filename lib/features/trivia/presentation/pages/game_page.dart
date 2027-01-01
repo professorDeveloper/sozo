@@ -105,7 +105,7 @@ class _GameViewState extends State<_GameView> {
       c.setVolume(1);
       SoloSound.take(this, () {
         if (mounted) _vpc?.pause();
-      });
+      }, engineTakesFocus: c.handlesAudioFocus);
       c.play();
       setState(() => _vpc = c);
     } catch (_) {

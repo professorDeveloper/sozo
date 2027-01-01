@@ -145,6 +145,16 @@ void main() {
       expect(calls, ['requestAudioFocus']);
     });
 
+    test('an engine that asks by itself is not asked over', () async {
+      var paused = 0;
+      SoloSound.take(Object(), () => paused++);
+      calls.clear();
+      SoloSound.take(Object(), () {}, engineTakesFocus: true);
+      await null;
+      expect(calls, isEmpty);
+      expect(paused, 1);
+    });
+
     test('the last speaker leaving hands the focus back', () async {
       final short = Object();
       SoloSound.take(short, () {});
