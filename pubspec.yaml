@@ -219,6 +219,7 @@ flutter:
     - assets/icons/
     - assets/brand/
     - assets/onboarding/
+    - assets/posters/
     - assets/onboarding/channels/
     - assets/js/
     - assets/lnreader/patches/

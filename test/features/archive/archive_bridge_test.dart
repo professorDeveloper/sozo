@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soplay/features/archive/data/archive_bridge.dart';
 import 'package:soplay/features/archive/data/archive_client.dart';
+import 'package:soplay/features/archive/domain/archive_posters.dart';
 
 import 'archive_fakes.dart';
 
@@ -33,6 +34,23 @@ void main() {
   });
 
   group('home', () {
+    test('fills the banner with films that have a poster', () async {
+      final answer = fixture('search');
+      final docs = (answer['response'] as Map)['docs'] as List;
+      for (final identifier in ArchivePosters.identifiers.take(6)) {
+        docs.add({
+          ...docs.first as Map,
+          'identifier': identifier,
+          'title': identifier,
+        });
+      }
+      web = FakeArchive(searches: {'collection:': answer});
+      final home = await bridgeOf(web).getMainPage();
+      final ids = _list(home['banner']).map((c) => c['externalId'] as String?);
+      expect(ids.toSet(), hasLength(6));
+      expect(ids, everyElement(predicate(ArchivePosters.has)));
+    });
+
     test('has a banner and rows of cards', () async {
       final home = await bridgeOf(web).getMainPage();
       final sections = _list(home['sections']);
