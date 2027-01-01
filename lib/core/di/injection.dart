@@ -247,6 +247,7 @@ import 'package:soplay/features/trivia/presentation/bloc/hub/trivia_hub_bloc.dar
 import 'package:soplay/features/trivia/presentation/bloc/leaderboard/leaderboard_bloc.dart';
 import 'package:soplay/features/trivia/presentation/bloc/topfans/top_fans_bloc.dart';
 import 'package:soplay/features/detail/presentation/blocs/favorite_bloc/favorite_bloc.dart';
+import 'package:soplay/features/moments/data/moments_service.dart';
 import 'package:soplay/features/my_list/data/datasources/list_folder_store.dart';
 import 'package:soplay/features/my_list/data/datasources/list_folders_remote_data_source.dart';
 import 'package:soplay/features/my_list/data/datasources/my_list_local_data_source.dart';
@@ -322,6 +323,7 @@ Future<void> configureDependencies() async {
   // wallpaper had last time.
   unawaited(getIt<ThemeController>().loadSystemAccent());
   getIt.registerSingleton<HistoryService>(HistoryService());
+  getIt.registerSingleton<MomentsService>(MomentsService());
   // Downloads. The repository owns the queue, the filesystem and whichever of
   // the two transfer engines this platform uses; everything above it sees use
   // cases. `initialize()` is deliberately NOT awaited here — it resolves the
@@ -1480,6 +1482,7 @@ Future<void> configureDependencies() async {
 /// they now hold someone else's; then the new profile's server data pulled.
 Future<void> _onProfileScopeChanged({required bool resync}) async {
   getIt<HistoryService>().revision.value++;
+  getIt<MomentsService>().revision.value++;
   getIt<MyListLocalDataSource>().revision.value++;
   getIt<ListFolderStore>().revision.value++;
   final private = getIt<PrivateListService>()..lock();

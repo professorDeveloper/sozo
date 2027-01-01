@@ -71,7 +71,7 @@ class _WatchHistorySectionState extends State<_WatchHistorySection> {
         children: [
           SettingsLabel(
             'profile.section_library'.tr(),
-            featureIds: const ['stats'],
+            featureIds: const ['moments', 'stats'],
           ),
           SettingsCard(
             children: [
@@ -87,6 +87,14 @@ class _WatchHistorySectionState extends State<_WatchHistorySection> {
                 title: 'profile.downloads'.tr(),
                 value: _downloadCount > 0 ? '$_downloadCount' : null,
                 onTap: () => context.push('/downloads'),
+              ),
+              const SettingsDivider(),
+              SettingsNavTile(
+                icon: Icons.bookmark_border_rounded,
+                title: 'moments.title'.tr(),
+                subtitle: 'moments.entry_subtitle'.tr(),
+                featureId: 'moments',
+                onTap: () => context.push('/moments'),
               ),
               const SettingsDivider(),
               SettingsNavTile(

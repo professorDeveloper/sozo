@@ -3840,5 +3840,17 @@
     "empty_title": "Rien à suggérer pour l'instant",
     "empty_body": "Ajoute quelque chose à ta liste ou choisis une autre source.",
     "empty_offline": "Pas d'internet, et rien à regarder n'est enregistré sur cet appareil."
+  },
+  "moments": {
+    "title": "Moments enregistrés",
+    "save": "Enregistrer ce moment",
+    "saved": "Moment enregistré · {}",
+    "entry_subtitle": "Les scènes à revoir",
+    "play": "Lire à partir d’ici",
+    "open_title": "Ouvrir la fiche",
+    "share": "Partager ce moment",
+    "remove": "Retirer",
+    "empty": "Aucun moment enregistré",
+    "empty_hint": "Pendant un film, appuyez sur le marque-page. La scène est gardée ici et reprend à cette seconde."
   }
 }

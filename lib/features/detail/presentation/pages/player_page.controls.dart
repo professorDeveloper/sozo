@@ -2369,7 +2369,7 @@ extension _PlayerControls on _PlayerPageState {
   /// arrangement draws, so only a fuller one goes without.
   bool get _compactBottomBar {
     if (!_isPortrait || isTvPlatform || isDesktopPlatform) return false;
-    const sidewaysOnly = {'lock', 'fit', 'shader', 'sleep'};
+    const sidewaysOnly = {'lock', 'fit', 'shader', 'sleep', 'moment'};
     var drawn = 0;
     for (final slot in const [
       PlayerControlSlot.bottomLeft,
@@ -2402,7 +2402,15 @@ extension _PlayerControls on _PlayerPageState {
   /// Left out: the ones the sheet has a row of its own for.
   List<PlayerControlFace> get _offTheBars {
     if (!_layoutDrivesBars) return const [];
-    const own = {'shader', 'fit', 'sleep', 'cast', 'language', 'stats'};
+    const own = {
+      'shader',
+      'fit',
+      'sleep',
+      'cast',
+      'language',
+      'stats',
+      'moment',
+    };
     return [
       for (final id in _layout.of(PlayerControlSlot.hidden))
         if (!own.contains(id)) ?_topBarFace(id),
@@ -2556,6 +2564,15 @@ extension _PlayerControls on _PlayerPageState {
           icon: Icons.lock_rounded,
           semanticLabel: name,
           onTap: _lock,
+        );
+      case 'moment':
+        // Upright it is in the settings sheet: that row has room for four.
+        if (!_canSaveMoment || _isPortrait) return null;
+        return PlayerControlFace(
+          id: id,
+          icon: Icons.bookmark_add_rounded,
+          semanticLabel: name,
+          onTap: () => unawaited(_saveMoment()),
         );
       case 'stats':
         return PlayerControlFace(

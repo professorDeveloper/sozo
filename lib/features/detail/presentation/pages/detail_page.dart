@@ -60,6 +60,8 @@ import 'package:soplay/features/tracker/domain/release_entry.dart';
 import 'package:soplay/features/tracker/presentation/widgets/follow_bell.dart';
 import 'package:soplay/features/tracker/presentation/widgets/release_callout.dart';
 import 'package:soplay/features/my_list/data/private_list_service.dart';
+import 'package:soplay/features/moments/domain/moment.dart';
+import 'package:soplay/features/moments/presentation/title_moments.dart';
 import 'package:soplay/features/my_list/domain/entities/favorite_entity.dart';
 import 'package:soplay/features/my_list/presentation/widgets/add_to_folder_sheet.dart';
 import 'package:soplay/features/private_list/data/private_mover.dart';
@@ -2105,6 +2107,16 @@ class _DetailViewState extends State<_DetailView>
     _pushEpisodes(playback, playEpisode: episode.episode);
   }
 
+  /// A saved scene: played the way a link to it would be.
+  void _onMomentPlay(Moment moment) {
+    if (_loadingEpisodes) return;
+    unawaited(HapticFeedback.lightImpact());
+    _clearPlayIntent();
+    _linkEpisode = moment.episode;
+    _linkPositionMs = moment.positionMs;
+    _onPrimaryAction();
+  }
+
   void _onStripSeeAll(int? season) {
     final playback = _loaded;
     if (playback == null || _loadingEpisodes) return;
@@ -2500,6 +2512,18 @@ class _DetailViewState extends State<_DetailView>
                         : const SizedBox(width: double.infinity),
                   ),
                 ),
+                if (!detail.provider.opensReader)
+                  _Section(
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: TitleMoments(
+                        urls: {detail.contentUrl, ...widget.aliases},
+                        onPlay: _onMomentPlay,
+                      ),
+                    ),
+                  ),
                 _Section(
                   child: AnimatedSize(
                     duration: const Duration(milliseconds: 240),

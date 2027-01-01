@@ -3840,5 +3840,17 @@
     "empty_title": "Noch nichts vorzuschlagen",
     "empty_body": "Speichere etwas in deiner Liste oder wähle eine andere Quelle.",
     "empty_offline": "Kein Internet, und auf diesem Gerät ist nichts zum Anschauen gespeichert."
+  },
+  "moments": {
+    "title": "Gespeicherte Momente",
+    "save": "Diesen Moment speichern",
+    "saved": "Moment gespeichert · {}",
+    "entry_subtitle": "Szenen, zu denen du zurückkehren willst",
+    "play": "Ab hier abspielen",
+    "open_title": "Titel öffnen",
+    "share": "Moment teilen",
+    "remove": "Entfernen",
+    "empty": "Noch keine gespeicherten Momente",
+    "empty_hint": "Tippe während des Films auf das Lesezeichen. Die Szene bleibt hier und startet genau an dieser Sekunde."
   }
 }

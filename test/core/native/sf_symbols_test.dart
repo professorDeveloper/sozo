@@ -12,6 +12,7 @@ import 'package:soplay/features/detail/domain/player_controls_layout.dart';
 final Set<String> _knownSymbols = {
   'arrow.counterclockwise', 'arrow.down.circle', 'arrow.down.circle.fill', //
   'arrow.up.left.and.arrow.down.right', 'aspectratio', 'backward.end.fill',
+  'bookmark',
   'bubble.left.and.bubble.right', 'captions.bubble', 'captions.bubble.fill',
   'character.bubble', 'chevron.backward', 'chevron.down', 'ellipsis.circle',
   'face.smiling',

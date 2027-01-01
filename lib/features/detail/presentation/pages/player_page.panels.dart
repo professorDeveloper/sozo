@@ -476,6 +476,16 @@ extension _PlayerPanels on _PlayerPageState {
                         _openColorSheet();
                       },
                     ),
+                  if (_canSaveMoment)
+                    _SettingsTile(
+                      icon: Icons.bookmark_add_outlined,
+                      label: 'moments.save'.tr(),
+                      value: '',
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(_saveMoment());
+                      },
+                    ),
                   // Only on libmpv, which is the one backend that can read a frame
                   // back. The platform player and the DRM one keep their pixels in
                   // a texture the Dart side never sees, so the row is absent there

@@ -3840,5 +3840,17 @@
     "empty_title": "Belum ada yang bisa disarankan",
     "empty_body": "Simpan sesuatu ke daftarmu atau pilih sumber lain.",
     "empty_offline": "Tidak ada internet, dan tidak ada tontonan tersimpan di perangkat ini."
+  },
+  "moments": {
+    "title": "Momen tersimpan",
+    "save": "Simpan momen ini",
+    "saved": "Momen disimpan · {}",
+    "entry_subtitle": "Adegan yang ingin kamu tonton lagi",
+    "play": "Putar dari sini",
+    "open_title": "Buka judulnya",
+    "share": "Bagikan momen ini",
+    "remove": "Hapus",
+    "empty": "Belum ada momen tersimpan",
+    "empty_hint": "Saat film diputar, tekan tombol penanda. Adegannya tersimpan di sini dan diputar dari detik itu."
   }
 }
