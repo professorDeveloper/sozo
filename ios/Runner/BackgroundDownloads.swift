@@ -103,6 +103,12 @@ final class BackgroundDownloads: NSObject {
           shared.drop(Set(shared.downloads.filter { id == nil || $0.id == id }.map(\.key)))
           DispatchQueue.main.async { result(nil) }
         }
+      case "freeBytes":
+        // Counting what the system could clear away takes it a moment.
+        DispatchQueue.global(qos: .userInitiated).async {
+          let free = shared.freeBytes()
+          DispatchQueue.main.async { result(free) }
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -134,7 +140,7 @@ final class BackgroundDownloads: NSObject {
     let promised = downloads.reduce(Int64(0)) {
       $0 + $1.expectedBytes / Int64($1.files.count) * Int64(open[$1.key]?.count ?? 0)
     }
-    guard freeBytes() - promised - expected > Self.spareBytes else { return false }
+    guard (freeBytes() ?? .max) - promised - expected > Self.spareBytes else { return false }
 
     drop(Set(downloads.filter { $0.id == id }.map(\.key)))
     let download = Download(
@@ -290,7 +296,7 @@ final class BackgroundDownloads: NSObject {
   private func feed(toTheFull: Bool = false) {
     guard restored, carrying, !waiting.isEmpty,
       tasks.count <= (toTheFull ? Self.atOnce : Self.atOnce / 2),
-      freeBytes() > Self.spareBytes
+      (freeBytes() ?? .max) > Self.spareBytes
     else { return }
     let next = waiting.prefix(Self.atOnce - tasks.count)
     waiting.removeFirst(next.count)
@@ -346,16 +352,16 @@ final class BackgroundDownloads: NSObject {
     URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(file.path)
   }
 
-  private func freeBytes() -> Int64 {
+  /// Nil when the system does not say.
+  private func freeBytes() -> Int64? {
     let home = URL(fileURLWithPath: NSHomeDirectory())
-    guard
-      let values = try? home.resourceValues(forKeys: [
-        .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
-      ])
-    else { return .max }
-    return max(
-      values.volumeAvailableCapacityForImportantUsage ?? 0,
-      Int64(values.volumeAvailableCapacity ?? 0))
+    let values = try? home.resourceValues(forKeys: [
+      .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
+    ])
+    return [
+      values?.volumeAvailableCapacityForImportantUsage,
+      values?.volumeAvailableCapacity.map { Int64($0) },
+    ].compactMap { $0 }.max()
   }
 
   private static let plan: URL = {

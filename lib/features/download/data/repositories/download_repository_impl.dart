@@ -1526,7 +1526,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
     // downloads moved to an SD card, asking about internal storage is asking
     // about the wrong disk.
     final free = await _storage.freeBytesOrUnknown(
-      () => _native.freeBytes(path: _storage.base),
+      () async =>
+          await _native.freeBytes(path: _storage.base) ??
+          await _background.freeBytes(),
     );
     if (free != null) {
       // Zero included, and deliberately: `getUsableSpace` answering zero means
@@ -1535,14 +1537,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
       return free > _headroomBytes;
     }
 
-    // Nobody answered, which on iOS is every single time — the free-space probe
-    // goes through the Android-only download channel, so there is no guard on
-    // iPhone at all and a 4 GB film is accepted onto a phone with 700 MB left,
-    // fills the disk and dies with ENOSPC an hour later. What can be said
-    // honestly is this: once a transfer has reported that the disk is full, it
-    // is full until something is removed, so the next download is refused
-    // instead of repeating the hour. Making this a real guard needs the host to
-    // answer `freeSpaceBytes` on iOS as well.
+    // Nobody answered, as on a desktop. What can be said honestly is this: once
+    // a transfer has reported that the disk is full, it is full until something
+    // is removed, so the next download is refused instead of running into the
+    // same wall.
     return !_diskRanOut;
   }
 
