@@ -236,6 +236,14 @@ class HistoryService {
     revision.value++;
   }
 
+  /// Removes a row the account has already deleted: [remove] would record it
+  /// as a new delete and send it back.
+  Future<void> dropDeleted(String key) async {
+    await _box.delete(key);
+    _invalidate(key);
+    revision.value++;
+  }
+
   Future<void> removeByContentUrl(String contentUrl) => removeAll(
     _box.keys
         .whereType<String>()
