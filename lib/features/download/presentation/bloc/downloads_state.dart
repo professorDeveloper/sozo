@@ -20,9 +20,7 @@ enum DownloadsFilter {
     DownloadsFilter.active =>
       item.status.isActive || item.status == DownloadStatus.paused,
     DownloadsFilter.completed => item.status == DownloadStatus.completed,
-    DownloadsFilter.problems =>
-      item.status == DownloadStatus.failed ||
-          item.status == DownloadStatus.missing,
+    DownloadsFilter.problems => item.isProblem,
   };
 }
 
@@ -59,10 +57,7 @@ class DownloadGroup extends Equatable {
 
   bool get hasActive => items.any((i) => i.status.isActive);
 
-  bool get hasProblem => items.any(
-    (i) =>
-        i.status == DownloadStatus.failed || i.status == DownloadStatus.missing,
-  );
+  bool get hasProblem => items.any((i) => i.isProblem);
 
   List<String> get ids => [for (final i in items) i.id];
 

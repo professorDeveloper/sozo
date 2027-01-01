@@ -417,7 +417,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
         item.copyWith(
           status: DownloadStatus.failed,
           failure: DownloadFailureKind.unknown,
-          failureDetail: 'cancelled',
+          failureDetail: DownloadItem.cancelledDetail,
           completedUnits: 0,
           sizeBytes: 0,
         ),
@@ -1295,7 +1295,9 @@ class DownloadRepositoryImpl implements DownloadRepository {
         next = next.copyWith(
           status: DownloadStatus.failed,
           failure: kind,
-          failureDetail: state.error,
+          failureDetail: state.status == 'cancelled'
+              ? DownloadItem.cancelledDetail
+              : state.error,
           attempts: justFailed ? item.attempts + 1 : item.attempts,
         );
         // A cancel is not a failure to recover from, however the service

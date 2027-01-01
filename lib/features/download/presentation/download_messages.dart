@@ -58,6 +58,8 @@ String downloadStatusLabel(DownloadItem item) => switch (item.status) {
       DownloadStatus.paused => 'downloads.paused'.tr(),
       DownloadStatus.completed => 'downloads.downloaded'.tr(),
       DownloadStatus.missing => 'downloads.missing'.tr(),
+      DownloadStatus.failed when item.wasCancelled =>
+        'downloads.cancelled'.tr(),
       DownloadStatus.failed => item.failure == null
           ? 'downloads.failed'.tr()
           : item.failure!.messageKey.tr(),

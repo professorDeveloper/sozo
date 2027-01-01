@@ -1936,6 +1936,7 @@
     "remove": "Quitar",
     "empty_title": "Aún no hay descargas",
     "empty_subtitle": "Los vídeos descargados aparecerán aquí",
+    "cancelled": "Cancelado",
     "paused": "En pausa",
     "wifi_only": "Descargar solo con wifi",
     "wifi_only_desc": "Las descargas en cola esperan a que estés en wifi",

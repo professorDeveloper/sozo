@@ -371,8 +371,10 @@ class _DownloadRow extends StatelessWidget {
           downloadStatusLabel(item),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppColors.error,
+          style: TextStyle(
+            color: item.wasCancelled
+                ? AppColors.textSecondary
+                : AppColors.error,
             fontSize: 11,
             fontWeight: FontWeight.w600,
           ),
@@ -408,7 +410,7 @@ class _DownloadRow extends StatelessWidget {
       case DownloadStatus.missing:
         return _CircleAction(
           icon: Icons.refresh_rounded,
-          color: AppColors.error,
+          color: item.wasCancelled ? AppColors.textSecondary : AppColors.error,
           onTap: onRetry,
           semanticLabel: 'general.retry'.tr(),
         );

@@ -1936,6 +1936,7 @@
     "remove": "Entfernen",
     "empty_title": "Noch keine Downloads",
     "empty_subtitle": "Heruntergeladene Videos erscheinen hier",
+    "cancelled": "Abgebrochen",
     "paused": "Pausiert",
     "wifi_only": "Nur über WLAN herunterladen",
     "wifi_only_desc": "Eingereihte Downloads warten, bis du im WLAN bist",

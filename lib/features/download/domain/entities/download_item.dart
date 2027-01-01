@@ -168,6 +168,17 @@ class DownloadItem {
   /// Whether this download can be opened right now.
   bool get isPlayable => status.isPlayable;
 
+  /// What [failureDetail] holds when the viewer stopped it for good.
+  static const String cancelledDetail = 'cancelled';
+
+  bool get wasCancelled =>
+      status == DownloadStatus.failed && failureDetail == cancelledDetail;
+
+  /// Not watchable, and nobody asked for that.
+  bool get isProblem =>
+      status == DownloadStatus.missing ||
+      status == DownloadStatus.failed && !wasCancelled;
+
   /// Whether an automatic retry is still allowed.
   ///
   /// Three, then it stops and waits to be asked. A link that has expired fails

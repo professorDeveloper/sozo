@@ -17,6 +17,7 @@ class _Downloads implements DownloadRepository {
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
   DownloadStatus? status;
   bool onDisk = true;
+  String detail = '';
 
   void become(DownloadStatus? next) {
     status = next;
@@ -37,6 +38,7 @@ class _Downloads implements DownloadRepository {
           status: status!,
           completedUnits: 40,
           totalUnits: 100,
+          failureDetail: detail,
         );
 
   @override
@@ -78,7 +80,11 @@ void main() {
         ),
         GoRoute(
           path: '/downloads',
-          builder: (_, _) => const Scaffold(body: Text('all downloads')),
+          builder: (_, state) => Scaffold(
+            body: Text(
+              state.uri.query.isEmpty ? 'all downloads' : state.uri.query,
+            ),
+          ),
         ),
       ],
     );
@@ -115,6 +121,26 @@ void main() {
     await tester.tap(find.text('downloads.downloaded'));
     await tester.pumpAndSettle();
     expect(find.text('all downloads'), findsOneWidget);
+    expect(asked, 1);
+  });
+
+  testWidgets('a failed one opens the queue', (tester) async {
+    downloads.status = DownloadStatus.failed;
+    await show(tester);
+    await tester.tap(find.text('downloads.failed'));
+    await tester.pumpAndSettle();
+    expect(find.text('view=files'), findsOneWidget);
+  });
+
+  testWidgets('a cancelled one is offered again, not called failed', (
+    tester,
+  ) async {
+    downloads
+      ..status = DownloadStatus.failed
+      ..detail = DownloadItem.cancelledDetail;
+    await show(tester);
+    expect(find.text('downloads.failed'), findsNothing);
+    await tester.tap(find.text('detail.download_action'));
     expect(asked, 1);
   });
 

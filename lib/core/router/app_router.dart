@@ -46,6 +46,7 @@ import 'package:soplay/features/detail/presentation/pages/detail_page.dart';
 import 'package:soplay/features/detail/presentation/pages/episodes_page.dart';
 import 'package:soplay/features/detail/presentation/pages/player_route.dart';
 import 'package:soplay/features/download/presentation/pages/downloads_page.dart';
+import 'package:soplay/features/download/presentation/widgets/downloads_view_switch.dart';
 import 'package:soplay/features/history/presentation/pages/history_page.dart';
 import 'package:soplay/features/home/domain/entities/view_all.dart';
 import 'package:soplay/features/manga/domain/entities/reader_args.dart';
@@ -303,7 +304,11 @@ class AppRouter {
       ),
       GoRoute(
         path: '/downloads',
-        builder: (context, state) => const DownloadsPage(),
+        builder: (context, state) => DownloadsPage(
+          view: DownloadsView.values.asNameMap()[state
+              .uri
+              .queryParameters['view']],
+        ),
       ),
       if (!kStoreEdition)
         GoRoute(

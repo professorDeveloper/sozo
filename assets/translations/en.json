@@ -1936,6 +1936,7 @@
     "remove": "Remove",
     "empty_title": "No downloads yet",
     "empty_subtitle": "Downloaded videos will appear here",
+    "cancelled": "Cancelled",
     "paused": "Paused",
     "wifi_only": "Download on Wi‑Fi only",
     "wifi_only_desc": "Queued downloads wait until you are on Wi‑Fi",
