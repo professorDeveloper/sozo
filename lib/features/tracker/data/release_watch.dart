@@ -33,6 +33,7 @@ class ReleaseWatch with WidgetsBindingObserver {
     required bool Function() isSignedIn,
     required int Function() intervalHours,
     required bool Function() adult,
+    this.pushReaches = true,
     String? Function(String profileId)? namespaceOf,
     Future<ReleaseInbox> Function()? inbox,
   }) : _isSignedIn = isSignedIn,
@@ -45,6 +46,9 @@ class ReleaseWatch with WidgetsBindingObserver {
   final FollowSyncService sync;
   final ReleaseFeedStore feed;
   final NotificationService notifications;
+
+  /// See [NotificationService.pushReaches].
+  final bool pushReaches;
   final bool Function() _isSignedIn;
   final int Function() _intervalHours;
   final bool Function() _adult;
@@ -92,6 +96,7 @@ class ReleaseWatch with WidgetsBindingObserver {
     signedIn: signedIn,
     serverLive: sync.serverLive,
     pendingUpload: sync.isPending(t.key),
+    pushReaches: pushReaches,
   );
 
   /// Whether the server looks for new episodes of [t] and pushes them.
@@ -288,7 +293,7 @@ class ReleaseWatch with WidgetsBindingObserver {
 
   /// Registers — or, when the check is switched off, cancels — the periodic
   /// background check. Android only: iOS has no equivalent that runs this
-  /// often, and gets the foreground check and pushes.
+  /// often, and has only the foreground check.
   Future<void> scheduleBackground() async {
     if (!Platform.isAndroid) return;
     try {

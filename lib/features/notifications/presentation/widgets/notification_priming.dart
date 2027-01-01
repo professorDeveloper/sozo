@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:soplay/core/di/injection.dart';
+import 'package:soplay/core/edition/edition.dart';
 import 'package:soplay/core/storage/hive_service.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
@@ -32,7 +34,10 @@ Future<bool> showNotificationPriming(
   String? titleHint,
   bool forDownloads = false,
 }) async {
-  if (!Platform.isAndroid && !Platform.isIOS) return false;
+  if (defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.iOS) {
+    return false;
+  }
   final service = getIt<NotificationService>();
   if (await service.permissionGranted) return true;
   if (!service.cooldown.canAsk) return false;
@@ -53,6 +58,14 @@ Future<bool> showNotificationPriming(
   if (result == null) await service.cooldown.declined();
   return service.permissionGranted;
 }
+
+/// What notifications are for on a phone no push reaches: only what Sozo
+/// finds while it is open, and the reminders it lays down ahead.
+String iosNotificationsText([String? title]) => title != null
+    ? 'release_notify.ios_body_title'.tr(args: [title])
+    : kStoreEdition
+    ? 'release_notify.ios_body_reminders'.tr()
+    : 'release_notify.ios_body'.tr();
 
 bool _downloadPrimingAsked = false;
 
@@ -163,13 +176,15 @@ class _PrimingSheetState extends State<_PrimingSheet>
       return;
     }
     setState(() => _busy = true);
+    final asked = widget.service.cooldown.systemPromptShown;
     final granted = await widget.service.requestPermission();
     if (!mounted) return;
     if (granted) {
       await _finish();
       return;
     }
-    final blocked = await widget.service.permanentlyDenied;
+    // Refused just now: that is the answer, not a reason to ask differently.
+    final blocked = asked && await widget.service.permanentlyDenied;
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -204,17 +219,24 @@ class _PrimingSheetState extends State<_PrimingSheet>
     final hint = widget.titleHint;
     final blocked = _phase == _Phase.blocked;
     final done = _phase == _Phase.done;
+    final push = NotificationService.pushReaches;
     final title = done
         ? 'release_notify.priming_enabled'.tr()
         : blocked
         ? 'release_notify.priming_blocked_title'.tr()
         : widget.forDownloads
         ? 'release_notify.priming_download_title'.tr()
-        : 'release_notify.priming_title'.tr();
+        : push
+        ? 'release_notify.priming_title'.tr()
+        : 'release_notify.ios_title'.tr();
     final body = blocked
-        ? 'release_notify.priming_blocked_body'.tr()
+        ? push
+              ? 'release_notify.priming_blocked_body'.tr()
+              : 'release_notify.ios_blocked_body'.tr()
         : widget.forDownloads
         ? 'release_notify.priming_download_body'.tr()
+        : !push
+        ? iosNotificationsText(hint)
         : hint != null
         ? 'release_notify.priming_body_title'.tr(args: [hint])
         : 'release_notify.priming_body'.tr();
@@ -287,10 +309,11 @@ class _PrimingSheetState extends State<_PrimingSheet>
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _Point(
-                        icon: Icons.photo_rounded,
-                        text: 'release_notify.priming_point_releases'.tr(),
-                      ),
+                      if (push)
+                        _Point(
+                          icon: Icons.photo_rounded,
+                          text: 'release_notify.priming_point_releases'.tr(),
+                        ),
                       _Point(
                         icon: Icons.bedtime_rounded,
                         text: 'release_notify.priming_point_quiet'.tr(),
@@ -390,7 +413,7 @@ class _Illustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 214,
+      height: _MockCard._rich ? 214 : 172,
       child: Stack(
         alignment: Alignment.topCenter,
         clipBehavior: Clip.none,
@@ -442,23 +465,24 @@ class _Illustration extends StatelessWidget {
                     ),
             ),
           ),
-          PositionedDirectional(
-            top: 104,
-            start: 26,
-            end: 26,
-            child: Transform.scale(
-              scale: 0.94,
-              child: Opacity(
-                opacity: 0.45,
-                child: _MockCard(
-                  title: '···',
-                  body: 'release_notify.chapter_one'.tr(args: ['88']),
-                  poster: null,
-                  compact: true,
+          if (_MockCard._rich)
+            PositionedDirectional(
+              top: 104,
+              start: 26,
+              end: 26,
+              child: Transform.scale(
+                scale: 0.94,
+                child: Opacity(
+                  opacity: 0.45,
+                  child: _MockCard(
+                    title: '···',
+                    body: 'release_notify.chapter_one'.tr(args: ['88']),
+                    poster: null,
+                    compact: true,
+                  ),
                 ),
               ),
             ),
-          ),
           PositionedDirectional(
             top: 84,
             start: 6,
@@ -487,6 +511,9 @@ class _MockCard extends StatelessWidget {
   final String body;
   final String? poster;
   final bool compact;
+
+  /// On an iPhone the notification is its words alone.
+  static bool get _rich => NotificationService.pushReaches;
 
   @override
   Widget build(BuildContext context) {
@@ -562,7 +589,7 @@ class _MockCard extends StatelessWidget {
                     fontSize: 13,
                   ),
                 ),
-                if (!compact) ...[
+                if (!compact && _rich) ...[
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -583,24 +610,26 @@ class _MockCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              width: compact ? 40 : 52,
-              height: compact ? 54 : 72,
-              child: poster == null
-                  ? _PosterPlaceholder(compact: compact)
-                  : CachedNetworkImage(
-                      imageUrl: poster!,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) =>
-                          _PosterPlaceholder(compact: compact),
-                      placeholder: (_, _) =>
-                          _PosterPlaceholder(compact: compact),
-                    ),
+          if (_rich) ...[
+            const SizedBox(width: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: compact ? 40 : 52,
+                height: compact ? 54 : 72,
+                child: poster == null
+                    ? _PosterPlaceholder(compact: compact)
+                    : CachedNetworkImage(
+                        imageUrl: poster!,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) =>
+                            _PosterPlaceholder(compact: compact),
+                        placeholder: (_, _) =>
+                            _PosterPlaceholder(compact: compact),
+                      ),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

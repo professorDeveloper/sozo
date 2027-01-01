@@ -244,6 +244,11 @@ void main() {
       expect(_find('picture in picture', _tv), isEmpty);
     });
 
+    test('what only a push brings is not offered on an iPhone', () {
+      expect(_find('streak', _android), contains('release_notify.type_streak'));
+      expect(_find('streak'), isNot(contains('release_notify.type_streak')));
+    });
+
     test('the iOS control styles, the Android engines', () {
       expect(_find('liquid glass'), contains('profile.controls_style'));
       expect(
