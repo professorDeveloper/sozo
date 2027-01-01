@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:soplay/core/system/responsive.dart';
 import 'package:soplay/core/theme/app_colors.dart';
+import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/comments/domain/entities/comment_author.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_avatar.dart';
+import 'package:soplay/features/social/domain/social_models.dart';
+import 'package:soplay/features/watch_party/data/watch_party_service.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_member.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_room.dart';
+import 'package:soplay/features/watch_party/presentation/widgets/party_person_menu.dart';
 
 /// What the host picked from a member's menu.
 enum PartyMemberAction { makeHost, remove }
@@ -13,80 +19,55 @@ enum PartyMemberAction { makeHost, remove }
 /// Horizontal strip of party members: avatar (with host crown, online dot and
 /// a buffering badge), name, and an `online/max` counter chip.
 ///
-/// For the host, every other member is a button (tap, long-press, or D-pad
-/// select on TV) that opens [onAction]'s menu.
+/// Everyone but oneself is a button (tap, long-press, or D-pad select on TV)
+/// that opens the chat's Report / Block menu; for the host, with [onAction]'s
+/// entries in it.
 class PartyMemberBar extends StatelessWidget {
   const PartyMemberBar({
     super.key,
     required this.room,
+    required this.service,
     this.myUserId,
     this.isHost = false,
     this.onAction,
   });
 
   final PartyRoom room;
+  final WatchPartyService service;
   final String? myUserId;
   final bool isHost;
   final void Function(PartyMember member, PartyMemberAction action)? onAction;
 
-  Future<void> _openMenu(BuildContext context, PartyMember member) async {
+  void _openMenu(BuildContext context, PartyMember member) {
     final onAction = this.onAction;
-    if (onAction == null) return;
-    final name = (member.username ?? '').trim().isNotEmpty
-        ? member.username!.trim()
-        : '—';
-    final picked = await showAdaptiveModal<PartyMemberAction>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            if (member.online)
-              ListTile(
-                autofocus: true,
-                leading: const Icon(
-                  Icons.workspace_premium_rounded,
-                  color: AppColors.rating,
-                ),
-                title: Text('watch_party.make_host'.tr()),
-                onTap: () => Navigator.of(ctx).pop(PartyMemberAction.makeHost),
-              ),
-            ListTile(
-              autofocus: !member.online,
-              leading: const Icon(
-                Icons.person_remove_rounded,
-                color: AppColors.error,
-              ),
-              title: Text(
-                'watch_party.remove_member'.tr(),
-                style: const TextStyle(color: AppColors.error),
-              ),
-              onTap: () => Navigator.of(ctx).pop(PartyMemberAction.remove),
-            ),
-            const SizedBox(height: 8),
-          ],
+    final canManage = isHost && onAction != null && !member.isHost;
+    unawaited(
+      showPartyPersonMenu(
+        context,
+        service: service,
+        person: SocialUser(
+          id: member.userId,
+          username: member.username?.trim() ?? '',
+          photoURL: member.photoURL,
         ),
+        hostActions: [
+          if (canManage && member.online)
+            SheetAction(
+              value: () => onAction(member, PartyMemberAction.makeHost),
+              icon: Icons.workspace_premium_rounded,
+              label: 'watch_party.make_host'.tr(),
+              iconColor: AppColors.rating,
+            ),
+          if (canManage)
+            SheetAction(
+              value: () => onAction(member, PartyMemberAction.remove),
+              icon: Icons.person_remove_rounded,
+              label: 'watch_party.remove_member'.tr(),
+              iconColor: AppColors.error,
+            ),
+        ],
       ),
     );
-    if (picked != null) onAction(member, picked);
   }
 
   @override
@@ -134,10 +115,8 @@ class PartyMemberBar extends StatelessWidget {
             itemBuilder: (context, i) {
               final m = members[i];
               final isMe = myUserId != null && m.userId == myUserId;
-              final actionable =
-                  isHost && onAction != null && !isMe && !m.isHost;
               final tile = _MemberTile(member: m, isMe: isMe);
-              if (!actionable) return tile;
+              if (isMe || myUserId == null) return tile;
               return HoverTap(
                 borderRadius: 12,
                 onTap: () => _openMenu(context, m),

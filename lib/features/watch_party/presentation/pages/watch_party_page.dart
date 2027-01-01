@@ -412,6 +412,7 @@ class _WatchPartyPageState extends State<WatchPartyPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: PartyMemberBar(
                     room: room,
+                    service: _service,
                     myUserId: s.myUserId,
                     isHost: s.isHost,
                     onAction: _onMemberAction,

@@ -1,19 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:soplay/core/di/injection.dart';
 import 'package:soplay/core/theme/app_colors.dart';
 import 'package:soplay/core/ui/desktop_input.dart';
-import 'package:soplay/core/widgets/action_sheet.dart';
 import 'package:soplay/features/comments/domain/entities/comment_author.dart';
 import 'package:soplay/features/comments/presentation/widgets/comment_avatar.dart';
-import 'package:soplay/features/reports/domain/entities/report_payload.dart';
-import 'package:soplay/features/reports/presentation/widgets/report_sheet.dart';
-import 'package:soplay/features/social/data/social_service.dart';
 import 'package:soplay/features/social/domain/social_models.dart';
-import 'package:soplay/features/social/presentation/pages/friends_page.dart';
-import 'package:soplay/features/social/presentation/widgets/social_widgets.dart';
 import 'package:soplay/features/watch_party/data/watch_party_service.dart';
 import 'package:soplay/features/watch_party/domain/entities/party_chat_message.dart';
+import 'package:soplay/features/watch_party/presentation/widgets/party_person_menu.dart';
 
 /// Live chat for a watch party: a scrolling message list fed by
 /// `service.chatLog` (history first, then live lines), plus a composer wired
@@ -75,53 +69,16 @@ class _PartyChatPanelState extends State<PartyChatPanel> {
     _controller.clear();
   }
 
-  Future<void> _openActions(PartyChatMessage message) async {
-    final person = SocialUser(
+  Future<void> _openActions(PartyChatMessage message) => showPartyPersonMenu(
+    context,
+    service: widget.service,
+    person: SocialUser(
       id: message.userId,
       username: message.username ?? '',
       photoURL: message.photoURL,
-    );
-    final block = await showActionSheet<bool>(
-      context,
-      title: person.name,
-      actions: [
-        SheetAction(
-          value: false,
-          icon: Icons.flag_rounded,
-          label: 'comments.report'.tr(),
-        ),
-        SheetAction(
-          value: true,
-          icon: Icons.block_rounded,
-          label: 'social.action_block'.tr(),
-          iconColor: Colors.redAccent,
-        ),
-      ],
-    );
-    if (block == null || !mounted) return;
-    if (!block) {
-      final sent = await showReportSheet(
-        context,
-        targetType: ReportTargetType.user,
-        targetId: person.id,
-        quote: message.text,
-      );
-      if (sent && mounted) {
-        showSocialSnack(context, 'comments.report_submitted'.tr());
-      }
-      return;
-    }
-    if (!await confirmBlock(context, person)) return;
-    try {
-      await getIt<SocialService>().block(person.id);
-      widget.service.hideMessagesOf(person.id);
-      if (mounted) {
-        showSocialSnack(context, 'social.blocked_snack'.tr(args: [person.name]));
-      }
-    } catch (e) {
-      if (mounted) showSocialSnack(context, socialErrorText(e));
-    }
-  }
+    ),
+    quote: message.text,
+  );
 
   @override
   Widget build(BuildContext context) {
