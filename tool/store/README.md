@@ -26,6 +26,14 @@ There is no setting, link, date, region, account or server answer that changes t
 edition of an installed app, and there must never be one. Stores remove apps, and
 accounts, for hidden features, and the code of this project is public.
 
+## What is left out
+
+Amplitude, ML Kit and the QR scanner (it holds ML Kit too) are swapped for empty
+packages (`tool/store/stubs`) in the build copy. This edition never calls them, and
+without them the answers given to both stores about collected data stay short. The
+Android app does not need the camera permission then: a profile picture is taken by
+the phone's own camera app.
+
 ## What is checked
 
 `tool/check_store_android.py` opens the finished file and refuses it if any of the

@@ -154,7 +154,7 @@ if ((dry)); then
 else
   cd "$src"
 fi
-run flutter pub get --enforce-lockfile
+get_packages
 store_defines
 run env XCODE_XCCONFIG_FILE="$work/store.xcconfig" \
   flutter build ipa --release "${defines[@]}" \

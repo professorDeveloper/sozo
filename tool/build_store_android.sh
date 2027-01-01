@@ -92,7 +92,7 @@ if ((dry)); then
 else
   cd "$src"
 fi
-run flutter pub get --enforce-lockfile
+get_packages
 store_defines
 if ((apk)); then
   run flutter build apk --release --target-platform android-arm64 "${defines[@]}" -P "sozo.storeAppId=$app_id"

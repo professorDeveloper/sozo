@@ -1,0 +1,9 @@
+name: google_mlkit_text_recognition
+description: Stands in for google_mlkit_text_recognition in the store edition, which never uses it.
+version: 0.16.0
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  flutter:
+    sdk: flutter

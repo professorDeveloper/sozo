@@ -18,6 +18,11 @@ CODE = {
     "DRM channels": b"Lcom/soplay/sozo/drm/",
     "the link to the desktop app": b"Lfi/iki/elonen/",
 }
+# The same: swapped for empty packages in the copy.
+SDKS = {
+    "Amplitude": b"Lcom/amplitude/",
+    "ML Kit": b"Lcom/google/mlkit/",
+}
 FILES = {
     "the torrent library": "libgojni.so",
     "the extensions' JavaScript engine": "libquickjs.so",
@@ -53,6 +58,10 @@ def found(path, assets=True):
 
     hits = {what for what, sign in CODE.items() if sign in code}
     hits |= {what for what, part in (FILES | (ASSETS if assets else {})).items() if any(part in n for n in names)}
+    if assets:
+        hits |= {what for what, sign in SDKS.items() if sign in code}
+        if declared("android.permission.CAMERA"):
+            hits.add("the camera")
     hits |= {what for what, name in MANIFEST.items() if declared(name)}
     if env.strip():
         hits.add("keys in .env")
@@ -64,7 +73,7 @@ def main():
     args.add_argument("file")
     args.add_argument("--app-id")
     args.add_argument("--full", action="store_true", help="check that the signs are still right")
-    args.add_argument("--shared-assets", action="store_true", help="a plain build: its assets are not looked at")
+    args.add_argument("--shared-assets", action="store_true", help="a plain build: its assets and libraries are not looked at")
     args = args.parse_args()
     hits, declared = found(args.file, assets=not args.shared_assets)
     if args.full:
