@@ -69,6 +69,9 @@ void main() {
   /// Holds the answer to a picture until the test lets it go.
   Completer<void>? picture;
 
+  /// Pictures the app has already shown, by address.
+  final shown = <String, List<int>>{};
+
   /// What each path and query answers with; anything else is refused.
   final files = <String, Uint8List>{};
 
@@ -89,6 +92,7 @@ void main() {
 
     hits.clear();
     files.clear();
+    shown.clear();
     picture = null;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     site = 'http://127.0.0.1:${server.port}';
@@ -141,6 +145,7 @@ void main() {
       native: const DownloadNativeDataSource(),
       transfer: DownloadTransferDataSource(dio: Dio()),
       hive: hive,
+      shownPicture: (url) async => shown[url],
     );
   });
 
@@ -206,6 +211,28 @@ void main() {
 
   List<int> saved(String id) =>
       File('${dir.path}/downloads/$id/video.mp4').readAsBytesSync();
+
+  group('the picture of a download', () {
+    test('is the one the app has shown', () async {
+      files['/film.mp4'] = film(3);
+      shown['$site/poster.jpg'] = [9, 8, 7];
+      final id = await queue('/film.mp4', poster: true);
+      await settles(id, DownloadStatus.completed);
+
+      final kept = repo.thumbnailPathOf(repo.byId(id)!)!;
+      expect(File(kept).readAsBytesSync(), [9, 8, 7]);
+      expect(hits, isNot(contains('/poster.jpg')));
+    });
+
+    test('is asked for when the app has not shown one', () async {
+      files['/film.mp4'] = film(3);
+      final id = await queue('/film.mp4', poster: true);
+      await settles(id, DownloadStatus.completed);
+
+      final kept = repo.thumbnailPathOf(repo.byId(id)!)!;
+      expect(File(kept).readAsBytesSync(), [1, 2, 3]);
+    });
+  });
 
   group('a link that has expired', () {
     test('is asked for again, and the download finishes by itself', () async {

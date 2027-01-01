@@ -67,6 +67,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
     SubtitleSidecar? subtitles,
     DownloadKeepAlive? keepAlive,
     DownloadBackgroundSession? background,
+    Future<List<int>?> Function(String url)? shownPicture,
   }) : _local = local,
        _storage = storage,
        _native = native,
@@ -74,7 +75,12 @@ class DownloadRepositoryImpl implements DownloadRepository {
        _hive = hive,
        _subtitles = subtitles,
        _keepAlive = keepAlive ?? DownloadKeepAlive(),
-       _background = background ?? DownloadBackgroundSession();
+       _background = background ?? DownloadBackgroundSession(),
+       _shownPicture = shownPicture;
+
+  /// What the app has shown at an address. For an old film that is the poster
+  /// we bring, not the dark frame the Archive has behind the same address.
+  final Future<List<int>?> Function(String url)? _shownPicture;
 
   final DownloadKeepAlive _keepAlive;
   final DownloadBackgroundSession _background;
@@ -1958,15 +1964,18 @@ class DownloadRepositoryImpl implements DownloadRepository {
       final sameHost =
           Uri.tryParse(url)?.host.toLowerCase() ==
           Uri.tryParse(item.sourceUrl)?.host.toLowerCase();
-      final response = await ExternalDio.instance.get<List<int>>(
-        url,
-        options: Options(
-          headers: sameHost && item.headers.isNotEmpty ? item.headers : null,
-          responseType: ResponseType.bytes,
-          validateStatus: (s) => s != null && s < 400,
-        ),
-      );
-      final bytes = response.data;
+      var bytes = await _shownPicture?.call(url);
+      if (bytes == null || bytes.isEmpty) {
+        final response = await ExternalDio.instance.get<List<int>>(
+          url,
+          options: Options(
+            headers: sameHost && item.headers.isNotEmpty ? item.headers : null,
+            responseType: ResponseType.bytes,
+            validateStatus: (s) => s != null && s < 400,
+          ),
+        );
+        bytes = response.data;
+      }
       if (bytes == null || bytes.isEmpty) return item;
       await File(absolute).writeAsBytes(bytes, flush: true);
       return item.copyWith(thumbnailRelativePath: relative);

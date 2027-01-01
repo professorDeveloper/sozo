@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:soplay/core/cloudstream/cloudstream_channel.dart';
 import 'package:soplay/core/aniyomi/aniyomi_channel.dart';
 import 'package:soplay/core/manga/manga_channel.dart';
@@ -344,6 +345,14 @@ Future<void> configureDependencies() async {
       transfer: getIt<DownloadTransferDataSource>(),
       hive: getIt<HiveService>(),
       subtitles: getIt<SubtitleSidecar>(),
+      shownPicture: (url) async {
+        try {
+          final kept = await DefaultCacheManager().getFileFromCache(url);
+          return await kept?.file.readAsBytes();
+        } catch (_) {
+          return null;
+        }
+      },
     ),
   );
   getIt.registerLazySingleton<EnqueueDownloadUseCase>(
