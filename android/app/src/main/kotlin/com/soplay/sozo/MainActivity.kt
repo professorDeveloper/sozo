@@ -126,6 +126,12 @@ class MainActivity : FlutterAppCompatActivity() {
                         }
                         result.success(true)
                     }
+                    "setIconActions" -> result.success(
+                        com.soplay.sozo.widget.IconActions.set(
+                            applicationContext,
+                            call.arguments as? List<*> ?: emptyList<Any>(),
+                        ),
+                    )
                     "takeLaunchAction" -> {
                         result.success(pendingWidgetAction)
                         pendingWidgetAction = null
@@ -1071,7 +1077,8 @@ class MainActivity : FlutterAppCompatActivity() {
         super.onCreate(savedInstanceState)
         registerPipReceiver()
         extensions.opened(intent, running = false)
-        pendingWidgetAction = HomeWidgets.actionOf(intent)
+        // Put back together after the system closed it: the tap was answered then.
+        if (savedInstanceState == null) pendingWidgetAction = HomeWidgets.actionOf(intent)
     }
 
     override fun onNewIntent(intent: Intent) {

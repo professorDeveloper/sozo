@@ -435,9 +435,7 @@ object HomeWidgets {
      * system would hand every tap the first one's extras.
      */
     private fun open(context: Context, action: String, item: JSONObject?, request: Int): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_ACTION, action)
+        val intent = intentFor(context, action).apply {
             if (item != null) {
                 putExtra(EXTRA_CONTENT_URL, item.optString("contentUrl"))
                 putExtra(EXTRA_PROVIDER, item.optString("provider"))
@@ -454,9 +452,19 @@ object HomeWidgets {
         )
     }
 
-    /** The tap that opened the app, as the Dart side wants it; null if none. */
+    fun intentFor(context: Context, action: String): Intent =
+        Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_ACTION, action)
+        }
+
+    /**
+     * The tap that opened the app, as the Dart side wants it; null if none, and
+     * for an app brought back from Recents, which still carries the old one.
+     */
     fun actionOf(intent: Intent?): Map<String, Any?>? {
         val action = intent?.getStringExtra(EXTRA_ACTION) ?: return null
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         return mapOf(
             "action" to action,
             "contentUrl" to intent.getStringExtra(EXTRA_CONTENT_URL),
