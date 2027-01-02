@@ -15,6 +15,9 @@ run-name: >-
 # The words are the short list on the release page: edit it there while the
 # release is a draft and the post follows. See tool/release_post.py.
 #
+# Its emoji move (tool/release_emoji.py). Telegram allows that to a bot whose
+# maker has Premium; if it does not, the same post goes out with ordinary ones.
+#
 # By hand (Actions → this workflow → Run workflow) it is a dry run unless
 # "preview" is switched off: the post is attached to the run and nothing is
 # sent. The same on a computer: python3 tool/release_post.py preview
@@ -84,6 +87,13 @@ jobs:
             SEND=no
           fi
           echo "send=${SEND}" >> "$GITHUB_OUTPUT"
+
+      # Reads only. Says when Telegram no longer has one of them, and brings their
+      # pictures for the preview; without an answer the post is made all the same.
+      - name: Look at the animated emoji
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: timeout 60 python3 tool/release_emoji.py check --out post/emoji || true
 
       # The tools are this checkout's; the notes and pictures are the release's.
       - name: Build the post

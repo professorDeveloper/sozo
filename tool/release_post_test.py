@@ -14,6 +14,7 @@ from unittest import mock
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 import release_app as app
+import release_emoji as emoji
 import release_post as post
 import release_preview as preview
 
@@ -225,13 +226,13 @@ class CaptionTest(unittest.TestCase):
         out = self.build(BLOCK)
         page = f"https://github.com/{app.REPO}/releases/tag/v1.2.0"
         self.assertEqual(out.split("\n"), [
-            f"{app.MARK} <b>{app.NAME} 1.2.0 is out!</b>", "",
+            f"{app.MARK} <b>{app.NAME} 1.2.0 is out!</b> 🎉", "",
             "<i>Fixes for what you reported.</i>",
-            '- No more endless &lt;video&gt; loading, see <a href="https://t.me/sozoapp">the channel</a>.',
-            "- <b>Corner player</b> on desktop: press <b>I</b>.", "",
-            f"<b>All files</b> (<i>{', '.join(l for _, l in app.PLATFORMS)}</i>): <a href=\"{page}\">Link</a>", "",
-            f'<b>{html.escape(app.OTHER)}</b>: <a href="{app.OTHER_URL}">Link</a>', "",
-            f"💬 Discord: {post.DISCORD}", f"🛟 <b>{html.escape(app.HELP)}</b>"])
+            '✨ No more endless &lt;video&gt; loading, see <a href="https://t.me/sozoapp">the channel</a>.',
+            "▶️ <b>Corner player</b> on desktop: press <b>I</b>.", "",
+            f"📁 <b>All files</b> (<i>{', '.join(l for _, l in app.PLATFORMS)}</i>): <a href=\"{page}\">Link</a>", "",
+            f'{app.OTHER_BUTTON.split()[0]} <b>{html.escape(app.OTHER)}</b>: <a href="{app.OTHER_URL}">Link</a>', "",
+            f"💬 Discord: {post.DISCORD}", f"ℹ️ <b>{html.escape(app.HELP)}</b>"])
 
     def test_telegram_takes_it(self):
         long = "<!-- telegram\n" + "\n".join(f"- **N{i}** 🎬 & <b> " + "word " * 40 for i in range(40)) + "\n-->"
@@ -243,11 +244,15 @@ class CaptionTest(unittest.TestCase):
                 self.assertLessEqual(post.visible_length(out), 1024)
                 self.assertNotRegex(out, r"(?m)(?:…|\.\.)$")
                 self.assertIn("Discord", out)
-                self.assertRegex(out, r"(?m)^- \S")
+                self.assertNotRegex(out, r"(?m)^[- ]")
+                moving = emoji.animate(out)
+                self.assertEqual(post.html_problems(moving), [], moving)
+                self.assertEqual(post.visible_length(moving), post.visible_length(out))
 
     def test_the_check_knows_what_telegram_refuses(self):
         for bad in ("<p>x</p>", "<b>x", "<b><i>x</b></i>", "a < b", "a & b", "&nbsp;", "x</b>",
-                    '<a href="tg://x">x</a>', '<b class="x">x</b>', "x<br/>", "<!-- x -->"):
+                    '<a href="tg://x">x</a>', '<b class="x">x</b>', "x<br/>", "<!-- x -->",
+                    '<tg-emoji emoji-id="x">🎬</tg-emoji>', '<tg-emoji id="1">🎬</tg-emoji>', '<b emoji-id="1">x</b>'):
             self.assertTrue(post.html_problems(bad), bad)
         self.assertEqual(post.html_problems('<b>a &amp; <i>b</i></b> <a href="https://x.y/?a=1&amp;b=2">c</a> &lt;'), [])
 
@@ -270,6 +275,60 @@ class CaptionTest(unittest.TestCase):
         self.assertNotRegex(out, r"</?[abi][ >]|&amp;|: Link")
         self.assertIn(f"https://github.com/{app.REPO}/releases/tag/v1.2.0", out)
         self.assertIn("<video> loading, see the channel (https://t.me/sozoapp).", out)
+
+
+class EmojiTest(unittest.TestCase):
+    def test_what_is_written_wins_and_the_rest_is_chosen_once(self):
+        lines = ["🎬 **Downloads** are faster", "**Downloads** go on", "**New.** Downloads too", "Nothing that is known",
+                 "🐉 A dragon", "**2** things"]
+        self.assertEqual([e for e, _ in emoji.with_emoji(lines)], ["🎬", "⬇️", "✨", "⭐️", "🐉", "🔥"])
+        self.assertEqual([t for _, t in emoji.with_emoji(lines)][::4], ["**Downloads** are faster", "A dragon"])
+
+    def test_the_bold_lead_is_asked_first(self):
+        self.assertEqual(emoji.with_emoji(["**Save a scene** in the player"])[0][0], "🔖")
+        self.assertEqual(emoji.with_emoji(["**Something** for your computer"])[0][0], "💻")
+
+    def test_more_lines_than_emoji_still_have_one_each(self):
+        self.assertTrue(all(e for e, _ in emoji.with_emoji(["same words"] * 20)))
+
+    def test_known_emoji_move_wherever_they_stand_in_the_text(self):
+        down = f'<tg-emoji emoji-id="{emoji.ANIMATED["⬇️"]}">⬇️</tg-emoji>'
+        self.assertEqual(emoji.animate("🧩 a ⬇ b <b>⬇️</b>"), f"🧩 a {down} b <b>{down}</b>")
+        for still in ("<code>x ⬇️</code>", '<a href="https://x.y/⬇️">x</a>', "🧩 no"):
+            self.assertEqual(emoji.animate(still), still)
+
+    def test_buttons(self):
+        names = [p.replace("{version}", "1.2.0").replace("*", "7") for p, _ in app.DOWNLOAD_BUTTONS]
+        plain = post.buttons("1.2.0", "v1.2.0", names)
+        moving = emoji.animate_buttons(plain)
+        rows = lambda markup: [b for row in markup["inline_keyboard"] for b in row]
+        self.assertEqual([b["url"] for b in rows(moving)], [b["url"] for b in rows(plain)])
+        self.assertFalse(any("style" in b or "icon_custom_emoji_id" in b for b in rows(plain)))
+        for was, now in zip(rows(plain), rows(moving)):
+            self.assertEqual(was["text"].split(maxsplit=1)[1], now["text"])
+            self.assertIn(now["icon_custom_emoji_id"], emoji.ANIMATED.values())
+            self.assertEqual("style" in now, "/releases/download/" in now["url"])
+
+    def test_the_list_is_sound(self):
+        self.assertEqual(len(set(emoji.ANIMATED.values())), len(emoji.ANIMATED))
+        self.assertTrue(all(re.fullmatch(r"\d{15,20}", key) for key in emoji.ANIMATED.values()))
+        self.assertLessEqual({e for _, e in emoji.RULES} | set(emoji.SPARE), set(emoji.ANIMATED))
+        answer = [{"custom_emoji_id": k, "emoji": e.rstrip("\ufe0f"), "is_animated": True}
+                  for e, k in emoji.ANIMATED.items()]
+        self.assertEqual(emoji.problems(answer), [])
+        answer[0]["emoji"], answer[1]["is_animated"] = "🐈", False
+        self.assertEqual([p.split(" ", 1)[1] for p in emoji.problems(answer[:-1])],
+                         ["is 🐈 in Telegram", "does not move", "is gone from Telegram"])
+
+    def test_the_token_is_never_said(self):
+        def down(request, timeout):
+            raise OSError(request.full_url)
+        with mock.patch.dict(os.environ, TELEGRAM_BOT_TOKEN="SECRET"), \
+                mock.patch.object(emoji.urllib.request, "urlopen", down):
+            with self.assertRaises(emoji.Refused) as said:
+                emoji.ask("getMe")
+        self.assertNotIn("SECRET", str(said.exception))
+        self.assertTrue(said.exception.__suppress_context__)
 
 
 class UpdaterTest(unittest.TestCase):
@@ -300,7 +359,7 @@ class NextNotesTest(unittest.TestCase):
         self.assertEqual(post.words("10.10.10", self.text, []), (tagline, lines))
         self.assertTrue(tagline)
         for line in lines:
-            lead = re.match(r"\*\*(.+?)\*\*", line)
+            lead = re.match(r"\*\*(.+?)\*\*", emoji.split(line)[1])
             self.assertTrue(lead and len(lead.group(1)) <= 40, line)
             self.assertLessEqual(len(post.plain(line)), 140, line)
         self.assertEqual(post.html_problems(post.caption("10.10.10", tagline, lines)), [])
@@ -325,11 +384,14 @@ class BuildTest(Folder):
                 mock.patch.object(preview.shutil, "which", lambda _: None), mock.patch("builtins.print"):
             self.assertFalse(post.main())
         out = (self.root / "out/caption.html").read_text(encoding="utf-8")
-        self.assertIn(f"{app.NAME} 1.2.0 is out!</b>\n\n<i>Edited in the draft.</i>\n- <b>Louder</b> player", out)
+        self.assertIn(f"{app.NAME} 1.2.0 is out!</b> 🎉\n\n<i>Edited in the draft.</i>\n▶️ <b>Louder</b> player", out)
         self.assertIn("/releases/tag/v1.2.0-9", out)
         self.assertEqual((self.root / "out/updater.txt").read_text(), "Edited in the draft.\n\n- **Louder** player")
         self.assertFalse((self.root / "out/banner.png").exists())
-        self.assertTrue((self.root / "out/preview.html").is_file())
+        moving = (self.root / "out/moving.html").read_text(encoding="utf-8")
+        self.assertEqual(re.sub(r"</?tg-emoji[^>]*>", "", moving), out)
+        self.assertIn(">▶️</tg-emoji> <b>Louder</b>", moving)
+        self.assertNotIn("tg-emoji", (self.root / "out/preview.html").read_text(encoding="utf-8"))
 
     def test_lines_that_do_not_fit_are_named(self):
         for count, said in ((post.MOST_LINES, False), (post.MOST_LINES + 1, True)):
@@ -358,7 +420,7 @@ if step.startswith("refuse"):
     code, _, why = step[7:].partition(" ")
     answer = {{"ok": False, "error_code": int(code), "description": why, "parameters": {{"retry_after": 0}}}}
 else:
-    answer = {{"ok": True}}
+    answer = {{"ok": True, "result": {{"caption_entities": [{{"type": "custom_emoji"}}] * (step == "moves")}}}}
 open(out, "w").write(json.dumps(answer))
 """
 FAKE_GH = """#!{python}
@@ -422,6 +484,33 @@ class SendTest(Folder):
         self.assertIn("Already posted", self.output)
         self.assertEqual(self.send(AGAIN="true")[:2], (0, ["<!-- telegram-post 1 -->", "sendPhoto"]))
         self.assertEqual(self.page.read_text().count("telegram-post"), 1)
+
+    def moving(self):
+        for name in ("moving.html", "moving_buttons.json"):
+            (self.post / name).write_text(name)
+
+    def test_animated_emoji(self):
+        self.moving()
+        code, did, calls = self.send("moves")
+        self.assertEqual((code, did[1:]), (0, ["sendPhoto"]))
+        self.assertIn(f"caption=<{self.post}/moving.html", calls[1])
+        self.assertIn(f"reply_markup=<{self.post}/moving_buttons.json", calls[1])
+        self.assertIn("1 animated emoji", self.output)
+        self.assertNotIn("stand still", self.output)
+
+    def test_it_is_said_when_telegram_left_the_animation_out(self):
+        self.moving()
+        self.assertEqual(self.send("ok")[1][1:], ["sendPhoto"])
+        self.assertIn("stand still", self.output)
+
+    def test_refused_with_animated_emoji_it_goes_out_with_ordinary_ones(self):
+        self.moving()
+        code, did, calls = self.send("refuse 400 no Premium", "ok")
+        self.assertEqual((code, did[1:]), (0, ["sendPhoto", "sendPhoto"]))
+        self.assertIn(f"caption=<{self.post}/caption.html", calls[2])
+        self.assertIn(f"reply_markup=<{self.post}/buttons.json", calls[2])
+        self.page.write_text("")
+        self.assertEqual(self.send("timeout")[:2], (1, ["<!-- telegram-post 1 -->", "sendPhoto"]))
 
     def test_a_refused_picture_or_html_falls_back_to_text(self):
         code, did, calls = self.send("refuse 400 PHOTO_INVALID", "ok")

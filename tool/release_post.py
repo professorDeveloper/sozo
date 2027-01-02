@@ -14,6 +14,9 @@ list on the GitHub page (where the notes say <!-- summary -->) and the text of
 the in-app updater. The post is built from the page, so changing that list
 while the release is a draft changes the post.
 
+In the post every line begins with an emoji: the one written before it, else
+one that suits its words. The emoji move; release_emoji.py says which can.
+
     log      what was merged since the last published release
     claim    next.md becomes the notes of the version being released
     at       the notes and pictures of a release that is out, for posting it later
@@ -36,6 +39,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import release_app as app
+import release_emoji as emoji
 
 CAPTION_LIMIT = 1024    # Telegram: visible characters under a picture
 UPDATER_LIMIT = 2000    # sozo-backend: AppVersion.releaseNotes
@@ -363,7 +367,8 @@ def updater_text(tagline, lines):
 
 # -------------------------------------------------------------- Telegram ----
 
-TAGS = {"b", "strong", "i", "em", "u", "ins", "s", "strike", "del", "a", "code", "pre",
+EMOJI_TAG = "tg-emoji"
+TAGS = {EMOJI_TAG, "b", "strong", "i", "em", "u", "ins", "s", "strike", "del", "a", "code", "pre",
         "blockquote", "tg-spoiler"}
 
 
@@ -376,6 +381,8 @@ class _TelegramHtml(HTMLParser):
         if tag not in TAGS:
             self.problems.append(f"<{tag}> is not a Telegram tag")
         for key, value in attrs:
+            if tag == EMOJI_TAG and key == "emoji-id" and re.fullmatch(r"\d+", value or ""):
+                continue
             if tag != "a" or key != "href" or not re.match(r"https?://", value or ""):
                 self.problems.append(f"<{tag} {key}> is not allowed")
         self.open.append(tag)
@@ -440,14 +447,14 @@ def page_url(tag):
 
 def caption(version, tagline, lines, tag="", names=None):
     link = html.escape(page_url(tag or f"v{version}"))
-    out = [f"{app.MARK} <b>{html.escape(app.NAME)} {html.escape(version)} is out!</b>", ""]
+    out = [f"{app.MARK} <b>{html.escape(app.NAME)} {html.escape(version)} is out!</b> 🎉", ""]
     if tagline:
         out.append(f"<i>{html.escape(plain(tagline), quote=False)}</i>")
     return "\n".join([
-        *out, *("- " + md_to_tg(l) for l in lines), "",
-        f"<b>All files</b> (<i>{', '.join(platforms(names, version))}</i>): <a href=\"{link}\">Link</a>", "",
-        f"<b>{html.escape(app.OTHER)}</b>: <a href=\"{html.escape(app.OTHER_URL)}\">Link</a>", "",
-        f"💬 Discord: {DISCORD}", f"🛟 <b>{html.escape(app.HELP)}</b>"])
+        *out, *(f"{mark} {md_to_tg(l)}" for mark, l in emoji.with_emoji(lines)), "",
+        f"📁 <b>All files</b> (<i>{', '.join(platforms(names, version))}</i>): <a href=\"{link}\">Link</a>", "",
+        f"{emoji.split(app.OTHER_BUTTON)[0]} <b>{html.escape(app.OTHER)}</b>: <a href=\"{html.escape(app.OTHER_URL)}\">Link</a>", "",
+        f"💬 Discord: {DISCORD}", f"ℹ️ <b>{html.escape(app.HELP)}</b>"])
 
 
 def caption_plain(caption_html):
@@ -463,7 +470,7 @@ def buttons(version, tag="", names=None):
     downloads = [{"text": label, "url": files + name} for pattern, label in app.DOWNLOAD_BUTTONS
                  if (name := on_release(names, version, pattern))]
     rows = [downloads,
-            [{"text": "📦 All files", "url": page_url(tag)}, {"text": app.OTHER_BUTTON, "url": app.OTHER_URL}],
+            [{"text": "📁 All files", "url": page_url(tag)}, {"text": app.OTHER_BUTTON, "url": app.OTHER_URL}],
             [{"text": "💬 Discord", "url": DISCORD}]]
     return {"inline_keyboard": [r for r in rows if r]}
 
@@ -471,7 +478,10 @@ def buttons(version, tag="", names=None):
 # ------------------------------------------------------------------- CLI ----
 
 def write_post(root, out, version, tag, notes_text, items, names, intro=""):
-    """caption.html, post.txt, buttons.json, updater.txt, banner.svg and, with a browser, banner.png."""
+    """caption.html, post.txt, buttons.json, updater.txt, banner.svg and, with a browser, banner.png.
+
+    moving.html and moving_buttons.json are the same post with animated emoji.
+    """
     from release_banner import still_banner, tagline_of
     from release_preview import svg_to_png
 
@@ -481,9 +491,13 @@ def write_post(root, out, version, tag, notes_text, items, names, intro=""):
     if left:
         print(f"::warning title=The post is full::left out: {' | '.join(plain(l) for l in left)}")
     post = caption(version, tagline, lines, tag, names)
+    keyboard = buttons(version, tag, names)
     (out / "caption.html").write_text(post, encoding="utf-8")
+    (out / "moving.html").write_text(emoji.animate(post), encoding="utf-8")
+    (out / "moving_buttons.json").write_text(json.dumps(emoji.animate_buttons(keyboard), ensure_ascii=False),
+                                             encoding="utf-8")
     (out / "post.txt").write_text(caption_plain(post), encoding="utf-8")
-    (out / "buttons.json").write_text(json.dumps(buttons(version, tag, names), ensure_ascii=False), encoding="utf-8")
+    (out / "buttons.json").write_text(json.dumps(keyboard, ensure_ascii=False), encoding="utf-8")
     (out / "updater.txt").write_text(updater_text(tagline, lines), encoding="utf-8")
     try:
         (out / "banner.svg").write_text(still_banner(root, version, read_notes(root, version), items, names),
@@ -491,7 +505,7 @@ def write_post(root, out, version, tag, notes_text, items, names, intro=""):
         svg_to_png(out / "banner.svg", out / "banner.png")
     except Exception as e:
         print(f"::warning title=No picture::the post goes out as text: {e}")
-    for problem in html_problems(post):
+    for problem in html_problems(emoji.animate(post)):
         print(f"::warning title=Post::{problem}")
     print(f"{visible_length(post)} of {CAPTION_LIMIT} characters, {len(lines)} lines → {out}")
 

@@ -60,11 +60,13 @@ body { margin: 0; padding: 28px; width: 1004px; box-sizing: border-box; backgrou
        font: 15px/1.38 -apple-system, "Segoe UI", Inter, Roboto, sans-serif; display: flex; gap: 44px; align-items: flex-start }
 h4 { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: #7f91a4 }
 .post { width: 480px } .bubble { background: #182533; border-radius: 14px; overflow: hidden }
-.bubble img { display: block; width: 100%; aspect-ratio: 2 }
+.bubble > img { display: block; width: 100%; aspect-ratio: 2 }
+.emoji { width: 1.3em; height: 1.3em; vertical-align: -.28em }
 .text { padding: 9px 14px 12px; white-space: pre-wrap; overflow-wrap: anywhere }
 a { color: #6ab3f3; text-decoration: none } code { font-family: ui-monospace, monospace; color: #9ccc65 }
 .row { display: flex; gap: 4px; margin-top: 4px }
 .row a { flex: 1; position: relative; text-align: center; padding: 9px 4px; border-radius: 9px; background: #24364a; color: #fff; font-size: 14px }
+.row a.primary { background: #2f7cc4 }
 .row a::after { content: "↗"; position: absolute; right: 7px; top: 2px; font-size: 10px; color: #9fb3c8 }
 .dialog { width: 380px; background: #1c1c1e; border-radius: 16px; padding: 22px 24px; box-sizing: border-box; font-size: 14px; line-height: 1.45; color: #b3b3b3 }
 .dialog b { color: #fff } .dialog h3 { margin: 0 0 14px; font-size: 20px; color: #fff } .dialog p { margin: 0 0 8px }
@@ -85,15 +87,26 @@ def dialog(text):
 
 def draw(folder):
     """preview.html and, with a browser, preview.png from what `write_post` left in the folder."""
+    from release_emoji import ANIMATED
     from release_post import CAPTION_LIMIT, UPDATER_LIMIT, units, visible_length
 
     read = lambda name: (folder / name).read_text(encoding="utf-8")
-    caption, updater = read("caption.html"), read("updater.txt")
+    caption, updater = read("moving.html"), read("updater.txt")
     picture = next((n for n in ("banner.png", "banner.svg") if (folder / n).is_file()), None)
     shown = re.sub(r'(?<!")(https?://[^\s<]+)', r'<a href="\1">\1</a>', caption)
+
+    def still(key, otherwise=""):
+        """The picture `release_emoji.py check` fetched, else the ordinary emoji."""
+        file = f"emoji/{key}.webp"
+        return f'<img class="emoji" src="{file}" alt="">' if (folder / file).is_file() else otherwise
+
+    shown = re.sub(r'<tg-emoji emoji-id="(\d+)">(.*?)</tg-emoji>', lambda m: still(m[1], m[2]), shown)
+    by_key = {key: e for e, key in ANIMATED.items()}
     rows = "".join('<div class="row">' + "".join(
-        f'<a href="{html.escape(b["url"])}">{html.escape(b["text"])}</a>' for b in row) + "</div>"
-        for row in json.loads(read("buttons.json"))["inline_keyboard"])
+        f'<a class="{b.get("style", "")}" href="{html.escape(b["url"])}">'
+        + (still(b["icon_custom_emoji_id"], by_key[b["icon_custom_emoji_id"]]) + " " if "icon_custom_emoji_id" in b else "")
+        + f'{html.escape(b["text"])}</a>' for b in row) + "</div>"
+        for row in json.loads(read("moving_buttons.json"))["inline_keyboard"])
     page = folder / "preview.html"
     page.write_text(f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>{app.NAME}: release post</title><style>{STYLE}</style></head><body>

@@ -55,8 +55,22 @@ tg() {
 
 why() { jq -r '.description // "no answer"' "${ANSWER}" 2>/dev/null || echo "no answer"; }
 
+moved() {
+  local count
+  count="$(jq '[.result | (.caption_entities // .entities // [])[] | select(.type == "custom_emoji")] | length' "${ANSWER}")"
+  if [ "${count:-0}" -gt 0 ]; then echo "${count} animated emoji"; return; fi
+  echo "::warning title=The emoji stand still::Telegram left the animation out. The account that made the bot in BotFather needs Premium, and the chat may not be a channel."
+}
+
 post() {
   local to=(--form-string "chat_id=$1")
+  # If Telegram refuses the animated emoji, the same post goes out with ordinary ones.
+  if [ -s "${POST}/banner.png" ] && [ -s "${POST}/moving.html" ]; then
+    tg sendPhoto "${to[@]}" -F "photo=@${POST}/banner.png" -F "caption=<${POST}/moving.html" \
+      -F "parse_mode=HTML" -F "reply_markup=<${POST}/moving_buttons.json"
+    case $? in 0) moved; return 0 ;; 2) return 2 ;; esac
+    echo "::warning title=Post without animated emoji::$(why)"
+  fi
   if [ -s "${POST}/banner.png" ]; then
     tg sendPhoto "${to[@]}" -F "photo=@${POST}/banner.png" -F "caption=<${POST}/caption.html" \
       -F "parse_mode=HTML" -F "reply_markup=<${POST}/buttons.json"
